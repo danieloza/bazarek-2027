@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChartCandlestick, Check, Plus, Search, X } from 'lucide-react'
 import { Flag } from './countries'
 import { fold, isCash, stockId, type Stock } from './model'
@@ -278,7 +278,8 @@ export function WildPicker({
         const response = await fetch('./api/skin-prices', { signal: AbortSignal.timeout(9000) })
         if (!response.ok) return
         const next = await response.json() as SkinPrices
-        if (active && Number.isFinite(next.at)) setLiveSkins(next)
+        // Jak w CompanyMarks: ceny nie mogą wyprzedzić litery wpisywanej w wyszukiwarkę.
+        if (active && Number.isFinite(next.at)) startTransition(() => setLiveSkins(next))
       } catch {
         // Podgląd lokalny i wersja offline mogą korzystać z ostatniego zapisu cen.
       }

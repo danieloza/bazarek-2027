@@ -1,5 +1,5 @@
 import marks from './marks.json'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, startTransition, useContext, useEffect, useState, type ReactNode } from 'react'
 import { SquareDashed } from 'lucide-react'
 import { getCatalog, WILD_ICONS, type Catalog } from './catalog'
 
@@ -10,10 +10,12 @@ export function CompanyMarks({ active, children }: { active: boolean; children: 
   const [catalog, setCatalog] = useState<Catalog | null>()
   useEffect(() => {
     if (!active || catalog) return
+    // Dane potrafią dojść w środku zdarzenia, gdy ktoś właśnie pisze w wyszukiwarce. Zwykła zmiana stanu
+    // dostaje wtedy priorytet tego zdarzenia, rysuje pole ze starą wartością i wpisana litera znika.
     getCatalog()
-      .then(setCatalog)
+      .then((loaded) => startTransition(() => setCatalog(loaded)))
       // Keep the initials until the next entry into the panel or ranking.
-      .catch(() => setCatalog(null))
+      .catch(() => startTransition(() => setCatalog(null)))
   }, [active, catalog])
   return <Stocks.Provider value={catalog}>{children}</Stocks.Provider>
 }

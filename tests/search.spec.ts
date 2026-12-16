@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './base'
-import { country, kind } from './kreator'
+import { button, country, fourStocks, kind, modal } from './kreator'
 import { countryName } from '../src/countries'
 import { fold, type Stock } from '../src/model'
 import { searchStocks } from '../src/search'
@@ -331,3 +331,41 @@ test('panel notowań trzyma wysokość, gdy wczytuje się katalog, a potem widż
   release()
   expect(await heights).toHaveLength(1)
 })
+
+// Dane potrafią dojść dokładnie wtedy, gdy przeglądarka obsługuje wpisany znak. W Safari zdarzało się to samo
+// z siebie. Test trzyma gotowe dane i oddaje je w środku zdarzenia, zanim React odczyta pole.
+for (const [area, file] of [
+  ['spółki', '/stocks.json'],
+  ['ceny skórek', '/api/skin-prices'],
+]) {
+  test('tekst w wyszukiwarce zostaje, gdy w tej samej chwili dochodzą dane: ' + area, async ({ page }) => {
+    await page.route('**/api/skin-prices', (route) =>
+      route.fulfill({
+        json: { at: Date.parse('2026-12-20T12:00:00+01:00'), prices: { 'AWP | Dragon Lore': 1 } },
+      }),
+    )
+    await page.addInitScript((file) => {
+      const json = Response.prototype.json
+      Response.prototype.json = async function () {
+        const data = await json.call(this)
+        if (!this.url.endsWith(file)) return data
+        document.documentElement.dataset.ready = 'true'
+        return new Promise((resolve) => {
+          addEventListener('input', () => resolve(data), { capture: true, once: true })
+        })
+      }
+    }, file)
+    await page.goto(area === 'spółki' ? '/#ranking' : '/')
+    let box = tile(page).getByRole('textbox')
+    if (area !== 'spółki') {
+      box = modal(page).getByRole('textbox')
+      await page.locator('.hero-caption .pill').click()
+      await fourStocks(page)
+      await button(page, 'Dalej').click()
+      await button(page, 'Skórki CS2').click()
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
+    await box.pressSequentially('awp')
+    await expect(box).toHaveValue('awp')
+  })
+}
