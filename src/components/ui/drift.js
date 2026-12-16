@@ -1,3 +1,5 @@
+import { charts, zones } from './charts3d'
+
 export const WORDS = ['BAZAREK', 'BAJKA', 'ZABAWA', 'GRA']
 // Miejsca na osi intro: odstęp między hasłami, ostatnie hasło i koniec po dwóch panelach.
 // Zmiana liczby haseł wymaga też nowej wysokości .track w hero.css: 400svh (na telefonie 320svh) × END + 100svh.
@@ -17,6 +19,8 @@ export function paint(cv, gl, calm) {
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) return
   let imageAspect = 1,
     closed = false,
+    stale = true,
+    taken = [],
     ready = false,
     mx = 0,
     my = 0
@@ -69,12 +73,10 @@ export function paint(cv, gl, calm) {
     ['W', 'B', 'A', 'L', 'T'],
   )
   const dotP = program(
-    `layout(location=0) in vec4 a;uniform float S,H,P;out float k;out float r;
-  void main(){k=a.w;float y=fract(a.y+S*.012*(.4+a.z))*2.3-1.15;float x=fract(a.x+H*(a.w>.5?.035:.004))*2.4-1.2+.03*sin(S*.2+a.z*9.);
-    gl_Position=vec4(x,y,0,1);gl_PointSize=(a.w>.5?5.+a.z*15.:5.+a.z*24.)*P;r=S*.6+a.z*7.+H;}`,
-    `in float k;in float r;out vec4 O;void main(){vec2 p=gl_PointCoord-.5;
-    if(k>.5){float c=cos(r),s=sin(r);p=mat2(c,-s,s,c)*p;float a=step(max(abs(p.x),abs(p.y)),.3);O=vec4(vec3(.04)*a,a);}
-    else{float a=smoothstep(.5,.1,length(p))*.62;O=vec4(vec3(1.)*a,a);}}`,
+    `layout(location=0) in vec3 a;uniform float S,H,P;
+  void main(){float y=fract(a.y+S*.012*(.4+a.z))*2.3-1.15;float x=fract(a.x+H*.004)*2.4-1.2+.03*sin(S*.2+a.z*9.);
+    gl_Position=vec4(x,y,0,1);gl_PointSize=(5.+a.z*24.)*P;}`,
+    `out vec4 O;void main(){O=vec4(smoothstep(.5,.1,length(gl_PointCoord-.5))*.62);}`,
     ['S', 'H', 'P'],
   )
   const bullP = program(
@@ -167,14 +169,15 @@ export function paint(cv, gl, calm) {
   const dots = []
   let sd = 7
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < 40; i++) dots.push(rnd(), rnd(), rnd(), i % 4 ? 0 : 1)
+  for (let i = 0; i < 30; i++) dots.push(rnd(), rnd(), rnd())
   const vaoD = gl.createVertexArray()
   gl.bindVertexArray(vaoD)
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dots), gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0)
-  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0)
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
   const vaoE = gl.createVertexArray()
+  const drawCharts = charts(gl, program)
 
   let W = 1,
     H = 1,
@@ -188,6 +191,7 @@ export function paint(cv, gl, calm) {
     cv.height = H
     asp = W / H
     gl.viewport(0, 0, W, H)
+    stale = true
   }
 
   function draw(s, sec) {
@@ -220,7 +224,10 @@ export function paint(cv, gl, calm) {
     gl.uniform1f(dotP.u.S, sec)
     gl.uniform1f(dotP.u.H, head * 0.1 + s * 4)
     gl.uniform1f(dotP.u.P, dpr * Math.min(1.3, cv.clientHeight / 980))
-    gl.drawArrays(gl.POINTS, 0, 40)
+    gl.drawArrays(gl.POINTS, 0, 30)
+    if (stale) taken = zones(cv.parentElement)
+    stale = false
+    drawCharts(sec, (head - layout[0].c) * 0.1 + s * 4, cv.clientWidth, cv.clientHeight, taken, mx, my)
     // words
     gl.useProgram(wordP.p)
     gl.bindVertexArray(vaoW)
@@ -292,6 +299,10 @@ export function paint(cv, gl, calm) {
   )
   return {
     resize: size,
+    // Napisy intro zmieniły się albo przesunęły, więc wykresy mają je zmierzyć od nowa.
+    settle() {
+      stale = true
+    },
     frame(s, t, x, y) {
       if (!ready || gl.isContextLost()) return
       mx = x

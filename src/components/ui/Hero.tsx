@@ -51,6 +51,7 @@ export function Hero({
   const [life, revive] = useRevive()
   const controls = useRef({ paused, covered })
   controls.current = { paused, covered }
+  const measure = useRef(() => {})
   useEffect(() => {
     const track = stage.current!,
       cv = track.querySelector<HTMLCanvasElement>('.scene')!
@@ -72,6 +73,7 @@ export function Hero({
       hide()
       if (gl?.isContextLost()) revive()
     }
+    const settle = (measure.current = () => scene?.settle())
     let target = 0,
       current = 0,
       last = 0,
@@ -140,6 +142,8 @@ export function Hero({
       }
     })
     observer.observe(track)
+    track.addEventListener('animationend', settle)
+    track.addEventListener('transitionend', settle)
     window.addEventListener('resize', resize)
     window.addEventListener('scroll', read, { passive: true })
     window.addEventListener('pointermove', hover)
@@ -148,11 +152,14 @@ export function Hero({
       cancelAnimationFrame(frame)
       cv.removeEventListener('webglcontextlost', onLost)
       scene?.stop()
+      track.removeEventListener('animationend', settle)
+      track.removeEventListener('transitionend', settle)
       window.removeEventListener('resize', resize)
       window.removeEventListener('scroll', read)
       window.removeEventListener('pointermove', hover)
     }
   }, [life])
+  useEffect(() => measure.current(), [index, ending, label])
   function jump(i: number) {
     const t = stage.current!
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
