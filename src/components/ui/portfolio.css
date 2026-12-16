@@ -969,6 +969,23 @@
   .hold-stage:has(.asset-quote) {
     min-height: 390px;
   }
+  /* Notowanie jest niższe od wykresu. Napis o wczytywaniu zajmuje od razu tyle, ile gotowa karta,
+     bo inaczej strona ucieka spod palca, gdy przychodzi katalog, a potem widżet. */
+  .hold-stage:has(:is(.asset-quote-frame, .hold-wait)),
+  .hold-wait {
+    min-height: 570px;
+  }
+  .hold-stage .asset-quote {
+    position: relative;
+  }
+  .hold-stage .asset-quote-frame {
+    min-height: 279px;
+  }
+  .hold-stage .asset-quote-frame:not([hidden]) + p {
+    position: absolute;
+    inset: 0 8px auto;
+    margin: 0;
+  }
 }
 
 /* TradingView układa kurs i zmianę w jednej linii. Szersza ramka zapobiega ucięciu proc. */

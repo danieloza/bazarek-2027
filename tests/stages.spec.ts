@@ -215,15 +215,18 @@ test('wykres w kreatorze ładuje TradingView dopiero po kliknięciu i pozwala od
   })
   await page.goto('/')
   await page.locator('.hero-caption .pill').click()
+  // Z katalogiem wczytuje się też notowanie na stronie pod spodem. Liczą się tylko pytania z kreatora.
+  await expect(page.locator('#wykresy .asset-quote')).toContainText('Nie udało się wczytać')
+  const before = asked.length
   await modal(page).getByRole('textbox').fill('XTB')
   await modal(page).locator('.stock-list button').first().hover()
   const look = button(page, 'Wykres XTB')
   await expect(look).toBeVisible()
-  expect(asked).toEqual([])
+  expect(asked.slice(before)).toEqual([])
   await look.click()
   const chart = modal(page).getByRole('group', { name: 'Wykres XTB' })
   await expect(chart).toBeVisible()
-  await expect.poll(() => asked.length).toBeGreaterThan(0)
+  await expect.poll(() => asked.length).toBeGreaterThan(before)
   // Escape zamyka sam wykres. Kreator i szukanie zostają.
   await page.keyboard.press('Escape')
   await expect(chart).toHaveCount(0)

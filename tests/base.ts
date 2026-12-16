@@ -36,8 +36,9 @@ export const test = base.extend<{ frames: void }>({
   frames: [
     async ({ context, browserName }, use) => {
       if (browserName === 'webkit') await context.addInitScript(wakeFrames)
-      // Kurs w podglądzie dzikiej karty. Testy nie pytają o niego TradingView, chyba że same go podstawią.
-      await context.route('**/embed-widget-single-quote.js', (route) =>
+      // Kurs w podglądzie dzikiej karty i w panelu notowań. Testy nie pytają o niego TradingView, chyba że same
+      // go podstawią. Chrome tuż po przewinięciu strony potrafi też oddać klik ramce, która dopiero co tam była.
+      await context.route(/\/embed-widget-(single-quote|symbol-info)\.js$/, (route) =>
         route.fulfill({ contentType: 'text/javascript', body: '' }),
       )
       await use()

@@ -289,3 +289,45 @@ test('notowania pojawiają się po wybraniu spółki lub kryptowaluty z katalogu
     .click()
   await expect(frame).toHaveAttribute('data-tv-symbol', 'COINBASE:BTCUSD')
 })
+
+test('panel notowań trzyma wysokość, gdy wczytuje się katalog, a potem widżet', async ({ page }) => {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/stocks.json', async (route) => {
+    await gate
+    await route.continue()
+  })
+  // Prawdziwy widżet najpierw wstawia niską ramkę, a potem dwa razy ją podnosi.
+  await page.route('**/embed-widget-symbol-info.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `(() => {
+        const frame = document.createElement('iframe')
+        frame.srcdoc = '<p>Notowania</p>'
+        frame.style.height = '203px'
+        document.currentScript.parentElement.append(frame)
+        setTimeout(() => (frame.style.height = '240px'), 150)
+        setTimeout(() => (frame.style.height = '279px'), 300)
+      })()`,
+    }),
+  )
+  await page.goto('/#wykresy')
+  const section = page.locator('#wykresy')
+  await expect(section.locator('.hold-wait')).toBeVisible()
+  const heights = section.evaluate(
+    (node) =>
+      new Promise<number[]>((resolve) => {
+        const seen = new Set<number>()
+        const watch = () => {
+          seen.add(Math.round(node.getBoundingClientRect().height))
+          const frame = node.querySelector('iframe')
+          if (frame?.style.height === '279px' && node.querySelector('.asset-quote-foot span'))
+            resolve([...seen])
+          else requestAnimationFrame(watch)
+        }
+        watch()
+      }),
+  )
+  release()
+  expect(await heights).toHaveLength(1)
+})
