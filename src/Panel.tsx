@@ -275,7 +275,7 @@ function Results({
         ) : (
           <aside className="public-face">
             <div>
-              <TeamBust team={self.team} />
+              <TeamBust team={self.team} portrait />
               <strong>{self.streamer ? 'Streamer' : 'Team ' + self.team}</strong>
             </div>
             {compare && (

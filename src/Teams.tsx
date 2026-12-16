@@ -195,15 +195,15 @@ export function TeamCarousel({
 export const teamTone = (team: string) => toneAt(teamIndex(team))
 export const teamPhoto = (team: string) => photos[team]?.src
 export const teamIndex = (team: string) => Math.max(0, lineup.indexOf(team))
-// Miniatura ustawiona tak, żeby twarz wypadła na środku. Ostatnia liczba: na jakiej wysokości kafla.
-function Face({ team, zoom, at }: { team: string; zoom: number; at: number }) {
+// Ten sam kadr dla miniatury i portretu. at to wysokość twarzy w kaflu.
+function Face({ team, zoom, at, portrait = false }: { team: string; zoom: number; at: number; portrait?: boolean }) {
   const photo = photos[team]
   if (!photo) return <Mystery />
   const [x, y, size] = photo.face
   const height = size * zoom
   return (
     <img
-      src={photo.mini}
+      src={portrait ? photo.src : photo.mini}
       alt=""
       loading="lazy"
       decoding="async"
@@ -225,8 +225,8 @@ export const TeamFace = ({ team }: { team: string }) => (
   </span>
 )
 // Większy kafel, w którym głowa wystaje ponad krawędź. Rozmiar nadaje CSS.
-export const TeamBust = ({ team }: { team: string }) => (
+export const TeamBust = ({ team, portrait = false }: { team: string; portrait?: boolean }) => (
   <span className="team-bust" style={toned(team)}>
-    <Face team={team} zoom={0.86} at={0.42} />
+    <Face team={team} zoom={0.86} at={0.42} portrait={portrait} />
   </span>
 )

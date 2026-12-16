@@ -50,6 +50,23 @@ test('profil odczytuje trzy osoby i miesiące z rankingu, także po odświeżeni
   await page.reload()
   await expect(profile(page).locator('h1')).toContainText('Ryś_')
 })
+test('publiczne profile używają pełnych portretów drużyn', async ({ page }) => {
+  const teams = new Map(players.map((player) => [player.team, player.nick]))
+  const missing = new Set(['Mystek', 'Spragno'])
+  for (const [team, name] of teams) {
+    await page.goto(route(name))
+    await expect(profile(page).locator('h1')).toHaveText(name)
+    const bust = profile(page).locator('.public-face .team-bust')
+    if (missing.has(team)) {
+      await expect(bust.locator('.mystery')).toBeVisible()
+    } else {
+      const photo = bust.locator('img')
+      await expect(photo).toHaveAttribute('src', /\/team-(?!.*-mini\.webp$).+\.webp$/)
+      await photo.scrollIntoViewIfNeeded()
+      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBeGreaterThanOrEqual(680)
+    }
+  }
+})
 test('profil rywala nie zawiera danych konta ani własnego składu, porównuje obie osoby', async ({ page }) => {
   await account(page)
   await page.goto(route(nick))
