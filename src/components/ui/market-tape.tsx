@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { List, Pause, Play } from 'lucide-react'
+import { TapeOpening, useOpening } from './tape-opening'
 
 const compactViewport = '(max-width: 500px) and (min-height: 561px)'
 const scriptUrl = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'
@@ -20,6 +21,8 @@ const markets = [
       'GPW:XTB',
     ],
     timing: 'Dane na koniec sesji',
+    reel: ['CDR', 'KGH', 'PKO'],
+    seed: 2027,
   },
   {
     id: 'world',
@@ -38,6 +41,8 @@ const markets = [
       'NYSE:TSM',
     ],
     timing: 'Akcje i krypto, dostępność zależy od giełdy',
+    reel: ['BTC', 'AAPL', 'NVDA'],
+    seed: 90210,
   },
 ] as const
 
@@ -45,15 +50,19 @@ function MarketTape({
   market,
   compact,
   paused,
+  again,
   toggle,
 }: {
   market: (typeof markets)[number]
   compact: boolean
   paused: boolean
+  again: boolean
   toggle?: () => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [drawn, setDrawn] = useState(false)
+  const opening = useOpening(again, drawn || paused || status === 'failed')
 
   useEffect(() => {
     const node = container.current!
@@ -75,7 +84,19 @@ function MarketTape({
       event.target.title = `TradingView · ${market.label} · ${market.timing}`
       window.clearTimeout(timeout)
       setStatus('ready')
+      // Gdyby wiadomość o narysowaniu nie przyszła, notowania i tak się odsłonią.
+      show(1200)
     }
+    let reveal = 0
+    const show = (delay: number) => {
+      window.clearTimeout(reveal)
+      reveal = window.setTimeout(() => setDrawn(true), delay)
+    }
+    // Ramka podaje swoją wysokość, gdy ma już narysowany pasek. Kursy wchodzą chwilę po niej.
+    const onMessage = (event: MessageEvent) => {
+      if (event.source && event.source === node.querySelector('iframe')?.contentWindow) show(150)
+    }
+    window.addEventListener('message', onMessage)
     const fail = () => setStatus('failed')
     const timeout = window.setTimeout(fail, 15000)
     script.addEventListener('error', fail)
@@ -84,6 +105,8 @@ function MarketTape({
     return () => {
       window.clearTimeout(start)
       window.clearTimeout(timeout)
+      window.clearTimeout(reveal)
+      window.removeEventListener('message', onMessage)
       node.removeEventListener('load', onFrameLoad, true)
       script.removeEventListener('error', fail)
       // Przy zejściu z rankingu skrypt może się jeszcze wykonać w odłączonym kontenerze.
@@ -95,11 +118,23 @@ function MarketTape({
   const showLinks = paused || status === 'failed'
   return (
     <section
-      className={`market-tape market-tape--${market.id}`}
+      className={`market-tape market-tape--${market.id}${opening.phase === 'done' ? '' : ' opening'}${opening.phase === 'reveal' ? ' revealing' : ''}`}
+      style={{ '--pace': opening.pace, '--wait': opening.wait + 'ms' } as CSSProperties}
       aria-label={`Notowania ${market.label}, ${market.timing.toLowerCase()}`}
     >
       <span className="market-tag" title={market.timing}>
-        {market.label}
+        {opening.phase === 'done' ? (
+          market.label
+        ) : (
+          <span className="tape-reel" style={{ '--turns': market.reel.length } as CSSProperties}>
+            {market.label}
+            {market.reel.map((name, i) => (
+              <i key={name} aria-hidden="true" style={{ '--i': i + 1 } as CSSProperties}>
+                {name}
+              </i>
+            ))}
+          </span>
+        )}
       </span>
       <div className="market-window">
         <div
@@ -128,10 +163,19 @@ function MarketTape({
             })}
           </div>
         ) : status === 'loading' ? (
-          <span className="market-loading" role="status">
+          <span className={opening.phase === 'done' ? 'market-loading' : 'sr-only'} role="status">
             Ładowanie notowań TradingView…
           </span>
         ) : null}
+        {opening.phase !== 'done' && (
+          <TapeOpening
+            seed={market.seed}
+            back={market.id === 'world'}
+            phase={opening.phase}
+            pace={opening.pace}
+            wait={opening.wait}
+          />
+        )}
       </div>
       {toggle && (
         <button
@@ -156,12 +200,16 @@ function MarketTape({
 export function MarketTapes({ shown, covered }: { shown: boolean; covered: boolean }) {
   const [paused, setPaused] = useState(false)
   const [compact, setCompact] = useState(() => matchMedia(compactViewport).matches)
+  const opened = useRef(false)
   useEffect(() => {
     const viewport = matchMedia(compactViewport)
     const update = () => setCompact(viewport.matches)
     viewport.addEventListener('change', update)
     return () => viewport.removeEventListener('change', update)
   }, [])
+  useEffect(() => {
+    if (shown) opened.current = true
+  }, [shown])
 
   return (
     <div className={`market-tapes${shown ? ' shown' : ''}`} inert={!shown || covered}>
@@ -172,6 +220,7 @@ export function MarketTapes({ shown, covered }: { shown: boolean; covered: boole
             market={market}
             compact={compact}
             paused={paused}
+            again={opened.current}
             toggle={market.id === 'world' ? () => setPaused((value) => !value) : undefined}
           />
         ))}

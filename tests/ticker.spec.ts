@@ -75,6 +75,87 @@ test('paski przekazują spółki i krypto do TradingView i dają się wstrzymać
   await expect(world).toBeVisible()
 })
 
+test('paski otwierają się animacją i czekają z odsłonięciem na notowania', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release = () => {}
+  const quotes = new Promise<void>((done) => (release = done))
+  await page.route(
+    'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js',
+    async (route) => {
+      await quotes
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `(() => {
+        const frame = document.createElement('iframe')
+        frame.srcdoc = '<p>TradingView</p><script>parent.postMessage("gotowe", "*")</' + 'script>'
+        document.currentScript.parentElement.appendChild(frame)
+      })()`,
+      })
+    },
+  )
+  // Wstrzymany skrypt trzyma też zdarzenie load.
+  await page.goto('/#ranking', { waitUntil: 'domcontentloaded' })
+  const opening = page.locator('.tape-opening')
+  await expect(opening).toHaveCount(2)
+  const lime = (canvas: HTMLCanvasElement) => {
+    if (!canvas.width) return 0
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    let count = 0
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i + 3] > 200 && data[i] < 220 && data[i + 1] > 240 && data[i + 2] < 120) count++
+    return count
+  }
+  for (const canvas of await page.locator('canvas.tape-session').all())
+    await expect.poll(() => canvas.evaluate(lime)).toBeGreaterThan(300)
+  // Wejście trwa około półtorej sekundy. Bez notowań świece zostają, a nie odsłaniają pustego paska.
+  await page.waitForTimeout(2500)
+  await expect(opening).toHaveCount(2)
+  await expect(page.locator('.market-tape.revealing')).toHaveCount(0)
+  release()
+  await expect(opening).toHaveCount(0)
+  await checkTapes(page, true)
+  for (const market of ['gpw', 'world']) {
+    await expect(page.locator(`.market-tape--${market} .market-tag`)).toHaveText(/^(GPW|Świat)$/)
+    await expect(page.locator(`.market-tape--${market} .market-embed`)).toHaveCSS('opacity', '1')
+  }
+})
+
+test('zablokowane notowania: linki do spółek wchodzą dopiero po animacji, a nie pod świecami', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js', (route) =>
+    route.abort(),
+  )
+  await page.addInitScript(() => {
+    const seen = window as unknown as { early?: boolean }
+    const look = () => {
+      for (const links of document.querySelectorAll('.opening:not(.revealing) .market-message-inline'))
+        if (getComputedStyle(links).opacity !== '0') seen.early = true
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.goto('/#ranking')
+  await expect(page.locator('.opening .market-message-inline')).toHaveCount(2)
+  await expect(page.locator('.tape-opening')).toHaveCount(0)
+  await expect(page.locator('.market-message-inline').first()).toHaveCSS('opacity', '1')
+  await expect(page.getByRole('link', { name: 'PKO w TradingView' })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { early?: boolean }).early)).toBeUndefined()
+})
+
+test('przy ograniczonym ruchu paski są od razu, bez animacji', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { opened?: boolean }
+    new MutationObserver(() => {
+      if (document.querySelector('.tape-opening, .market-tape.opening')) seen.opened = true
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#ranking')
+  await checkTapes(page, true)
+  expect(await page.evaluate(() => (window as unknown as { opened?: boolean }).opened)).toBeUndefined()
+})
+
 const sectionAt = (page: Page, section: string, top: number) =>
   page
     .locator(section)

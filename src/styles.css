@@ -5,6 +5,7 @@
 @import './picker.css';
 @import './rank.css';
 @import './tape.css';
+@import './tape-opening.css';
 :root {
   --ink: #101015;
   --acid: #d0ff63;

@@ -1,0 +1,173 @@
+/* Otwarcie sesji na paskach notowań. Ruszają się tylko transform i opacity, więc nic nie zacina ładowania. */
+.market-tape {
+  --edge: top;
+  --pull: calc(-1 * var(--tape));
+  --side: left;
+  --sweep: 101%;
+}
+.market-tape--world {
+  --edge: bottom;
+  --pull: calc(var(--tape) + env(safe-area-inset-bottom, 0px));
+  --side: right;
+  --sweep: -101%;
+}
+.market-tape.opening {
+  background: none;
+  border-color: transparent;
+}
+/* Linia rysuje się pod nagłówkiem albo na dole ekranu, a potem wyciąga stamtąd pasek. */
+.opening::before,
+.opening::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #16161b;
+  transform-origin: var(--edge);
+  animation: tape-unfold calc(var(--pace) * 380ms) cubic-bezier(0.16, 1, 0.3, 1)
+    calc(var(--wait) + var(--pace) * 230ms) both;
+}
+.opening::after {
+  z-index: 2;
+  inset-block: auto;
+  bottom: -1px;
+  height: 2px;
+  background: var(--acid);
+  box-shadow: 0 0 14px 1px #d0ff6399;
+  transform-origin: var(--side);
+  animation:
+    tape-line calc(var(--pace) * 300ms) cubic-bezier(0.5, 0, 0.1, 1) var(--wait) both,
+    tape-pull calc(var(--pace) * 380ms) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--wait) + var(--pace) * 230ms)
+      both;
+  transition: opacity 0.5s 0.2s;
+}
+.market-tape--world.opening::after {
+  top: -1px;
+  bottom: auto;
+}
+.opening.revealing::after {
+  opacity: 0;
+}
+@keyframes tape-unfold {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tape-line {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes tape-pull {
+  from {
+    translate: 0 var(--pull);
+  }
+}
+.opening .market-tag {
+  position: relative;
+  overflow: hidden;
+  animation: tape-tag calc(var(--pace) * 420ms) cubic-bezier(0.16, 1, 0.3, 1)
+    calc(var(--wait) + var(--pace) * 300ms) both;
+}
+@keyframes tape-tag {
+  from {
+    transform: translateX(-101%);
+  }
+}
+/* Etykieta kręci się jak bęben i staje na nazwie rynku. */
+.tape-reel {
+  position: relative;
+  animation: tape-reel calc(var(--pace) * 900ms) cubic-bezier(0.2, 0.9, 0.25, 1)
+    calc(var(--wait) + var(--pace) * 380ms) both;
+}
+.tape-reel i {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--i) * var(--tape));
+  font-style: normal;
+  text-align: center;
+}
+@keyframes tape-reel {
+  from {
+    transform: translateY(calc(var(--turns) * -1 * var(--tape)));
+  }
+  78% {
+    transform: translateY(5px);
+  }
+}
+.opening button {
+  animation: tape-button calc(var(--pace) * 360ms) cubic-bezier(0.16, 1, 0.3, 1)
+    calc(var(--wait) + var(--pace) * 820ms) both;
+}
+@keyframes tape-button {
+  from {
+    transform: translateX(101%);
+    opacity: 0;
+  }
+}
+/* Notowania, a przy blokadzie albo pauzie linki do spółek, odsłania dopiero skaner. */
+.opening:not(.revealing) :is(.market-embed, .market-message-inline) {
+  opacity: 0;
+}
+
+.tape-opening,
+.tape-cover,
+.tape-session,
+.tape-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tape-cover {
+  overflow: hidden;
+}
+.tape-session {
+  width: 100%;
+  height: 100%;
+}
+/* Skaner: zasłona ze świecami odjeżdża, a jej środek stoi w miejscu, więc świece znikają za krawędzią. */
+.tape-scan {
+  visibility: hidden;
+}
+.tape-scan::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -150px;
+  width: 154px;
+  background: linear-gradient(90deg, transparent, #d0ff6338 70%, #d0ff63cc 97%, #fff 97%);
+}
+.market-tape--world .tape-scan::before {
+  left: auto;
+  right: -150px;
+  transform: scaleX(-1);
+}
+.reveal .tape-cover {
+  background: #16161b;
+  animation: tape-away 0.7s cubic-bezier(0.6, 0, 0.25, 1) both;
+}
+.reveal .tape-session {
+  animation: tape-stay 0.7s cubic-bezier(0.6, 0, 0.25, 1) both;
+}
+.reveal .tape-scan {
+  visibility: visible;
+  animation: tape-away 0.7s cubic-bezier(0.6, 0, 0.25, 1) both;
+}
+.reveal .tape-scan::before {
+  animation: tape-dim 0.2s 0.46s both;
+}
+@keyframes tape-away {
+  to {
+    transform: translateX(var(--sweep));
+  }
+}
+@keyframes tape-dim {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tape-stay {
+  to {
+    transform: translateX(calc(-1 * var(--sweep)));
+  }
+}
