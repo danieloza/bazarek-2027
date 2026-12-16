@@ -222,7 +222,7 @@ export function Holdings({
             </div>
           ) : asset ? (
             <AssetChart
-              key={(spot ? 'selected:' : 'default:') + asset.id}
+              key={asset.id}
               asset={asset}
               preferQuote={location.protocol !== 'file:'}
               count={stock ? (popular.get(stockId(stock)) ?? 0) : 0}

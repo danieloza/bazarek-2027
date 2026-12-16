@@ -86,7 +86,8 @@ function MarketTape({
       window.clearTimeout(timeout)
       node.removeEventListener('load', onFrameLoad, true)
       script.removeEventListener('error', fail)
-      script.remove()
+      // Przy zejściu z rankingu skrypt może się jeszcze wykonać w odłączonym kontenerze.
+      if (node.isConnected) script.remove()
       node.querySelectorAll('iframe').forEach((frame) => frame.remove())
     }
   }, [compact, market])

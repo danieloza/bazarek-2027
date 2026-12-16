@@ -51,7 +51,8 @@ export function MarketQuote({
       window.clearTimeout(start)
       node.removeEventListener('load', ready, true)
       script.removeEventListener('error', fail)
-      script.remove()
+      // Skrypt TradingView może się jeszcze wykonać po zamknięciu widoku i odczytać rodzica.
+      if (node.isConnected) script.remove()
       node.querySelectorAll('iframe').forEach((frame) => frame.remove())
     }
   }, [embed, name, compact])
