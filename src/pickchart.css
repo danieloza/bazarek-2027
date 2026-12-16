@@ -1,0 +1,187 @@
+.market {
+  position: relative;
+}
+/* Przycisk stoi na globusie, przy opisie spółki */
+.pick-look {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 17px 0 14px;
+  border-radius: 30px;
+  background: var(--acid);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  animation: rise 0.3s ease-out;
+}
+.pick-look:hover {
+  background: white;
+}
+.pick-chart {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #12121b;
+  color: white;
+  animation: rise 0.28s ease-out;
+}
+.pick-chart-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pick-chart-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #ffffff1a;
+}
+.pick-chart-back:hover {
+  background: #ffffff33;
+}
+.pick-chart-top > :is(.company-logo, .stamp) {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.pick-chart-top > div {
+  flex: 1;
+  min-width: 0;
+}
+.pick-chart-top b {
+  display: block;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick-chart-top small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 12px/1.4 var(--mono);
+  color: #c2c0cc;
+}
+.pick-chart-top .flag {
+  width: 15px;
+  height: 15px;
+}
+.pick-chart-top .pill {
+  height: 42px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+.builder-body .pick-chart-top p {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--acid);
+}
+.pick-chart .market-chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.pick-chart .market-stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border-radius: 14px;
+}
+.builder-body .pick-chart .market-message p {
+  margin: 0;
+  font-size: 17px;
+  color: white;
+}
+.pick-chart .market-foot {
+  flex-wrap: nowrap;
+  margin-top: 10px;
+}
+.pick-chart .market-chart a {
+  flex: none;
+  min-height: 34px;
+  font-size: 12.5px;
+}
+.builder-body .pick-chart .market-foot p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #c2c0cc;
+}
+.builder-body .pick-chart :focus-visible,
+.pick-look:focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 2px;
+}
+.pick-look:focus-visible {
+  outline-color: white;
+}
+@media (max-width: 760px) {
+  .pick-look {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    height: 40px;
+    padding: 0 14px 0 11px;
+    font-size: 13px;
+  }
+  .pick-chart {
+    /* Pełna szerokość ekranu, bo wykres potrzebuje miejsca na oś cen */
+    inset: 0 calc(var(--g) * -1 + 6px);
+    gap: 9px;
+    padding: 9px;
+    border-radius: 16px;
+  }
+  .pick-chart-top {
+    gap: 9px;
+  }
+  .pick-chart-top b {
+    font-size: 16px;
+  }
+  .pick-chart-top small span {
+    display: none;
+  }
+  .pick-chart-top .pill {
+    padding: 0 16px;
+  }
+  .pick-chart .market-foot {
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .pick-chart .market-chart a {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .builder-body .pick-chart .market-foot p {
+    font-size: 11px;
+  }
+}
+/* Na niskim ekranie cała wysokość należy do wykresu. Znak TradingView zostaje w jego rogu. */
+@media (max-height: 700px) {
+  .pick-chart .market-foot {
+    display: none;
+  }
+}

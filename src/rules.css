@@ -1,0 +1,560 @@
+.rules {
+  overflow: hidden;
+  background:
+    radial-gradient(#1010151c 1.1px, transparent 1.4px) 0 0 / 22px 22px,
+    #f6f5f0;
+}
+.rules-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+  flex-wrap: wrap;
+}
+.rules-top h2 {
+  font-size: clamp(60px, 8.6vw, 136px);
+  line-height: 1;
+}
+/* Licznik wygląda jak tablica odlotów. */
+.rules-clock {
+  padding: 16px 18px 15px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: white;
+}
+.rules-clock p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 11px;
+  font: 12px var(--mono);
+  color: var(--acid);
+}
+.rules-clock > div {
+  display: flex;
+  gap: 7px;
+}
+.rules-clock span {
+  width: 66px;
+  text-align: center;
+  font: 11px/1 var(--mono);
+  color: #b9b6c6;
+}
+.rules-clock b {
+  display: block;
+  margin-bottom: 8px;
+  padding: 9px 0 10px;
+  border-radius: 12px;
+  background: linear-gradient(#2d2b38 50%, #24222e 50%);
+  font: 400 38px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: white;
+}
+.rules-clock.done {
+  font: 400 28px/1 var(--display);
+  text-transform: uppercase;
+  color: var(--acid);
+  margin: 0;
+}
+.rules-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: clamp(34px, 4vw, 60px);
+}
+.rules-steps li {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 366px;
+  padding: 22px;
+  border-radius: 28px;
+  background: radial-gradient(90% 60% at 80% 12%, #ffffffa6, transparent), var(--tone);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 1.2, 0.3, 1),
+    box-shadow 0.4s;
+}
+.rules-steps li:hover {
+  transform: translateY(-8px) rotate(-1.2deg);
+  box-shadow: 0 26px 44px -18px color-mix(in srgb, var(--tone) 60%, #101015);
+}
+.rules-steps li:nth-child(even):hover {
+  transform: translateY(-8px) rotate(1.2deg);
+}
+/* Numer kroku wielki na pół karty, częściowo za ilustracją. */
+.rules-no {
+  position: absolute;
+  z-index: -1;
+  left: 14px;
+  top: -6px;
+  font: 400 190px/1 var(--display);
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.rules-art {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 190px;
+  margin-bottom: 20px;
+}
+.rules-steps h3 {
+  font: 400 clamp(25px, 2.15vw, 33px) / 1.12 var(--display);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.rules-steps p {
+  margin-top: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.art-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  rotate: 7deg;
+}
+.art-tiles > span {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 21px;
+  background: var(--ink);
+  box-shadow: 0 10px 20px #1c2b0050;
+  transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+.art-tiles > span:nth-child(odd) {
+  transform: translateY(-9px);
+}
+li:hover .art-tiles > span:nth-child(odd) {
+  transform: translateY(2px);
+}
+li:hover .art-tiles > span:nth-child(even) {
+  transform: translateY(-9px);
+}
+.art-tiles :is(.company-logo, .stamp) {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  font-size: 17px;
+}
+.art-cards {
+  position: relative;
+  margin-right: 12px;
+  width: 186px;
+  height: 170px;
+}
+.art-cards i {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  aspect-ratio: 0.705;
+  margin-left: -46px;
+  border: 1.5px solid white;
+  border-radius: 13px;
+  color: var(--ink);
+  background: linear-gradient(115deg, #fba7de, #e5ceff 30%, #aceaf7 48%, #daff86 72%, #ffdc87);
+  box-shadow: 0 9px 18px #14324a59;
+  transform-origin: 50% 130%;
+  rotate: calc(var(--at) * 15deg);
+  transition: rotate 0.45s cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+.art-cards i::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #10101599;
+  border-radius: 8px;
+}
+.art-cards i:nth-child(1) {
+  --at: -2;
+}
+.art-cards i:nth-child(2) {
+  --at: -0.75;
+}
+.art-cards i:nth-child(3) {
+  --at: 0.6;
+}
+.art-cards i:nth-child(4) {
+  --at: 1.9;
+}
+li:hover .art-cards i {
+  rotate: calc(var(--at) * 19deg);
+}
+.art-cards svg {
+  width: 50px;
+  height: 50px;
+}
+.art-cards svg:first-child {
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  width: 19px;
+  height: 19px;
+}
+.art-crew {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 10px;
+  width: 168px;
+}
+.art-crew .team-bust {
+  width: 100%;
+  border-radius: 22px;
+  background: var(--ink);
+  clip-path: inset(-30% 0 0 round 22px);
+}
+.art-crew .team-bust:nth-child(even) {
+  translate: 0 -12px;
+}
+li:hover .art-crew img {
+  scale: 1.08;
+}
+.art-lock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 178px;
+  aspect-ratio: 1;
+}
+.art-lock i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 146px;
+  aspect-ratio: 1;
+  color: var(--ink);
+  transition: rotate 0.6s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.art-lock i svg:first-child {
+  position: absolute;
+  inset: 0;
+}
+.art-lock i svg:last-child {
+  position: relative;
+  width: 44%;
+  height: 44%;
+  margin-top: -14%;
+  stroke-width: 1.9;
+  color: var(--tone);
+}
+.art-lock b {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  padding: 7px 14px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: white;
+  font: 400 24px/1 var(--display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -9deg;
+  transition: transform 0.35s cubic-bezier(0.2, 1.6, 0.3, 1);
+}
+li:hover .art-lock b {
+  transform: scale(1.12);
+}
+li:hover .art-lock i {
+  rotate: 18deg;
+}
+/* Oś sezonu */
+.rules-season {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.25fr;
+  margin: 14px 0;
+  padding: 24px 26px 22px;
+  border-radius: 28px;
+  background: white;
+}
+.rules-season li {
+  position: relative;
+  padding: 24px 16px 0 0;
+}
+.rules-season li::before,
+.rules-season li::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #10101520;
+}
+.rules-season li:first-child::before {
+  background: linear-gradient(90deg, var(--ink), #10101520);
+}
+.rules-season li::after {
+  top: 0;
+  right: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.rules-season li:nth-child(2)::after {
+  background: #9777ff;
+}
+.rules-season li:nth-child(3)::after {
+  background: #ff7cc6;
+}
+.rules-season li:last-child::after {
+  background: #a5e01f;
+  box-shadow: 0 0 0 5px #d0ff6388;
+}
+.rules-season li:last-child::before {
+  right: 30%;
+  background: linear-gradient(90deg, #10101520, transparent);
+}
+.rules-season small {
+  display: block;
+  font: 12px/1.3 var(--mono);
+  color: #5f5c6a;
+}
+.rules-season b {
+  display: block;
+  margin-top: 3px;
+  font-size: 18px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.rules-faq {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1.9fr;
+  gap: 6%;
+  padding: clamp(22px, 3.2vw, 46px);
+  border-radius: 28px;
+  background: radial-gradient(60% 80% at 0 100%, #4b3a8a, transparent), #15131f;
+  color: white;
+}
+.rules-faq > :not(.chart-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+.rules-faq h3 {
+  font: 400 clamp(38px, 4vw, 62px) / 1.05 var(--display);
+  text-transform: uppercase;
+}
+.rules-faq > div > p {
+  max-width: 300px;
+  margin: 14px 0 26px;
+  color: #cdc9db;
+}
+.rules-faq details {
+  border-radius: 18px;
+  background: #ffffff12;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.rules-faq details + details {
+  margin-top: 8px;
+}
+.rules-faq details:hover {
+  background: #ffffff21;
+}
+.rules-faq details[open] {
+  background: var(--acid);
+  color: var(--ink);
+}
+.rules-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  padding: 11px 12px 11px 20px;
+  font-size: clamp(16px, 1.25vw, 19px);
+  font-weight: 720;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  border-radius: 18px;
+}
+.rules-faq summary span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--lilac);
+  transition:
+    rotate 0.3s,
+    background 0.25s;
+}
+.rules-faq summary svg {
+  width: 19px;
+}
+.rules-faq details[open] summary span {
+  rotate: 135deg;
+  color: white;
+  background: var(--ink);
+}
+.rules-faq details p {
+  max-width: 620px;
+  padding: 2px 60px 20px 20px;
+  font-weight: 560;
+  text-wrap: pretty;
+  animation: rise 0.25s ease-out;
+}
+@media (max-width: 1130px) {
+  .rules-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rules-steps li {
+    min-height: 330px;
+  }
+}
+@media (max-width: 940px) {
+  .rules-faq {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+}
+@media (max-width: 700px) {
+  .rules-top h2 {
+    font-size: clamp(64px, 19vw, 104px);
+  }
+  .rules-clock {
+    width: 100%;
+  }
+  .rules-clock > div {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .rules-clock span {
+    width: auto;
+  }
+  .rules-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .rules-steps li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 14px;
+    align-content: center;
+    min-height: 0;
+    padding: 18px 12px 18px 70px;
+    border-radius: 24px;
+  }
+  .rules-no {
+    left: 14px;
+    top: 12px;
+    font-size: 84px;
+  }
+  .rules-art {
+    grid-area: 1 / 2 / 3 / 3;
+    min-height: 0;
+    margin: 0;
+    align-items: center;
+    zoom: 0.72;
+  }
+  .rules-steps h3 {
+    align-self: end;
+    font-size: 25px;
+  }
+  .rules-steps p {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .art-tiles > span {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+  }
+  .art-tiles :is(.company-logo, .stamp) {
+    width: 38px;
+    height: 38px;
+  }
+  .art-cards {
+    width: 158px;
+    height: 150px;
+  }
+  .art-cards i {
+    width: 74px;
+    margin-left: -37px;
+  }
+  .art-cards svg:last-child {
+    width: 38px;
+    height: 38px;
+  }
+  .art-cards svg:first-child {
+    width: 16px;
+    height: 16px;
+  }
+  .art-crew {
+    width: 136px;
+    padding-top: 22px;
+  }
+  .art-lock {
+    width: 142px;
+  }
+  .art-lock i {
+    width: 124px;
+  }
+  .art-lock b {
+    font-size: 20px;
+    bottom: 6px;
+  }
+  .rules-season {
+    grid-template-columns: 1fr;
+    margin: 10px 0;
+    padding: 22px 20px;
+    border-radius: 24px;
+  }
+  /* Na telefonie oś biegnie w dół. */
+  .rules-season li {
+    padding: 0 0 18px 32px;
+  }
+  .rules-season li:last-child {
+    padding-bottom: 0;
+  }
+  .rules-season li::before,
+  .rules-season li:first-child::before {
+    inset: 8px auto -8px 5px;
+    width: 4px;
+    height: auto;
+    background: #10101520;
+  }
+  .rules-season li:last-child::before {
+    display: none;
+  }
+  .rules-season li::after {
+    top: 5px;
+  }
+  .rules-faq {
+    border-radius: 24px;
+    padding: 24px 12px 12px;
+  }
+  .rules-faq > div:first-child {
+    padding: 0 8px;
+  }
+  .rules-faq .pill {
+    width: 100%;
+  }
+  .rules-faq summary {
+    padding-left: 16px;
+  }
+  .rules-faq details p {
+    padding: 2px 18px 18px 16px;
+    font-size: 15px;
+  }
+}

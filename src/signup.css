@@ -1,0 +1,244 @@
+.signup {
+  /* Paski notowań zaczynają się dopiero przy rankingu, więc zapisy stają zaraz pod nagłówkiem. */
+  scroll-margin-top: calc(-1 * var(--tape));
+  /* Z „hidden” sekcja staje się własnym oknem przewijania i wjazd kart nigdy nie rusza. */
+  overflow: hidden;
+  overflow: clip;
+  padding: clamp(34px, 3.4vw, 60px) 0 clamp(52px, 5.6vw, 96px);
+  background: radial-gradient(70% 90% at 92% 0, #ebffbb, transparent), var(--acid);
+  color: var(--ink);
+}
+.signup-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 30px clamp(30px, 6vw, 110px);
+}
+.wrap .signup-top h2 {
+  margin: 0;
+  font-size: clamp(56px, 7.4vw, 124px);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.signup-top p {
+  max-width: 470px;
+  margin: 18px 0 26px;
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.45;
+}
+.signup-top .pill {
+  height: 62px;
+  padding: 0 32px;
+  font-size: 18px;
+}
+/* Odliczanie to cztery świece. Każda opada razem ze swoją jednostką, sekundy najszybciej. */
+.signup-clock {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 1vw, 16px);
+  padding-block: 44px 34px;
+}
+.signup-clock span {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(74px, 8.4vw, 138px);
+  padding: clamp(18px, 2.2vw, 36px) 0 clamp(14px, 1.5vw, 24px);
+  border-radius: clamp(14px, 1.4vw, 22px);
+  background: var(--ink);
+  color: white;
+  transform: translateY(calc((0.5 - var(--level)) * 48px));
+  transition: transform 1s linear;
+}
+.signup-clock span::before,
+.signup-clock span::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 44px;
+  background: var(--ink);
+}
+.signup-clock span::before {
+  bottom: 100%;
+}
+.signup-clock span::after {
+  top: 100%;
+}
+.signup-clock b {
+  font: 400 clamp(46px, 5.8vw, 96px)/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.signup-clock small {
+  font: 13px/1.4 var(--mono);
+  color: var(--acid);
+}
+.signup-teams {
+  margin-top: clamp(30px, 3.4vw, 58px);
+}
+.signup-teams h3 {
+  margin-bottom: 14px;
+  font-size: clamp(20px, 1.7vw, 26px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.signup-teams ul {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+}
+/* Karta teamu: zdjęcie na tle świec, nazwa krojem nagłówków. Najechana unosi się i świeci kolorem teamu. */
+.signup-teams li > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 18px;
+  background: var(--ink);
+  color: white;
+  text-align: center;
+  box-shadow: 0 12px 22px -18px var(--ink);
+  transition:
+    translate 0.4s cubic-bezier(0.2, 1.4, 0.4, 1),
+    rotate 0.4s cubic-bezier(0.2, 1.4, 0.4, 1),
+    box-shadow 0.3s;
+}
+.signup-teams li > *:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(115deg, transparent 38%, #ffffff66 50%, transparent 62%);
+  translate: -130% 0;
+  pointer-events: none;
+}
+.signup-teams .team-bust {
+  width: 100%;
+  border-radius: 0;
+  clip-path: none;
+  overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%20preserveAspectRatio%3D'none'%3E%3Cg%20fill%3D'%23101015'%20fill-opacity%3D'.14'%3E%3Crect%20x%3D'6'%20y%3D'52'%20width%3D'10'%20height%3D'26'%20rx%3D'2'%2F%3E%3Crect%20x%3D'10.4'%20y%3D'44'%20width%3D'1.2'%20height%3D'44'%2F%3E%3Crect%20x%3D'24'%20y%3D'40'%20width%3D'10'%20height%3D'22'%20rx%3D'2'%2F%3E%3Crect%20x%3D'28.4'%20y%3D'30'%20width%3D'1.2'%20height%3D'40'%2F%3E%3Crect%20x%3D'42'%20y%3D'46'%20width%3D'10'%20height%3D'30'%20rx%3D'2'%2F%3E%3Crect%20x%3D'46.4'%20y%3D'38'%20width%3D'1.2'%20height%3D'46'%2F%3E%3Crect%20x%3D'60'%20y%3D'26'%20width%3D'10'%20height%3D'28'%20rx%3D'2'%2F%3E%3Crect%20x%3D'64.4'%20y%3D'16'%20width%3D'1.2'%20height%3D'46'%2F%3E%3Crect%20x%3D'78'%20y%3D'14'%20width%3D'10'%20height%3D'22'%20rx%3D'2'%2F%3E%3Crect%20x%3D'82.4'%20y%3D'6'%20width%3D'1.2'%20height%3D'38'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")
+      50% 100% / 100% 70% no-repeat,
+    radial-gradient(circle at 50% 25%, #ffffffa8, transparent 70%),
+    var(--tone);
+}
+.signup-teams b {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 46px;
+  padding: 6px 4px 8px;
+  font: 400 clamp(13px, 1.06vw, 16.5px) / 1.02 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+.signup-teams li > *:hover {
+  translate: 0 -7px;
+  rotate: -1.5deg;
+  box-shadow: 0 22px 30px -16px color-mix(in srgb, var(--tone) 75%, var(--ink));
+}
+.signup-teams li:nth-child(even) > *:hover {
+  rotate: 1.5deg;
+}
+.signup-teams li > *:hover b {
+  background: var(--tone);
+  color: var(--ink);
+}
+.signup-teams li > *:hover:after {
+  translate: 130% 0;
+  transition: translate 0.75s ease;
+}
+.signup-teams li > *:hover :is(img, .mystery) {
+  scale: 1.08;
+}
+.signup-teams .mine > * {
+  translate: 0 -4px;
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+.signup-teams .mine b {
+  color: var(--acid);
+}
+/* Karty wjeżdżają po kolei, gdy sekcja wchodzi na ekran. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .signup-teams li {
+      animation: team-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i) * 2.5%) entry calc(45% + var(--i) * 2.5%);
+    }
+  }
+}
+@keyframes team-in {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+    scale: 0.92;
+  }
+}
+.signup-teams li svg:not(.mystery) {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--acid);
+  stroke-width: 3;
+}
+.signup :focus-visible {
+  outline-color: #6a3fff;
+}
+@media (max-width: 1080px) {
+  .signup-teams ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .signup-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .signup-clock {
+    justify-self: start;
+  }
+}
+@media (max-width: 560px) {
+  .wrap .signup-top h2 {
+    font-size: 17.4vw;
+  }
+  .signup-top .pill {
+    width: 100%;
+    height: 58px;
+  }
+  .signup-clock {
+    justify-self: stretch;
+    margin-top: 22px;
+  }
+  .signup-clock span {
+    width: auto;
+  }
+  .signup-clock b {
+    font-size: 13.6vw;
+  }
+  .signup-teams ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .signup-teams li > * {
+    border-radius: 14px;
+  }
+}

@@ -1,0 +1,220 @@
+/* Wspólny język wykresów: kropkowana siatka, linia z poświatą, kolor zmieniany na zerze. */
+.plot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+  --axis: 42px;
+}
+.plot-area {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  margin: 10px var(--axis) 0 6px;
+  border-radius: 10px;
+}
+.plot-grid {
+  position: absolute;
+  inset-inline: -6px 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, #ffffff30 0 2px, transparent 2px 9px);
+}
+.plot-grid.zero {
+  background: #ffffff4d;
+}
+.plot-grid span {
+  position: absolute;
+  left: calc(100% + 10px);
+  translate: 0 -50%;
+  font: 11px var(--mono);
+  color: #a9a6b6;
+  white-space: nowrap;
+}
+.plot-grid.zero span {
+  color: white;
+}
+.plot-area svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: plot-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.plot-area svg path {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes plot-draw {
+  from {
+    clip-path: inset(-20px 100% -20px -10px);
+  }
+  to {
+    clip-path: inset(-20px -10px -20px -10px);
+  }
+}
+.plot-cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 0;
+  pointer-events: none;
+}
+.plot-cursor::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -0.5px;
+  width: 1px;
+  background: linear-gradient(transparent, #fffc 20% 80%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.plot-cursor.on::before {
+  opacity: 1;
+}
+.plot-cursor > i {
+  position: absolute;
+  translate: -50% -50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  outline: 3px solid #17171d;
+}
+.plot-cursor > i.main {
+  width: 13px;
+  height: 13px;
+}
+.plot-cursor > i.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: plot-ping 2.2s ease-out infinite;
+}
+@keyframes plot-ping {
+  from {
+    opacity: 0.6;
+  }
+  70%,
+  to {
+    scale: 3.6;
+    opacity: 0;
+  }
+}
+.plot-tip {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #f8f7fd;
+  color: var(--ink);
+  font: 12px var(--mono);
+  white-space: nowrap;
+  /* Kursor ma zerową szerokość, więc procenty nic tu nie znaczą. Miarą jest cały wykres:
+     tyle miejsca zostaje w najgorszym miesiącu po prawej, a w wariancie flip po lewej. */
+  max-width: calc(50cqi + 4px);
+  overflow: hidden;
+  opacity: 0;
+  translate: -6px 0;
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+.plot-tip.flip {
+  left: auto;
+  right: 14px;
+  max-width: calc(58cqi - 30px);
+  translate: 6px 0;
+}
+.on > .plot-tip {
+  opacity: 1;
+  translate: none;
+}
+.plot-tip small {
+  font-size: 11px;
+  color: #5d5a68;
+}
+.plot-tip span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.plot-tip span i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #10101540;
+}
+.plot-tip em {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+.plot-tip b {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+}
+.plot-area input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.plot-area:has(input:focus-visible) {
+  outline: 2px solid var(--lilac);
+  outline-offset: 6px;
+}
+.plot-months {
+  position: relative;
+  height: 16px;
+  margin: 10px var(--axis) 0 0;
+  font: 11px/16px var(--mono);
+  color: #a9a6b6;
+}
+.plot-months span {
+  position: absolute;
+  translate: -50%;
+  transition: color 0.15s;
+}
+.plot-months span:first-child {
+  translate: none;
+}
+.plot-months .on {
+  color: white;
+}
+.spark {
+  display: block;
+}
+@container (max-width: 560px) {
+  .plot-months span:nth-child(even) {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .plot {
+    --axis: 36px;
+  }
+  .plot-grid span {
+    left: calc(100% + 6px);
+    font-size: 10px;
+  }
+  .plot-months {
+    font-size: 10px;
+  }
+}

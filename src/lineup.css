@@ -1,0 +1,323 @@
+/* Zatwierdzony skład: czarna scena, karta gracza i pieczęć. Kolor --tone pochodzi od teamu. */
+.sheet:has(.lineup) {
+  width: min(960px, 95vw);
+  background: var(--ink);
+  color: white;
+}
+.sheet:has(.lineup) .close {
+  border-color: #ffffff42;
+  background: #10101599;
+}
+.sheet:has(.lineup) .close:hover {
+  background: #ffffff1c;
+}
+.lineup {
+  position: relative;
+  display: grid;
+  grid-template:
+    'stage head' auto
+    'stage list' auto
+    'stage go' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  max-height: 92dvh;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff3d transparent;
+  outline: none;
+  /* Droga karty ze środka okna na swoje miejsce: ćwierć szerokości okna */
+  --shift: calc(min(960px, 95vw) / 4);
+  background:
+    linear-gradient(#ffffff08 0 0) 4% 100% / 7% 38% no-repeat,
+    linear-gradient(#ffffff08 0 0) 14% 100% / 7% 64% no-repeat,
+    linear-gradient(#ffffff08 0 0) 25% 100% / 7% 48% no-repeat,
+    linear-gradient(#ffffff08 0 0) 36% 100% / 7% 82% no-repeat,
+    radial-gradient(circle at 24% 46%, color-mix(in srgb, var(--tone) 30%, transparent), transparent 46%);
+}
+.lineup-stage {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  padding: 44px 24px;
+}
+.lineup-card {
+  position: relative;
+  width: min(292px, calc((92dvh - 100px) * 0.68));
+  aspect-ratio: 308 / 452;
+}
+.lineup-card .me-front {
+  height: 100%;
+  cursor: default;
+}
+.lineup-seal {
+  position: absolute;
+  z-index: 2;
+  right: -46px;
+  top: 37%;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  aspect-ratio: 1;
+  color: var(--acid);
+  rotate: 8deg;
+  filter: drop-shadow(0 10px 18px #0007);
+}
+.lineup-seal > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+.lineup-seal > svg:last-of-type {
+  width: 40%;
+  height: 40%;
+  margin-top: -22%;
+  color: var(--ink);
+  stroke-width: 2;
+}
+.lineup-seal b {
+  position: absolute;
+  bottom: 20px;
+  padding: 7px 12px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font: 400 21px/1 var(--display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -14deg;
+}
+.lineup-head {
+  grid-area: head;
+  padding: 44px 44px 0 10px;
+}
+.sheet .lineup h2 {
+  margin: 0;
+  padding-right: 44px;
+  font-size: clamp(38px, 4.4vw, 58px);
+  text-wrap: balance;
+}
+.lineup p {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.5;
+  color: #c6c3d2;
+}
+.lineup-list {
+  grid-area: list;
+  padding: 6px 44px 0 10px;
+}
+.lineup .ticket {
+  margin: 8px 0 0;
+}
+.lineup .ticket > div {
+  min-height: 46px;
+  border-color: #ffffff1f;
+}
+.lineup .ticket span {
+  color: #c6c3d2;
+}
+.lineup .ticket small {
+  color: var(--tone);
+}
+.lineup-go {
+  grid-area: go;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 20px 44px 34px 10px;
+}
+.lineup-go .pill {
+  width: 100%;
+  height: 54px;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.lineup-go .pill.soft {
+  background: #ffffff17;
+  color: white;
+}
+.lineup-go .pill.soft:hover {
+  background: #ffffff2b;
+}
+.lineup-go a:not(.pill) {
+  justify-self: center;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lineup :focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 3px;
+}
+.lineup:focus-visible {
+  outline: none;
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .lineup-head {
+    padding-top: 28px;
+  }
+  .sheet .lineup h2 {
+    font-size: 38px;
+  }
+  .lineup .ticket > div {
+    min-height: 40px;
+  }
+  .lineup-go {
+    padding-block: 14px 22px;
+  }
+  .lineup-go .pill {
+    height: 46px;
+  }
+}
+@media (max-width: 760px) {
+  .sheet:has(.lineup) {
+    width: 100vw;
+  }
+  .lineup {
+    --shift: 0px;
+    grid-template: 'stage' 'head' 'go' 'list' / minmax(0, 1fr);
+    background:
+      linear-gradient(#ffffff08 0 0) 2% 0 / 13% 190px no-repeat,
+      linear-gradient(#ffffff08 0 0) 22% 0 / 13% 320px no-repeat,
+      linear-gradient(#ffffff08 0 0) 80% 0 / 13% 260px no-repeat,
+      linear-gradient(#ffffff08 0 0) 100% 0 / 13% 380px no-repeat,
+      radial-gradient(
+        circle at 50% 190px,
+        color-mix(in srgb, var(--tone) 32%, transparent),
+        transparent 300px
+      );
+  }
+  .lineup-stage {
+    padding: 30px 20px 22px;
+  }
+  .lineup-card {
+    width: min(222px, 32dvh);
+  }
+  .lineup-card .me-plate {
+    padding: 9px 11px 11px;
+  }
+  .lineup-card .me-plate small {
+    margin: 1px 0 8px;
+    font-size: 12px;
+  }
+  .lineup-card .me-slots {
+    gap: 6px;
+  }
+  .lineup-card .me-card-head {
+    inset: 17px 18px auto;
+    font-size: 16px;
+  }
+  .lineup-seal {
+    right: -52px;
+    top: 29%;
+    width: 112px;
+  }
+  .lineup-seal b {
+    bottom: 15px;
+    font-size: 18px;
+  }
+  .lineup-head {
+    padding: 0 20px;
+    text-align: center;
+  }
+  .sheet .lineup h2 {
+    padding: 0;
+    font-size: clamp(34px, 10.4vw, 46px);
+  }
+  .lineup-go {
+    padding: 18px 20px 6px;
+  }
+  .lineup-list {
+    padding: 0 20px 34px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .lineup-card {
+    animation: card-arrives 1.95s both;
+  }
+  .fresh .lineup-seal {
+    animation: seal-hits 0.3s 0.62s cubic-bezier(0.5, 0, 0.9, 0.5) both;
+  }
+  .fresh .lineup-seal i {
+    grid-area: 1 / 1;
+    width: 9px;
+    height: 26px;
+    border-radius: 3px;
+    background: var(--c);
+    opacity: 0;
+    animation: seal-spark 0.95s 0.9s cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  .fresh :is(.lineup-head, .lineup-list, .lineup-go) {
+    animation: lineup-in 0.45s 1.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .fresh .lineup-list {
+    animation-delay: 1.65s;
+  }
+  .fresh .lineup-go {
+    animation-delay: 1.75s;
+  }
+}
+@keyframes card-arrives {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--shift)) scale(0.3) rotate(-18deg);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+  24% {
+    opacity: 1;
+    transform: translateX(var(--shift)) scale(1.08) rotate(0);
+    animation-timing-function: linear;
+  }
+  46% {
+    transform: translateX(var(--shift)) scale(1.08);
+  }
+  /* Uderzenie pieczęci */
+  49% {
+    transform: translateX(var(--shift)) scale(1.01) rotate(2.4deg);
+  }
+  54% {
+    transform: translateX(var(--shift)) scale(1.1) rotate(-1deg);
+  }
+  59%,
+  74% {
+    transform: translateX(var(--shift)) scale(1.08);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes seal-hits {
+  0% {
+    opacity: 0;
+    transform: scale(3.4) rotate(-40deg);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes seal-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--turn));
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 2));
+  }
+}
+@keyframes lineup-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

@@ -1,0 +1,211 @@
+body:has(.year[open]) {
+  overflow: hidden;
+}
+dialog.year {
+  background: var(--ink);
+  color: white;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.year-in {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, 4vw) max(16px, env(safe-area-inset-bottom));
+  background: radial-gradient(
+    ellipse at 70% 80%,
+    color-mix(in srgb, var(--tone) 21%, transparent),
+    transparent 66%
+  );
+}
+.year-progress {
+  display: flex;
+  gap: 6px;
+}
+.year-progress i {
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #ffffff30;
+  flex: 1;
+}
+.year-progress b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tone);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.year-progress .done b {
+  transform: none;
+}
+.year-progress .shown b {
+  animation: year-progress var(--duration) linear forwards;
+}
+@keyframes year-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+.year header,
+.year-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+}
+.year header strong {
+  font: 800 24px/1 'Outfit Variable';
+  letter-spacing: -0.04em;
+  margin-right: auto;
+}
+.year header span,
+.year-nav span {
+  color: var(--tone);
+}
+.year header button,
+.year-nav button {
+  min-width: 46px;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #ffffff70;
+  border-radius: 50px;
+  display: grid;
+  place-items: center;
+}
+.year-nav {
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 650;
+}
+.year-nav button:last-child {
+  background: var(--tone);
+  color: var(--ink);
+}
+.year-nav button:disabled {
+  opacity: 0.3;
+}
+.year :focus-visible {
+  outline-offset: 3px;
+}
+.year-slide,
+.year-final {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.year-slide {
+  cursor: pointer;
+  isolation: isolate;
+  text-align: center;
+  padding: 24px 0;
+}
+.year-candles {
+  display: flex;
+  gap: 2%;
+  align-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, black, #0003 34% 66%, black);
+}
+.year-candles i {
+  display: block;
+  position: relative;
+  flex: 1;
+  border-radius: 12px;
+  background: var(--tone);
+  opacity: 0.32;
+  transform-origin: bottom;
+}
+.year-candles i::before {
+  content: '';
+  position: absolute;
+  inset: -9% 46%;
+  border-radius: 8px;
+  background: inherit;
+}
+.year-candles i:nth-child(3n) {
+  background: #ffa1d6;
+}
+.year-text {
+  min-width: 0;
+  max-width: 100%;
+  text-shadow: 0 3px 16px #101015ad;
+}
+.year-text h2 {
+  color: var(--tone);
+  font: 400 min(30dvh, calc(148vw / var(--len)))/1.3 var(--display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.year-text p {
+  font-size: clamp(18px, 2.4vw, 36px);
+  line-height: 1.28;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  max-width: 34ch;
+  margin: auto;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.year-final .share-body {
+  width: min(880px, 100%);
+  border-radius: 24px;
+  overflow: hidden;
+}
+.year-final .share-art {
+  height: clamp(250px, calc(100dvh - 200px), 740px);
+}
+@media (max-width: 720px), (max-height: 540px) {
+  .year-final .share-art {
+    height: clamp(175px, calc(100dvh - 375px), 53dvh);
+    padding: 10px;
+  }
+  .year-final .share-form {
+    display: block;
+  }
+  .year header,
+  .year-nav {
+    min-height: 60px;
+  }
+  .year header strong {
+    font-size: 21px;
+  }
+  .year-text h2 {
+    margin-block: 14px;
+  }
+  .year-candles {
+    align-items: flex-end;
+    mask-image: linear-gradient(to top, #000, #0001 68%);
+  }
+  .year-candles i {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .year-slide .year-text {
+    animation: year-rise 0.62s cubic-bezier(0.15, 0.83, 0.33, 1) both;
+  }
+  .year-candles i {
+    animation: year-grow 0.52s calc(var(--i) * 34ms) cubic-bezier(0.17, 0.8, 0.2, 1) both;
+  }
+  @keyframes year-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes year-rise {
+    from {
+      opacity: 0;
+      transform: translateY(50px) scale(0.93);
+    }
+  }
+}

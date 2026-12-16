@@ -1,0 +1,232 @@
+body:has(.share-box[open]) {
+  overflow: hidden;
+}
+dialog.share-box {
+  width: min(880px, 96vw);
+  max-height: 96dvh;
+  overflow: auto;
+  background: #faf9ff;
+  border-radius: 26px;
+  overscroll-behavior: contain;
+}
+.share-inner {
+  position: relative;
+}
+.share-body {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  align-items: center;
+  color: var(--ink);
+  background: #faf9ff;
+}
+.share-body h2 {
+  color: inherit;
+  font: 400 clamp(36px, 4vw, 56px)/1.1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.share-art {
+  height: min(84dvh, 700px);
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: linear-gradient(140deg, #d3c8ff, #ffa1d6 70%, #ffe4f2);
+}
+.share-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 15px #10101533);
+}
+.share-choices {
+  padding: 60px 24px 24px;
+  min-width: 0;
+}
+.share-form {
+  display: grid;
+  gap: 8px;
+  margin: 26px 0 10px;
+}
+.share-form > div {
+  display: flex;
+  padding: 4px;
+  background: #e6e2f1;
+  border-radius: 28px;
+}
+.share-form button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 24px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.share-form [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 2px 6px #10101518;
+}
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+}
+.share-actions .pill {
+  height: 48px;
+  justify-content: center;
+  gap: 9px;
+}
+/* Portale: okrągłe przyciski z logo, a pod nimi krótka instrukcja dla wybranego. */
+.share-post {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.share-post > span {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+.share-post button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e6e2f1;
+  transition:
+    translate 0.25s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.share-post button:hover {
+  translate: 0 -3px;
+  background: #d8d1ef;
+}
+.share-post button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.share-step {
+  display: grid;
+  scroll-margin-bottom: 14px;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--ink);
+  animation: share-step 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.share-choices .share-step p {
+  color: #d9d6e6;
+  line-height: 1.45;
+}
+.share-step b {
+  color: white;
+}
+.share-step .pill {
+  height: 44px;
+  justify-content: center;
+  gap: 8px;
+}
+@keyframes share-step {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.share-choices :is(p, [role='status']) {
+  font-size: 14px;
+  color: #565364;
+}
+.share-choices [role='status'] {
+  min-height: 24px;
+  padding-top: 5px;
+}
+.share-box .share-inner :focus-visible,
+.share-body .share-choices :focus-visible {
+  outline: 3px solid #5631cb;
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  dialog.share-box {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 720px), (max-height: 540px) {
+  .share-body {
+    display: block;
+  }
+  .share-art {
+    height: clamp(210px, calc(92dvh - 196px), 57dvh);
+    padding: 14px 36px;
+  }
+  .share-choices {
+    padding: 12px;
+  }
+  .share-choices h2 {
+    font-size: 26px;
+    text-align: center;
+  }
+  .share-form {
+    grid-template-columns: 1.25fr 1fr;
+    margin: 10px 0 4px;
+    gap: 4px;
+  }
+  .share-form button {
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .share-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    gap: 4px;
+  }
+  .share-actions .pill {
+    flex: 1 0 auto;
+    font-size: 13px;
+    padding: 0 9px;
+    gap: 6px;
+    min-height: 41px;
+    height: 41px;
+  }
+  .share-actions svg {
+    width: 16px;
+  }
+  .share-post {
+    margin-top: 10px;
+  }
+  .share-post > span {
+    font-size: 13px;
+  }
+  .share-post button {
+    width: 40px;
+    height: 40px;
+  }
+  .share-step {
+    padding: 12px;
+  }
+  .share-choices :is(p, [role='status']) {
+    font-size: 12px;
+    text-align: center;
+  }
+  .share-choices [role='status']:empty {
+    display: none;
+  }
+}
+
+.share-inner > .close {
+  top: 8px;
+  right: 8px;
+  background: #faf9ff;
+  z-index: 1;
+}
+@media (max-width: 720px) {
+  .share-art {
+    padding-inline: 46px;
+  }
+}

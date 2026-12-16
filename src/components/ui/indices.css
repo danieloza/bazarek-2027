@@ -1,0 +1,368 @@
+.flag {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--lilac);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px #ffffff2e;
+}
+.flag svg {
+  width: 100%;
+  height: 100%;
+}
+.flag svg[class] {
+  width: 74%;
+  height: 74%;
+}
+.index-picker {
+  position: relative;
+  flex: none;
+}
+.index-picker > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px 0 8px;
+  border-radius: 40px;
+  border: 1px solid #ffffff2e;
+  background: #17171d;
+  color: white;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.index-picker > button:hover,
+.index-picker > button[aria-expanded='true'] {
+  border-color: var(--lilac);
+  background: #292833;
+}
+.index-picker > button > svg {
+  transition: rotate 0.25s;
+}
+.index-picker > button[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+.index-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, calc(100vw - 60px));
+  padding: 10px;
+  border-radius: 22px;
+  border: 1px solid #ffffff2b;
+  background: #23232c;
+  box-shadow: 0 22px 50px #000a;
+  animation: index-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  transform-origin: top right;
+}
+@keyframes index-pop {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 -8px;
+  }
+}
+.index-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: white;
+  letter-spacing: normal;
+}
+.index-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 30px;
+  background: #14141a;
+  border: 1px solid #ffffff1f;
+  color: #bbb8c8;
+}
+.index-search:focus-within {
+  border-color: var(--lilac);
+}
+.index-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  background: none;
+  outline: none;
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+}
+.index-rows {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #888399 transparent;
+  margin-top: 6px;
+}
+.index-pop .index-rows {
+  max-height: min(330px, 46svh);
+}
+.index-rows [role='group'] > small {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  padding: 9px 8px 5px;
+  font: 11px var(--mono);
+  color: #a9a6b6;
+  background: var(--list, #23232c);
+}
+.index-rows button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 46px;
+  padding: 5px 9px 5px 8px;
+  border-radius: 14px;
+  text-align: left;
+  scroll-margin: 34px 0 6px;
+}
+.index-rows button:hover,
+.index-rows button.at {
+  background: #ffffff14;
+}
+.index-rows button[aria-selected='true'] {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.index-rows button > span:not(.flag) {
+  flex: 1;
+  min-width: 0;
+}
+.index-rows button b,
+.index-rows button small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.index-rows button b {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.index-rows button small {
+  font: 11px/1.35 var(--mono);
+  color: #a9a6b6;
+}
+.index-rows button[aria-selected='true'] small {
+  color: #4a4756;
+}
+.index-rows .spark {
+  flex: none;
+  width: 54px;
+  height: 24px;
+}
+.index-rows strong {
+  flex: none;
+  min-width: 58px;
+  text-align: right;
+  font: 13px var(--mono);
+  color: var(--acid);
+}
+.index-rows strong.loss {
+  color: var(--pink);
+}
+.index-rows button[aria-selected='true'] :is(strong, .spark) {
+  color: var(--ink) !important;
+}
+.index-rows p {
+  padding: 18px 10px;
+  font-size: 14px;
+  color: #bbb8c8;
+}
+/* iPhone powiększa stronę przy polach z mniejszym pismem. */
+@media (pointer: coarse) {
+  .index-search input {
+    font-size: 16px;
+  }
+}
+
+/* Kafelek wskaźnika odwraca się na drugą stronę z listą indeksów. */
+.gauge {
+  perspective: 1200px;
+  padding: 0 !important;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+.gauge-turn {
+  position: relative;
+  flex: 1;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.gauge.open .gauge-turn {
+  transform: rotateY(180deg);
+}
+.gauge-side {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: 26px;
+  background: #1e1e25;
+  border: 1px solid #ffffff0f;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: left;
+}
+/* Jak w karcie gracza: niewidoczna strona znika naprawdę, bo Safari potrafi pokazać lustrzany tył. */
+.gauge-back,
+.gauge.open .gauge-front {
+  visibility: hidden;
+  transition: visibility 0s 0.11s;
+}
+.gauge.open .gauge-back {
+  visibility: visible;
+  transition: none;
+}
+.gauge-front {
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  transition: border-color 0.2s;
+}
+.gauge-front:hover {
+  border-color: var(--lilac);
+}
+.gauge-back {
+  transform: rotateY(180deg);
+  padding: 14px;
+  --list: #1e1e25;
+}
+.gauge-back .index-list {
+  flex: 1;
+}
+.gauge-back .index-search {
+  margin-right: 50px;
+}
+.gauge-close {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #ffffff33;
+  border-radius: 50%;
+}
+.gauge-close:hover {
+  color: var(--ink);
+  background: var(--acid);
+}
+.gauge-back .index-rows {
+  flex: 1;
+}
+.gauge-back .index-rows button {
+  gap: 9px;
+  padding-inline: 6px;
+}
+.gauge-back .index-rows strong {
+  min-width: 42px;
+}
+.gauge-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.gauge-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  border-radius: 30px;
+  background: #2b2b35;
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+  transition: background 0.2s;
+}
+.gauge-front:hover .gauge-more {
+  background: var(--lilac);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gauge-turn {
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .gauge {
+    grid-column: span 2;
+    height: 212px;
+    transition: height 0.3s;
+  }
+  /* Lista indeksów z tyłu kafelka potrzebuje więcej miejsca niż sam wynik. */
+  .gauge.open {
+    height: 360px;
+  }
+  .gauge-front {
+    display: grid;
+    grid-template: 'name name' auto 'dial score' 1fr 'dial count' auto 'more more' auto / 46% 1fr;
+    column-gap: 18px;
+  }
+  .gauge-front .gauge-name {
+    grid-area: name;
+  }
+  .gauge-front .gauge-dial {
+    grid-area: dial;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+  .gauge-front > strong {
+    grid-area: score;
+    align-self: end;
+    margin: 0;
+    font-size: 46px;
+    text-align: left;
+  }
+  .gauge-front .gauge-count {
+    grid-area: count;
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+  }
+  .gauge-front .gauge-more {
+    grid-area: more;
+  }
+  .gauge-side {
+    border-radius: 19px;
+    padding: 16px;
+  }
+  .gauge-back {
+    padding: 10px;
+  }
+  .gauge-close {
+    top: 10px;
+    right: 10px;
+  }
+}

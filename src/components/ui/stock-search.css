@@ -1,0 +1,223 @@
+.stock-search {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px 12px !important;
+}
+.stock-search > :not(.stock-results) {
+  flex: none;
+  margin-inline: 8px;
+}
+.stock-search h3 {
+  margin-bottom: 12px;
+}
+.stock-search .index-search button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -8px;
+  color: white;
+}
+.stock-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.stock-filters button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 30px;
+  background: #2b2b35;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.stock-filters button > span:not(.flag) {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stock-filters button > svg {
+  flex: none;
+}
+.stock-filters button > svg:last-child {
+  transition: rotate 0.25s;
+}
+.stock-filters button:hover,
+.stock-filters button[aria-expanded='true'] {
+  border-color: var(--lilac);
+}
+.stock-filters button[aria-expanded='true'] > svg:last-child {
+  rotate: 180deg;
+}
+.stock-filters .set {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.stock-filters .flag {
+  width: 18px;
+  height: 18px;
+}
+.stock-count {
+  margin-block: 12px 4px;
+  font: 11px var(--mono);
+  color: #a9a6b6;
+}
+.stock-results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #888399 transparent;
+  animation: stock-swap 0.3s ease-out;
+}
+@keyframes stock-swap {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.stock-results > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 8px;
+  border-radius: 15px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.stock-results > button:hover {
+  background: #ffffff14;
+}
+.stock-results > button[aria-pressed='true'] {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.stock-results > button > :is(.company-logo, .stamp, .flag) {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 12px;
+}
+.stock-results > button > .flag {
+  border-radius: 50%;
+}
+.stock-results > button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.stock-results b,
+.stock-results small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stock-results > button b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.stock-results > button small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 11px/1.4 var(--mono);
+  color: #a9a6b6;
+}
+.stock-results > button[aria-pressed='true'] :is(small, strong) {
+  color: var(--ink);
+}
+.stock-results small .flag {
+  width: 13px;
+  height: 13px;
+}
+.stock-results strong {
+  flex: none;
+  font: 13px var(--mono);
+  color: var(--acid);
+}
+.stock-results strong.loss {
+  color: var(--pink);
+}
+.stock-results p {
+  padding: 18px 8px;
+  font-size: 14px;
+  color: #bbb8c8;
+}
+.stock-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 2px 8px 6px;
+}
+.stock-options button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 14px;
+  background: #282832;
+  text-align: left;
+  transition: background 0.15s;
+}
+.stock-options button:hover {
+  background: #3a3947;
+}
+.stock-options button[aria-pressed='true'] {
+  background: var(--acid);
+  color: var(--ink);
+}
+.stock-options button > svg {
+  flex: none;
+  color: var(--lilac);
+}
+.stock-options button[aria-pressed='true'] > svg {
+  color: var(--ink);
+}
+.stock-options b {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.stock-options small {
+  flex: none;
+  font: 11px var(--mono);
+  opacity: 0.7;
+}
+.only-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.only-stock :is(.company-logo, .stamp) {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+@media (max-width: 700px) {
+  .stock-search {
+    padding: 16px 8px 8px !important;
+  }
+}

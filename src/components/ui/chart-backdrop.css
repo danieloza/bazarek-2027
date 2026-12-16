@@ -1,0 +1,97 @@
+/* Wykresy w tle karty. Leżą pod treścią, nie łapią kliknięć i gasną ku krawędziom. */
+.chart-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+  mask-image: radial-gradient(115% 95% at 72% 58%, #000 25%, transparent 78%);
+  animation: cb-in 1.4s ease-out both;
+}
+.cb-grid line {
+  stroke: #ffffff12;
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+}
+.cb-slide {
+  animation: cb-slide var(--speed, 46s) linear infinite;
+  will-change: transform;
+}
+.cb-candles {
+  --speed: 58s;
+}
+.cb-candles line {
+  stroke-width: 1.5;
+}
+.cb-candles .up {
+  fill: color-mix(in srgb, var(--acid) 42%, transparent);
+  stroke: color-mix(in srgb, var(--acid) 55%, transparent);
+}
+.cb-candles .down {
+  fill: color-mix(in srgb, var(--pink) 38%, transparent);
+  stroke: color-mix(in srgb, var(--pink) 50%, transparent);
+}
+.cb-candles rect {
+  stroke: none;
+}
+.cb-line-0 {
+  --speed: 40s;
+  color: var(--acid);
+}
+.cb-line-1 {
+  --speed: 70s;
+  color: var(--lilac);
+}
+.cb-stroke,
+.cb-glow {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: cb-draw 2.6s 0.2s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+.cb-stroke {
+  stroke-width: 2.5;
+}
+.cb-glow {
+  stroke-width: 10;
+  opacity: 0.14;
+}
+.cb-area {
+  fill: currentColor;
+  opacity: 0.05;
+}
+.cb-line-1 .cb-stroke {
+  stroke-width: 1.8;
+  opacity: 0.75;
+}
+@keyframes cb-slide {
+  to {
+    transform: translateX(-1200px);
+  }
+}
+@keyframes cb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cb-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-backdrop,
+  .cb-slide,
+  .cb-stroke,
+  .cb-glow {
+    animation: none;
+  }
+  .cb-stroke,
+  .cb-glow {
+    stroke-dashoffset: 0;
+  }
+}

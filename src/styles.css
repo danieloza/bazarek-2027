@@ -1,0 +1,219 @@
+@import 'tailwindcss';
+@source './**/*.tsx';
+@import './hero.css';
+@import './game.css';
+@import './picker.css';
+@import './rank.css';
+@import './tape.css';
+:root {
+  --ink: #101015;
+  --acid: #d0ff63;
+  --lilac: #d3c8ff;
+  --pink: #ffa1d6;
+  --mono: 'Space Mono', monospace;
+  --display: 'Anton', Impact, sans-serif;
+  --line: #34343b;
+  --space: clamp(20px, 3.15vw, 80px);
+  --mast: 72px;
+  --tape: 58px;
+  font:
+    500 16px/1.5 'Manrope Variable',
+    sans-serif;
+  color: var(--ink);
+  background: #101015;
+  font-synthesis: none;
+  scroll-padding-top: calc(var(--mast) + var(--tape));
+}
+@media (max-width: 900px) {
+  :root {
+    --mast: 66px;
+  }
+}
+@media (max-width: 500px) and (min-height: 561px) {
+  :root {
+    --tape: 84px;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+button,
+a,
+input,
+select,
+textarea,
+summary {
+  touch-action: manipulation;
+}
+button,
+a,
+summary {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 3px solid #9777ff;
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--acid);
+  color: var(--ink);
+}
+button svg,
+a svg {
+  flex-shrink: 0;
+}
+button,
+a {
+  transition:
+    background 0.22s,
+    color 0.22s,
+    border-color 0.22s,
+    transform 0.25s,
+    opacity 0.2s;
+}
+button:active:not(:disabled),
+a:active {
+  scale: 0.98;
+}
+.pill {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  letter-spacing: -0.03em;
+  padding: 0 23px;
+  border-radius: 100px;
+  height: 53px;
+  font-weight: 750;
+  font-size: 16px;
+  white-space: nowrap;
+  line-height: 1.05;
+}
+.pill svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.28s;
+}
+.pill:hover:not(:disabled) svg {
+  transform: translate(2px, -2px);
+}
+.solid {
+  background: var(--ink);
+  color: white;
+}
+.solid:hover:not(:disabled) {
+  background: #342e48;
+}
+.lime {
+  color: var(--ink);
+  background: var(--acid);
+}
+.lime:hover:not(:disabled) {
+  background: #e2ffac;
+}
+.mono,
+.kicker {
+  font: 400 12px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+}
+.kicker {
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* Świece zasłaniające stronę przy przejściu między sekcjami */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: #101015;
+  touch-action: none;
+}
+.curtain i {
+  position: absolute;
+  top: -13%;
+  height: 126%;
+  background: linear-gradient(var(--lead) 10%, var(--tone) 0 90%, var(--lead) 0);
+  will-change: transform;
+}
+.curtain i::before,
+.curtain i::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 10%;
+  background: var(--lead);
+}
+.curtain i::before {
+  bottom: 100%;
+}
+.curtain i::after {
+  top: 100%;
+}
+.curtain b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  padding-top: 0.1em;
+  overflow: hidden;
+  font: 400 100px/1.2 var(--display);
+  letter-spacing: -0.028em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform-origin: 0 0;
+}
+.curtain b.flying {
+  overflow: visible;
+}
+.curtain span {
+  display: block;
+  transform-origin: 50% 100%;
+}
+/* Lot na górę strony po kliknięciu loga */
+.flight {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

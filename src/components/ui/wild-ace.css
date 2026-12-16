@@ -1,0 +1,103 @@
+.ace {
+  position: relative;
+  flex-shrink: 0;
+}
+.wild-ace {
+  position: relative;
+  display: block;
+  width: clamp(214px, 22vw, 324px);
+  aspect-ratio: 0.705;
+  cursor: grab;
+  /* Przewijanie strony palcem działa, w bok kręci się karta. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wild-ace[data-held] {
+  cursor: grabbing;
+}
+.wild-ace:focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 26px;
+  border-radius: 24px;
+}
+.wild-ace canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  max-width: none;
+  pointer-events: none;
+  opacity: 0;
+}
+.wild-ace[data-gl] canvas {
+  opacity: 1;
+}
+/* Płaska wersja, gdy przeglądarka nie ma WebGL2. */
+.ace-flat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  rotate: -11deg;
+  outline: 1.5px solid #0008;
+  outline-offset: -10px;
+  color: var(--ink);
+  padding: 5px 20px;
+  background: linear-gradient(115deg, #fba7de, #e5ceff 35%, #aceaf7 45%, #daff86, #ffdc87, #ff9abe);
+  border: 1px solid white;
+  box-shadow: 0 10px 80px #acff5c60;
+  border-radius: 24px;
+  transition: rotate 0.65s;
+}
+.wild-ace:hover .ace-flat {
+  rotate: 3deg;
+}
+.ace-flat strong {
+  font: 400 clamp(126px, 15vw, 230px)/1 var(--display);
+  align-self: center;
+}
+.ace-flat span {
+  font-size: clamp(28px, 3vw, 45px);
+}
+.ace-flat span:last-child {
+  rotate: 180deg;
+  align-self: end;
+}
+.ace-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 46px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #000a;
+  font: 12px var(--mono);
+  color: #d9d6e6;
+  transition: opacity 0.6s;
+}
+.ace-hint[data-done] {
+  opacity: 0;
+}
+@media (max-width: 700px) {
+  .ace {
+    width: fit-content;
+    margin: 0 auto 92px;
+  }
+  .wild-ace {
+    width: min(52vw, 214px);
+  }
+  .ace-flat strong {
+    font-size: 116px;
+  }
+  .ace-hint {
+    top: calc(100% + 34px);
+  }
+}

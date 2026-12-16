@@ -1,0 +1,134 @@
+/* Only with the tapes on screen, so focus inside the intro never nudges the page. */
+:root:has(.market-tapes.shown) {
+  scroll-padding-bottom: calc(var(--tape) + env(safe-area-inset-bottom, 0px));
+}
+.market-tape {
+  position: fixed;
+  z-index: 29;
+  inset-inline: 0;
+  display: flex;
+  height: var(--tape);
+  background: #16161b;
+  color: #faf9ff;
+  font: 400 13px/1 var(--mono);
+  visibility: hidden;
+  opacity: 0;
+  /* Leaves by fading in place: the header above turns transparent at the same moment. */
+  transition:
+    opacity 0.18s,
+    transform 0s 0.18s,
+    visibility 0s 0.18s;
+}
+.market-tape--gpw {
+  top: var(--mast);
+  border-bottom: 1px solid #ffffff1f;
+  transform: translateY(-100%);
+}
+.market-tape--world {
+  bottom: 0;
+  box-sizing: content-box;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid #ffffff1f;
+  transform: translateY(100%);
+}
+.shown .market-tape {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s,
+    visibility 0s;
+}
+.market-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 68px;
+  padding: 0 12px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  background: var(--acid);
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.market-window {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.market-embed,
+.market-embed > div {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.market-embed iframe {
+  display: block;
+  border: 0;
+}
+.market-loading,
+.market-message-inline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #16161b;
+}
+.market-message-inline {
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.market-message-inline a {
+  color: var(--acid);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.market-tape button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  border-left: 1px solid #ffffff1f;
+}
+.market-tape button:hover {
+  background: #2b2b34;
+}
+.market-tape button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 700px) {
+  .market-tape {
+    font-size: 12px;
+  }
+  .market-tag {
+    min-width: 58px;
+    padding-right: 9px;
+    padding-left: max(9px, env(safe-area-inset-left, 0px));
+  }
+  .market-tape button {
+    width: 46px;
+  }
+}
+@media (max-width: 900px) and (min-height: 561px) {
+  .mast.dark nav.open {
+    top: calc(100% + var(--tape) + 8px);
+  }
+}
+.tape-list-icon {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-pause-icon {
+    display: none;
+  }
+  .tape-list-icon {
+    display: block;
+  }
+}

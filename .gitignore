@@ -1,0 +1,13 @@
+node_modules/
+dist/
+research/*
+!research/gpw-logos*
+!research/katalog/
+!research/teamy/
+Bazarek-2027.html
+Bazarek-2027.jpg
+qa/
+test-results/
+playwright-report/
+*.zip
+*.log

@@ -1,0 +1,140 @@
+/* Podgląd etapów: ciemny przełącznik jak zakładki rankingu. Każdy etap ma swój kolor. */
+.stage-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: clamp(22px, 2.4vw, 38px);
+}
+.stage-switch > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 12px/1.3 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.stage-switch > span:before {
+  content: '';
+  width: 7px;
+  height: 15px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow:
+    -11px 5px 0 -1px currentColor,
+    11px -3px 0 -1px currentColor;
+  margin-inline: 11px 4px;
+  opacity: 0.7;
+}
+.stage-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 60px;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px #ffffff1c;
+}
+.stage-tabs button {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 17px;
+  border-radius: 60px;
+  color: #c0bfca;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.stage-tabs button:hover {
+  color: white;
+  background: #2b2a36;
+}
+.stage-tabs [aria-pressed='true'],
+.stage-tabs [aria-pressed='true']:hover {
+  color: var(--ink);
+  background: var(--tone);
+  box-shadow: 0 6px 20px -8px var(--tone);
+}
+.sample {
+  display: inline-block;
+  padding: 8px 14px 9px;
+  border: 2.5px solid currentColor;
+  border-radius: 10px;
+  color: var(--pink);
+  font: 400 clamp(17px, 1.5vw, 23px)/1 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+.section-title > div:has(> .sample) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px clamp(16px, 2vw, 34px);
+}
+.communities .sample {
+  margin-top: 12px;
+  color: var(--ink);
+}
+.me-lead > .sample {
+  margin: 4px 0 10px 4px;
+}
+.season-line {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+  max-width: none;
+  margin: -14px 0 28px;
+  font-size: 16px;
+  color: #bab9c2;
+}
+p.season-line {
+  max-width: 620px;
+}
+.season-line b {
+  margin-right: 10px;
+  color: white;
+}
+.season-line > span {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+}
+.season-line i {
+  width: 9px;
+  height: calc(12px + var(--tall) * 1px);
+  border-radius: 3px;
+  background: #ffffff2b;
+}
+.season-line .past {
+  background: var(--acid);
+}
+.season-line .now {
+  background: var(--acid);
+  animation: season-now 1.6s ease-in-out infinite alternate;
+}
+@keyframes season-now {
+  to {
+    opacity: 0.35;
+  }
+}
+/* Miesiące, które dopiero przyjdą */
+.plot-months .later,
+.me-months .later {
+  opacity: 0.45;
+}
+@media (max-width: 700px) {
+  .season-line {
+    margin-top: -8px;
+    margin-bottom: 22px;
+    font-size: 14px;
+  }
+  .stage-tabs button {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}

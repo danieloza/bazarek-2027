@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronUp, Crown } from 'lucide-react'
+import { percent } from '../../model'
+import type { Standing } from '../../rank'
+import type { Player } from '../../simulation'
+import { useSeason } from '../../stage'
+import { TeamFace } from '../../Teams'
+
+// The supplied LeaderboardCard adapted to the game's standings and shared period.
+type LeaderboardCardProps = {
+  title: string
+  rankings: Standing[]
+  onPick: (player: Player) => void
+}
+
+export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProps) {
+  const [all, setAll] = useState(false)
+  const { stage } = useSeason()
+  const leaders = rankings.filter(({ rank }) => rank <= 3)
+  const visible = all ? leaders : leaders.slice(0, 3)
+  return (
+    <section className="leaders" aria-label={title}>
+      <div className="leaders-title">
+        <h3>{title}</h3>
+        <span>{stage === 'during' ? 'od 4 stycznia do dziś' : '4 sty – 31 gru 2027'}</span>
+      </div>
+      <div className="podium">
+        {visible.map(({ player, rank, score, tied }) => (
+          <button
+            key={player.nick}
+            data-rank={rank}
+            onClick={() => onPick(player)}
+            title={'Pokaż skład gracza ' + player.nick}
+            aria-label={
+              'Miejsce ' + rank + (tied > 1 ? ' ex aequo' : '') + ', ' + player.nick + ', ' + percent(score)
+            }
+          >
+            <span className="podium-place">
+              {rank === 1 && <Crown size={18} />}0{rank}
+            </span>
+            <span className="podium-user">
+              <b>
+                {player.nick}
+                {player.self ? ' · Ty' : ''}
+              </b>
+              <small className="crew">
+                <TeamFace team={player.team} />
+                <span>{player.streamer ? 'Streamer' : player.team}</span>
+              </small>
+            </span>
+            <strong>{percent(score)}</strong>
+          </button>
+        ))}
+      </div>
+      {leaders.some(({ tied }) => tied > 1) && (
+        <div className="podium-ties">
+          <span>{leaders[0].tied === leaders.length ? 'Pierwsze miejsce ex aequo' : 'Remis na podium'}</span>
+          {leaders.length > 3 && (
+            <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? 'Zwiń' : 'Pokaż wszystkich (' + leaders.length + ')'}
+              {all ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,650 @@
+.communities {
+  background: radial-gradient(90% 50% at 12% 0, #e6e0ff, transparent), #cec6fa;
+}
+.communities .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 7%;
+}
+.community-header .pill {
+  margin-top: 34px;
+}
+/* Scena: ciemne tło, promienie w kolorze teamu, postać i czek, który wystaje poza ramę. */
+.charity {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  isolation: isolate;
+  max-width: 560px;
+  aspect-ratio: 1 / 1.02;
+  margin-top: 30px;
+  container-type: inline-size;
+  perspective: 900px;
+}
+.prize-stage {
+  position: absolute;
+  inset: 9% 0 7%;
+  overflow: hidden;
+  border-radius: 30px;
+  background:
+    radial-gradient(60% 55% at 50% 48%, color-mix(in srgb, var(--tone) 62%, transparent), transparent),
+    #15131f;
+  transition: background 0.4s;
+}
+.prize-rays {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 190%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(var(--tone) 0 7deg, transparent 7deg 18deg);
+  mask: radial-gradient(closest-side, #000 8%, transparent 78%);
+  opacity: 0.34;
+  animation: prize-rays 50s linear infinite;
+}
+.prize-word {
+  position: absolute;
+  inset: 5% -6% auto;
+  font: 400 25cqw/0.95 var(--display);
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: white;
+  opacity: 0.13;
+}
+.prize-stage i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 2cqw;
+  height: 3.4cqw;
+  border-radius: 2px;
+  background: var(--c);
+  rotate: var(--turn);
+  animation: prize-confetti 7s linear var(--late) infinite;
+}
+.prize-star {
+  position: absolute;
+  inset: 0 0 25%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  translate: calc(var(--px) * -2.2cqw) calc(var(--py) * -1cqw);
+  transition: translate 0.35s ease-out;
+  animation: prize-star 0.7s cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+.prize-star img,
+.prize-star .mystery {
+  height: 100%;
+  max-width: none;
+  filter: drop-shadow(0 0 1px #0006) drop-shadow(0 12px 24px #0009);
+}
+.prize-star .mystery {
+  height: 88%;
+  color: #0c0a13;
+  filter: drop-shadow(0 0 1.5px var(--tone))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--tone) 60%, transparent));
+}
+.cheque-shade {
+  position: absolute;
+  inset: auto -2.5% 0;
+  rotate: -3.4deg;
+  transform: rotateX(calc(var(--py) * -9deg)) rotateY(calc(var(--px) * 11deg));
+  translate: calc(var(--px) * 1.4cqw) 0;
+  transition:
+    transform 0.35s ease-out,
+    translate 0.35s ease-out;
+  filter: drop-shadow(0 16px 22px #17102f70);
+}
+/* Ząbki po bokach, jak po wyrwaniu z książeczki. */
+.cheque {
+  --bite: 1.15cqw;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 4.2cqw 6cqw 5.4cqw;
+  color: var(--ink);
+  background: linear-gradient(112deg, #e6ffa6, var(--acid) 38%, #b9f53b 78%, #dcff8c);
+  mask:
+    radial-gradient(circle at 0 50%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 0 0 / 51% 4.2cqw
+      repeat-y,
+    radial-gradient(circle at 100% 50%, transparent var(--bite), #000 calc(var(--bite) + 0.5px)) 100% 0 / 51%
+      4.2cqw repeat-y;
+}
+.cheque::before {
+  content: '';
+  position: absolute;
+  inset: 2.1cqw 3cqw;
+  border: 1.5px solid #10101570;
+  border-radius: 8px;
+  z-index: -1;
+}
+/* Połysk folii przejeżdża co kilka sekund. */
+.cheque::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, #fff9 40%, #ffc6ea99 55%, #b7e4ff80 68%, transparent);
+  mix-blend-mode: soft-light;
+  rotate: 16deg;
+  animation: prize-shine 5.5s ease-in-out infinite;
+}
+.cheque-print {
+  position: absolute;
+  z-index: -1;
+  right: -9cqw;
+  top: 50%;
+  translate: 0 -50%;
+  width: 56cqw;
+  fill: none;
+  stroke: #26400a;
+  stroke-width: 0.6;
+  opacity: 0.36;
+}
+.cheque-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 clamp(10px, 2.5cqw, 13px) / 1.3 var(--mono);
+  text-transform: uppercase;
+}
+.cheque-top span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.cheque strong {
+  display: block;
+  margin: 1cqw 0 2cqw;
+  font: 400 18.5cqw/1.02 var(--display);
+  letter-spacing: -0.02em;
+}
+.cheque dl {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 4cqw;
+}
+.cheque dt {
+  font: 400 clamp(9.5px, 2.2cqw, 12px) / 1.3 var(--mono);
+  color: #34421b;
+}
+.cheque dd {
+  font-size: clamp(14px, 3.5cqw, 18px);
+  font-weight: 780;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  padding-bottom: 4px;
+  border-bottom: 1.5px dashed #10101580;
+  overflow-wrap: anywhere;
+}
+.cheque small {
+  position: absolute;
+  inset: auto 6cqw 2.1cqw;
+  translate: 0 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 6px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: #cdfb62;
+  color: #101015b0;
+}
+/* Lista teamów */
+.switch-month {
+  justify-content: space-between;
+  margin-bottom: 26px;
+  position: relative;
+  z-index: 5;
+}
+.switch-month > button {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: var(--ink);
+  color: white;
+}
+.switch-month > button:hover {
+  background: #3a3157;
+}
+.month-picker {
+  flex: 1;
+  max-width: 320px;
+}
+.month-now {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  border-radius: 99px;
+  background: #ffffff8c;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.month-now:hover {
+  background: #ffffffc4;
+}
+.month-now svg {
+  position: absolute;
+  right: 18px;
+  transition: rotate 0.3s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+.month-now[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--acid);
+}
+.month-now[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+/* Panel ma szerokość całej listy teamów i otwiera się nad nią. */
+.month-list {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 12px;
+  border-radius: 26px;
+  background: radial-gradient(70% 70% at 100% 0, #453b78, transparent), #15131f;
+  box-shadow: 0 30px 60px -12px #1b103f99;
+  color: white;
+  scroll-margin: calc(var(--tape) + 90px) 0 calc(var(--tape) + 14px);
+  transform-origin: 50% 0;
+  animation: month-list 0.34s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+.month-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 10px 7px 7px;
+  border-radius: 17px;
+  background: #ffffff12;
+  text-align: left;
+  transition:
+    background 0.2s,
+    transform 0.3s cubic-bezier(0.2, 1.4, 0.3, 1);
+  animation: group-in 0.4s cubic-bezier(0.2, 1, 0.3, 1) calc(var(--i) * 18ms) both;
+}
+.month-list button:hover {
+  background: #ffffff29;
+  transform: translateY(-2px);
+}
+.month-list button:hover .team-bust :is(img, .mystery) {
+  scale: 1.1;
+}
+.month-list button:focus-visible {
+  outline: 2.5px solid var(--acid);
+  outline-offset: 2px;
+}
+.month-list [aria-selected='true'] {
+  background: var(--acid);
+  color: var(--ink);
+}
+.month-list [aria-selected='true']:hover {
+  background: #e0ff94;
+}
+.month-list .team-bust {
+  flex-shrink: 0;
+  width: 44px;
+  border-radius: 12px;
+  clip-path: inset(-30% 0 0 round 12px);
+}
+.month-list span:last-child {
+  min-width: 0;
+}
+.month-list b,
+.month-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.month-list b {
+  font-size: 15px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.month-list small {
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  color: #c9c4dc;
+}
+.month-list [aria-selected='true'] small {
+  color: #3d4d16;
+}
+.groups details {
+  margin-top: 9px;
+  border-radius: 20px;
+  background: #ffffff70;
+  transition:
+    background 0.22s,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: group-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--i) * 32ms) both;
+}
+.groups details:hover,
+.groups details[open] {
+  background: #ffffffc9;
+}
+.groups summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 34px 52px 1fr auto 18px;
+  gap: 14px;
+  min-height: 68px;
+  padding: 8px 18px 8px 16px;
+}
+.groups summary:focus-visible {
+  border-radius: 20px;
+}
+.group-no {
+  font: 400 25px/1 var(--display);
+  color: #10101580;
+}
+.group-name {
+  display: grid;
+  min-width: 0;
+}
+.group-name small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 400 11px/1.3 var(--mono);
+  color: #4b455f;
+}
+.group-name b {
+  font-size: 18px;
+  font-weight: 760;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.group-name i {
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 9px;
+  background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--fill) * 100%) no-repeat #1010151f;
+  transform-origin: left;
+  animation: group-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--i) * 32ms) both;
+}
+.groups summary strong {
+  font: 400 15px var(--mono);
+}
+.groups summary > svg {
+  transition: rotate 0.24s;
+}
+/* Kafel z postacią: dół obcięty do zaokrągleń, głowa wychodzi ponad krawędź. */
+.team-bust {
+  position: relative;
+  display: block;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 15px;
+  background: radial-gradient(circle at 50% 25%, #ffffffa8, transparent 70%), var(--tone);
+  clip-path: inset(-30% 0 0 round 15px);
+}
+.team-bust img {
+  position: absolute;
+  max-width: none;
+  transition: scale 0.3s cubic-bezier(0.2, 1.3, 0.4, 1);
+  transform-origin: 50% 60%;
+}
+.team-bust .mystery {
+  position: absolute;
+  inset: 4% 4% 0;
+  width: 92%;
+}
+.groups details:hover .team-bust :is(img, .mystery) {
+  scale: 1.07;
+}
+.mystery {
+  color: #15151b;
+  fill: currentColor;
+}
+.mystery text {
+  fill: var(--tone, white);
+  font: 400 38px/1 var(--display);
+}
+/* Zwycięzca miesiąca i podium */
+.groups .winner {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 24%, #15131f), #15131f 62%);
+  color: white;
+}
+.groups .winner:hover,
+.groups .winner[open] {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 34%, #1d1a2b), #1d1a2b 62%);
+}
+.groups .winner summary {
+  grid-template-columns: 40px 78px 1fr auto 18px;
+  min-height: 104px;
+  padding-block: 13px;
+}
+.winner .team-bust {
+  width: 78px;
+  border-radius: 20px;
+  clip-path: inset(-30% 0 0 round 20px);
+}
+.winner .group-no {
+  font-size: 42px;
+  color: var(--tone);
+}
+.winner .group-name small {
+  color: var(--tone);
+}
+.winner .group-name small svg {
+  fill: currentColor;
+}
+.winner .group-name b {
+  font-size: clamp(21px, 1.9vw, 27px);
+}
+.winner .group-name i {
+  height: 6px;
+  background: linear-gradient(var(--tone) 0 0) 0 / calc(var(--fill) * 100%) no-repeat #ffffff2b;
+}
+.winner summary strong {
+  font-size: 18px;
+  color: var(--tone);
+}
+.groups .medal {
+  background: #ffffffa8;
+}
+.groups .medal summary {
+  grid-template-columns: 34px 60px 1fr auto 18px;
+  min-height: 80px;
+}
+.medal .team-bust {
+  width: 60px;
+}
+.medal .group-no {
+  font-size: 32px;
+  color: var(--ink);
+}
+.groups details > div {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  padding: 4px 18px 18px;
+  font-size: 14px;
+  animation: rise 0.25s ease-out;
+}
+.groups details p {
+  overflow-wrap: anywhere;
+}
+.groups-note {
+  margin-top: 16px;
+  font: 12px var(--mono);
+  color: #4b455f;
+}
+@keyframes prize-rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes prize-confetti {
+  from {
+    transform: translateY(-30cqw) rotateX(0) rotateZ(0);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 0.95;
+  }
+  to {
+    transform: translateY(46cqw) rotateX(3turn) rotateZ(220deg);
+    opacity: 0;
+  }
+}
+@keyframes prize-star {
+  from {
+    transform: translateY(34%) scale(0.92);
+    opacity: 0;
+  }
+}
+@keyframes prize-shine {
+  0%,
+  35% {
+    transform: translateX(-160%);
+  }
+  75%,
+  to {
+    transform: translateX(420%);
+  }
+}
+@keyframes month-list {
+  from {
+    transform: translateY(-10px) scale(0.94);
+    opacity: 0;
+  }
+}
+@keyframes group-in {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@keyframes group-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 940px) {
+  .communities .wrap {
+    grid-template-columns: 1fr;
+    gap: 46px;
+  }
+  .community-header .charity {
+    grid-area: 1/2/5/3;
+    margin: 0;
+  }
+}
+@media (max-width: 700px) {
+  .community-header .charity {
+    width: 100%;
+    margin: 18px auto 0;
+  }
+  .cheque-shade {
+    inset: auto -1% 0;
+  }
+  .community-header .pill {
+    margin-top: 26px;
+  }
+  .groups summary {
+    grid-template-columns: 24px 48px 1fr auto 15px;
+    gap: 10px;
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+  .team-bust {
+    width: 48px;
+  }
+  .group-no {
+    font-size: 20px;
+  }
+  .group-name b {
+    font-size: 16px;
+  }
+  .groups summary strong {
+    font-size: 13px;
+  }
+  .groups .medal summary {
+    grid-template-columns: 24px 54px 1fr auto 15px;
+    min-height: 72px;
+  }
+  .medal .team-bust {
+    width: 54px;
+  }
+  .medal .group-no {
+    font-size: 25px;
+  }
+  .groups .winner summary {
+    grid-template-columns: 28px 68px 1fr auto 15px;
+    min-height: 94px;
+  }
+  .winner .team-bust {
+    width: 68px;
+  }
+  .winner .group-no {
+    font-size: 32px;
+  }
+  .winner .group-name b {
+    font-size: 20px;
+  }
+  .winner summary strong {
+    font-size: 15px;
+  }
+}
+@media (max-width: 600px) {
+  .month-list button {
+    gap: 7px;
+    padding: 6px 4px 6px 5px;
+  }
+  .month-list .team-bust {
+    width: 32px;
+  }
+  .month-list b {
+    font-size: 14px;
+  }
+  .month-list small {
+    font-size: 10.5px;
+    letter-spacing: -0.045em;
+  }
+}
+@media (min-width: 1181px) and (max-width: 1300px) {
+  .month-list .team-bust {
+    width: 38px;
+  }
+  .month-list small {
+    font-size: 10.5px;
+    letter-spacing: -0.045em;
+  }
+}
+@media (min-width: 941px) and (max-width: 1180px) {
+  .month-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 500px) {
+  .month-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 9px;
+  }
+}
+@media (min-width: 350px) and (max-width: 500px) {
+  .month-list .team-bust {
+    width: 38px;
+  }
+}

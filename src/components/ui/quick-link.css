@@ -1,0 +1,126 @@
+/* Skróty w nagłówku rankingu: krótka reakcja na kliknięcie i podświetlenie celu. */
+.rank-quick a {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-quick a {
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .rank-quick .fired {
+    background: var(--acid);
+    color: var(--ink);
+    animation: quick-press 0.42s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .rank-quick .fired .lucide-search {
+    animation: quick-search 0.6s ease-in-out;
+  }
+  .rank-quick .fired .lucide-arrow-up-right {
+    animation: quick-fly 0.5s ease-in-out;
+  }
+}
+@keyframes quick-press {
+  30% {
+    scale: 0.93;
+  }
+}
+@keyframes quick-search {
+  25% {
+    translate: -2px -3px;
+    rotate: -18deg;
+  }
+  60% {
+    translate: 3px 1px;
+    rotate: 12deg;
+  }
+}
+@keyframes quick-fly {
+  45% {
+    translate: 9px -9px;
+    opacity: 0;
+  }
+  46% {
+    translate: -9px 9px;
+    opacity: 0;
+  }
+}
+.quick-candles {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  height: 46px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.quick-candles i {
+  --c: var(--acid);
+  position: relative;
+  width: 7px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--c);
+  animation: quick-candle 0.65s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.quick-candles i::before {
+  content: '';
+  position: absolute;
+  inset: -6px 3px;
+  background: inherit;
+}
+.quick-candles i:nth-child(2) {
+  --c: var(--pink);
+  height: 12px;
+  animation-delay: 0.05s;
+}
+.quick-candles i:nth-child(3) {
+  --c: var(--lilac);
+  height: 26px;
+  animation-delay: 0.02s;
+}
+.quick-candles i:nth-child(4) {
+  --c: #a8dcff;
+  height: 15px;
+  animation-delay: 0.08s;
+}
+@keyframes quick-candle {
+  from {
+    translate: 0 40px;
+    scale: 1 0.3;
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 -8px;
+    opacity: 0;
+  }
+}
+.lookup.arrived {
+  animation: land-ring 1.05s ease-out;
+}
+h2.arrived {
+  animation: land-title 0.95s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes land-ring {
+  from {
+    box-shadow: 0 0 0 0 var(--acid);
+  }
+  to {
+    box-shadow: 0 0 0 16px transparent;
+  }
+}
+@keyframes land-title {
+  from {
+    color: var(--acid);
+    translate: 0 12px;
+  }
+  50% {
+    color: var(--acid);
+    translate: 0 0;
+  }
+}

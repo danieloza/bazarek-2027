@@ -1,0 +1,344 @@
+/* Okienko z filmem. Kolejność: noc rozlewa się z przycisku, kurs rośnie i pada, okno uderza w dno. */
+.film {
+  /* Ekran 16:9, który razem z napisem i stopką zawsze mieści się w oknie. */
+  --w: min(1120px, 100vw - 2 * var(--space), (100dvh - 232px) * 1.7778);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: clip;
+  color: white;
+}
+.film::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.film-night,
+.film > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.film-night {
+  background:
+    radial-gradient(60% 45% at 50% 104%, #ff5fb34d, transparent),
+    radial-gradient(45% 40% at 12% 0, #d0ff6321, transparent),
+    linear-gradient(#ffffff0a 1px, transparent 1px) 0 0 / 100% 64px,
+    linear-gradient(90deg, #ffffff0a 1px, transparent 1px) 0 0 / 64px 100%,
+    #0d0c14f5;
+  animation: film-night 0.62s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.film-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  perspective: 1400px;
+  animation: film-shake 0.5s linear 0.98s;
+}
+.film h2 {
+  display: flex;
+  justify-content: space-between;
+  width: var(--w);
+  margin-bottom: calc(var(--w) * 0.026);
+  font: 400 calc(var(--w) * 0.0945) / 1 var(--display);
+  letter-spacing: -0.015em;
+}
+.film h2 span {
+  display: flex;
+}
+.film h2 i {
+  font-style: normal;
+}
+.film-up {
+  color: var(--acid);
+}
+.film-up i {
+  transform-origin: bottom;
+  animation: film-up 0.46s cubic-bezier(0.2, 1.5, 0.35, 1) calc(0.06s + var(--i) * 40ms) both;
+}
+.film-down {
+  color: #ff5fb3;
+}
+/* Litery po upadku już nie stoją równo. */
+.film-down i {
+  rotate: calc(var(--r) * 7deg);
+  translate: 0 calc(var(--r) * 0.045em);
+  animation: film-down 0.6s cubic-bezier(0.5, 0, 0.85, 0.5) calc(0.5s + var(--i) * 18ms) both;
+}
+.film-drop {
+  position: relative;
+  width: var(--w);
+  transform-origin: 50% 100%;
+  animation: film-fall 0.86s 0.6s both;
+}
+.film-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: clamp(14px, calc(var(--w) * 0.026), 28px);
+  background: #08070d;
+  box-shadow:
+    0 0 0 1px #ffffff26,
+    0 0 0 9px #ffffff0d;
+}
+/* Blask z gradientu. Rozmyty cień tej wielkości przycinał pierwsze otwarcie o 0,1 s. */
+.film-drop:before {
+  content: '';
+  position: absolute;
+  inset: -12% -9% -26%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #ff5fb366, transparent);
+}
+.film-screen:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  animation: film-flash 0.4s ease-out 0.98s;
+}
+.film-screen iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.film-screen iframe[data-loaded] {
+  opacity: 1;
+}
+.film-wait {
+  display: grid;
+  place-items: center;
+  place-content: center;
+  gap: 18px;
+  height: 100%;
+  padding: 20px;
+  text-align: center;
+}
+.film-wait > svg {
+  width: 88px;
+  height: 88px;
+  padding: 27px;
+  border-radius: 50%;
+  background: var(--acid);
+  color: var(--ink);
+  animation: film-wait 0.9s ease-in-out infinite alternate;
+}
+.film-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: var(--w);
+  margin-top: 22px;
+  font-size: 14px;
+  color: #bdb8cf;
+  animation: film-foot 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 1.25s both;
+}
+.film-foot b {
+  color: white;
+}
+.film-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: white;
+  white-space: nowrap;
+}
+.film-foot a:hover {
+  color: var(--acid);
+}
+.film-close {
+  position: absolute;
+  z-index: 1;
+  top: max(18px, env(safe-area-inset-top));
+  right: var(--space);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  animation: film-close 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 1.2s both;
+}
+.film-close:hover {
+  background: var(--acid);
+  transform: rotate(90deg);
+}
+
+/* Zamknięcie jak w starym telewizorze: obraz zwija się do kreski, potem do kropki. */
+.film[data-leaving] .film-night {
+  animation: film-dawn 0.34s cubic-bezier(0.5, 0, 0.7, 0.2) 0.18s both;
+}
+.film[data-leaving] .film-drop {
+  transform-origin: 50% 50%;
+  animation: film-off 0.4s both;
+}
+.film[data-leaving] .film-screen:after {
+  animation: film-white 0.24s both;
+}
+.film[data-leaving] h2 i {
+  animation: film-gone 0.34s cubic-bezier(0.6, 0, 0.9, 0.5) calc(var(--i) * 9ms) both;
+}
+.film[data-leaving] :is(.film-foot, .film-close) {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes film-night {
+  from {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+}
+@keyframes film-dawn {
+  from {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+}
+@keyframes film-up {
+  from {
+    transform: translateY(1.1em) scaleY(0.1);
+    opacity: 0;
+  }
+}
+@keyframes film-down {
+  0% {
+    transform: translateY(-75vh) rotate(calc(var(--r) * 50deg));
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  64% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  80% {
+    transform: translateY(-0.17em) rotate(calc(var(--r) * -9deg));
+    animation-timing-function: ease-in;
+  }
+}
+/* 44% z 0,86 s plus opóźnienie 0,6 s to chwila uderzenia, 0,98 s. */
+@keyframes film-fall {
+  0% {
+    transform: translateY(-130vh) rotateX(46deg) rotate(-9deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  44% {
+    transform: scale(1.015, 0.93);
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1);
+  }
+  64% {
+    transform: translateY(-26px) rotate(0.9deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  82% {
+    transform: scale(1.004, 0.985);
+  }
+}
+@keyframes film-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  12% {
+    translate: -9px 15px;
+  }
+  28% {
+    translate: 8px -10px;
+  }
+  46% {
+    translate: -5px 6px;
+  }
+  66% {
+    translate: 3px -3px;
+  }
+}
+@keyframes film-flash {
+  from {
+    opacity: 0.85;
+  }
+}
+@keyframes film-wait {
+  to {
+    transform: scale(1.1);
+  }
+}
+@keyframes film-foot {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@keyframes film-close {
+  from {
+    transform: scale(0) rotate(-120deg);
+  }
+}
+@keyframes film-off {
+  55% {
+    transform: scale(1.02, 0.008);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0, 0.008);
+    opacity: 1;
+  }
+}
+@keyframes film-white {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes film-gone {
+  to {
+    transform: translateY(70vh) rotate(calc(var(--r) * 60deg));
+    opacity: 0;
+  }
+}
+
+/* Wąski ekran: napis w dwóch rzędach, bo w jednym byłby za drobny. */
+@media (max-aspect-ratio: 1/1) {
+  .film {
+    --w: min(100vw - 2 * var(--space), (100dvh - 400px) * 1.7778);
+  }
+  .film h2 {
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: calc(var(--w) * 0.07);
+    font-size: calc(var(--w) * 0.194);
+    line-height: 1.04;
+  }
+}
+/* Telefon w poziomie: najważniejszy jest film. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .film {
+    --w: min(100vw - 2 * var(--space) - 120px, (100dvh - 92px) * 1.7778);
+  }
+  .film h2 {
+    font-size: calc(var(--w) * 0.07);
+    margin-bottom: 10px;
+  }
+  .film-foot {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+}
