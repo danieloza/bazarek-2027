@@ -217,7 +217,7 @@ test('puste pole liczy się jako zero w wyniku, rankingu i porównaniach', async
 
   await expect(page.locator('.graph')).toContainText(percent(last(self.series)))
   await page.locator('#nick-search').fill('Gracz_Discord')
-  await page.locator('.person button').first().click()
+  await page.locator('.person .rank-row > svg').first().click({ force: true })
   await expect(page.locator('.person .detail')).toContainText('Puste pole')
   await expect(page.locator('#porownania')).toContainText('Puste pole')
   await expect(page.locator('body')).not.toContainText(/gotów[kc]/i)

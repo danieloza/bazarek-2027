@@ -159,7 +159,11 @@ export function Community({
                     {i === 0 && <Crown size={13} />}
                     {i === 0 ? 'Prowadzi team' : 'Team'}
                   </small>
-                  <b>{g.team}</b>
+                  <b>
+                    <a className="person-link" href={profileLink(g.streamer.nick)}>
+                      {g.team}
+                    </a>
+                  </b>
                   <i aria-hidden="true" />
                 </span>
                 <strong>{percent(g.value)}</strong>

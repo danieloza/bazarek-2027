@@ -289,10 +289,11 @@ function Standings({
               p.self && 'my-row',
             )}
           >
-            <button
+            <div
               className="rank-row"
-              aria-expanded={expanded === p}
-              onClick={() => {
+              onClick={(e) => {
+                // Nick prowadzi do profilu, reszta wiersza rozwija szczegóły.
+                if ((e.target as Element).closest('a')) return
                 expand(p === expanded ? null : p)
                 select(p)
               }}
@@ -304,9 +305,11 @@ function Standings({
                 ) : (
                   <i style={{ background: colors[rank % 4][0] }}>{p.nick[0].toUpperCase()}</i>
                 )}
-                <span>
-                  {p.nick}
-                  {p.self && ' (Ty)'}
+                <span className="row-nick">
+                  <a className="person-link" href={profileLink(p.nick)}>
+                    {p.nick}
+                    {p.self && ' (Ty)'}
+                  </a>
                 </span>
                 {p.streamer && !streamers && <em>Streamer</em>}
               </b>
@@ -335,7 +338,12 @@ function Standings({
               </span>
               <strong className={score < 0 ? 'loss' : ''}>{percent(score)}</strong>
               <ChevronDown size={16} />
-            </button>
+              <button
+                className="row-open"
+                aria-label={'Szczegóły gracza ' + p.nick}
+                aria-expanded={expanded === p}
+              />
+            </div>
             {expanded === p && (
               <div className="detail">
                 {p.streamer ? (

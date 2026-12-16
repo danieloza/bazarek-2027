@@ -3,6 +3,7 @@ import { Plus, Search, X } from 'lucide-react'
 import { Flag, countryName } from '../../countries'
 import { benchmarks, regions, type Region } from '../../indices'
 import { delta, fold, percent } from '../../model'
+import { profileLink } from '../../profile'
 import { rankPlayers, type Standing } from '../../rank'
 import { checkpoints, indices, last, mean, type IndexName, type Player } from '../../simulation'
 import { useSeason } from '../../stage'
@@ -232,7 +233,11 @@ function Trend({
             onPointerLeave={() => highlight('')}
           >
             <i style={{ background: color }} />
-            <b>{labelFor(p)}</b>
+            <b>
+              <a className="person-link" href={profileLink(p.nick)}>
+                {labelFor(p)}
+              </a>
+            </b>
             <strong style={{ color }}>{percent(p.series[month])}</strong>
             <button
               type="button"

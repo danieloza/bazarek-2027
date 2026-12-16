@@ -114,8 +114,11 @@ export default function App() {
   const here = separate ? 'panel' : active
   // Na telefonie główny przycisk stoi w nagłówku, gdy ma dokąd prowadzić. Konto zwija się wtedy do ikony.
   const handy = !separate && !!active && (registrationOpen || !!entry)
+  // Własny nick prowadzi do panelu. Powrót ma wtedy trafić w to samo miejsce listy, jak po cudzym profilu.
+  const viaNick = useRef(false)
   useLayoutEffect(() => {
     if (!visiting || (profile && !mine)) return
+    viaNick.current = mine
     const dest = mine ? PANEL : '#ranking'
     history.replaceState(null, '', dest)
     setView(dest)
@@ -306,7 +309,9 @@ export default function App() {
   const was = useRef(screen)
   useLayoutEffect(() => {
     if (was.current === screen) return
-    const back = was.current.startsWith('#gracz/') && !screen ? history.state?.listY : undefined
+    const visited = was.current.startsWith('#gracz/') || viaNick.current
+    const back = visited && !screen ? history.state?.listY : undefined
+    if (!screen) viaNick.current = false
     was.current = screen
     // Ukryte sekcje miały zerowy rozmiar, więc muszą zmierzyć się od nowa.
     window.dispatchEvent(new Event('resize'))

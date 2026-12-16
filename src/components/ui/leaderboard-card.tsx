@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Crown } from 'lucide-react'
 import { percent } from '../../model'
+import { profileLink } from '../../profile'
 import type { Standing } from '../../rank'
 import type { Player } from '../../simulation'
 import { useSeason } from '../../stage'
@@ -26,22 +27,16 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
       </div>
       <div className="podium">
         {visible.map(({ player, rank, score, tied }) => (
-          <button
-            key={player.nick}
-            data-rank={rank}
-            onClick={() => onPick(player)}
-            title={'Pokaż skład gracza ' + player.nick}
-            aria-label={
-              'Miejsce ' + rank + (tied > 1 ? ' ex aequo' : '') + ', ' + player.nick + ', ' + percent(score)
-            }
-          >
+          <div className="podium-card" key={player.nick} data-rank={rank}>
             <span className="podium-place">
               {rank === 1 && <Crown size={18} />}0{rank}
             </span>
             <span className="podium-user">
               <b>
-                {player.nick}
-                {player.self ? ' · Ty' : ''}
+                <a className="person-link" href={profileLink(player.nick)}>
+                  {player.nick}
+                  {player.self ? ' · Ty' : ''}
+                </a>
               </b>
               <small className="crew">
                 <TeamFace team={player.team} />
@@ -49,7 +44,15 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
               </small>
             </span>
             <strong>{percent(score)}</strong>
-          </button>
+            <button
+              className="row-open"
+              onClick={() => onPick(player)}
+              title={'Pokaż skład gracza ' + player.nick}
+              aria-label={
+                'Pokaż skład gracza ' + player.nick + ', miejsce ' + rank + (tied > 1 ? ' ex aequo' : '')
+              }
+            />
+          </div>
         ))}
       </div>
       {leaders.some(({ tied }) => tied > 1) && (

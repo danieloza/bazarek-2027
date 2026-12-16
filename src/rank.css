@@ -310,6 +310,48 @@ footer {
 .rank-row svg {
   justify-self: end;
 }
+/* Przycisk na cały wiersz albo kartę. Nad nim leżą tylko nick z linkiem do profilu i pola z dymkiem. */
+.row-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.rank-row:not(.head) {
+  position: relative;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.rank-row, .podium-card):has(> .row-open:active) {
+  scale: 0.98;
+}
+.rank-row [title],
+.rank-row .person-link,
+.podium .person-link {
+  position: relative;
+  z-index: 1;
+}
+.rank-row .row-nick {
+  overflow: visible;
+}
+/* Ujemny margines powiększa pole dotyku, a wysokość wiersza zostaje. */
+.row-nick .person-link,
+.podium .person-link,
+.groups .group-name .person-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: -8px;
+  padding-block: 8px;
+}
+.row-nick .person-link,
+.podium .person-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.row-nick, .podium, .group-name, .cmp-player) .person-link:not(:hover, :focus-visible) {
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+}
 .rank-row.head,
 .rank-row.head span,
 .rank-row.head span:nth-child(5) {

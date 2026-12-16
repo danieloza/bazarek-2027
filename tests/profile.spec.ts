@@ -172,7 +172,7 @@ for (const [area, selector] of [
   test('przejście z listy ' + area, async ({ page }) => {
     if (area !== 'lidera') await account(page, area === 'dziesiątki')
     await page.goto(area === 'lidera' ? '/#spolecznosci' : '/?etap=final#panel')
-    if (area === 'lidera') await page.locator('#spolecznosci .groups summary').first().click()
+    if (area === 'lidera') await page.locator('#spolecznosci .groups summary > strong').first().click()
     const link = page.locator(selector).first()
     const name = await link.textContent()
     await expect(link).toHaveAttribute('href', route(name!).slice(1))
@@ -180,3 +180,73 @@ for (const [area, selector] of [
     await expect(profile(page).locator('h1')).toHaveText(name!)
   })
 }
+for (const [area, hash, link, beside, opened] of [
+  ['rankingu', '#gracze', '.person .person-link', '.person .rank-row > strong', '.person .detail'],
+  ['podium', '#gracze', '.podium .person-link', '.podium-card > strong', '.person .detail'],
+  ['porównań', '#porownania', '.cmp-player .person-link', '', ''],
+  [
+    'społeczności',
+    '#spolecznosci',
+    '.groups summary .person-link',
+    '.groups summary > strong',
+    '.groups details[open]',
+  ],
+]) {
+  test('nick z ' + area + ' otwiera profil, a klik obok nie', async ({ page }) => {
+    await page.goto('/' + hash)
+    const name = page.locator(link).nth(1)
+    const text = await name.innerText()
+    await name.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const y = await page.evaluate(() => scrollY)
+    await name.click()
+    await expect(profile(page).locator('h1')).toHaveText(text)
+    await page.goBack()
+    await expect(profile(page)).toHaveCount(0)
+    await expect(name).toBeInViewport()
+    await expect.poll(async () => Math.abs(y - (await page.evaluate(() => scrollY)))).toBeLessThan(12)
+    if (!beside) return
+    // Samo wejście na profil niczego na liście nie rozwija.
+    await expect(page.locator(opened)).toHaveCount(0)
+    // Nad wynikiem leży przycisk na cały wiersz, więc klikamy w miejsce, a nie w sam napis.
+    await page.locator(beside).nth(1).click({ force: true })
+    await expect(page.locator(opened)).toHaveCount(1)
+    await expect(profile(page)).toHaveCount(0)
+  })
+}
+test('nazwa drużyny prowadzi do jej streamera, w każdym wierszu', async ({ page }) => {
+  await page.goto('/#spolecznosci')
+  const names = page.locator('.groups summary .person-link')
+  await expect(names).toHaveCount(12)
+  for (const name of await names.all()) {
+    const team = (await name.textContent())!
+    const streamer = players.find((p) => p.streamer && p.team === team)!
+    await expect(name).toHaveAttribute('href', route(streamer.nick).slice(1))
+  }
+})
+test('wiersz rankingu i nick działają osobno z klawiatury', async ({ page }) => {
+  await page.goto('/#gracze')
+  const row = page.locator('.person').first()
+  const name = row.locator('.rank-row .person-link')
+  const text = await name.innerText()
+  const open = row.getByRole('button', { name: 'Szczegóły gracza ' + text, exact: true })
+  await open.press('Enter')
+  await expect(open).toHaveAttribute('aria-expanded', 'true')
+  await open.press('Enter')
+  await expect(open).toHaveAttribute('aria-expanded', 'false')
+  await name.press('Enter')
+  await expect(profile(page).locator('h1')).toHaveText(text)
+})
+test('własny nick w rankingu prowadzi do panelu, a powrót do tego samego miejsca', async ({ page }) => {
+  await account(page)
+  await page.goto('/#gracze')
+  await page.locator('.tools .jump').click()
+  const mine = page.locator('.my-row .rank-row .person-link')
+  await expect(mine).toHaveText('Gracz_Discord (Ty)')
+  await mine.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const y = await page.evaluate(() => scrollY)
+  await mine.click()
+  await expect(page).toHaveURL(/#panel$/)
+  await page.goBack()
+  await expect(mine).toBeInViewport()
+  await expect.poll(async () => Math.abs(y - (await page.evaluate(() => scrollY)))).toBeLessThan(12)
+})

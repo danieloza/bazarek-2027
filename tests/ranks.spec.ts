@@ -49,7 +49,7 @@ test('identyczne dzikie karty dzielą miejsce niezależnie od wyniku spółek', 
   await expect(page.locator('.tools .jump')).toHaveText('Moje miejsce · #1')
   await expect(page.locator('.podium-ties')).toContainText('Pierwsze miejsce ex aequo')
   await page.locator('.podium-ties button').click()
-  await expect(page.locator('.podium button[data-rank="1"]')).toHaveCount(tied)
+  await expect(page.locator('.podium-card[data-rank="1"]')).toHaveCount(tied)
   await expect(page.locator('.person .rank-row > span:first-child')).toHaveText(Array(10).fill('01'))
   await page.getByLabel('Następna strona', { exact: true }).click()
   await expect(page.locator('.person .rank-row > span:first-child').nth(tied - 10)).toHaveText(
@@ -92,7 +92,7 @@ test('remis w rankingu głównym nie podmienia gracza w porównaniach', async ({
   await expect(page.locator('.tools .jump')).toHaveText('Moje miejsce · #1')
   await expect(page.locator('.member-line')).toContainText('#1 /')
   await expect(page.locator('.cmp-you th')).toContainText('#1 Gracz_Discord')
-  await expect(page.locator('.podium button[data-rank="1"]')).toHaveCount(2)
+  await expect(page.locator('.podium-card[data-rank="1"]')).toHaveCount(2)
   await page.locator('.cmp-toolbar').getByText('Wyczyść').click()
   const picker = page.getByLabel('Dodaj gracza po nicku')
   await picker.fill('Gracz_Discord')

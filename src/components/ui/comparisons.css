@@ -230,6 +230,10 @@
 .cmp-player b {
   margin-right: auto;
 }
+.cmp-player .person-link {
+  display: block;
+  padding-block: 10px;
+}
 .cmp-player button {
   display: grid;
   place-items: center;
