@@ -2,9 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { countriesFor, countryName, Flag } from '../../countries'
 import { benchmark, benchmarks, regions, type Benchmark, type IndexName } from '../../indices'
-import { fold, percent } from '../../model'
-import { useSeason } from '../../stage'
-import { Spark } from './plot'
+import { fold } from '../../model'
 import './indices.css'
 
 export function findIndices(query: string) {
@@ -21,7 +19,7 @@ export function findIndices(query: string) {
   )
 }
 
-// Lista indeksów pogrupowana regionami. Prawa kolumna zależy od miejsca: wynik albo liczba graczy.
+// Lista indeksów pogrupowana regionami. Wskaźnik może dołożyć liczbę graczy.
 export function IndexList({
   value,
   choose,
@@ -31,7 +29,7 @@ export function IndexList({
 }: {
   value: IndexName
   choose: (name: IndexName) => void
-  detail: (item: Benchmark) => ReactNode
+  detail?: (item: Benchmark) => ReactNode
   focused?: boolean
   escape?: () => void
 }) {
@@ -117,7 +115,7 @@ export function IndexList({
                       <b>{b.name}</b>
                       <small>{countryName(b.country)}</small>
                     </span>
-                    {detail(b)}
+                    {detail?.(b)}
                   </button>
                 )
               })}
@@ -142,7 +140,6 @@ export function IndexPicker({
   const [open, show] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const { month } = useSeason()
   useEffect(() => {
     if (!open) return
     const outside = (e: PointerEvent) => {
@@ -177,6 +174,7 @@ export function IndexPicker({
       </button>
       {open && (
         <div className="index-pop">
+          <p className="index-purpose">Indeks odniesienia w symulacji</p>
           <IndexList
             focused
             value={value}
@@ -185,12 +183,6 @@ export function IndexPicker({
               choose(name)
               close()
             }}
-            detail={(b) => (
-              <>
-                <Spark series={b.series.slice(0, month + 1)} />
-                <strong className={b.series[month] < 0 ? 'loss' : ''}>{percent(b.series[month])}</strong>
-              </>
-            )}
           />
         </div>
       )}

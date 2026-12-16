@@ -129,6 +129,9 @@ test('katalog cen dzikich kart jest kompletny', async ({ request }) => {
 
 test('mieszkania, karty i skórki mają ceny, źródło i ikonki', async ({ page }) => {
   const raw: Wild = await (await page.request.get('/dzikie.json')).json()
+  await page.route('**/api/skin-prices', (route) =>
+    route.fulfill({ json: { at: Date.now(), prices: { 'AWP · Dragon Lore': 12345 } } }),
+  )
   const digits = (price: number) => new RegExp(String(price).replace(/\B(?=(\d{3})+$)/g, '\\s?'))
   await open(page, 2)
   const source = modal(page).locator('.price-source')
@@ -156,20 +159,20 @@ test('mieszkania, karty i skórki mają ceny, źródło i ikonki', async ({ page
   await rows(page).first().click()
   await expect(chosen).toHaveText(digits(raw.cards[0][1]!))
   await expect(modal(page).locator('.preview-wild .company-logo img')).toBeVisible()
-  // Brak ceny jest napisany wprost.
+  // Cena za konkretny egzemplarz jest oznaczona jako wynik aukcji.
   await modal(page).getByRole('textbox').fill('Illustrator')
-  await expect(rows(page).first().locator('.price')).toHaveText('brak ceny')
+  await expect(rows(page).first().locator('.price')).toHaveText('wycena po wyborze')
   await rows(page).first().click()
-  await expect(chosen).toHaveText('Brak danych o cenie')
+  await expect(chosen).toContainText('Aukcja Goldin')
 
   await button(page, 'Skórki CS2').click()
-  await expect(source).toContainText('Skinport')
+  await expect(source).toContainText('oferty Skinport · pobrano')
   // Polska nazwa z poprzedniej wersji listy dalej prowadzi do tej skórki.
   await modal(page).getByRole('textbox').fill('smocza wiedza')
   await expect(rows(page).first()).toContainText('AWP · Dragon Lore')
   await expect(rows(page).first().locator('.price abbr')).toHaveText(/^(FN|MW|FT|WW|BS)$/)
   await rows(page).first().click()
-  await expect(chosen).toHaveText(digits(raw.skins[0][1]!))
+  await expect(chosen).toHaveText(digits(12345))
   expect(await modal(page).evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
 })
 
@@ -202,11 +205,11 @@ test('krypto, kruszce i penny stocks pokazują kurs z TradingView', async ({ pag
     await expect(frame).toHaveCount(1)
     await expect(frame).toHaveAttribute('data-tv-symbol', symbol)
   }
-  // Rodu nie ma w darmowych notowaniach i strona mówi to wprost.
+  // Rod ma datowaną cenę producenta zamiast widżetu giełdowego.
   await button(page, 'Kruszce').click()
   await modal(page).getByRole('textbox').fill('Rod')
   await rows(page).first().click()
-  await expect(modal(page).locator('.preview-wild')).toContainText('Brak danych o kursie')
+  await expect(modal(page).locator('.preview-wild')).toContainText('Cena sprzedaży Umicore')
   await expect(frame).toHaveCount(0)
 })
 

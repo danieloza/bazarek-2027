@@ -32,7 +32,7 @@ test('szukanie po kraju i branży otwiera wykres i pokazuje, kto ma spółkę', 
   await expect(tile(page).getByRole('status')).toHaveText(count)
   await results(page).first().click()
   await expect(page.locator('.hold-name')).toContainText('Nintendo')
-  await expect(page.locator('.asset-quote')).toContainText('bezpośrednio w TradingView')
+  await expect(page.locator('.asset-quote')).toContainText('Nintendo we Frankfurcie')
   await page.locator('.hold-controls').getByRole('button', { name: 'Symulacja' }).click()
   await expect(page.locator('.stock-history')).toContainText('Nikkei 225')
 
@@ -143,9 +143,13 @@ test('symbole TradingView: giełdy skandynawskie, Hongkong, Indie i giełdy zamk
     ['NYSE', 'BRK-B', 'NYSE:BRK.B', 'NYSE:BRK.B'],
     ['HKEX', '00700', 'HKEX:700', null],
     ['NSE', 'TCS', 'NSE:TCS', 'BSE:TCS'],
-    ['Tokyo', '7974', 'TSE:7974', null],
+    ['Tokyo', '7203', 'TSE:7203', null],
   ] as const)
     expect(quoteFor({ market, symbol })).toEqual({ code, embed })
+  expect(quoteFor({ market: 'Tokyo', symbol: '7974' })).toMatchObject({
+    code: 'TSE:7974',
+    embed: 'FWB:NTO',
+  })
 })
 
 test('wykres TradingView wjeżdża dopiero po kliknięciu i tylko gdy się wczyta', async ({ page }) => {
@@ -171,13 +175,13 @@ test('wykres TradingView wjeżdża dopiero po kliknięciu i tylko gdy się wczyt
   await expect(page.locator('.market-wait')).toHaveCount(0)
   await expect(page.locator('.market-chart iframe')).toBeVisible()
   // Spółka z Tokio: giełda nie pozwala pokazać notowań, więc jest tylko link.
-  await tile(page).getByRole('textbox').fill('nintendo japonia')
-  await expect(results(page).first()).toContainText('7974')
+  await tile(page).getByRole('textbox').fill('toyota japonia')
+  await expect(results(page).first()).toContainText('7203')
   await results(page).first().click()
-  await expect(page.locator('.hold-name')).toContainText('Nintendo')
+  await expect(page.locator('.hold-name')).toContainText('Toyota')
   await page.locator('.hold-controls').getByRole('button', { name: 'TradingView' }).click()
   await expect(page.locator('.market-chart')).toHaveClass(/closed/)
-  await expect(page.locator('.market-chart a')).toHaveAttribute('href', /TSE%3A7974/)
+  await expect(page.locator('.market-chart a')).toHaveAttribute('href', /TSE%3A7203/)
   expect(asked).toBe(1)
 })
 
@@ -253,7 +257,9 @@ test('notowania pojawiają się po wybraniu spółki lub kryptowaluty z katalogu
       .filter({ hasText: /PKO Bank Polski/i })
       .first(),
   ).toBeVisible()
-  expect(requests).toBe(0)
+  await expect(page.locator('.asset-quote iframe')).toHaveAttribute('data-tv-symbol', 'XETR:RHM')
+  expect(requests).toBeGreaterThan(0)
+  await expect(results(page).locator('strong')).toHaveCount(0)
   await results(page)
     .filter({ hasText: /PKO Bank Polski/i })
     .first()

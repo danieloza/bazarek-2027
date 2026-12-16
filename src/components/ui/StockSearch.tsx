@@ -3,10 +3,8 @@ import { Bitcoin, ChevronDown, Globe2, Layers, Search, X } from 'lucide-react'
 import { countryName, Flag } from '../../countries'
 import { INDEX, kindOf, kinds, kindsFor } from '../../kinds'
 import { Mark, useCatalog } from '../../Mark'
-import { percent, stockId } from '../../model'
+import { stockId } from '../../model'
 import { searchStocks } from '../../search'
-import { last, listingPath } from '../../simulation'
-import { useSeason } from '../../stage'
 import { findIndices } from './IndexPicker'
 import type { Spot } from './Holdings'
 import './stock-search.css'
@@ -26,7 +24,6 @@ export function StockSearch({
   look: (spot: Spot) => void
 }) {
   const catalog = useCatalog()
-  const { month } = useSeason()
   const [query, setQuery] = useState('')
   const [country, setCountry] = useState('')
   const [kind, setKind] = useState(0)
@@ -212,7 +209,6 @@ export function StockSearch({
                   <b>{b.name}</b>
                   <small>Indeks · {countryName(b.country)}</small>
                 </span>
-                <Result value={b.series[month]} />
               </button>
             ))}
             {stocks.slice(0, limit).map((s) => {
@@ -235,7 +231,6 @@ export function StockSearch({
                       {n ? ' · ' + players(n) : s.kind ? ' · ' + kindOf(s.kind).name : ' · ' + s.market}
                     </small>
                   </span>
-                  {!isCrypto && <Result value={last(listingPath(s, month))} />}
                 </button>
               )
             })}
@@ -248,7 +243,3 @@ export function StockSearch({
     </section>
   )
 }
-
-const Result = ({ value }: { value: number }) => (
-  <strong className={value < 0 ? 'loss' : ''}>{percent(value)}</strong>
-)

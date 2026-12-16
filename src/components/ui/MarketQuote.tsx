@@ -89,6 +89,7 @@ export function MarketQuote({
           </span>
         )}
       </div>
+      {quote.note && <p className="market-source">{quote.note}</p>}
     </div>
   )
 }

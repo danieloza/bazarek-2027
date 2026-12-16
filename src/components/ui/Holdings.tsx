@@ -8,6 +8,7 @@ import { listingPath } from '../../simulation'
 import { useSeason } from '../../stage'
 import { cryptoQuote, quoteFor, type Quote } from '../../tradingview'
 import { CompanyChart } from './CompanyChart'
+import { CryptoMarketQuote } from './CryptoMarketQuote'
 import { MarketChart, TradingViewMark } from './MarketChart'
 import { MarketQuote } from './MarketQuote'
 import { useReducedMotion } from './motion'
@@ -119,7 +120,10 @@ export function AssetChart({
         )}
       </div>
       {view === 'quote' ? (
-        <MarketQuote quote={asset.quote} name={asset.name} />
+        <>
+          {asset.note && <p className="hold-quote-note">{asset.note}</p>}
+          <MarketQuote quote={asset.quote} name={asset.name} />
+        </>
       ) : view === 'chart' ? (
         <MarketChart
           key={asset.id}
@@ -127,7 +131,7 @@ export function AssetChart({
           series={asset.series}
           name={asset.quote.code}
           market={asset.market}
-          note={asset.note}
+          note={asset.note ?? asset.quote.note}
         />
       ) : (
         <CompanyChart
@@ -209,18 +213,18 @@ export function Holdings({
                   <p>{crypto.symbol} · Krypto</p>
                 </div>
               </div>
-              <MarketQuote
+              <CryptoMarketQuote
                 key={stockId(crypto)}
+                symbol={crypto.symbol}
                 quote={cryptoQuote(crypto.symbol)}
                 name={crypto.name}
-                crypto
               />
             </div>
           ) : asset ? (
             <AssetChart
               key={(spot ? 'selected:' : 'default:') + asset.id}
               asset={asset}
-              preferQuote={!!spot && !!stock}
+              preferQuote={location.protocol !== 'file:'}
               count={stock ? (popular.get(stockId(stock)) ?? 0) : 0}
               holders={stock ? () => showHolders(stock) : undefined}
             />

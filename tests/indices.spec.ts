@@ -84,7 +84,9 @@ test('wybór indeksu na wykresie: klawiatura, kraj i powrót', async ({ page }) 
   const button = page.locator('.bento .index-picker > button')
   await button.click()
   const list = page.locator('.bento .index-pop')
+  await expect(list).toContainText('Indeks odniesienia w symulacji')
   await expect(list.getByRole('option')).toHaveCount(38)
+  await expect(list.getByRole('option', { name: /WIG20/ })).not.toContainText('%')
   const search = list.getByRole('combobox')
   await search.fill('niemcy')
   await expect(list.getByRole('option').first()).toContainText('DAX')
@@ -141,6 +143,7 @@ test('loga spółek są w każdej zakładce rankingu i w składach na koniec rok
 
 test('wykres spółki pokazuje miesiąc, wynik i dwie linie odniesienia', async ({ page }) => {
   await page.goto('/#wykresy')
+  await page.locator('#wykresy').getByRole('button', { name: 'Symulacja' }).click()
   const chart = page.locator('.stock-history')
   await expect(chart).toBeVisible()
   const slider = page.getByLabel('Miesiąc notowań spółki')

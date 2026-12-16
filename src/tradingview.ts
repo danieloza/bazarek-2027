@@ -73,7 +73,7 @@ const demoMarkets: Record<string, string> = {
 export const marketOf = (symbol: string, country: string) =>
   country === 'PL' ? 'GPW' : demoMarkets[symbol] || 'Nasdaq'
 
-export type Quote = { code: string; embed: string | null }
+export type Quote = { code: string; embed: string | null; note?: string }
 
 export function cryptoQuote(symbol: string): Quote {
   const code =
@@ -91,6 +91,8 @@ export function quoteFor({ market, symbol }: Pick<Stock, 'market' | 'symbol'>): 
         ? symbol.replace(/^0+/, '')
         : symbol
   const code = prefix ? prefix + ':' + ticker : ticker
+  if (code === 'TSE:7974')
+    return { code, embed: 'FWB:NTO', note: 'Nintendo we Frankfurcie (NTO, EUR). Link prowadzi do notowań w Tokio (7974, JPY).' }
   // Indyjska NSE jest zablokowana, ale te same spółki notuje też giełda w Bombaju.
   return { code, embed: market === 'NSE' ? 'BSE:' + ticker : closed.has(market) ? null : code }
 }

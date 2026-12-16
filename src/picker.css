@@ -484,6 +484,19 @@
   color: white;
   text-shadow: 0 1px 5px #000;
 }
+.wild-price a {
+  display: block;
+  margin-top: 6px;
+  color: #e6deff;
+  font: 12px/1.4 var(--mono);
+}
+.preview-wild .market-direct .market-figure {
+  justify-content: center;
+  color: white;
+}
+.preview-wild .market-direct .market-source {
+  color: #e6deff;
+}
 /* Mały widżet TradingView ma stałą wysokość, więc lista obok nie skacze po wczytaniu kursu. */
 .asset-quote.compact {
   position: relative;

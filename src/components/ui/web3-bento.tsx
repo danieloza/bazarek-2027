@@ -469,6 +469,7 @@ export function Dashboard({
             <div>
               <h2>Ranking</h2>
               <Sample />
+              {stage !== 'before' && <p className="rank-data-note">Wyniki symulacji sezonu 2027</p>}
             </div>
             <div className="rank-quick">
               <QuickLink to="gracze" land=".tools .lookup" focus>

@@ -135,7 +135,14 @@ Byk waży 345 KB zamiast 1728 KB. Średnia różnica koloru to 1,1 na 255, kszta
 
 ## Publikacja
 
-[Publiczne demo](https://bazarek-2027-demo.vercel.app/) to statyczna wersja z panelem gracza i streamera. Do publikacji służą pliki statyczne z aktualnego `dist`. Katalog roboczy `qa/bazarek-2027-logo` zawiera ich kopię z pominięciem dokumentacji katalogu spółek. Ten katalog nie odświeża się po `npm run build`. Przed kolejnym wdrożeniem zastąp zawartość nowym wynikiem budowania, zachowując powiązanie z projektem Vercel.
+[Publiczne demo](https://bazarek-2027-demo.vercel.app/) zawiera statyczny interfejs i endpoint cen skórek. Po `npm run build` uruchom `node scripts/stage-vercel.mjs <katalog-wdrożenia>`, aby spakować aktualny `dist` i funkcję Vercel razem. Wdrożenie prebuilt wymaga powiązania katalogu z istniejącym projektem demo.
+
+## Dane w demo
+
+- Notowania giełdowe wyświetla TradingView. Wyszukiwarka domyślnie pokazuje notowania, a symulację sezonu można otworzyć osobno. Nintendo pokazuje kurs akcji we Frankfurcie w EUR i zachowuje link do Tokio w JPY.
+- Kurs wybranej kryptowaluty pobiera CoinGecko, jeśli jest jednoznaczne dopasowanie nazwy i tickera i brakuje pary TradingView. Zmiana CoinGecko dotyczy ostatnich 24 godzin. Mapowanie bazuje na publicznej liście `/api/v3/coins/list`.
+- Podgląd skórek pobiera najniższe oferty Skinport dla zapisanych wariantów ze wspólnej pamięci podręcznej. Bez sieci korzysta z datowanego zapisu. Ceny transakcyjne mieszkań są kwartalne. Większość kart ma zapis z dnia wygenerowania katalogu. Sześć konkretnych wydań Magic ma wycenę w EUR od Scryfall po wyborze, a Pikachu Illustrator ma opisany wynik konkretnej aukcji.
+- Kod i dostęp do katalogu nie rozstrzygają prawa do użycia ilustracji. Przed konkursem sprawdź zgody na reprodukcję ilustracji TCG i skórek oraz warunki każdego źródła cen. [Pokémon Support](https://support.pokemon.com/hc/en-us/articles/360000634094-Can-I-use-Pok%C3%A9mon-images-or-materials) · [Skinport API](https://docs.skinport.com/items)
 
 ## Projekt i materiały
 

@@ -889,6 +889,33 @@
   padding: 0 16px 16px;
   color: #c8c4d2;
 }
+.hold-quote-note {
+  margin: 0 16px 10px;
+  color: #c8c4d2;
+  font-size: 13px;
+}
+.rank-data-note {
+  color: #c8c4d2;
+  font-size: 13px;
+}
+.market-figure {
+  display: flex;
+  align-items: baseline;
+  column-gap: 12px;
+  flex-wrap: wrap;
+}
+.market-figure strong {
+  font-size: 24px;
+}
+.market-direct a {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--acid);
+}
+.asset-quote .market-source {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
 .asset-quote > p {
   margin: 20px 0;
   font-size: 13px;

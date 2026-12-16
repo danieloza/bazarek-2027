@@ -74,7 +74,7 @@ test('widget włącza się na żądanie, po błędzie zostaje symulacja', async 
     return route.abort()
   })
   await page.goto('/#ranking')
-  await expect(page.locator('#wykresy .stock-history')).toBeVisible()
+  await expect(page.locator('#wykresy .asset-quote')).toBeVisible()
   expect(count).toBe(0)
   await page.locator('.hold-controls').getByRole('button', { name: 'TradingView' }).click()
   await expect(page.locator('.market-chart [role=status]')).toBeVisible()

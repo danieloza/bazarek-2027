@@ -9,6 +9,7 @@ import { searchStocks } from './search'
 import { WildMark } from './WildMark'
 import { MarketFilters, noFilters } from './MarketFilters'
 import { priceSource, wears, WildQuote } from './WildQuote'
+import { hasCardReference } from './card-price'
 import { openTabs, shortName, unnamed, wildLists, wildName, wildTabs, type WildTab } from './wild'
 import { money, type Catalog, type Price } from './catalog'
 
@@ -123,7 +124,7 @@ function Finder({
               {plain && prices && (
                 <small className={price ? 'price' : 'price none'}>
                   {price?.note && <abbr title={wears[price.note]}>{price.note}</abbr>}
-                  {price ? money(price) : 'brak ceny'}
+                  {price ? money(price) : s.country === 'card' && hasCardReference(s.name) ? 'wycena po wyborze' : 'brak ceny'}
                 </small>
               )}
               {!plain && (
@@ -253,6 +254,8 @@ const hints: Record<WildTab, string> = {
   'Skórki CS2': 'Nazwa skórki',
 }
 const none: Stock[] = []
+type SkinPrices = { at: number; prices: Record<string, number> }
+
 export function WildPicker({
   value,
   catalog,
@@ -265,6 +268,41 @@ export function WildPicker({
   const [tab, setTab] = useState<WildTab>(
     () => wildTabs.find((t) => value.wild && t === value.category) || 'Krypto',
   )
+  const [liveSkins, setLiveSkins] = useState<SkinPrices>()
+  const monitorSkins = tab === 'Skórki CS2' || value.category === 'Skórki CS2'
+  useEffect(() => {
+    if (!monitorSkins || location.protocol === 'file:') return
+    let active = true
+    const refresh = async () => {
+      try {
+        const response = await fetch('./api/skin-prices', { signal: AbortSignal.timeout(9000) })
+        if (!response.ok) return
+        const next = await response.json() as SkinPrices
+        if (active && Number.isFinite(next.at)) setLiveSkins(next)
+      } catch {
+        // Podgląd lokalny i wersja offline mogą korzystać z ostatniego zapisu cen.
+      }
+    }
+    void refresh()
+    const interval = window.setInterval(() => {
+      if (!document.hidden) void refresh()
+    }, 600_000)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [monitorSkins])
+  const prices = useMemo(() => {
+    if (!catalog || !liveSkins) return catalog?.prices
+    const updated = new Map(catalog.prices)
+    for (const skin of catalog.skins) {
+      const id = stockId(skin)
+      const value = liveSkins.prices[skin.name]
+      if (Number.isFinite(value) && value > 0) updated.set(id, { value, unit: 'zł', note: updated.get(id)?.note })
+      else updated.delete(id)
+    }
+    return updated
+  }, [catalog, liveSkins])
   const fromCatalog = {
     Krypto: catalog?.crypto,
     'Penny stocks': catalog?.penny,
@@ -303,7 +341,7 @@ export function WildPicker({
         </div>
         {chosen && (
           <div className="wild-quote">
-            <WildQuote stock={chosen} catalog={catalog} />
+            <WildQuote stock={chosen} catalog={catalog} prices={prices} />
           </div>
         )}
         <p>Osobny ranking. Nie zmienia wyniku czterech spółek.</p>
@@ -329,8 +367,8 @@ export function WildPicker({
           find={find}
           view={tab}
           current={current}
-          prices={['Mieszkania', 'Karty TCG', 'Skórki CS2'].includes(tab) ? catalog?.prices : undefined}
-          source={catalog === undefined ? undefined : priceSource(tab, catalog)}
+          prices={['Mieszkania', 'Karty TCG', 'Skórki CS2'].includes(tab) ? prices : undefined}
+          source={catalog === undefined ? undefined : priceSource(tab, catalog, catalog?.wild ? liveSkins?.at : undefined)}
           choose={(s) => {
             change({ wild: wildName(s), category: tab, wildId: stockId(s) })
             find.setQ('')
