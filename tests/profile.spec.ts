@@ -56,7 +56,8 @@ test('publiczne profile używają pełnych portretów drużyn', async ({ page })
   for (const [team, name] of teams) {
     await page.goto(route(name))
     await expect(profile(page).locator('h1')).toHaveText(name)
-    const bust = profile(page).locator('.public-face .team-bust')
+    const bust = profile(page).locator('.public-portrait-art')
+    await expect(profile(page).locator('.public-portrait-caption strong')).toHaveText(team)
     if (missing.has(team)) {
       await expect(bust.locator('.mystery')).toBeVisible()
     } else {

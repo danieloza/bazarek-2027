@@ -1412,34 +1412,106 @@ button.me-stock[aria-expanded='true'] {
   grid-area: card;
   display: grid;
   align-self: start;
-  gap: 14px;
+  min-width: 0;
+  gap: 12px;
 }
-.public-face > div {
-  background: linear-gradient(140deg, white, var(--tone) 55%);
+.public-portrait {
+  margin: 0;
+  padding: 7px;
+  background: linear-gradient(145deg, #303039, #16161f 46%, #111118);
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  box-shadow: inset 0 1px #ffffff18, 0 18px 34px #06060b55;
+}
+.public-portrait-art {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 26px;
-  aspect-ratio: 4/5;
+  aspect-ratio: 1.08;
+  border-radius: 15px 15px 8px 8px;
+  background:
+    radial-gradient(ellipse at 64% 48%, color-mix(in srgb, var(--tone) 50%, #1b1721), transparent 68%),
+    linear-gradient(150deg, #282632, #15141c);
 }
-.public-face .team-bust {
+.public-portrait-art::before,
+.public-portrait-art::after {
+  content: '';
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
 }
-.public-face strong {
+.public-portrait-art::before {
+  background:
+    radial-gradient(circle at 68% 50%, transparent 36%, #ffffff48 36.2% 36.5%, transparent 36.7%),
+    linear-gradient(#ffffff25 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #ffffff25 1px, transparent 1px) 0 0 / 24px 24px;
+  mask-image: radial-gradient(ellipse at 75% 38%, #000, transparent 78%);
+}
+.public-portrait-art::after {
+  background: linear-gradient(0deg, #15141ef7, #15141e44 17%, transparent 42%);
+}
+.public-portrait-art img,
+.public-portrait-art .mystery {
   position: absolute;
-  bottom: 14px;
-  left: 14px;
-  right: 14px;
-  text-align: center;
-  padding: 12px;
-  background: var(--ink);
-  border-radius: 16px;
+  inset: auto 0 0;
+  width: 100%;
+  height: 94%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 10px 24px #100b16a6);
 }
-.public-face .pill {
+.public-portrait-art img {
+  mask-image: linear-gradient(90deg, transparent, #000 13% 94%, transparent);
+}
+.public-portrait-art .mystery {
+  inset: auto 18% 0;
+  width: 64%;
+  height: 80%;
+  color: #14131c;
+}
+.public-portrait-caption {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 14px 16px;
+}
+.public-portrait-caption small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c8c4d2;
+  font: 11px/1.1 var(--mono);
+}
+.public-portrait-caption small::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  background: var(--tone);
+}
+.public-portrait-caption strong {
+  color: #faf9ff;
+  font: 400 clamp(27px, 2.45vw, 36px) / 1.1 var(--display);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.public-face .public-compare {
+  min-height: 46px;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
+  color: #faf9ff;
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, #181720);
+}
+.public-face .public-compare:hover {
+  color: var(--ink);
+  background: var(--tone);
+}
+.public-compare svg {
+  color: var(--tone);
+}
+.public-compare:hover svg {
+  color: inherit;
 }
 .profile-notice {
   position: fixed;

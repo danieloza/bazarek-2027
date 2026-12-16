@@ -50,7 +50,7 @@ import { Sample, StageSwitch } from './Stages'
 import { start, useSeason, useSignupOpen } from './stage'
 import { badgeIds, badgesOf, holdersOf, plural, seasonOf, type BadgeId, type Moment } from './season'
 import { growth, last, listingId, listingPath, months, simulate, type Player } from './simulation'
-import { TeamBust, TeamFace, teamTone } from './Teams'
+import { Mystery, TeamBust, TeamFace, teamPhoto, teamTone } from './Teams'
 import { marketOf } from './tradingview'
 import { WildMark } from './WildMark'
 import './components/ui/portfolio.css'
@@ -273,18 +273,7 @@ function Results({
             share={{ entry, result: stage === 'before' ? undefined : { value, rank: now.rank, month } }}
           />
         ) : (
-          <aside className="public-face">
-            <div>
-              <TeamBust team={self.team} portrait />
-              <strong>{self.streamer ? 'Streamer' : 'Team ' + self.team}</strong>
-            </div>
-            {compare && (
-              <a href="#porownania" onClick={compare} className="pill lime">
-                <Swords />
-                Porównaj ze mną
-              </a>
-            )}
-          </aside>
+          <PublicPortrait team={self.team} streamer={self.streamer} compare={compare} />
         )}
         <div className="me-season">
           <ClockHeader {...clock} />
@@ -308,6 +297,29 @@ function Results({
       </section>
       <Badges {...{ self, boss, moments, month }} />
     </>
+  )
+}
+
+function PublicPortrait({ team, streamer, compare }: Pick<Player, 'team' | 'streamer'> & { compare?: () => void }) {
+  const photo = teamPhoto(team)
+  return (
+    <aside className="public-face">
+      <figure className="public-portrait">
+        <div className="public-portrait-art" aria-hidden="true">
+          {photo ? <img src={photo} alt="" decoding="async" draggable={false} /> : <Mystery />}
+        </div>
+        <figcaption className="public-portrait-caption">
+          <small>{streamer ? 'Streamer' : 'Społeczność'}</small>
+          <strong>{team}</strong>
+        </figcaption>
+      </figure>
+      {compare && (
+        <a href="#porownania" onClick={compare} className="pill public-compare">
+          <Swords size={17} />
+          Porównaj ze mną
+        </a>
+      )}
+    </aside>
   )
 }
 
