@@ -1421,7 +1421,9 @@ button.me-stock[aria-expanded='true'] {
   background: linear-gradient(145deg, #303039, #16161f 46%, #111118);
   border: 1px solid #ffffff24;
   border-radius: 22px;
-  box-shadow: inset 0 1px #ffffff18, 0 18px 34px #06060b55;
+  box-shadow:
+    inset 0 1px #ffffff18,
+    0 18px 34px #06060b55;
 }
 .public-portrait-art {
   position: relative;
@@ -1513,6 +1515,112 @@ button.me-stock[aria-expanded='true'] {
 .public-compare:hover svg {
   color: inherit;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .public-portrait {
+    position: relative;
+    overflow: hidden;
+  }
+  /* Stan sprzed wjazdu, taki sam jak pierwsza klatka. Bez niego gotowa karta mignęłaby przed animacją. */
+  .public-portrait:not(.is-revealed) {
+    opacity: 0;
+    transform: perspective(860px) translateY(17px) rotateX(7deg) scale(0.98);
+  }
+  .public-portrait.is-revealed {
+    animation: public-card-arrive 650ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  }
+  .public-portrait.is-revealed .public-portrait-art :is(img, .mystery) {
+    animation: public-art-arrive 760ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  }
+  .public-portrait.is-revealed .public-portrait-caption {
+    animation: public-caption-arrive 460ms 110ms ease-out both;
+  }
+  /* ::after to refleks przy wjeździe, ::before przy każdym najechaniu myszą. */
+  .public-portrait::before,
+  .public-portrait::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      113deg,
+      transparent 40%,
+      color-mix(in srgb, var(--tone) 27%, transparent) 50%,
+      transparent 60%
+    );
+  }
+  .public-portrait.is-revealed::after {
+    animation: public-card-reflection 790ms 140ms ease-out both;
+  }
+
+  @keyframes public-card-arrive {
+    from {
+      opacity: 0;
+      transform: perspective(860px) translateY(17px) rotateX(7deg) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes public-art-arrive {
+    from {
+      translate: 0 11px;
+      scale: 1.04;
+    }
+    to {
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes public-caption-arrive {
+    from {
+      opacity: 0.45;
+      translate: 0 7px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes public-card-reflection {
+    0% {
+      opacity: 0;
+      transform: translateX(-85%);
+    }
+    27%,
+    66% {
+      opacity: 0.68;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(85%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .public-portrait {
+    transition:
+      translate 260ms ease,
+      border-color 260ms ease;
+  }
+  .public-portrait-art::before {
+    transition: transform 480ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .public-portrait:hover {
+    translate: 0 -4px;
+    border-color: color-mix(in srgb, var(--tone) 48%, #303039);
+  }
+  .public-portrait:hover .public-portrait-art::before {
+    transform: translate(4px, -4px) scale(1.035);
+  }
+  .public-portrait:hover::before {
+    animation: public-card-reflection 720ms ease-out;
+  }
+}
+
 .profile-notice {
   position: fixed;
   top: calc(var(--mast) + var(--tape) + 10px);

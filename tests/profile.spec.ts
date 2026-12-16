@@ -64,10 +64,53 @@ test('publiczne profile używają pełnych portretów drużyn', async ({ page })
       const photo = bust.locator('img')
       await expect(photo).toHaveAttribute('src', /\/team-(?!.*-mini\.webp$).+\.webp$/)
       await photo.scrollIntoViewIfNeeded()
-      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBeGreaterThanOrEqual(680)
+      await expect
+        .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalHeight))
+        .toBeGreaterThanOrEqual(680)
     }
   }
 })
+
+test('portret animuje się po wejściu w kadr i respektuje ograniczenie ruchu', async ({ page, isMobile }) => {
+  const card = profile(page).locator('.public-portrait')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(route('Kosmos_124'))
+  // Na telefonie karta leży pod zgięciem, więc przed przewinięciem czeka ukryta.
+  if (isMobile) {
+    await expect(card).toHaveCSS('opacity', '0')
+    await expect(card).not.toHaveClass(/is-revealed/)
+  }
+  await card.scrollIntoViewIfNeeded()
+  await expect(card).toHaveClass(/is-revealed/)
+  await expect(card).toHaveCSS('opacity', '1')
+  await expect(card).toHaveCSS('animation-name', 'public-card-arrive')
+  await expect(card.locator('img')).toHaveCSS('animation-name', 'public-art-arrive')
+  if (!isMobile) {
+    const reflection = () => card.evaluate((node) => getComputedStyle(node, '::before').animationName)
+    expect(await reflection()).toBe('none')
+    await card.hover()
+    await expect.poll(reflection).toBe('public-card-reflection')
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(card).toHaveCSS('animation-name', 'none')
+  await expect(card.locator('img')).toHaveCSS('animation-name', 'none')
+  await page.reload()
+  await expect(card).toBeVisible()
+  await expect(card).not.toHaveClass(/is-revealed/)
+  await expect(card).toHaveCSS('opacity', '1')
+})
+
+test('portret pojawia się także wtedy, gdy zdjęcie się nie wczyta', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route(/team-.*\.webp/, (route) => route.abort())
+  await page.goto(route('Kosmos_124'))
+  const card = profile(page).locator('.public-portrait')
+  await card.scrollIntoViewIfNeeded()
+  await expect(card).toHaveCSS('opacity', '1')
+  await expect(card.locator('figcaption strong')).toBeVisible()
+})
+
 test('profil rywala nie zawiera danych konta ani własnego składu, porównuje obie osoby', async ({ page }) => {
   await account(page)
   await page.goto(route(nick))

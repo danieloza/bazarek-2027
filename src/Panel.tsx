@@ -273,7 +273,7 @@ function Results({
             share={{ entry, result: stage === 'before' ? undefined : { value, rank: now.rank, month } }}
           />
         ) : (
-          <PublicPortrait team={self.team} streamer={self.streamer} compare={compare} />
+          <PublicPortrait key={self.nick} team={self.team} streamer={self.streamer} compare={compare} />
         )}
         <div className="me-season">
           <ClockHeader {...clock} />
@@ -300,11 +300,42 @@ function Results({
   )
 }
 
-function PublicPortrait({ team, streamer, compare }: Pick<Player, 'team' | 'streamer'> & { compare?: () => void }) {
+function PublicPortrait({
+  team,
+  streamer,
+  compare,
+}: Pick<Player, 'team' | 'streamer'> & { compare?: () => void }) {
   const photo = teamPhoto(team)
+  const card = useRef<HTMLElement>(null)
+  const reduced = useReducedMotion()
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    const node = card.current
+    if (!node || reduced || revealed) return
+    let timer = 0
+    const show = () => setRevealed(true)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        // Karta czeka na portret, żeby nie wskoczył w trakcie ruchu. Przy wolnym łączu rusza bez niego.
+        timer = window.setTimeout(show, 700)
+        const image = node.querySelector('img')
+        if (image) image.decode().then(show, show)
+        else show()
+      },
+      { threshold: 0.18 },
+    )
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [reduced, revealed])
+
   return (
     <aside className="public-face">
-      <figure className="public-portrait">
+      <figure ref={card} className={revealed ? 'public-portrait is-revealed' : 'public-portrait'}>
         <div className="public-portrait-art" aria-hidden="true">
           {photo ? <img src={photo} alt="" decoding="async" draggable={false} /> : <Mystery />}
         </div>
