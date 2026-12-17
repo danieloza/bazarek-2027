@@ -4,21 +4,32 @@ import { calm } from '../../glide'
 // Otwarcie sesji: linia wyciąga pasek spod krawędzi, punkt rysuje kurs, a za nim wyrastają świece. Drgają, aż
 // TradingView narysuje notowania, i wtedy zmiata je skaner. Przy ograniczonym ruchu pasek jest od razu.
 const ARRIVE = 1350
-const REVEAL = 720
 const DRAW = 860
 const HEAD = 420
 const GROW = 460
 const ACID = '#d0ff63'
 const PINK = '#ffa1d6'
 
-// wait: ile poczekać ze startem, pace: mnożnik czasu. Kolejne otwarcia są krótsze.
-export function useOpening(again: boolean, ready: boolean) {
-  const [plan] = useState(() => ({
-    still: calm(),
-    pace: again ? 0.62 : 1,
-    // Zasłona z menu odsłania paski po chwili, a świeżo otwarta strona musi najpierw się narysować.
-    wait: document.querySelector('.curtain') ? 600 : performance.now() < 3000 ? 120 : 0,
-  }))
+// wait: ile poczekać ze startem, pace: mnożnik czasu, reveal: ile trwa odsłanianie.
+type Plan = { still: boolean; pace: number; wait: number; reveal: number }
+// Kolejne otwarcia są krótsze.
+export const tapePlan = (again: boolean): Plan => ({
+  still: calm(),
+  pace: again ? 0.62 : 1,
+  // Zasłona z menu odsłania paski po chwili, a świeżo otwarta strona musi najpierw się narysować.
+  wait: document.querySelector('.curtain') ? 600 : performance.now() < 3000 ? 120 : 0,
+  reveal: 720,
+})
+// Pojedynczy kurs nie ma linii ani etykiety, więc punkt rusza od razu.
+export const quotePlan = (shown: boolean): Plan => ({
+  still: !shown || calm(),
+  pace: 0.6,
+  wait: -HEAD * 0.6,
+  reveal: 500,
+})
+
+export function useOpening(ready: boolean, setup: () => Plan) {
+  const [plan] = useState(setup)
   const [phase, setPhase] = useState<'arrive' | 'reveal' | 'done'>(plan.still ? 'done' : 'arrive')
   const [arrived, setArrived] = useState(false)
   useEffect(() => {
@@ -29,9 +40,9 @@ export function useOpening(again: boolean, ready: boolean) {
   useEffect(() => {
     if (phase === 'arrive' && arrived && ready) setPhase('reveal')
     if (phase !== 'reveal') return
-    const id = setTimeout(() => setPhase('done'), REVEAL)
+    const id = setTimeout(() => setPhase('done'), plan.reveal)
     return () => clearTimeout(id)
-  }, [phase, arrived, ready])
+  }, [phase, arrived, ready, plan])
   return { ...plan, phase }
 }
 
@@ -53,20 +64,25 @@ export function TapeOpening({
   phase,
   pace,
   wait,
+  step,
 }: {
   seed: number
   // Dolny pasek rysuje się od prawej do lewej.
-  back: boolean
+  back?: boolean
   phase: 'arrive' | 'reveal'
   pace: number
   wait: number
+  // Odstęp świec w pikselach. Bez niego ich liczba zależy od szerokości okna.
+  step?: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   // Jedno płótno na pasek. Kilkadziesiąt osobno animowanych świec dusiło słabsze telefony.
   useEffect(() => {
     const node = canvas.current!
     const g = node.getContext('2d')!
-    const count = Math.round(Math.min(44, Math.max(15, innerWidth / 21)))
+    const count = Math.round(
+      Math.min(44, Math.max(step ? 8 : 15, step ? node.clientWidth / step : innerWidth / 21)),
+    )
     const prices = course(count, seed)
     if (back) prices.reverse()
     // Miejsce na pasku od 0 do 1, licząc od strony, z której rusza punkt.
@@ -148,13 +164,25 @@ export function TapeOpening({
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', fit)
     }
-  }, [seed, back, pace, wait])
+  }, [seed, back, pace, wait, step])
   return (
     <div className={'tape-opening ' + phase} aria-hidden="true">
       <div className="tape-cover">
         <canvas className="tape-session" ref={canvas} />
       </div>
       <span className="tape-scan" />
+    </div>
+  )
+}
+
+// Ta sama sesja nad pojedynczym kursem. Każdy symbol ma swój układ świec.
+export function QuoteOpening({ id, opening }: { id: string; opening: ReturnType<typeof useOpening> }) {
+  const { phase, pace, wait } = opening
+  if (phase === 'done') return null
+  const seed = [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 2147483647, 7)
+  return (
+    <div className="quote-session">
+      <TapeOpening seed={seed} phase={phase} pace={pace} wait={wait} step={15} />
     </div>
   )
 }

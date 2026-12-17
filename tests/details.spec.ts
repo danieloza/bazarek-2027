@@ -1,6 +1,5 @@
-import { expect, test, type Locator, type Page } from './base'
+import { expect, fakeQuotes, test, type Locator, type Page } from './base'
 import { aboutCompany } from '../src/about'
-import { sessions } from '../src/daily'
 import { cash, crews, empty, percent, type Entry, type Stock } from '../src/model'
 import { last, simulate } from '../src/simulation'
 import { reserved } from '../src/streamers'
@@ -9,16 +8,12 @@ import { button, fourStocks, join, modal, pick } from './kreator'
 const noon = '2026-12-16T12:00:00+01:00' // środa
 const globe = (page: Page) => modal(page).locator('.listing-globe')
 const bubble = (page: Page) => page.locator('.company-bubble')
-const today = (id: string, at = noon) => {
-  const { list } = sessions(id, 7, Date.parse(at))
-  return percent(list[list.length - 1].change)
-}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(noon))
 })
 
-test('kliknięta spółka opisuje się pod globusem: nazwa, opis, giełda i zmiana dnia', async ({
+test('kliknięta spółka opisuje się pod globusem: nazwa, opis i giełda, bez zmyślonej zmiany dnia', async ({
   page,
   isMobile,
 }) => {
@@ -33,7 +28,7 @@ test('kliknięta spółka opisuje się pod globusem: nazwa, opis, giełda i zmia
     await expect(globe(page).locator('strong')).toHaveText(name)
     await expect(globe(page)).toContainText(aboutCompany('PL:' + ticker))
     await expect(globe(page)).toContainText(place)
-    await expect(globe(page)).toContainText(today('PL:' + ticker) + ' dziś')
+    await expect(globe(page)).not.toContainText(/%|symulacja/)
   }
   // Opis mieści się na panelu także przy długiej nazwie.
   await button(page, 'Dalej').click()
@@ -244,15 +239,15 @@ async function show(page: Page, logo: Locator) {
   }).toPass()
 }
 
-test('dymek nad logo: nazwa, opis i zmiana dnia', async ({ page, isMobile }) => {
+test('dymek nad logo: nazwa, opis i kurs', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Na telefonie nie ma najechania myszą.')
+  await fakeQuotes(page)
   await page.goto('/#ranking')
   const logo = page.locator('#wykresy .hold-logo [data-stock]')
   const id = (await logo.getAttribute('data-stock'))!
   await show(page, logo)
   await expect(bubble(page)).toContainText(aboutCompany(id))
-  await expect(bubble(page).locator('strong')).toHaveText(today(id))
-  await expect(bubble(page)).toContainText('dziś · symulacja')
+  await expect(bubble(page).locator('iframe')).toBeVisible()
   const box = (await bubble(page).boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.y).toBeGreaterThanOrEqual(0)
@@ -288,17 +283,35 @@ test('dymek nad logo: nazwa, opis i zmiana dnia', async ({ page, isMobile }) => 
   await expect(bubble(page)).toHaveCount(0)
 })
 
-test('w weekend dymek pokazuje piątek', async ({ page, isMobile }) => {
+test('dymek bierze kurs z tego samego symbolu co panel, a nie z symulacji', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Na telefonie nie ma najechania myszą.')
-  const sunday = '2026-12-20T12:00:00+01:00'
-  await page.clock.setFixedTime(new Date(sunday))
-  await page.goto('/#ranking')
-  const logo = page.locator('#wykresy .hold-logo [data-stock]')
-  await show(page, logo)
-  await expect(bubble(page)).toContainText('w piątek')
-  await expect(bubble(page).locator('strong')).toHaveText(
-    today((await logo.getAttribute('data-stock'))!, sunday),
-  )
+  await fakeQuotes(page)
+  await page.goto('/#wykresy')
+  const field = page.locator('#wykresy .index-search input')
+  const quote = bubble(page).locator('.asset-quote iframe')
+  for (const [query, id, symbol] of [
+    ['Meta Platforms', 'US:META', 'NASDAQ:META'],
+    ['CD Projekt', 'PL:CDR', 'GPW:CDR'],
+    ['Bitcoin', 'crypto:BTC', 'COINBASE:BTCUSD'],
+  ]) {
+    await field.fill(query)
+    const logo = page.locator(`.stock-results [data-stock="${id}"]`).first()
+    await logo.click()
+    await expect(page.locator('.hold-stage .asset-quote iframe')).toHaveAttribute('data-tv-symbol', symbol)
+    await show(page, logo)
+    const before = (await bubble(page).boundingBox())!
+    await expect(quote).toHaveAttribute('data-tv-symbol', symbol)
+    await expect(bubble(page)).not.toContainText(/%|symulacja|dziś/)
+    // Wczytany kurs nie rozpycha dymka, bo ten ustawił się już nad logo.
+    expect((await bubble(page).boundingBox())!.height).toBeCloseTo(before.height, 0)
+    await expect(bubble(page).getByRole('link')).toHaveCount(0)
+  }
+  // Giełda w Seulu nie pozwala pokazać kursu na obcej stronie.
+  await field.fill('Samsung Electronics')
+  await show(page, page.locator('.stock-results [data-stock^="KR:"]').first())
+  await expect(bubble(page)).toContainText('bezpośrednio w TradingView')
+  await expect(bubble(page)).not.toContainText(/%|symulacja|dziś/)
+  await expect(quote).toHaveCount(0)
 })
 
 test('dotknięcie logo na karcie gracza otwiera dymek, a nie obraca karty', async ({ page, isMobile }) => {

@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { aboutCompany } from '../../about'
 import { Flag } from '../../countries'
-import { sessions, type Session } from '../../daily'
 import { useCatalog } from '../../Mark'
-import { percent, stockId, type Stock } from '../../model'
-import { tone } from './plot'
+import { stockId, type Stock } from '../../model'
+import { cryptoQuote, quoteFor } from '../../tradingview'
+import { CryptoMarketQuote } from './CryptoMarketQuote'
+import { MarketQuote } from './MarketQuote'
 import './company-bubble.css'
 
 type Spot = { id: string; box: DOMRect }
@@ -12,33 +13,13 @@ const WAIT = 110
 const GAP = 12
 const EDGE = 10
 
-// Siedem ostatnich sesji jako świece. Każda zaczyna się tam, gdzie skończyła poprzednia.
-function Candles({ list }: { list: Session[] }) {
-  let at = 0
-  const bodies = list.map(({ change }) => {
-    const from = at
-    at += change
-    return { from, to: at }
-  })
-  const high = Math.max(...bodies.flatMap((b) => [b.from, b.to]))
-  const low = Math.min(...bodies.flatMap((b) => [b.from, b.to]))
-  const y = (v: number) => ((high - v) / (high - low || 1)) * 100
-  return (
-    <span className="bubble-candles" aria-hidden="true">
-      {bodies.map(({ from, to }, i) => (
-        <i
-          key={i}
-          style={
-            {
-              top: y(Math.max(from, to)) + '%',
-              height: Math.max(8, Math.abs(y(from) - y(to))) + '%',
-              background: tone(to - from),
-              '--i': i,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </span>
+// Ten sam kurs co w panelu notowań, z tego samego symbolu. Kliknąć się go nie da, więc jest bez linków.
+function Quote({ stock }: { stock: Stock }) {
+  const { country, symbol, name } = stock
+  return country === 'crypto' ? (
+    <CryptoMarketQuote symbol={symbol} quote={cryptoQuote(symbol)} name={name} compact bare />
+  ) : (
+    <MarketQuote quote={quoteFor(stock)} name={name} compact bare />
   )
 }
 
@@ -140,8 +121,6 @@ export function CompanyBubble() {
   if (!spot) return null
   const stock = stocks.get(spot.id)
   const [country, symbol] = [spot.id.slice(0, spot.id.indexOf(':')), spot.id.slice(spot.id.indexOf(':') + 1)]
-  const { list, live } = sessions(spot.id)
-  const { change } = list[list.length - 1]
   return (
     <div className="company-bubble" role="tooltip" popover="manual" ref={root} key={spot.id}>
       <b>{stock?.name ?? symbol}</b>
@@ -151,13 +130,12 @@ export function CompanyBubble() {
         {stock && ' · ' + stock.market}
       </span>
       <p>{aboutCompany(spot.id, stock)}</p>
-      <div>
-        <Candles list={list} />
-        <span>
-          <strong style={{ color: tone(change) }}>{percent(change)}</strong>
-          <small>{live ? 'dziś' : 'w piątek'} · symulacja</small>
-        </span>
-      </div>
+      {/* Miejsce na kurs czeka na katalog, bo dymek ustawia się nad logo tylko raz. */}
+      {(stock || catalog === undefined) && (
+        <div className="bubble-quote" inert>
+          {stock && <Quote stock={stock} />}
+        </div>
+      )}
     </div>
   )
 }

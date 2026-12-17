@@ -4,8 +4,7 @@
   inset: auto;
   z-index: 96;
   margin: 0;
-  width: max-content;
-  max-width: min(272px, calc(100vw - 20px));
+  width: min(272px, calc(100vw - 20px));
   padding: 14px 16px 13px;
   overflow: visible;
   border: 1px solid #ffffff2e;
@@ -71,53 +70,48 @@
 .company-bubble p:empty {
   display: none;
 }
-.company-bubble > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  margin-top: 11px;
-  padding-top: 11px;
+/* Kurs z TradingView ma stałą wysokość, więc dymek nie rośnie i nie odsuwa się od logo. */
+.bubble-quote {
+  margin: 11px -14px -10px;
   border-top: 1px solid #ffffff1c;
 }
-.company-bubble strong {
-  display: block;
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-  text-align: right;
+.bubble-quote:is(:empty, :has(.asset-quote-frame, .market-now)) {
+  height: 73px;
+  padding-top: 2px;
 }
-.company-bubble small {
-  display: block;
-  margin-top: 2px;
+.bubble-quote .asset-quote.compact .asset-quote-frame {
+  height: 70px !important;
+}
+.bubble-quote .quote-session {
+  height: 70px;
+}
+.company-bubble .bubble-quote p {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #b8b5c6;
+}
+.bubble-quote .asset-quote.compact .market-now {
+  min-height: 70px;
+  padding-inline: 14px;
+}
+.bubble-quote .market-figure {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bubble-quote .market-figure strong {
+  font-size: 17px;
+}
+.bubble-quote small {
   font: 400 11.5px/1.3 var(--mono);
   color: #b8b5c6;
-  text-align: right;
-}
-.bubble-candles {
-  position: relative;
-  flex: none;
-  width: 76px;
-  height: 34px;
-}
-.bubble-candles i {
-  position: absolute;
-  left: calc(var(--i) * 11px + 1px);
-  width: 7px;
-  border-radius: 2px;
-  animation: bubble-candle 0.34s calc(var(--i) * 34ms + 60ms) cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
 @keyframes bubble-in {
   from {
     opacity: 0;
     transform: scale(0.72);
-  }
-}
-@keyframes bubble-candle {
-  from {
-    opacity: 0;
-    transform: scaleY(0.1);
   }
 }
 @media (hover: hover) {

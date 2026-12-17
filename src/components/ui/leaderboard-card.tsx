@@ -5,7 +5,7 @@ import { profileLink } from '../../profile'
 import type { Standing } from '../../rank'
 import type { Player } from '../../simulation'
 import { useSeason } from '../../stage'
-import { TeamFace } from '../../Teams'
+import { CrewLink, TeamFace } from '../../Teams'
 
 // The supplied LeaderboardCard adapted to the game's standings and shared period.
 type LeaderboardCardProps = {
@@ -38,10 +38,16 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
                   {player.self ? ' · Ty' : ''}
                 </a>
               </b>
-              <small className="crew">
-                <TeamFace team={player.team} />
-                <span>{player.streamer ? 'Streamer' : player.team}</span>
-              </small>
+              {player.streamer ? (
+                <small className="crew">
+                  <TeamFace team={player.team} />
+                  <span>Streamer</span>
+                </small>
+              ) : (
+                <small>
+                  <CrewLink team={player.team} />
+                </small>
+              )}
             </span>
             <strong>{percent(score)}</strong>
             <button

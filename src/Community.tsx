@@ -75,7 +75,12 @@ function Prize({ best, month, open }: { best: Group; month: number; open: boolea
           <dl>
             <div>
               <dt>{open ? 'Cel wybierze' : 'Cel wybiera'}</dt>
-              <dd>Team {best.team}</dd>
+              <dd>
+                Team{' '}
+                <a className="person-link" href={profileLink(best.team)}>
+                  {best.team}
+                </a>
+              </dd>
             </div>
             <div>
               <dt>Paczka edukacyjna dla</dt>

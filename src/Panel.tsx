@@ -341,7 +341,15 @@ function PublicPortrait({
         </div>
         <figcaption className="public-portrait-caption">
           <small>{streamer ? 'Streamer' : 'Społeczność'}</small>
-          <strong>{team}</strong>
+          <strong>
+            {streamer ? (
+              team
+            ) : (
+              <a className="person-link" href={profileLink(team)}>
+                {team}
+              </a>
+            )}
+          </strong>
         </figcaption>
       </figure>
       {compare && (
@@ -781,7 +789,10 @@ function Duel({ self, boss, month }: { self: Player; boss: Player; month: number
   return (
     <div className="me-tile me-duel">
       <h3>
-        {self.self ? 'Ty' : self.nick} kontra {boss.nick}
+        {self.self ? 'Ty' : self.nick} kontra{' '}
+        <a className="person-link" href={profileLink(boss.nick)}>
+          {boss.nick}
+        </a>
       </h3>
       <strong style={{ color: tone(gap) }}>{gap ? points(gap) : 'Remis'}</strong>
       <p>

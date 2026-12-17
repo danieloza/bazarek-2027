@@ -470,6 +470,7 @@
 }
 .builder-body .preview-wild > .wild-quote {
   display: block;
+  justify-items: normal;
   min-width: 0;
 }
 .wild-price abbr {
@@ -490,6 +491,9 @@
   color: #e6deff;
   font: 12px/1.4 var(--mono);
 }
+.preview-wild .market-direct {
+  text-align: center;
+}
 .preview-wild .market-direct .market-figure {
   justify-content: center;
   color: white;
@@ -504,7 +508,17 @@
 }
 .asset-quote.compact .asset-quote-frame {
   --quote-scale: 1;
-  height: 76px;
+  /* TradingView wpisuje ramce 101 px, z zapasem na podpis, którego tu nie ma. */
+  height: 76px !important;
+}
+.asset-quote.compact .market-now {
+  display: grid;
+  align-content: center;
+  min-height: 76px;
+}
+.asset-quote.compact .market-now p {
+  margin: 0;
+  text-align: center;
 }
 .asset-quote.compact .asset-quote-frame:not([hidden]) + p {
   position: absolute;

@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { aboutCompany } from '../../about'
-import { sessions } from '../../daily'
-import { isCash, percent, stockId, type Stock } from '../../model'
-import { tone } from './plot'
+import { isCash, stockId, type Stock } from '../../model'
 import { LAND } from './globe-land'
 import './globe.css'
 
@@ -102,19 +100,12 @@ function About({ stock, place }: { stock: Stock; place: string }) {
       </div>
     )
   const id = stockId(stock)
-  const { list, live } = sessions(id)
-  const { change } = list[list.length - 1]
   return (
     <div className="globe-about" key={id}>
       <strong className={stock.name.length > 16 ? 'long' : undefined}>{stock.name}</strong>
       <p>{aboutCompany(id, stock)}</p>
       <span>
-        <span>
-          {stock.symbol} · {place}
-        </span>
-        <span>
-          <b style={{ color: tone(change) }}>{percent(change)}</b> {live ? 'dziś' : 'w piątek'}, symulacja
-        </span>
+        {stock.symbol} · {place}
       </span>
     </div>
   )

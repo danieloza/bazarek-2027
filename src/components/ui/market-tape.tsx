@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { List, Pause, Play } from 'lucide-react'
-import { TapeOpening, useOpening } from './tape-opening'
+import { TapeOpening, tapePlan, useOpening } from './tape-opening'
 
 const compactViewport = '(max-width: 500px) and (min-height: 561px)'
 const scriptUrl = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'
@@ -62,7 +62,7 @@ function MarketTape({
   const container = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [drawn, setDrawn] = useState(false)
-  const opening = useOpening(again, drawn || paused || status === 'failed')
+  const opening = useOpening(drawn || paused || status === 'failed', () => tapePlan(again))
 
   useEffect(() => {
     const node = container.current!

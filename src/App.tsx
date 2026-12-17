@@ -27,9 +27,9 @@ import { EMAIL } from './streamers'
 
 const routes: Record<string, Omit<Route, 'go'>> = {
   ranking: { word: 'Ranking', tone: '#d0ff63', from: 'left' },
+  wykresy: { word: 'Notowania', tone: '#a8dcff', from: 'center' },
   porownania: { word: 'Porównania', tone: '#d3c8ff', from: 'center' },
   spolecznosci: { word: 'Społeczności', tone: '#ffa1d6', from: 'edges' },
-  spolki: { word: 'Spółki', tone: '#a8dcff', from: 'center' },
   zasady: { word: 'Zasady gry', tone: '#d0ff63', from: 'right' },
 }
 const PANEL = '#panel'
@@ -206,7 +206,8 @@ export default function App() {
   }
   const label = entry ? 'Mój skład' : registrationOpen ? 'Zbuduj skład' : 'Zapisy zamknięte'
   useEffect(() => {
-    const ids = ['zapisy', 'ranking', 'porownania', 'spolecznosci', 'zasady']
+    // Pod notowaniami jest tabela graczy, czyli dalej ranking.
+    const ids = ['zapisy', 'ranking', 'wykresy', 'gracze', 'porownania', 'spolecznosci', 'zasady']
     const visibleSection = () => {
       const styles = getComputedStyle(document.documentElement)
       const offset =
@@ -214,12 +215,12 @@ export default function App() {
       return Math.max(130, offset + 8)
     }
     let threshold = visibleSection()
-    const check = () =>
-      setActive(
-        ids
-          .filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? 1000) < threshold)
-          .at(-1) || '',
-      )
+    const check = () => {
+      const id = ids
+        .filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? 1000) < threshold)
+        .at(-1)
+      setActive(id === 'gracze' ? 'ranking' : id || '')
+    }
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenu(false)
     }
@@ -354,21 +355,15 @@ export default function App() {
             <a className={here === 'ranking' ? 'active' : ''} href="#ranking" onClick={travel}>
               Ranking
             </a>
+            <a className={here === 'wykresy' ? 'active' : ''} href="#wykresy" onClick={travel}>
+              Notowania
+            </a>
             <a className={here === 'porownania' ? 'active' : ''} href="#porownania" onClick={travel}>
               Porównania
             </a>
             <a className={here === 'spolecznosci' ? 'active' : ''} href="#spolecznosci" onClick={travel}>
               Społeczności
             </a>
-            <button
-              className="nav-stocks"
-              onClick={() => {
-                if (calm()) return play()
-                curtain({ ...routes.spolki, go: () => void play() })
-              }}
-            >
-              Spółki
-            </button>
             <a className={here === 'zasady' ? 'active' : ''} href="#zasady" onClick={travel}>
               Zasady
             </a>

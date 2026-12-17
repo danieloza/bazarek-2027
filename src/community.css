@@ -123,6 +123,7 @@
 /* Połysk folii przejeżdża co kilka sekund. */
 .cheque::after {
   content: '';
+  pointer-events: none;
   position: absolute;
   inset: -40% auto -40% 0;
   width: 34%;

@@ -71,8 +71,8 @@
   flex: none;
 }
 .holdings {
-  margin-top: 30px;
-  scroll-margin-top: 16px;
+  margin-top: 14px;
+  padding-top: 16px;
 }
 .hold-title,
 .leaders-title,
@@ -240,6 +240,7 @@
   animation: rise 0.28s ease-out;
 }
 .hold-controls {
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 14px 16px;
   margin-bottom: 20px;
@@ -257,9 +258,10 @@
 .hold-logo > .flag {
   border-radius: 50%;
 }
+/* Gdy brakuje miejsca, do nowego wiersza schodzą przyciski, a nazwa zostaje czytelna. */
 .hold-name {
-  min-width: 0;
-  margin-right: auto;
+  flex: 1;
+  min-width: min(200px, 45%);
 }
 .hold-controls h4 {
   font: 400 clamp(23px, 2.5vw, 34px)/1.16 var(--display);
@@ -527,12 +529,6 @@
   color: #c2c0cc;
 }
 @media (max-width: 1050px) {
-  .hold-controls {
-    flex-wrap: wrap;
-  }
-  .hold-name {
-    flex: 1;
-  }
   .hold-close {
     order: 1;
   }

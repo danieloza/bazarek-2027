@@ -373,6 +373,30 @@ footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.crew-link {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: -8px;
+  padding-block: 8px;
+  border-radius: 8px;
+}
+/* Zapas na podkreślenie, które przy małym tekście wychodzi poza wiersz. */
+.crew-link > span:last-child {
+  padding-block: 4px;
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-underline-offset: 4px;
+}
+.crew-link:is(:hover, :focus-visible) > span:last-child {
+  text-decoration-color: currentColor;
+}
+/* Nazwę skraca sam link, a ta komórka nie może przycinać jego obwódki. */
+:is(.rank-row > span, .podium-user small):has(> .crew-link) {
+  min-width: 0;
+  overflow: visible;
+}
 .crew-score > svg {
   flex: none;
   color: #a9a6b8;
@@ -426,7 +450,7 @@ footer {
   color: var(--lilac);
   display: inline-block;
 }
-.detail a,
+.detail a:not(.crew-link),
 .groups details > div > a {
   display: flex;
   align-items: center;
@@ -553,16 +577,12 @@ footer a:hover {
     height: 19px;
   }
   .mast.dark nav {
-    left: 44%;
     gap: 17px;
   }
 }
 @media (max-width: 940px) {
   .bento {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-  .mast.dark nav.open {
-    left: 50%;
   }
   .tools {
     flex-wrap: wrap;

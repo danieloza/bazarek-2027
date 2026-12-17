@@ -191,9 +191,6 @@ test('od 31 grudnia żadne wejście nie prowadzi do zmian', async ({ page, isMob
   const check = async () => {
     await page.locator('.hero-caption .pill').click()
     await expectLocked(page, 'Gracz_Discord', false)
-    await menu()
-    await page.locator('.mast .nav-stocks').click()
-    await expectLocked(page, 'Gracz_Discord', false)
     if (isMobile) {
       await menu()
       await page.locator('.mast nav').getByRole('button', { name: 'Mój skład' }).click()

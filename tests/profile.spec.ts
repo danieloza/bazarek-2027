@@ -223,6 +223,43 @@ test('nazwa drużyny prowadzi do jej streamera, w każdym wierszu', async ({ pag
     await expect(name).toHaveAttribute('href', route(streamer.nick).slice(1))
   }
 })
+for (const [area, hash, link] of [
+  ['kolumny Społeczność', '#gracze', '.person .rank-row .crew-link'],
+  ['podium', '#gracze', '.podium .crew-link'],
+  ['czeku', '#spolecznosci', '.cheque dd:has-text("Team") .person-link'],
+]) {
+  test('streamer z ' + area + ' otwiera swój profil', async ({ page, isMobile }) => {
+    test.skip(isMobile && area.startsWith('kolumny'), 'na telefonie streamer jest w rozwiniętym wierszu')
+    await page.goto('/' + hash)
+    const name = page.locator(link).first()
+    const team = await name.innerText()
+    expect(players.find((p) => p.nick === team)?.streamer).toBe(true)
+    await name.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const y = await page.evaluate(() => scrollY)
+    await name.click()
+    await expect(profile(page).locator('h1')).toHaveText(team)
+    await page.goBack()
+    await expect(profile(page)).toHaveCount(0)
+    // Klik w streamera nie rozwija wiersza, w którym stoi.
+    await expect(page.locator('.person .detail')).toHaveCount(0)
+    await expect.poll(async () => Math.abs(y - (await page.evaluate(() => scrollY)))).toBeLessThan(12)
+  })
+}
+test('z rozwiniętego wiersza do profilu gracza, a stamtąd do jego streamera', async ({ page }) => {
+  await page.goto('/#gracze')
+  const row = page.locator('.person').first()
+  await row.locator('.rank-row > strong').click({ force: true })
+  const team = await row.locator('.detail .crew-link').innerText()
+  await row.locator('.detail .crew-link').click()
+  await expect(profile(page).locator('h1')).toHaveText(team)
+  await page.goBack()
+  await page.locator('.person .rank-row .person-link').first().click()
+  await expect(profile(page).locator('.me-duel .person-link')).toHaveText(team)
+  await profile(page).locator('.public-portrait-caption .person-link').click()
+  await expect(profile(page).locator('h1')).toHaveText(team)
+  // Streamer nie ma linku do samego siebie.
+  await expect(profile(page).locator('.public-portrait-caption .person-link')).toHaveCount(0)
+})
 test('wiersz rankingu i nick działają osobno z klawiatury', async ({ page }) => {
   await page.goto('/#gracze')
   const row = page.locator('.person').first()

@@ -171,3 +171,43 @@
     transform: translateX(calc(-1 * var(--sweep)));
   }
 }
+
+/* Ta sama sesja nad jednym kursem: w podglądzie dzikiej karty i w dymku. Tło jest tu dowolne, więc zamiast
+   zasłony kurs odsłania się przycięciem, równo ze skanerem. */
+.quote-session {
+  --sweep: 101%;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 76px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.quote-session .tape-cover {
+  background: none;
+}
+/* Płótno z deszczem znaków w podglądzie jest przygaszone i leży pod spodem. To nie. */
+.quote-session .tape-session {
+  z-index: auto;
+  opacity: 1;
+}
+.quote-session .reveal :is(.tape-cover, .tape-session, .tape-scan) {
+  animation-duration: 0.48s;
+}
+.quote-session .reveal .tape-scan::before {
+  animation: tape-dim 0.14s 0.32s both;
+}
+.quote-opening :is(.asset-quote-frame, .market-now) {
+  opacity: 0;
+}
+.quote-opening.revealing :is(.asset-quote-frame, .market-now) {
+  opacity: 1;
+  animation: quote-open 0.48s cubic-bezier(0.6, 0, 0.25, 1) both;
+}
+@keyframes quote-open {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

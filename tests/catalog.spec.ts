@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './base'
+import { test, expect, fakeQuotes, type Page } from './base'
 import { button, fourStocks, modal, country } from './kreator'
 
 type Raw = {
@@ -174,6 +174,55 @@ test('mieszkania, karty i skórki mają ceny, źródło i ikonki', async ({ page
   await rows(page).first().click()
   await expect(chosen).toHaveText(digits(12345))
   expect(await modal(page).evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
+})
+
+test('kurs dzikiej karty: świece czekają na TradingView, a potem odsłania go skaner', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await fakeQuotes(page, () => gate)
+  await open(page, 2)
+  await button(page, 'Kruszce').click()
+  await rows(page).filter({ hasText: 'Srebro' }).click()
+  const quote = modal(page).locator('.preview-wild .asset-quote')
+  const session = quote.locator('.quote-session')
+  await expect(session.locator('canvas')).toHaveCSS('opacity', '1')
+  await expect
+    .poll(() =>
+      session.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+        let lime = 0
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i + 3] > 200 && data[i] < 220 && data[i + 1] > 240 && data[i + 2] < 120) lime++
+        return lime
+      }),
+    )
+    .toBeGreaterThan(100)
+  const height = () => quote.evaluate((e: HTMLElement) => e.offsetHeight)
+  const before = await height()
+  // Wejście trwa pół sekundy. Bez kursu świece zostają, a nie odsłaniają pustego miejsca.
+  await page.waitForTimeout(1200)
+  await expect(session).toHaveCount(1)
+  release()
+  await expect(quote.locator('iframe')).toHaveAttribute('data-tv-symbol', 'TVC:SILVER')
+  await expect(session).toHaveCount(0)
+  await expect(quote.locator('.asset-quote-frame')).toHaveCSS('opacity', '1')
+  expect(await height()).toBe(before)
+})
+
+test('kurs dzikiej karty przy ograniczonym ruchu i po błędzie jest bez świec', async ({ page }) => {
+  await open(page, 2)
+  await button(page, 'Kruszce').click()
+  await rows(page).filter({ hasText: 'Srebro' }).click()
+  const quote = modal(page).locator('.preview-wild .asset-quote')
+  await expect(quote).toContainText('Ładowanie notowań TradingView…')
+  await expect(quote.locator('.quote-session')).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.route('**/embed-widget-single-quote.js', (route) => route.abort())
+  await rows(page).filter({ hasText: 'Złoto' }).click()
+  await expect(quote).toContainText('Nie udało się wczytać notowań TradingView.')
+  await expect(quote.locator('.quote-session')).toHaveCount(0)
 })
 
 test('krypto, kruszce i penny stocks pokazują kurs z TradingView', async ({ page }) => {

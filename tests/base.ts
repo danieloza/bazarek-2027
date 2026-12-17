@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test'
+import { test as base, type Page } from '@playwright/test'
 
 export { expect } from '@playwright/test'
 export type { Locator, Page } from '@playwright/test'
@@ -30,6 +30,25 @@ function wakeFrames() {
       pixel.style.width = pixel.style.width === '1px' ? '2px' : '1px'
     }
   }, 250)
+}
+
+// Podstawiony widżet kursu: ramka zna symbol, o który prosi strona, i od razu zgłasza, że narysowała cenę.
+export async function fakeQuotes(page: Page, ready: () => Promise<unknown> = async () => {}) {
+  await page.route(/\/embed-widget-(single-quote|symbol-info)\.js$/, async (route) => {
+    await ready()
+    await route.fulfill({
+      contentType: 'text/javascript',
+      body: `(() => {
+        const script = document.currentScript
+        const frame = document.createElement('iframe')
+        frame.setAttribute('data-tv-symbol', JSON.parse(script.textContent).symbol)
+        frame.srcdoc = '<p>Kurs</p><script>parent.postMessage({ name: "tv-widget-ready" }, "*")<\\/script>'
+        // Prawdziwy skrypt też wpisuje ramce własną wysokość.
+        script.parentElement.style.height = '101px'
+        script.parentElement.append(frame)
+      })()`,
+    })
+  })
 }
 
 export const test = base.extend<{ frames: void }>({

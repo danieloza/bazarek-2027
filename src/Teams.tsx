@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { crews } from './model'
+import { profileLink } from './profile'
 
 // Wycięte postacie. Team bez zdjęcia dostaje zagadkową sylwetkę ze znakiem zapytania.
 // face: środek twarzy (ułamek szerokości i wysokości) oraz powiększenie na małej ikonce.
@@ -223,6 +224,13 @@ export const TeamFace = ({ team }: { team: string }) => (
   <span className="team-face" style={toned(team)}>
     <Face team={team} zoom={1} at={0.5} />
   </span>
+)
+// Streamer gra pod nazwą swojego teamu, więc nazwa teamu przy graczu prowadzi do jego profilu.
+export const CrewLink = ({ team }: { team: string }) => (
+  <a className="crew crew-link" href={profileLink(team)}>
+    <TeamFace team={team} />
+    <span>{team}</span>
+  </a>
 )
 // Większy kafel, w którym głowa wystaje ponad krawędź. Rozmiar nadaje CSS.
 export const TeamBust = ({ team }: { team: string }) => (

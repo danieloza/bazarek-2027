@@ -26,7 +26,7 @@ import { rankPlayers } from '../../rank'
 import { EMAIL } from '../../streamers'
 import { Mark } from '../../Mark'
 import { WildMark } from '../../WildMark'
-import { TeamFace } from '../../Teams'
+import { CrewLink, TeamFace } from '../../Teams'
 import { Community } from '../../Community'
 import { Comparisons, useComparison } from './Comparisons'
 import { Holdings } from './Holdings'
@@ -316,9 +316,8 @@ function Standings({
               {streamers ? (
                 <CrewScore {...crewsOf.get(p.team)!} />
               ) : (
-                <span className="crew">
-                  <TeamFace team={p.team} />
-                  <span>{p.team}</span>
+                <span>
+                  <CrewLink team={p.team} />
                 </span>
               )}
               <span className="row-picks">
@@ -349,10 +348,7 @@ function Standings({
                 {p.streamer ? (
                   <CrewScore {...crewsOf.get(p.team)!} shown={streamers} />
                 ) : (
-                  <span className="crew">
-                    <TeamFace team={p.team} />
-                    <span>{p.team}</span>
-                  </span>
+                  <CrewLink team={p.team} />
                 )}
                 {tied > 1 && (
                   <span>

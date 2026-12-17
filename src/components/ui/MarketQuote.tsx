@@ -1,22 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import type { Quote } from '../../tradingview'
+import { QuoteOpening, quotePlan, useOpening } from './tape-opening'
 
 export function MarketQuote({
   quote,
   name,
   crypto = false,
   compact = false,
+  bare = false,
 }: {
   quote: Quote
   name: string
   crypto?: boolean
   // Sama cena i zmiana dnia, np. w podglądzie dzikiej karty.
   compact?: boolean
+  // Bez linku pod kursem. W dymku nie ma jak go kliknąć.
+  bare?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  // Ramka wczytuje się wcześniej, niż pokazuje kurs.
+  const [drawn, setDrawn] = useState(false)
   const { code, embed } = quote
+  const opening = useOpening(drawn, () => quotePlan(compact && !!embed))
+  const busy = opening.phase !== 'done' && status !== 'failed'
   const chartLink = code
     ? 'https://pl.tradingview.com/chart/?symbol=' + encodeURIComponent(code)
     : 'https://pl.tradingview.com/markets/cryptocurrencies/prices-all/'
@@ -40,25 +48,44 @@ export function MarketQuote({
       event.target.title = `Notowania ${name} · TradingView`
       window.clearTimeout(timeout)
       setStatus('ready')
+      // Gdyby wiadomość o gotowym kursie nie przyszła, i tak się odsłoni.
+      window.clearTimeout(reveal)
+      reveal = window.setTimeout(() => setDrawn(true), 1200)
     }
+    let reveal = 0
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.name !== 'tv-widget-ready') return
+      if (event.source && event.source === node.querySelector('iframe')?.contentWindow) setDrawn(true)
+    }
+    window.addEventListener('message', onMessage)
     const fail = () => setStatus('failed')
     node.addEventListener('load', ready, true)
     script.addEventListener('error', fail)
     const timeout = window.setTimeout(fail, 15000)
-    const start = window.setTimeout(() => node.appendChild(script), 0)
+    // Mysz często tylko przelatuje nad listą. Dymek pyta o kurs, gdy na chwilę się zatrzyma.
+    const start = window.setTimeout(() => node.appendChild(script), bare ? 150 : 0)
     return () => {
       window.clearTimeout(timeout)
       window.clearTimeout(start)
+      window.clearTimeout(reveal)
+      window.removeEventListener('message', onMessage)
       node.removeEventListener('load', ready, true)
       script.removeEventListener('error', fail)
       // Skrypt TradingView może się jeszcze wykonać po zamknięciu widoku i odczytać rodzica.
       if (node.isConnected) script.remove()
       node.querySelectorAll('iframe').forEach((frame) => frame.remove())
     }
-  }, [embed, name, compact])
+  }, [embed, name, compact, bare])
 
   return (
-    <div className={compact ? 'asset-quote compact' : 'asset-quote'}>
+    <div
+      className={
+        'asset-quote' +
+        (compact ? ' compact' : '') +
+        (busy ? ' quote-opening' : '') +
+        (opening.phase === 'reveal' ? ' revealing' : '')
+      }
+    >
       {embed ? (
         <>
           <div
@@ -68,8 +95,13 @@ export function MarketQuote({
           >
             <div className="tradingview-widget-container__widget" />
           </div>
-          {status === 'loading' && <p role="status">Ładowanie notowań TradingView…</p>}
+          {status === 'loading' && (
+            <p role="status" className={busy ? 'sr-only' : undefined}>
+              Ładowanie notowań TradingView…
+            </p>
+          )}
           {status === 'failed' && <p role="status">Nie udało się wczytać notowań TradingView.</p>}
+          {busy && <QuoteOpening id={embed} opening={opening} />}
         </>
       ) : (
         <p role="status">
@@ -78,19 +110,21 @@ export function MarketQuote({
             : 'Dane z tej giełdy sprawdzisz bezpośrednio w TradingView.'}
         </p>
       )}
-      <div className="asset-quote-foot">
-        <a href={chartLink} target="_blank" rel="noopener noreferrer">
-          {code ? 'Otwórz w TradingView' : 'Rynki krypto w TradingView'} <ArrowUpRight size={15} />
-        </a>
-        {embed && !compact && status === 'ready' && (
-          <span>
-            {crypto
-              ? 'Kurs z giełdy wskazanej w widżecie'
-              : 'Kurs i zmiana z ostatniego kwotowania · możliwe opóźnienie'}
-          </span>
-        )}
-      </div>
-      {quote.note && <p className="market-source">{quote.note}</p>}
+      {!bare && (
+        <div className="asset-quote-foot">
+          <a href={chartLink} target="_blank" rel="noopener noreferrer">
+            {code ? 'Otwórz w TradingView' : 'Rynki krypto w TradingView'} <ArrowUpRight size={15} />
+          </a>
+          {embed && !compact && status === 'ready' && (
+            <span>
+              {crypto
+                ? 'Kurs z giełdy wskazanej w widżecie'
+                : 'Kurs i zmiana z ostatniego kwotowania · możliwe opóźnienie'}
+            </span>
+          )}
+        </div>
+      )}
+      {quote.note && !bare && <p className="market-source">{quote.note}</p>}
     </div>
   )
 }
