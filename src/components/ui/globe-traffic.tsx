@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { aboutCompany } from '../../about'
 import { isCash, stockId, type Stock } from '../../model'
+import { quoteFor } from '../../tradingview'
 import { LAND } from './globe-land'
+import { MarketQuote } from './MarketQuote'
 import './globe.css'
 
 // Visual anchors denote listing markets in the catalogue, never the issuer's headquarters.
@@ -91,7 +93,7 @@ function route(a: V3, b: V3) {
 // stock: wybrana spółka albo puste pole. Opis zastępuje wtedy samą nazwę miasta.
 type Props = { country: string; market: string; label: string; stock?: Stock }
 
-function About({ stock, place }: { stock: Stock; place: string }) {
+function About({ stock, market }: { stock: Stock; market: string }) {
   if (isCash(stock))
     return (
       <div className="globe-about">
@@ -100,13 +102,23 @@ function About({ stock, place }: { stock: Stock; place: string }) {
       </div>
     )
   const id = stockId(stock)
+  const quote = quoteFor(stock)
   return (
     <div className="globe-about" key={id}>
       <strong className={stock.name.length > 16 ? 'long' : undefined}>{stock.name}</strong>
       <p>{aboutCompany(id, stock)}</p>
-      <span>
-        {stock.symbol} · {place}
-      </span>
+      <div className="globe-meta">
+        <span>
+          {[stock.symbol, market].filter(Boolean).join(' · ')}
+          {!quote.embed && ' · kurs tylko w TradingView'}
+        </span>
+        {/* Ten sam kurs co w panelu notowań i w dymku. Z widżetu widać tylko cenę, zmianę dnia i znak TradingView. */}
+        {quote.embed && (
+          <div className="globe-price">
+            <MarketQuote quote={quote} name={stock.name} compact bare short />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -324,11 +336,12 @@ export function GlobeTraffic({ country, market, label, stock }: Props) {
   }, [country, focus, market, label, location])
 
   return (
-    <figure className="listing-globe">
+    // Miasto, na które celuje globus. Pod wybraną spółką zamiast niego stoi kurs.
+    <figure className="listing-globe" data-place={location?.[0]}>
       <canvas ref={cv} aria-hidden="true" />
       <figcaption aria-live="polite">
         {stock ? (
-          <About stock={stock} place={[location?.[0], market].filter(Boolean).join(', ')} />
+          <About stock={stock} market={market} />
         ) : (
           <>
             <small>Rynek notowań</small>

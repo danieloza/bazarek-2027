@@ -9,6 +9,7 @@ export function MarketQuote({
   crypto = false,
   compact = false,
   bare = false,
+  short = false,
 }: {
   quote: Quote
   name: string
@@ -17,6 +18,8 @@ export function MarketQuote({
   compact?: boolean
   // Bez linku pod kursem. W dymku nie ma jak go kliknąć.
   bare?: boolean
+  // Krótsze komunikaty tam, gdzie kurs ma tylko jeden wiersz, np. pod globusem.
+  short?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
@@ -97,10 +100,12 @@ export function MarketQuote({
           </div>
           {status === 'loading' && (
             <p role="status" className={busy ? 'sr-only' : undefined}>
-              Ładowanie notowań TradingView…
+              {short ? 'Wczytuję kurs…' : 'Ładowanie notowań TradingView…'}
             </p>
           )}
-          {status === 'failed' && <p role="status">Nie udało się wczytać notowań TradingView.</p>}
+          {status === 'failed' && (
+            <p role="status">{short ? 'Kurs niedostępny' : 'Nie udało się wczytać notowań TradingView.'}</p>
+          )}
           {busy && <QuoteOpening id={embed} opening={opening} />}
         </>
       ) : (

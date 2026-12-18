@@ -72,6 +72,7 @@ test('glob pokazuje właściwe miasto dla giełd w tym samym kraju', async ({ pa
       .locator('.stock-list button[title^="' + market + ' ·"]')
       .first()
       .click()
-    await expect(globe).toContainText(city + ', ' + market)
+    await expect(globe).toHaveAttribute('data-place', city)
+    await expect(globe.locator('.globe-meta')).toContainText(ticker + ' · ' + market)
   }
 })

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(noon))
 })
 
-test('kliknięta spółka opisuje się pod globusem: nazwa, opis i giełda, bez zmyślonej zmiany dnia', async ({
+test('kliknięta spółka opisuje się pod globusem: nazwa, opis, giełda i kurs zamiast miasta, bez zmyślonej zmiany dnia', async ({
   page,
   isMobile,
 }) => {
@@ -21,14 +21,14 @@ test('kliknięta spółka opisuje się pod globusem: nazwa, opis i giełda, bez 
   await page.locator('.hero-caption .pill').click()
   await expect(globe(page)).toContainText('Rynek notowań')
   for (const [ticker, name, place] of [
-    ['CDR', 'CD Projekt RED', 'CDR · Warszawa, GPW'],
-    ['ATT', 'Grupa Azoty', 'ATT · Warszawa, GPW'],
+    ['CDR', 'CD Projekt RED', 'CDR · GPW'],
+    ['ATT', 'Grupa Azoty', 'ATT · GPW'],
   ]) {
     await pick(page, ticker)
     await expect(globe(page).locator('strong')).toHaveText(name)
     await expect(globe(page)).toContainText(aboutCompany('PL:' + ticker))
-    await expect(globe(page)).toContainText(place)
-    await expect(globe(page)).not.toContainText(/%|symulacja/)
+    await expect(globe(page).locator('.globe-meta > span')).toHaveText(place)
+    await expect(globe(page)).not.toContainText(/%|symulacja|Warszawa/)
   }
   // Opis mieści się na panelu także przy długiej nazwie.
   await button(page, 'Dalej').click()
@@ -46,13 +46,70 @@ test('kliknięta spółka opisuje się pod globusem: nazwa, opis i giełda, bez 
     await page.setViewportSize({ width, height })
     const fits = await globe(page).evaluate((el) => {
       const box = el.getBoundingClientRect()
-      return [...el.querySelectorAll('.globe-about *')].every((e) => {
+      // Skrypt TradingView nie ma pudełka, więc nie liczy się do miejsca na panelu.
+      return [...el.querySelectorAll('.globe-about *:not(script)')].every((e) => {
         const r = e.getBoundingClientRect()
         return r.top >= box.top && r.bottom <= box.bottom && r.right <= box.right
       })
     })
     expect(fits, width + '×' + height).toBe(true)
+    // Kurs nie wchodzi na przycisk wykresu, który na telefonie stoi w prawym dolnym rogu.
+    const price = await globe(page).locator('.globe-price').boundingBox()
+    const look = await modal(page).locator('.pick-look').boundingBox()
+    expect(price && look, width + '×' + height).toBeTruthy()
+    const apart =
+      price!.x + price!.width <= look!.x ||
+      look!.x + look!.width <= price!.x ||
+      price!.y + price!.height <= look!.y ||
+      look!.y + look!.height <= price!.y
+    expect(apart, width + '×' + height).toBe(true)
   }
+})
+
+test('kurs pod globusem: świeczki czekają na TradingView, potem odsłania się cena', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  await fakeQuotes(page, () => gate)
+  await page.goto('/')
+  await page.locator('.hero-caption .pill').click()
+  await pick(page, 'CDR')
+  const price = globe(page).locator('.globe-price')
+  const session = price.locator('.quote-session')
+  await expect(session.locator('canvas')).toHaveCSS('opacity', '1')
+  const height = () =>
+    globe(page)
+      .locator('.globe-about')
+      .evaluate((e: HTMLElement) => e.offsetHeight)
+  const before = await height()
+  await page.waitForTimeout(1200)
+  await expect(session).toHaveCount(1)
+  release()
+  await expect(price.locator('iframe')).toHaveAttribute('data-tv-symbol', 'GPW:CDR')
+  await expect(session).toHaveCount(0)
+  await expect(price.locator('.asset-quote-frame')).toHaveCSS('opacity', '1')
+  // Podpis nie skacze, gdy kurs się pojawi.
+  expect(await height()).toBe(before)
+})
+
+test('kurs pod globusem przy ograniczonym ruchu, po błędzie i na giełdzie bez widżetu', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.hero-caption .pill').click()
+  await pick(page, 'CDR')
+  const price = globe(page).locator('.globe-price')
+  await expect(price).toContainText('Wczytuję kurs…')
+  await expect(price.locator('.quote-session')).toHaveCount(0)
+
+  await page.route('**/embed-widget-single-quote.js', (route) => route.abort())
+  await pick(page, 'ATT')
+  await expect(price).toContainText('Kurs niedostępny')
+
+  // Tokio nie ma kursu w widżecie. Zamiast pustego pola podpis mówi, gdzie go sprawdzić.
+  await button(page, 'Dalej').click()
+  await button(page, 'Zostaw puste').click()
+  await pick(page, '7203')
+  await expect(globe(page).locator('.globe-meta')).toContainText('kurs tylko w TradingView')
+  await expect(price).toHaveCount(0)
 })
 
 test('nagłówek kreatora jest krótki, a nazwy na liście większe', async ({ page }) => {
