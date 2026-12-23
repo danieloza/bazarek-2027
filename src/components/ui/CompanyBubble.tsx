@@ -55,7 +55,7 @@ export function CompanyBubble() {
       if (current) show(null)
       current = null
     }
-    const logoAt = (e: Event) => (e.target as Element).closest?.<HTMLElement>('[data-stock]')
+    const logoAt = (e: Event) => (e.target as Element).closest?.<HTMLElement>('[data-stock]:not(.atlas *)')
     const over = (e: PointerEvent) => {
       mouse = e.pointerType === 'mouse'
       if (!mouse) return

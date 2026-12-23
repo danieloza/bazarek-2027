@@ -1,5 +1,10 @@
 import fs from 'node:fs'
 const deps = [
+  'world-atlas',
+  'topojson-client',
+  'd3-geo',
+  'd3-array',
+  'internmap',
   'react',
   'react-dom',
   'scheduler',

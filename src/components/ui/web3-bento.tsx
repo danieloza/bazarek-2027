@@ -530,6 +530,7 @@ export function Dashboard({
             <Gauge players={players} />
           </div>
           <Holdings
+            players={players}
             popular={popular}
             showHolders={(stock) => {
               filter(stock)

@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChartCandlestick, ChartSpline, Users, X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ChartCandlestick, ChartSpline, Earth, PanelsTopLeft, Users, X } from 'lucide-react'
 import { countryName, Flag } from '../../countries'
 import { benchmark, homeIndex, type IndexName } from '../../indices'
 import { Mark, useCatalog } from '../../Mark'
 import { stockId, type Stock } from '../../model'
-import { listingPath } from '../../simulation'
+import { listingPath, type Player } from '../../simulation'
 import { useSeason } from '../../stage'
 import { cryptoQuote, quoteFor, type Quote } from '../../tradingview'
 import { CompanyChart } from './CompanyChart'
@@ -14,6 +14,8 @@ import { MarketQuote } from './MarketQuote'
 import { useReducedMotion } from './motion'
 import { StockSearch } from './StockSearch'
 import './portfolio.css'
+
+const Atlas = lazy(() => import('./Atlas'))
 
 export type Spot = { stock: Stock } | { index: IndexName } | { crypto: Stock }
 export type Asset = {
@@ -69,6 +71,7 @@ export function AssetChart({
   close,
   heading: Heading = 'h4',
   preferQuote = false,
+  startChart = false,
 }: {
   asset: Asset
   at?: number
@@ -77,8 +80,11 @@ export function AssetChart({
   close?: () => void
   heading?: 'h3' | 'h4'
   preferQuote?: boolean
+  startChart?: boolean
 }) {
-  const [view, setView] = useState<'simulation' | 'quote' | 'chart'>(preferQuote ? 'quote' : 'simulation')
+  const [view, setView] = useState<'simulation' | 'quote' | 'chart'>(
+    startChart ? 'chart' : preferQuote ? 'quote' : 'simulation',
+  )
   return (
     <div className={'hold-expanded' + (view !== 'simulation' ? ' live' : '')}>
       <div className="hold-controls">
@@ -148,15 +154,28 @@ export function AssetChart({
 
 // Cała baza spółek i indeksów z wyszukiwarką. Własne spółki gracz ogląda w swoim kokpicie.
 export function Holdings({
+  players,
   popular,
   showHolders,
 }: {
+  players: Player[]
   popular: Map<string, number>
   showHolders: (stock: Stock) => void
 }) {
   const catalog = useCatalog()
   const { month } = useSeason()
   const reduced = useReducedMotion()
+  const [view, setView] = useState(() => location.hash)
+  useEffect(() => {
+    const follow = () => setView(location.hash)
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [])
+  const atlas = view === '#atlas' || view === '#heatmapa'
+  function closeAtlas() {
+    history.replaceState(null, '', '#wykresy')
+    setView('#wykresy')
+  }
   const [spot, look] = useState<Spot | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   // Zanim gracz coś wybierze, widać spółkę, którą wybiera najwięcej osób.
@@ -185,6 +204,22 @@ export function Holdings({
           </span>
         )}
       </div>
+      <div className="atlas-entry" id="atlas">
+        <span id="heatmapa">
+          <ChartCandlestick size={16} /> Notowania
+        </span>
+        <a href="#atlas">
+          <Earth size={17} /> Bazarek Atlas
+        </a>
+        <a href="#heatmapa">
+          <PanelsTopLeft size={16} /> Heatmapa
+        </a>
+      </div>
+      {atlas && (
+        <Suspense fallback={<p role="status">Otwieram Atlas…</p>}>
+          <Atlas players={players} startHeat={view === '#heatmapa'} close={closeAtlas} />
+        </Suspense>
+      )}
       <div className="hold-browse">
         <StockSearch
           popular={popular}
