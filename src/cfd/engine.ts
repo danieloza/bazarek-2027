@@ -1,0 +1,744 @@
+import { load, percent, store } from '../model'
+import {
+  dayStats,
+  feedDelay,
+  feedStatus,
+  history,
+  keptHours,
+  learnHours,
+  listen,
+  livePrice,
+  stepFor,
+  takeRanges,
+  type Hours,
+  type Status,
+} from './feed'
+import { dollars, gain, lever, monthName, quote, when } from './format'
+import { isOpen, lastClose, markets, nextOpen, sessionAt, stretch, type Market } from './hours'
+import {
+  advance,
+  closePosition,
+  entryFor,
+  firstTouch,
+  fresh,
+  isStop,
+  levelFor,
+  openPosition,
+  placeOrder,
+  returnOf,
+  roundAt,
+  shareAt,
+  worth,
+  type Account,
+  type Alert,
+  type Event,
+  type Order,
+  type Pending,
+  type Position,
+  type Reason,
+  type Round,
+} from './ledger'
+import { assetOf, assets, invented, travel, type Asset, type Candle, type Span } from './market'
+import { clamp } from './math'
+import { noticesOf } from './notices'
+import { passKey } from './pass'
+import { crowd, CROWD, rank, rowOf, type Crowd, type Move, type Pulse, type Row, type Trader } from './rivals'
+
+const HOUR = 36e5
+const DAY = 24 * HOUR
+
+// Wynik gracza z poprzedniej rundy.
+export type Past = { round: string; value: number; trades: number; out?: number }
+type Saved = {
+  accepted?: string
+  account?: Omit<Account, 'orders'> & Partial<Account>
+  past?: Past
+  alerts?: Alert[]
+  // Najwyższy próg rankingu, o którym gracz już wie w tej rundzie.
+  best?: { round: string; place: number }
+}
+export type Quote = {
+  price?: number
+  // Zmiana od zamknięcia poprzedniej sesji, a na krypto w ciągu doby.
+  day?: number
+  // Najniższa i najwyższa cena sesji albo doby.
+  low?: number
+  high?: number
+  // Czy rynek jest teraz otwarty.
+  open: boolean
+}
+export type View = {
+  accepted: boolean
+  now: number
+  round: Round
+  account: Account
+  value: number
+  result: number
+  feed: Status
+  // Ile milisekund wraca odpowiedź giełdy.
+  delay?: number
+  alerts: Alert[]
+  quotes: Map<string, Quote>
+  // Ilu graczy jest już policzonych. Ranking pojawia się, gdy są wszyscy.
+  counted: number
+  rows: Row[]
+  // Rośnie z każdym przeliczeniem graczy.
+  turn: number
+  // Ilu graczy stawia na wzrost i spadek każdego instrumentu.
+  pulse: Map<string, Pulse>
+  // Instrumenty, dla których dopiero sprawdzamy, co działo się z ceną.
+  waiting: ReadonlySet<string>
+  // Ostatni margin call gracza.
+  burn?: { id: number; name: string; loss: number }
+}
+export type Filter = 'all' | 'close' | 'burn'
+const wanted: Record<Filter, (move: Move) => boolean> = {
+  all: () => true,
+  close: (move) => move.kind === 'close',
+  burn: (move) => move.kind === 'out' || (move.kind === 'close' && move.trade.why === 'burn'),
+}
+const ended: Record<Reason, string> = {
+  hand: 'pozycja zamknięta',
+  sl: 'zadziałał stop loss',
+  tp: 'zadziałał take profit',
+  burn: 'margin call',
+  round: 'koniec rundy',
+}
+export const wayOf = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
+export const orderName = (order: Pick<Pending, 'long' | 'above'>) =>
+  `${order.long ? 'Kup' : 'Sprzedaj'} ${isStop(order) ? 'stop' : 'limit'}`
+const steps: [number, string][] = [
+  [1, 'Prowadzisz w rankingu'],
+  [3, 'Jesteś na podium'],
+  [10, 'Jesteś w pierwszej dziesiątce'],
+  [50, 'Jesteś w pierwszej pięćdziesiątce'],
+]
+const pause = () => new Promise<void>((done) => setTimeout(done))
+
+// Cały stan gry jednego konta. Zasady są w ledger.ts, a tu jest zegar, zapis i pilnowanie pozycji.
+function createDesk(nick: string) {
+  const key = passKey(nick)
+  const read = () => {
+    const { accepted, account, past, alerts = [], best } = load<Saved>(key, {})
+    return { accepted, past, alerts, best, account: account && { ...account, orders: account.orders ?? [] } }
+  }
+  const saved = read()
+  let { accepted, past, alerts, best } = saved
+  let round = roundAt(Date.now()),
+    account: Account = saved.account ?? fresh(round, Date.now())
+  const notices = noticesOf(nick)
+  // Kursy z początku kolejnych godzin, wspólne dla tej i poprzedniej rundy.
+  const hours = keptHours()
+  let people: Crowd | undefined,
+    counted = 0,
+    recounted = 0,
+    rows: Row[] = [],
+    pulse = new Map<string, Pulse>(),
+    turn = 0,
+    generation = 0,
+    // Kiedy znowu zapytać giełdę o kursy godzin i ile razy z rzędu nie podała kompletu.
+    ask = 0,
+    misses = 0,
+    // Na ilu parach krypto policzyliśmy graczy.
+    played = 0
+  // Ile widoków używa gry i ile z nich potrzebuje rankingu.
+  let runs = 0,
+    whole = 0,
+    halt = () => {}
+  // Ostatnia chwila bez połączenia z giełdą. To, co sprawdziliśmy wcześniej, wymaga nadrobienia historii.
+  let broken = Date.now(),
+    retry = 0,
+    finishing = false,
+    savedAt = 0,
+    serial = 0
+  const waiting = new Set<string>()
+  let burn: View['burn'], before: Promise<Row[]> | undefined
+  const listeners = new Set<() => void>()
+
+  const mid = (asset: Asset, at: number) => (asset.pair ? livePrice(asset.pair) : invented(asset, at))
+  const tradable = (asset: Asset, now: number) =>
+    asset.pair ? feedStatus() === 'on' && !waiting.has(asset.id) : isOpen(asset, now)
+  function save() {
+    if (!accepted) return
+    savedAt = Date.now()
+    store(key, { accepted, account, past, alerts, best } satisfies Saved)
+  }
+  // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
+  function tell(event: Event) {
+    const { asset: id } = event.kind === 'reject' ? event.order : event.trade
+    const asset = assetOf(id),
+      say = (name: string, t: number, tone: 'good' | 'bad' | 'plain', title: string, text: string) =>
+        notices.push(
+          { id: name, t, topic: 'trade', tone, asset: id, title: `${asset.name}: ${title}`, text },
+          // W grze margin call ma własny, duży komunikat. Na innych stronach mówi o nim powiadomienie.
+          whole > 0 && event.kind === 'close' && event.trade.why === 'burn',
+        )
+    if (event.kind === 'close') {
+      const { trade } = event
+      if (trade.why === 'burn') burn = { id: ++serial, name: asset.name, loss: trade.stake }
+      say(
+        'z' + trade.id,
+        trade.end,
+        trade.pnl < 0 ? 'bad' : 'good',
+        ended[trade.why],
+        `${wayOf(trade)}, wynik ${gain(trade.pnl, 2)}`,
+      )
+    } else if (event.kind === 'fill') {
+      const { trade, order } = event
+      say(
+        'w' + order.id,
+        trade.at,
+        'plain',
+        'zlecenie wykonane',
+        `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
+      )
+    } else
+      say(
+        'w' + event.order.id,
+        event.t,
+        'bad',
+        'zlecenie przepadło',
+        `Zabrakło wolnych środków na wkład ${dollars(event.order.stake)}.`,
+      )
+  }
+  function shut(id: string, price: number, at: number) {
+    const old = account
+    account = closePosition(account, id, price, at, 'hand')
+    if (account !== old) tell({ kind: 'close', trade: account.closed[0] })
+  }
+  // Instrumenty, na których gracz ma pozycję, zlecenie albo alarm, i chwila, do której są sprawdzone.
+  function watched(withAlerts = true) {
+    const found = new Map<string, number>()
+    for (const { asset, seen } of [...account.open, ...account.orders, ...(withAlerts ? alerts : [])])
+      found.set(asset, Math.min(seen, found.get(asset) ?? Infinity))
+    return found
+  }
+  // Prowadzi rachunek i alarmy przez drogę cen aż do chwili now.
+  function apply(paths: Map<string, Span[]>, now: number) {
+    const old = account
+    account = advance(account, paths, tell)
+    let changed = account !== old
+    const see = <T extends { asset: string; seen: number }>(list: T[]) =>
+      list.map((item) => (paths.has(item.asset) ? { ...item, seen: now } : item))
+    alerts = see(
+      alerts.filter((alert) => {
+        const hit = firstTouch(alert, paths.get(alert.asset) ?? [])
+        if (!hit) return true
+        const asset = assetOf(alert.asset)
+        notices.push({
+          id: 'a' + alert.id,
+          t: hit.t,
+          topic: 'alert',
+          tone: alert.above ? 'good' : 'bad',
+          asset: asset.id,
+          title: `${asset.name}: alarm cenowy`,
+          text: `Kurs ${alert.above ? 'urósł' : 'spadł'} do ${quote(alert.price, asset)}`,
+        })
+        changed = true
+        return false
+      }),
+    )
+    account = { ...account, open: see(account.open), orders: see(account.orders) }
+    if (changed) save()
+  }
+
+  // Po przerwie w połączeniu ceny z tego czasu przychodzą z historii giełdy.
+  async function backfill(id: string, seen: number) {
+    waiting.add(id)
+    try {
+      const to = Date.now(),
+        of = round.id
+      const list = await history(assetOf(id).pair!, stepFor(to - seen), seen)
+      if (!finishing && of === round.id)
+        apply(new Map([[id, list.map((c) => ({ t: c.t, high: c.h, low: c.l }))]]), to)
+    } catch {
+      retry = Date.now() + 10_000
+    }
+    waiting.delete(id)
+    publish()
+  }
+  // Sprawdza, co cena zrobiła z pozycjami, zleceniami i alarmami od ostatniego razu.
+  function settle(now: number) {
+    const ranges = takeRanges(),
+      online = feedStatus() === 'on'
+    if (!online) broken = now
+    if (finishing) return
+    const current = roundAt(now)
+    if (account.round !== current.id) return void finish(current)
+    const paths = new Map<string, Span[]>()
+    for (const [id, seen] of watched()) {
+      const asset = assetOf(id)
+      if (!asset.pair) paths.set(id, [...travel(asset, seen, now)])
+      else if (!online || waiting.has(id)) continue
+      else if (broken >= seen || now - seen > 90_000) {
+        if (now > retry) void backfill(id, seen)
+      } else {
+        const range = ranges.get(asset.pair)
+        paths.set(id, range ? [{ t: now, ...range }] : [])
+      }
+    }
+    if (paths.size) apply(paths, now)
+  }
+  // Nowy miesiąc: otwarte pozycje zamykają się po kursie z ostatniej chwili rundy, zlecenia znikają,
+  // a rachunek wraca do 10 000 $.
+  async function finish(current: Round) {
+    finishing = true
+    const old = roundAt(Date.parse(account.round + '-15T12:00:00Z'))
+    const paths = new Map<string, Span[]>(),
+      lasts = new Map<string, number | undefined>()
+    for (const [id, seen] of watched(false)) {
+      const asset = assetOf(id)
+      if (asset.pair) {
+        const list = await history(asset.pair, stepFor(Date.now() - seen), seen).catch(() => [])
+        const inside = list.filter((c) => c.t < old.to)
+        paths.set(
+          id,
+          inside.map((c) => ({ t: c.t, high: c.h, low: c.l })),
+        )
+        lasts.set(id, inside[inside.length - 1]?.c)
+      } else {
+        paths.set(id, [...travel(asset, seen, old.to)])
+        lasts.set(id, invented(asset, old.to))
+      }
+    }
+    let done = advance(account, paths, () => {})
+    // Bez kursu z giełdy pozycja kończy się bez zysku i straty.
+    for (const p of done.open)
+      done = closePosition(done, p.id, lasts.get(p.asset) ?? levelFor(p, 0), old.to, 'round')
+    if (accepted) {
+      past = { round: old.id, value: done.cash, trades: done.closed.length, out: done.out }
+      notices.push({
+        id: 'runda-' + current.id,
+        topic: 'rank',
+        tone: 'plain',
+        title: 'Nowa runda',
+        text: `${monthName(old.from)} kończysz z wynikiem ${percent(returnOf(done.cash))}. Znowu masz 10 000 $.`,
+      })
+    }
+    round = current
+    account = fresh(round, Date.now())
+    before = undefined
+    people = undefined
+    rows = []
+    finishing = false
+    save()
+    if (whole) void gather()
+    publish()
+  }
+
+  // Liczenie trzystu graczy trwa ułamek sekundy, na telefonie dłużej. Idzie po kawałku, żeby strona nie stawała.
+  async function play(of: Round, known: Hours, to: () => number, tell: (count: number) => boolean) {
+    const made = crowd(of, known)
+    for (let i = 0; i < CROWD;) {
+      i = made.advance(to(), i, 8)
+      if (!tell(i)) return undefined
+      await pause()
+    }
+    return made
+  }
+  // Dociąga kursy godzin. Graczy liczy tylko za pierwszym razem, potem doliczają się sami w recount().
+  async function gather() {
+    const own = ++generation
+    ask = Infinity
+    const { known, full } = await learnHours(hours, Math.min(round.from, Date.now() - 1.1 * DAY))
+    if (own !== generation) return
+    misses = full ? 0 : misses + 1
+    // Kolejna godzina przychodzi kilka sekund po pełnej. Po odmowie giełdy pytamy coraz rzadziej.
+    ask = full
+      ? (Math.floor(Date.now() / HOUR) + 1) * HOUR + 9000
+      : Date.now() + 15_000 * 2 ** Math.min(misses, 6)
+    // Nowa para zmienia ruchy graczy od początku rundy. Nowe godziny tylko je przedłużają.
+    if (people && known.size === played) return
+    const made = await play(round, known, Date.now, (count) => {
+      counted = count
+      return own === generation
+    })
+    if (!made || own !== generation) return
+    people = made
+    played = known.size
+    recount(Date.now())
+    publish()
+  }
+  function recount(now: number) {
+    if (!people) return
+    recounted = now
+    people.advance(now)
+    pulse = people.pulse(now)
+    const prices = new Map(assets.map((a) => [a.id, mid(a, now)]))
+    const price = (asset: Asset) => prices.get(asset.id)
+    rows = rank([...people.traders().map((t) => rowOf(t, price)), rowOf({ ...account, nick }, price, true)])
+    turn++
+    climb()
+  }
+  // Ranking przelicza się co dwie sekundy, więc o każdym progu mówimy raz na rundę.
+  function climb() {
+    if (!accepted || (!account.open.length && !account.closed.length)) return
+    const place = rows.findIndex((row) => row.self) + 1,
+      step = steps.find(([least]) => place <= least)
+    if (!step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0])) return
+    best = { round: round.id, place: step[0] }
+    notices.push({
+      id: `miejsce-${round.id}-${step[0]}`,
+      topic: 'rank',
+      tone: 'good',
+      title: step[1],
+      text: `${place}. miejsce z wynikiem ${percent(rows[place - 1].result)}`,
+    })
+    save()
+  }
+
+  // Najniższa i najwyższa cena sesji. Liczy się raz, a potem tylko dochodzą nowe sekundy.
+  const days = new Map<string, { from: number; upto: number; low: number; high: number }>()
+  function dayOf(asset: Asset, now: number) {
+    const { from, to } = sessionAt(asset.market!, now),
+      end = Math.min(now, to)
+    let day = days.get(asset.id)
+    if (day?.from !== from) {
+      day = { from, upto: from, low: Infinity, high: -Infinity }
+      days.set(asset.id, day)
+    }
+    if (day.upto < end || day.low === Infinity) {
+      const step = Math.max(1000, (end - day.upto) / 300)
+      for (let t = day.upto; t < end + step; t += step) {
+        const price = invented(asset, Math.min(t, end))
+        day.low = Math.min(day.low, price)
+        day.high = Math.max(day.high, price)
+      }
+      day.upto = end
+    }
+    return day
+  }
+  function quoteOf(asset: Asset, now: number): Quote {
+    const price = mid(asset, now)
+    if (asset.market) {
+      const { low, high } = dayOf(asset, now),
+        old = invented(asset, lastClose(asset.market, now))
+      return { price, low, high, day: (price! / old - 1) * 100, open: isOpen(asset, now) }
+    }
+    const stats = dayStats(asset.pair!),
+      old = hours.get(asset.pair!)?.opens.get(Math.floor((now - DAY) / HOUR) * HOUR)
+    return {
+      price,
+      low: stats?.low,
+      high: stats?.high,
+      day: stats ? stats.change : price && old ? (price / old - 1) * 100 : undefined,
+      open: true,
+    }
+  }
+
+  // Otwarcie i zamknięcie obchodzi gracza tylko tam, gdzie coś ma.
+  const opened = new Map<Market, boolean>()
+  function doors(now: number) {
+    const own = new Set([...watched().keys()].map((id) => assetOf(id).market))
+    for (const market of Object.keys(markets) as Market[]) {
+      const open = isOpen({ market }, now)
+      if (opened.get(market) === !open && own.has(market)) {
+        const at = open ? stretch(market, now).from : stretch(market, now).to
+        notices.push({
+          id: `rynek-${market}-${at}`,
+          t: at,
+          topic: 'market',
+          tone: 'plain',
+          title: open ? markets[market].open : markets[market].shut,
+          text: open
+            ? `Handel trwa do ${when(stretch(market, now).to, now).replace(/^dziś o /, '')}`
+            : `Otwarcie ${when(nextOpen(market, now), now)}`,
+        })
+      }
+      opened.set(market, open)
+    }
+  }
+  // O zerwanym połączeniu mówimy dopiero po kilku sekundach, bo zwykle samo wraca.
+  let linked = false,
+    lost = 0,
+    told = false
+  function link(now: number) {
+    const status = feedStatus()
+    const say = (tone: 'good' | 'bad', title: string, text: string) =>
+      notices.push({ id: 'giełda-' + now, topic: 'link', tone, title, text })
+    if (status === 'on') {
+      if (told) say('good', 'Połączenie wróciło', 'Kursy krypto znowu są na żywo.')
+      linked = true
+      told = false
+      lost = 0
+    } else if (linked && status === 'off') {
+      lost ||= now
+      if (told || now - lost < 6000) return
+      told = true
+      say('bad', 'Giełda Kraken nie odpowiada', 'Krypto stoi, dopóki połączenie nie wróci.')
+    }
+  }
+
+  let view: View
+  function publish() {
+    const now = Date.now()
+    const value = worth(account, (asset) => mid(asset, now))
+    view = {
+      accepted: !!accepted,
+      now,
+      round,
+      account,
+      value,
+      result: returnOf(value),
+      feed: feedStatus(),
+      delay: feedDelay(),
+      alerts,
+      quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
+      counted,
+      rows,
+      turn,
+      pulse,
+      waiting: new Set(waiting),
+      burn,
+    }
+    listeners.forEach((notify) => notify())
+  }
+  function tick() {
+    const now = Date.now()
+    settle(now)
+    doors(now)
+    link(now)
+    if (whole && now > ask) void gather()
+    if (whole && now - recounted > 1900) recount(now)
+    if (now - savedAt > 15_000 && watched().size) save()
+    publish()
+  }
+  // Uruchamia zegar i połączenie z giełdą. Zwraca funkcję, która wszystko zatrzymuje.
+  function start() {
+    broken = Date.now()
+    const quit = listen(publish)
+    const timer = setInterval(tick, 1000)
+    const look = () => (document.visibilityState === 'visible' ? tick() : save())
+    // Druga karta z tym samym kontem zapisała nowszy stan.
+    const sync = (e: StorageEvent) => {
+      if (e.key !== 'bazarek.27.' + key || !e.newValue) return
+      const other = read()
+      if (!other.account) return
+      ;({ accepted, past, alerts, best } = other)
+      account = other.account
+      publish()
+    }
+    document.addEventListener('visibilitychange', look)
+    addEventListener('pagehide', save)
+    addEventListener('storage', sync)
+    return () => {
+      clearInterval(timer)
+      quit()
+      save()
+      document.removeEventListener('visibilitychange', look)
+      removeEventListener('pagehide', save)
+      removeEventListener('storage', sync)
+    }
+  }
+  publish()
+
+  return {
+    view: () => view,
+    subscribe(notify: () => void) {
+      listeners.add(notify)
+      return () => void listeners.delete(notify)
+    },
+    // Gra działa, dopóki ktoś z niej korzysta. Bez rankingu pilnuje tylko pozycji, zleceń i alarmów.
+    run(ranked = true) {
+      if (ranked && !whole++) ask = 0
+      if (!runs++) halt = start()
+      tick()
+      return () => {
+        if (ranked && !--whole) generation++
+        if (!--runs) halt()
+      }
+    },
+    // Czy jest czego pilnować poza stroną gry.
+    busy: () => !!accepted && !!watched().size,
+    accept() {
+      accepted = new Date().toISOString()
+      account = fresh(round, Date.now())
+      save()
+      recount(Date.now())
+      publish()
+    },
+    open(order: Order) {
+      const now = Date.now(),
+        asset = assetOf(order.asset)
+      settle(now)
+      const price = mid(asset, now),
+        old = account
+      if (!price || !tradable(asset, now) || finishing) return
+      account = openPosition(account, order, price, now)
+      if (account === old) return
+      const [trade] = account.open
+      notices.push({
+        id: 'p' + trade.id,
+        topic: 'trade',
+        tone: 'plain',
+        asset: asset.id,
+        title: `${asset.name}: pozycja otwarta`,
+        text: `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
+      })
+      save()
+      recount(now)
+      publish()
+    },
+    close(id: string) {
+      const now = Date.now()
+      settle(now)
+      const position = account.open.find((p) => p.id === id)
+      if (position) {
+        const asset = assetOf(position.asset),
+          price = mid(asset, now)
+        if (price && tradable(asset, now)) {
+          shut(id, price, now)
+          save()
+        }
+      }
+      recount(now)
+      publish()
+    },
+    // Stop loss i take profit jako część wkładu. Nie dają się ustawić tak, żeby zadziałały od razu.
+    guard(id: string, change: Pick<Position, 'sl' | 'tp'>) {
+      const now = Date.now()
+      settle(now)
+      const p = account.open.find((p) => p.id === id),
+        price = p && mid(assetOf(p.asset), now)
+      if (!p || !price || waiting.has(p.asset)) return
+      const at = shareAt(p, price),
+        round = (n: number) => Math.round(n * 1e4) / 1e4,
+        next = { ...p, ...change }
+      if (next.sl !== undefined) next.sl = round(clamp(next.sl, -0.99, Math.max(-0.99, at - 0.01)))
+      if (next.tp !== undefined)
+        next.tp = round(clamp(next.tp, at + 0.01, p.long ? 1000 : Math.max(at + 0.01, p.lever * 0.95)))
+      account = { ...account, open: account.open.map((other) => (other === p ? next : other)) }
+      save()
+      publish()
+    },
+    // Zlecenie oczekujące można złożyć także przy zamkniętym rynku.
+    place(order: Order, price: number) {
+      const now = Date.now(),
+        asset = assetOf(order.asset)
+      settle(now)
+      const rate = mid(asset, now),
+        old = account
+      if (!rate || finishing) return
+      account = placeOrder(account, order, price, rate, now)
+      if (account === old) return
+      const [made] = account.orders
+      notices.push({
+        id: 'o' + made.id,
+        topic: 'trade',
+        tone: 'plain',
+        asset: asset.id,
+        title: `${asset.name}: zlecenie złożone`,
+        text: `${orderName(made)} po ${quote(price, asset)}, wkład ${dollars(made.stake)}`,
+      })
+      save()
+      publish()
+    },
+    // Przesunięte zlecenie może zmienić się z limitu w stop i odwrotnie.
+    shift(id: string, price: number) {
+      const now = Date.now()
+      settle(now)
+      account = {
+        ...account,
+        orders: account.orders.map((order) => {
+          const rate = mid(assetOf(order.asset), now)
+          return order.id === id && rate && price > 0
+            ? { ...order, price, above: price > entryFor(order, rate), at: now, seen: now }
+            : order
+        }),
+      }
+      save()
+      publish()
+    },
+    cancel(id: string) {
+      account = { ...account, orders: account.orders.filter((order) => order.id !== id) }
+      save()
+      publish()
+    },
+    ring(asset: string, price: number, instead?: string) {
+      const now = Date.now()
+      settle(now)
+      const rate = mid(assetOf(asset), now)
+      if (!rate || !(price > 0)) return
+      const id = instead ?? `${now.toString(36)}-${++serial}`
+      const alert: Alert = { id, asset, price, above: price > rate, at: now, seen: now }
+      alerts = [alert, ...alerts.filter((other) => other.id !== id)].slice(0, 60)
+      save()
+      publish()
+    },
+    unring(id: string) {
+      alerts = alerts.filter((alert) => alert.id !== id)
+      save()
+      publish()
+    },
+    hush() {
+      burn = undefined
+      publish()
+    },
+    trader: (who: string): Trader | undefined =>
+      who === nick ? { ...account, nick } : people?.traders().find((t) => t.nick === who),
+    moves(filter: Filter, count: number) {
+      const mine: Move[] = [
+        ...account.open.map((trade): Move => ({ kind: 'open', nick, t: trade.at, trade })),
+        ...account.closed.flatMap((trade): Move[] => [
+          { kind: 'open', nick, t: trade.at, trade },
+          { kind: 'close', nick, t: trade.end, trade },
+        ]),
+      ]
+      if (account.out) mine.push({ kind: 'out', nick, t: account.out + 1 })
+      return [...mine.filter(wanted[filter]), ...(people?.latest(count, wanted[filter]) ?? [])]
+        .sort((a, b) => b.t - a.t)
+        .slice(0, count)
+    },
+    // Końcowy ranking poprzedniego miesiąca. Liczy się dopiero, gdy ktoś go otworzy.
+    previous: () =>
+      (before ??= (async () => {
+        const old = roundAt(round.from - DAY)
+        const { known, full } = await learnHours(hours, old.from)
+        // Bez kompletu kursów wynik wyszedłby inny, więc następnym razem liczy się od nowa.
+        if (!full) before = undefined
+        const made = await play(
+          old,
+          known,
+          () => old.to,
+          () => true,
+        )
+        const list = made!.traders().map((t) => rowOf(t, () => undefined))
+        if (past?.round === old.id)
+          list.push({
+            nick,
+            self: true,
+            value: past.value,
+            result: returnOf(past.value),
+            out: past.out,
+            trades: past.trades,
+            busy: false,
+          })
+        return rank(list)
+      })()),
+  }
+}
+export type Desk = ReturnType<typeof createDesk>
+// Jedna gra na konto. Korzysta z niej i strona gry, i powiadomienia na reszcie strony.
+const desks = new Map<string, Desk>()
+export function deskOf(nick: string) {
+  let desk = desks.get(nick)
+  if (!desk) desks.set(nick, (desk = createDesk(nick)))
+  return desk
+}
+
+// Zmiana ceny przez wiele dni. Na krypto wymaga świec dziennych z giełdy, więc pobieramy je, gdy ktoś o nie spyta.
+const far = new Map<string, Candle[]>()
+export async function learnDays() {
+  const since = Date.now() - 95 * DAY
+  await Promise.allSettled(
+    assets.map(async ({ pair }) => {
+      if (pair && !far.has(pair)) far.set(pair, await history(pair, 86_400, since))
+    }),
+  )
+}
+export function changeOver(asset: Asset, days: number, price: number | undefined, now: number) {
+  const old = asset.pair
+    ? far.get(asset.pair)?.find((c) => c.t >= now - days * DAY)?.o
+    : invented(asset, now - days * DAY)
+  return price && old ? (price / old - 1) * 100 : undefined
+}

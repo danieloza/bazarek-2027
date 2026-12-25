@@ -1,0 +1,39 @@
+/* Strona jest ciemna, więc szkło bierze ciemny zestaw kolorów. */
+.liquid-glass {
+  --glass-tint: oklch(0.2 0.004 286 / 22%);
+  --glass-tint-frosted: oklch(0.2 0.004 286 / 58%);
+  --glass-rim:
+    inset 1px 1px 0 -0.5px oklch(1 0 0 / 45%), inset -1px -1px 0 -0.5px oklch(1 0 0 / 22%),
+    inset 0 0 0 0.5px oklch(1 0 0 / 16%), inset 0 0 12px -4px oklch(1 0 0 / 22%);
+  --glass-shadow: 0 1px 2px oklch(0 0 0 / 20%), 0 12px 36px -8px oklch(0 0 0 / 60%);
+  --glass-foreground: oklch(0.98 0 0);
+  background: var(--glass-tint);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(1.5);
+  backdrop-filter: blur(6px) saturate(1.5);
+}
+.liquid-glass.frosted {
+  background: var(--glass-tint-frosted);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass {
+    background: oklch(0.25 0.012 286 / 96%);
+  }
+}
+/* Na telefonie powiadomienie leży na nagłówku strony. Ciemniejsze szkło jest czytelne nawet wtedy, gdy
+   przeglądarka nie narysuje rozmycia. */
+@media (max-width: 819px) {
+  .liquid-glass.frosted {
+    --glass-tint-frosted: oklch(0.2 0.004 286 / 84%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass,
+  .liquid-glass.frosted {
+    background: oklch(0.25 0.012 286 / 98%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

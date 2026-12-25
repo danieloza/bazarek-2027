@@ -1,0 +1,347 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Check, GripVertical, MoonStar, RotateCcw, Search, Settings, Star, X } from 'lucide-react'
+import { percent } from '../model'
+import { changeOver, learnDays, type View } from './engine'
+import { amount, quote } from './format'
+import { Icon, toned } from './Icon'
+import {
+  columns,
+  periods,
+  sorts,
+  usualWatch,
+  type Column,
+  type Look,
+  type Sort,
+  type Watch as Setup,
+} from './look'
+import { assets, entryPrice, groups, type Asset, type Group } from './market'
+import { clamp } from './math'
+import { Menu } from './Pop'
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .toLowerCase()
+// Słowa, po których też da się znaleźć instrument.
+const also: Record<string, string> = {
+  XAU: 'gold',
+  XAG: 'silver',
+  OIL: 'oil wti brent',
+  SPX: 'sp500 usa ameryka',
+  W20: 'gpw polska wig',
+  DAX: 'niemcy',
+  EURPLN: 'euro zloty',
+  USDPLN: 'dolar zloty',
+  CDR: 'cdprojekt wiedzmin cyberpunk',
+  PKN: 'pkn',
+  KGH: 'miedz',
+}
+const hints: Partial<Record<Sort, string>> = {
+  stars: 'Gwiazdka przy instrumencie dodaje go tutaj.',
+  hot: 'Największe ruchy na początku.',
+  mood: 'Ilu graczy stawia na wzrost, a ilu na spadek. Rywale są wymyśleni.',
+  popular: 'Na czym gracze zawarli najwięcej transakcji. Rywale są wymyśleni.',
+}
+
+// „Personalizuj Market Watch”: które wartości widać na liście i w jakiej kolejności.
+function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) => void; close: () => void }) {
+  const [draft, setDraft] = useState(watch)
+  const list = useRef<HTMLUListElement>(null)
+  const held = useRef<Column>(null)
+  const { order, shown, days } = draft
+  const shift = (name: Column, to: number) => {
+    const rest = order.filter((other) => other !== name)
+    rest.splice(clamp(to, 0, rest.length), 0, name)
+    setDraft({ ...draft, order: rest })
+  }
+  const flip = (name: Column) =>
+    setDraft({
+      ...draft,
+      shown: shown.includes(name) ? shown.filter((other) => other !== name) : [...shown, name],
+    })
+  return (
+    <>
+      <h3>Personalizuj Market Watch</h3>
+      <div className="desk-both-ways">
+        <button type="button" className="desk-link" onClick={() => setDraft({ ...draft, shown: [...order] })}>
+          Zaznacz wszystko
+        </button>
+        <button type="button" className="desk-link" onClick={() => setDraft(usualWatch)}>
+          <RotateCcw /> Przywróć domyślne
+        </button>
+      </div>
+      <ul ref={list}>
+        {order.map((name, i) => (
+          <li key={name}>
+            <button
+              type="button"
+              className="desk-check"
+              aria-pressed={shown.includes(name)}
+              onClick={() => flip(name)}
+            >
+              <Check /> {columns[name]}
+              {name === 'change' && ` (${periods.find(([n]) => n === days)![1]})`}
+            </button>
+            {name === 'change' && (
+              <div className="desk-tabs" role="group" aria-label="Okres zmiany">
+                {periods.map(([n, short, long]) => (
+                  <button
+                    type="button"
+                    key={n}
+                    aria-pressed={n === days}
+                    title={'Zmiana ' + long}
+                    onClick={() => setDraft({ ...draft, days: n })}
+                  >
+                    {short}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              className="desk-handle"
+              aria-label={`Przesuń: ${columns[name]}, miejsce ${i + 1} z ${order.length}`}
+              title="Przeciągnij albo użyj strzałek"
+              onKeyDown={(e) => {
+                const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]
+                if (!by) return
+                e.preventDefault()
+                shift(name, i + by)
+              }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                held.current = name
+              }}
+              onPointerMove={(e) => {
+                if (held.current !== name) return
+                const rows = [...list.current!.children].map((row) => row.getBoundingClientRect())
+                const to = rows.findIndex((row) => e.clientY < row.bottom)
+                if (to !== i) shift(name, to < 0 ? rows.length : to)
+              }}
+              onLostPointerCapture={() => {
+                held.current = null
+              }}
+            >
+              <GripVertical />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="desk-ends">
+        <button type="button" onClick={close}>
+          Anuluj
+        </button>
+        <button
+          type="button"
+          className="main"
+          onClick={() => {
+            save(draft)
+            close()
+          }}
+        >
+          Potwierdź
+        </button>
+      </div>
+    </>
+  )
+}
+
+// Lista instrumentów z wyszukiwarką, sortowaniem i kolumnami do wyboru.
+export function Watch({
+  view,
+  id,
+  pick,
+  look,
+  change,
+}: {
+  view: View
+  id: string
+  pick: (id: string) => void
+  look: Look
+  change: (part: Partial<Look>) => void
+}) {
+  const [text, setText] = useState('')
+  const [, learned] = useState(0)
+  const { sort, stars, watch } = look
+  const { days } = watch,
+    shown = watch.order.filter((name) => watch.shown.includes(name))
+  const far = days > 1 && shown.includes('change')
+  useEffect(() => {
+    // Zmiana przez tydzień i dłużej wymaga na krypto świec dziennych z giełdy.
+    if (far) void learnDays().then(() => learned((n) => n + 1))
+  }, [far])
+  const rate = (asset: Asset) => {
+    const { price, day } = view.quotes.get(asset.id)!
+    return days > 1 ? changeOver(asset, days, price, view.now) : day
+  }
+  const pulseOf = (asset: Asset) => view.pulse.get(asset.id) ?? { long: 0, short: 0, trades: 0 }
+  const bullish = (asset: Asset) => {
+    const { long, short } = pulseOf(asset)
+    return long + short ? long / (long + short) : undefined
+  }
+  const words = plain(text.trim()).split(/\s+/)
+  let list = text.trim()
+    ? assets.filter((asset) => {
+        const about = plain(`${asset.name} ${asset.id} ${asset.group} ${also[asset.id] ?? ''}`)
+        return words.every((word) => about.includes(word))
+      })
+    : groups.includes(sort as Group)
+      ? assets.filter((asset) => asset.group === sort)
+      : sort === 'stars'
+        ? assets.filter((asset) => stars.includes(asset.id))
+        : assets
+  const order = (score: (asset: Asset) => number) => (list = [...list].sort((a, b) => score(b) - score(a)))
+  if (!text.trim()) {
+    if (sort === 'hot') order((asset) => Math.abs(rate(asset) ?? 0))
+    if (sort === 'mood') order((asset) => Math.abs((bullish(asset) ?? 0.5) - 0.5))
+    if (sort === 'popular') order((asset) => pulseOf(asset).trades)
+  }
+  const grouped = !text.trim() && sort === 'all'
+  const value = (asset: Asset, name: Column) => {
+    const { price, low, high } = view.quotes.get(asset.id)!,
+      digits = asset.digits,
+      plainly = (n?: number) => (n === undefined ? '…' : amount(n, digits))
+    if (name === 'change') {
+      const change = rate(asset)
+      return (
+        <em className={change === undefined ? undefined : toned(change)}>
+          {change === undefined ? '…' : percent(change)}
+        </em>
+      )
+    }
+    if (name === 'spread') return <span>{price ? amount(price * asset.spread, digits) : '…'}</span>
+    if (name === 'low' || name === 'high') return <span>{plainly(name === 'low' ? low : high)}</span>
+    return (
+      <span className={name === 'price' ? 'price' : undefined}>
+        {plainly(price && (name === 'price' ? price : entryPrice(asset, price, name === 'ask')))}
+      </span>
+    )
+  }
+  const row = (asset: Asset) => {
+    const { price, open } = view.quotes.get(asset.id)!,
+      star = stars.includes(asset.id),
+      pulse = pulseOf(asset),
+      up = bullish(asset)
+    return (
+      <li key={asset.id} className={open ? undefined : 'closed'}>
+        <button
+          type="button"
+          className="desk-asset"
+          aria-current={asset.id === id}
+          title={`${asset.name}: ${price ? quote(price, asset) : 'brak kursu'}${open ? '' : ', rynek zamknięty'}`}
+          onClick={() => pick(asset.id)}
+        >
+          <Icon asset={asset} />
+          <b>{asset.name}</b>
+          {!open && <MoonStar aria-label="Rynek zamknięty" />}
+          {shown.slice(0, 2).map((name) => (
+            <span key={name} className="cell">
+              {value(asset, name)}
+            </span>
+          ))}
+          {shown.length > 2 && (
+            <small>
+              {shown.slice(2).map((name) => (
+                <span key={name}>
+                  {columns[name]} {value(asset, name)}
+                </span>
+              ))}
+            </small>
+          )}
+          {sort === 'mood' && !text && (
+            <small className="mood" style={{ '--long': up ?? 0.5 } as CSSProperties}>
+              {up === undefined
+                ? 'Nikt nie ma tu pozycji'
+                : `${Math.round(up * 100)}% na wzrost, ${100 - Math.round(up * 100)}% na spadek`}
+            </small>
+          )}
+          {sort === 'popular' && !text && (
+            <small>{`Transakcje w tej rundzie: ${amount(pulse.trades)}`}</small>
+          )}
+        </button>
+        <button
+          type="button"
+          className="desk-star"
+          aria-pressed={star}
+          aria-label={`Ulubione: ${asset.name}`}
+          title={star ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+          onClick={() =>
+            change({ stars: star ? stars.filter((other) => other !== asset.id) : [...stars, asset.id] })
+          }
+        >
+          <Star />
+        </button>
+      </li>
+    )
+  }
+  const chips: [Sort, string][] = [
+    ...(Object.entries(sorts) as [Sort, string][]),
+    ...groups.map((group): [Sort, string] => [group, group]),
+  ]
+  return (
+    <nav className="desk-assets" aria-label="Instrumenty">
+      <div className="desk-find">
+        <label>
+          <Search />
+          <input
+            type="search"
+            value={text}
+            placeholder="Szukaj instrumentu"
+            aria-label="Szukaj instrumentu"
+            autoComplete="off"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && list[0]) pick(list[0].id)
+              if (e.key === 'Escape' && text) {
+                e.stopPropagation()
+                setText('')
+              }
+            }}
+          />
+          {text && (
+            <button type="button" aria-label="Wyczyść szukanie" onClick={() => setText('')}>
+              <X />
+            </button>
+          )}
+        </label>
+        <Menu name="Personalizuj Market Watch" icon={<Settings />} pop="personal">
+          {(close) => <Personal {...{ watch, close }} save={(watch) => change({ watch })} />}
+        </Menu>
+      </div>
+      <div className="desk-tabs desk-sorts" role="group" aria-label="Sortowanie i filtry">
+        {chips.map(([key, name]) => (
+          <button type="button" key={key} aria-pressed={sort === key} onClick={() => change({ sort: key })}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="desk-rows">
+        {grouped ? (
+          groups.map((group) => (
+            <section key={group} aria-label={group}>
+              <h2>
+                {group}
+                <small>{group === 'Krypto' ? 'prawdziwe kursy' : 'kursy wymyślone'}</small>
+              </h2>
+              <ul>{assets.filter((asset) => asset.group === group).map(row)}</ul>
+            </section>
+          ))
+        ) : (
+          <section aria-label="Wybrane instrumenty">
+            {(!text || !list.length) && (
+              <p className="desk-hint">
+                {!list.length && text
+                  ? `Nie ma instrumentu „${text.trim()}”.`
+                  : (hints[sort] ?? (sort === 'Krypto' ? 'Prawdziwe kursy z giełdy.' : 'Kursy wymyślone.'))}
+                {list.length > 0 && !groups.includes(sort as Group) && ' Prawdziwy kurs ma tylko krypto.'}
+              </p>
+            )}
+            <ul>{list.map(row)}</ul>
+          </section>
+        )}
+      </div>
+    </nav>
+  )
+}

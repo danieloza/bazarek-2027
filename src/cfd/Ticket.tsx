@@ -1,0 +1,179 @@
+import { TrendingDown, TrendingUp } from 'lucide-react'
+import { atPart, entryOf, kindOf, nudge, part, whole, type Deal } from './deal'
+import { amount, dollars, lever as times, quote, share } from './format'
+import { LEAST, LEVERS } from './ledger'
+import { Step } from './Step'
+
+const stops = [undefined, -0.25, -0.5, -0.75]
+const takes = [undefined, 0.5, 1, 2]
+// Wartość ustawiona na wykresie zajmuje miejsce najbliższej z listy.
+const around = (list: (number | undefined)[], value?: number) => {
+  if (value === undefined || list.includes(value)) return list
+  const near = list.reduce((a, b) =>
+    a === undefined || (b !== undefined && Math.abs(b - value) < Math.abs(a - value)) ? b : a,
+  )
+  return list.map((item) => (item === near ? value : item))
+}
+
+function Pick<T>({
+  title,
+  list,
+  value,
+  text,
+  pick,
+  row,
+}: {
+  title: string
+  list: T[]
+  value: T
+  text: (item: T) => string
+  pick: (item: T) => void
+  // Podpis w jednej linii z przyciskami.
+  row?: boolean
+}) {
+  return (
+    <div className={'desk-field' + (row ? ' row' : '')} role="group" aria-label={title}>
+      <span>{title}</span>
+      <div className="desk-pick">
+        {list.map((item) => (
+          <button type="button" key={text(item)} aria-pressed={item === value} onClick={() => pick(item)}>
+            {text(item)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko do kliknięcia, nic do wpisywania.
+export function Ticket({ deal }: { deal: Deal }) {
+  const { asset, price, live, closed, cash, draft, change, aim, target, open, place } = deal
+  const { long, lever } = draft
+  const stake = Math.min(draft.stake, cash),
+    entry = entryOf(deal),
+    burn = entry && atPart(deal, entry, -1)
+  const poor = cash < LEAST
+  // Jednym zdaniem: czym gracz obraca, kiedy straci wkład i ile kosztuje samo wejście.
+  const risk = () => {
+    if (poor) return 'Nie masz wolnych środków. Zamknij pozycję, żeby otworzyć nową.'
+    if (!price || !entry || !burn) return 'Czekam na kurs z giełdy.'
+    if (aim !== null)
+      return `Zlecenie czeka, aż cena dojdzie do ${quote(aim, asset)}. ${
+        burn > 0 ? `Potem margin call przy ${quote(burn, asset)}.` : 'Bez dźwigni margin call Ci nie grozi.'
+      }`
+    if (!live) return closed + (asset.pair ? '' : ' Teraz możesz złożyć zlecenie po własnej cenie.')
+    const cost = stake * lever * asset.spread
+    const fee = `Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu.`
+    return long && lever === 1
+      ? `Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
+      : `Obracasz kwotą ${dollars(stake * lever)}. Margin call przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}. ${fee}`
+  }
+  const chips = [100, 500, 1000, 2500].filter((n) => n < cash)
+  return (
+    <form
+      className={'desk-ticket' + (long ? '' : ' short')}
+      aria-label="Nowa pozycja"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (aim === null) open(long)
+        else place()
+      }}
+    >
+      {/* W układzie poziomym zlecenie dzieli się na dwie kolumny. */}
+      <div className="desk-half">
+        <div className="desk-way" role="group" aria-label="Kierunek">
+          <button type="button" aria-pressed={!long} onClick={() => change({ long: false })}>
+            <TrendingDown />
+            Sprzedaj
+            <small>short, na spadek</small>
+          </button>
+          <button type="button" aria-pressed={long} onClick={() => change({ long: true })}>
+            <TrendingUp />
+            Kup
+            <small>long, na wzrost</small>
+          </button>
+        </div>
+        <fieldset disabled={poor}>
+          <legend>
+            Wkład <b>{whole(stake)}</b>
+          </legend>
+          <input
+            type="range"
+            aria-label="Wkład w dolarach"
+            min={LEAST}
+            max={Math.max(LEAST, Math.ceil(cash / 10) * 10)}
+            step={10}
+            value={stake}
+            aria-valuetext={dollars(stake)}
+            onChange={(e) => change({ stake: Math.min(+e.target.value, cash) })}
+          />
+          <div className="desk-chips">
+            {chips.map((n) => (
+              <button type="button" key={n} aria-pressed={n === stake} onClick={() => change({ stake: n })}>
+                {amount(n)}
+              </button>
+            ))}
+            <button type="button" aria-pressed={stake === cash} onClick={() => change({ stake: cash })}>
+              Wszystko
+            </button>
+          </div>
+        </fieldset>
+        <Pick title="Dźwignia" list={LEVERS} value={lever} text={times} pick={(n) => change({ lever: n })} />
+      </div>
+      <div className="desk-half">
+        <Pick
+          row
+          title="Stop loss"
+          list={around(stops, draft.sl)}
+          value={draft.sl}
+          text={part}
+          pick={(sl) => change({ sl })}
+        />
+        <Pick
+          row
+          title="Take profit"
+          list={around(takes, draft.tp)}
+          value={draft.tp}
+          text={part}
+          pick={(tp) => change({ tp })}
+        />
+        <div className="desk-field row" role="group" aria-label="Cena wejścia">
+          <span>Cena</span>
+          {aim === null ? (
+            <div className="desk-pick">
+              <button type="button" aria-pressed>
+                Bieżąca
+              </button>
+              <button
+                type="button"
+                aria-pressed={false}
+                disabled={!price}
+                onClick={() => target(nudge(asset, price! * (long ? 0.998 : 1.002), 0))}
+              >
+                Własna (stop/limit)
+              </button>
+            </div>
+          ) : (
+            <div className="desk-pick">
+              <Step
+                name="Cena zlecenia"
+                text={amount(aim, asset.digits)}
+                less={() => target(nudge(asset, aim, -1))}
+                more={() => target(nudge(asset, aim, 1))}
+              />
+              <button type="button" aria-pressed={false} onClick={() => target(null)}>
+                Bieżąca
+              </button>
+            </div>
+          )}
+        </div>
+        <p className="desk-risk">{risk()}</p>
+        <button className="desk-open" disabled={poor || !price || (aim === null && !live)}>
+          {aim === null || !price
+            ? `${long ? 'Kup' : 'Sprzedaj'} ${times(lever)} za ${whole(stake)}`
+            : `Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
+        </button>
+      </div>
+    </form>
+  )
+}

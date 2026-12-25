@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 export type Stage = 'before' | 'during' | 'final'
 
 // Północ pierwszego dnia miesiąca w Polsce. Od kwietnia do października obowiązuje czas letni.
-const midnight = (year: number, month: number) =>
+export const midnight = (year: number, month: number) =>
   Date.parse(`${year}-${String(month).padStart(2, '0')}-01T00:00:00+0${month > 3 && month < 11 ? 2 : 1}:00`)
 // Zapisy i zmiany składu trwają do końca 30 grudnia 2026 czasu polskiego.
 export const close = Date.parse('2026-12-31T00:00:00+01:00')

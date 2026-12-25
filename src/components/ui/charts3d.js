@@ -234,8 +234,10 @@ export function place(i, sec, go, w, h, taken, mx = 0, my = 0) {
   const side = phone
     ? Math.sign(x) * (0.64 + 0.2 * Math.abs(x))
     : fract((x + 1.25) / 2.5 - go * (0.02 + 0.05 * near)) * 2.5 - 1.25
+  // Na telefonie przyciski zajmują całą szerokość, więc wykresy wyrastają dopiero nad nimi.
+  const floor = phone ? 1.48 : 1.74
   const cx = (side + 0.015 * Math.sin(sec * 0.2 + phase) + mx * 0.02 * near + 1) * 0.5 * w,
-    cy = (1.74 - way * 1.5 - 0.015 * Math.sin(sec * 0.6 + phase) - my * 0.015 * near) * 0.5 * h
+    cy = (floor - way * (floor - 0.24) - 0.015 * Math.sin(sec * 0.6 + phase) - my * 0.015 * near) * 0.5 * h
   // Wyrastają nad dolnym paskiem i znikają pod nagłówkiem.
   const full =
     (21 + 25 * near) *

@@ -224,9 +224,14 @@ Ktoś może uczciwie nazywać się podobnie do streamera. Nie blokujemy mu gry: 
 | Alpha Vantage | [Tylko użytek osobisty i prywatny](https://www.alphavantage.co/terms_of_service/) | Nie |
 | TradingView | [Tylko wyświetlanie. Zakaz pobierania danych, obróbki i użytku komercyjnego bez umowy](https://www.tradingview.com/policies/) | Wykres tak, liczenie wyników nie |
 | Krypto, CoinGecko | [10 000 zapytań miesięcznie, wymagany podpis](https://www.coingecko.com/en/api/pricing). [Zapisywanie danych jest odradzane, a zapisane trzeba odświeżać co najmniej raz na 24 godziny](https://www.coingecko.com/en/api_terms) | Prawie. Trzeba zapytać o zapis kursu startowego |
+| Krypto na żywo, Kraken | [Kursy i świece bez klucza, użycie komercyjne po wcześniejszej zgodzie](https://docs-legacy.kraken.com/api/docs/guides/global-intro/). Korzysta z nich gra CFD w demo | Po zgodzie giełdy |
 | Waluty i złoto, NBP | [Darmowe API z kursami i ceną złota](https://api.nbp.pl/) | Tak dla złota. Srebra i platyny nie ma |
 
 Serwisy Stooq i Yahoo odpadają na razie: regulaminu Stooq nie znalazłem, a Yahoo nie ma oficjalnego API.
+
+Gra CFD w demo trzyma rachunek w przeglądarce, więc gracz może go zmienić. W prawdziwym konkursie rachunki, ceny wejścia, czas zleceń, margin call i listę ruchów musi prowadzić serwer, a przeglądarka tylko je pokazuje. Akcje, indeksy, surowce i waluty na żywo wymagają osobnego źródła, bo w demo ich kursy są wymyślone.
+
+Zlecenia stop i limit, stop loss, take profit i alarmy cenowe demo sprawdza tylko na otwartej stronie, a po powrocie gracza rozlicza zaległy czas ze świec. Serwer musi sprawdzać je przy każdym nowym kursie, także gdy gracza nie ma. Powiadomienie poza stroną (e-mail albo przeglądarka) wymaga osobnej zgody gracza. Godziny handlu i dni wolne serwer powinien brać z kalendarza giełdy, a nie z reguł w `src/cfd/hours.ts`, bo giełda może dopisać wolny dzień albo skrócić sesję. Rysunki, szablony, ulubione i układ strony mogą zostać w przeglądarce, ale wtedy gracz nie zobaczy ich na drugim urządzeniu.
 
 **Co z tego wynika.** Rynku zagranicznego nie mamy dziś zabezpieczonego. Proponuję:
 
@@ -332,3 +337,4 @@ Po 31 grudnia: publikacja skrótu listy składów i umowy na notowania.
 - Zasad ponownego użycia danych NBP. Strona z regulaminem się nie otworzyła.
 - Stawki podatku od nagród i progu zwolnienia na 2026 i 2027 rok. Źródła podają różne liczby.
 - Zachowania D1 przy prawdziwym tłoku. Stąd próba obciążenia 22 grudnia.
+- Czy Kraken zgodzi się na użycie kursów w konkursie z nagrodami. Trzeba zapytać giełdę przed startem.

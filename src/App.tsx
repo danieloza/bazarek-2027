@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowUp, ArrowUpRight, Menu, X, UserRound } from 'lucide-react'
 import { register, savedAccount } from './account'
@@ -24,6 +24,32 @@ import { prepareVoice } from './voice'
 import { Film, type Spot } from './Film'
 import { crews, empty, load, platformNick, platforms, store, type Entry } from './model'
 import { EMAIL } from './streamers'
+import { deskTitle, joined } from './cfd/pass'
+
+// Animacja CFD i gra mają własne sceny, więc wczytują się dopiero po wejściu.
+const cfdIntro = () => import('./cfd/Intro')
+// Po nowym wdrożeniu pliki starej wersji znikają z serwera, więc karta otwarta wcześniej musi się odświeżyć.
+const Stale = () => (
+  <main className="cfd-wait">
+    <p>Ta część strony się nie wczytała. Pewnie jest już nowsza wersja.</p>
+    <button className="pill solid" onClick={() => location.reload()}>
+      Odśwież stronę
+    </button>
+  </main>
+)
+const CfdIntro = lazy(() => cfdIntro().catch(() => ({ default: Stale })))
+const CfdWatcher = lazy(() => import('./cfd/Watcher').catch(() => ({ default: () => null })))
+// Gra musi być gotowa przed zasłoną, bo nazwa z zasłony siada w nagłówku gry.
+let CfdDesk: typeof import('./cfd/Desk').default | undefined
+const cfdDesk = () =>
+  import('./cfd/Desk').then(
+    (module) => {
+      CfdDesk = module.default
+    },
+    () => {
+      CfdDesk = Stale
+    },
+  )
 
 const routes: Record<string, Omit<Route, 'go'>> = {
   ranking: { word: 'Ranking', tone: '#d0ff63', from: 'left' },
@@ -33,6 +59,8 @@ const routes: Record<string, Omit<Route, 'go'>> = {
   zasady: { word: 'Zasady gry', tone: '#d0ff63', from: 'right' },
 }
 const PANEL = '#panel'
+const CFD = '#cfd'
+const DESK = '#cfd-gra'
 function readNick(view: string) {
   try {
     return decodeURIComponent(view.slice('#gracz/'.length))
@@ -102,6 +130,11 @@ export default function App() {
   const entry = player ? saved : null
   const nick = entry?.nick || streamer || platformNick(provider)
   const panel = view === PANEL && player
+  const desk = view === DESK && player
+  // Gra jest tylko dla zalogowanych. Gość pod jej adresem trafia na stronę, która ją tłumaczy.
+  const cfd = view === CFD || (view === DESK && !player)
+  const [bright, setBright] = useState(true)
+  const mast = useRef<HTMLElement>(null)
   const players = useMemo(() => simulate(entry, month), [entry, month])
   const comparison = useComparison(players)
   const [notice, notify] = useState(false)
@@ -110,7 +143,7 @@ export default function App() {
     ? players.find((p) => profileLink(p.nick) === view || p.nick === readNick(view))
     : undefined
   const mine = !!profile?.self || (player && visiting && readNick(view) === nick)
-  const separate = panel || !!profile
+  const separate = panel || desk || cfd || !!profile
   const here = separate ? 'panel' : active
   // Na telefonie główny przycisk stoi w nagłówku, gdy ma dokąd prowadzić. Konto zwija się wtedy do ikony.
   const handy = !separate && !!active && (registrationOpen || !!entry)
@@ -166,21 +199,44 @@ export default function App() {
     open('play', draft.picks.length === 4 ? 2 : 0)
   }
   // Wejście do panelu. Nick wyrasta na świecach i siada w nagłówku.
-  const enter = (as = provider, asStreamer = streamer) => {
+  const enter = (as = provider, asStreamer = streamer, to = PANEL) => {
     const go = () => {
-      if (location.hash !== PANEL) history.pushState(null, '', PANEL)
+      if (location.hash !== to) history.pushState(null, '', to)
       flushSync(() => {
         if (as !== provider) login(as, asStreamer)
         setDialog('')
         setMenu(false)
-        setView(PANEL)
+        setView(to)
       })
-      return document.querySelector<HTMLElement>(PANEL + ' h1')
+      return document.querySelector<HTMLElement>(to + ' h1')
     }
     if (calm()) return void go()
-    curtain({ word: saved?.nick || asStreamer || platformNick(as), tone: '#a8dcff', from: 'center', go })
+    const nick = saved?.nick || asStreamer || platformNick(as)
+    curtain(
+      to === DESK
+        ? { word: deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
+        : { word: nick, tone: '#a8dcff', from: 'center', go },
+    )
+  }
+  // Logowanie zaczęte na stronie CFD wraca do CFD.
+  const loginFrom = (as: string, asStreamer?: string) => enter(as, asStreamer, cfd ? DESK : PANEL)
+  const trade = () => (player ? void cfdDesk().then(() => enter(provider, streamer, DESK)) : open('account'))
+  const [, deskReady] = useState(0)
+  useEffect(() => {
+    if ((desk || cfd) && !CfdDesk) void cfdDesk().then(() => deskReady(1))
+  }, [desk, cfd])
+  const discover = () => {
+    history.pushState(null, '', CFD)
+    setMenu(false)
+    setView(CFD)
   }
   const leave = () => setView('#start')
+  // Wyjście z gry na stronę główną, tak żeby przycisk „wstecz” wracał do gry.
+  const home = () => {
+    history.pushState(null, '', '#start')
+    leave()
+    scrollTo({ top: 0, behavior: 'instant' })
+  }
   const logout = () => {
     history.replaceState(null, '', '#start')
     setMenu(false)
@@ -306,7 +362,7 @@ export default function App() {
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
-  const screen = profile ? view : panel ? PANEL : ''
+  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : ''
   const was = useRef(screen)
   useLayoutEffect(() => {
     if (was.current === screen) return
@@ -325,8 +381,8 @@ export default function App() {
     else scrollTo({ top: 0, behavior: 'instant' })
   }, [screen])
   useEffect(() => {
-    // Adres panelu bez zalogowania prowadzi do okna konta.
-    if (view === PANEL && !player) setDialog('account')
+    // Adres panelu albo gry bez zalogowania prowadzi do okna konta.
+    if ((view === PANEL || view === DESK) && !player) setDialog('account')
   }, [view, player])
   return (
     <CompanyMarks active={!!here || !!dialog}>
@@ -345,7 +401,8 @@ export default function App() {
         }}
       >
         <header
-          className={'mast' + (here ? ' dark' : '') + (handy ? ' handy' : '')}
+          ref={mast}
+          className={'mast' + (here && !(cfd && bright) ? ' dark' : '') + (handy ? ' handy' : '')}
           onClick={(e) => e.stopPropagation()}
         >
           <div onClick={() => setMenu(false)}>
@@ -380,7 +437,7 @@ export default function App() {
               {provider ? <UserRound /> : <ArrowUpRight />}
               {!provider && <UserRound className="who" />}
             </button>
-            {here && (
+            {here && !cfd && !desk && (
               <button className="pill lime login extra" onClick={play}>
                 {label} <ArrowUpRight />
               </button>
@@ -417,12 +474,43 @@ export default function App() {
             edit={entry && registrationOpen ? () => edit() : undefined}
           />
         )}
+        {cfd && (
+          <Suspense fallback={<div className="cfd-wait" />}>
+            <CfdIntro
+              header={mast}
+              bright={setBright}
+              start={trade}
+              label={player && joined(nick) ? 'Wejdź do gry' : 'Zagraj za fake money'}
+            />
+          </Suspense>
+        )}
+        {desk &&
+          (CfdDesk ? (
+            <CfdDesk
+              key={nick}
+              nick={nick}
+              doors={{ about: discover, leave: home, account: () => enter(), logout }}
+            />
+          ) : (
+            <main className="cfd-wait" />
+          ))}
+        {/* Pozycje, zlecenia i alarmy działają na całej stronie, więc powiadomienia też. */}
+        {player && (desk || joined(nick)) && (
+          <Suspense>
+            <CfdWatcher key={nick} nick={nick} inside={!!desk} visit={trade} />
+          </Suspense>
+        )}
         {landed.current && (
           <main hidden={separate}>
             <Hero
               play={play}
               film={setFilm}
               label={label}
+              cfd={{
+                label: player && joined(nick) ? 'Graj w CFD' : 'Poznaj CFD demo',
+                go: player && joined(nick) ? trade : discover,
+                warm: () => void cfdIntro().catch(() => {}),
+              }}
               covered={!!dialog || !!film || separate}
               next={
                 stage === 'before' ? { id: 'zapisy', name: 'Zapisy' } : { id: 'ranking', name: 'Ranking' }
@@ -516,7 +604,12 @@ export default function App() {
                 <X size={21} />
               </button>
               {dialog === 'account' ? (
-                <Accounts {...{ streamer, account }} entry={saved} login={enter} proceed={play} />
+                <Accounts
+                  {...{ streamer, account }}
+                  entry={saved}
+                  login={loginFrom}
+                  proceed={cfd ? undefined : play}
+                />
               ) : (
                 <Game
                   {...{ provider, streamer, account, login, entry, draft, setDraft, step, setStep, editing }}

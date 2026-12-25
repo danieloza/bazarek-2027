@@ -1,0 +1,246 @@
+import { useState, type CSSProperties } from 'react'
+import { reasons, side, Tabs } from './Board'
+import { part, whole } from './deal'
+import { orderName, type Desk, type View } from './engine'
+import { clock, day, dollars, gain, quote, share } from './format'
+import { Icon, toned } from './Icon'
+import { levelFor, profit, shareAt, type Position } from './ledger'
+import { assetOf } from './market'
+import { Item, Menu } from './Pop'
+import { percent } from '../model'
+import { Step } from './Step'
+
+const lists = { sl: [-0.25, -0.5, -0.75], tp: [0.5, 1, 2] }
+// Stop loss albo take profit otwartej pozycji. Krok to 5% wkładu.
+function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | 'tp'; now?: number }) {
+  const value = p[kind],
+    asset = assetOf(p.asset),
+    name = kind === 'sl' ? 'Stop loss' : 'Take profit',
+    least = kind === 'sl' ? -0.95 : Math.max(0.05, (now ?? 0) + 0.01),
+    most = kind === 'sl' ? Math.min(3, (now ?? 0) - 0.01) : 20
+  const put = (n?: number) => desk.guard(p.id, { [kind]: n })
+  const step = (way: number) => Math.round((value! + way * 0.05) * 20) / 20
+  return (
+    <Menu
+      name={`${name}, ${asset.name}`}
+      className="desk-guard"
+      pressed={value !== undefined}
+      icon={kind.toUpperCase()}
+      text={value !== undefined && <b>{part(value)}</b>}
+      pop="guard"
+    >
+      {(close) => (
+        <>
+          <h3>{name}</h3>
+          {value !== undefined && (
+            <>
+              <Step
+                name={name}
+                text={part(value)}
+                less={step(-1) >= least ? () => put(step(-1)) : undefined}
+                more={step(1) <= most ? () => put(step(1)) : undefined}
+              />
+              <p>
+                Pozycja zamknie się przy {quote(levelFor(p, value), asset)}, z wynikiem{' '}
+                {gain(value * p.stake, (value * p.stake) % 1 ? 2 : 0)}.
+              </p>
+            </>
+          )}
+          <div className="desk-pick">
+            {lists[kind].map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-pressed={n === value}
+                disabled={n < least || n > most}
+                onClick={() => put(n)}
+              >
+                {part(n)}
+              </button>
+            ))}
+          </div>
+          {value !== undefined && (
+            <Item
+              text={kind === 'sl' ? 'Usuń stop loss' : 'Usuń take profit'}
+              run={() => {
+                put(undefined)
+                close()
+              }}
+            />
+          )}
+        </>
+      )}
+    </Menu>
+  )
+}
+
+export type Shelf = 'open' | 'orders' | 'closed'
+export function Mine({
+  desk,
+  view,
+  pick,
+  tab,
+  setTab,
+}: {
+  desk: Desk
+  view: View
+  pick: (id: string) => void
+  tab: Shelf
+  setTab: (tab: Shelf) => void
+}) {
+  const { open, closed, orders } = view.account
+  const [all, setAll] = useState(false)
+  const line = (p: Position) => {
+    const asset = assetOf(p.asset),
+      { price, open: trading } = view.quotes.get(p.asset)!,
+      pnl = price ? profit(p, price) : 0,
+      burn = levelFor(p, -1),
+      lost = !!asset.pair && view.feed !== 'on',
+      frozen = view.waiting.has(p.asset) || lost || !trading
+    return (
+      <li key={p.id} className={frozen ? 'frozen' : undefined}>
+        <button type="button" className="desk-what" onClick={() => pick(p.asset)}>
+          <Icon asset={asset} />
+          <span>
+            <b>{asset.name}</b>
+            <small>
+              {side(p)}, wkład {dollars(p.stake)}
+            </small>
+          </span>
+        </button>
+        <p className={toned(pnl)}>
+          <b>{gain(pnl, 2)}</b>
+          <small>{percent((pnl / p.stake) * 100)}</small>
+        </p>
+        <button type="button" className="desk-shut" disabled={frozen} onClick={() => desk.close(p.id)}>
+          Zamknij
+        </button>
+        <i
+          className="desk-fuel"
+          style={{ '--left': Math.max(0, Math.min(1, 1 + pnl / p.stake)) } as CSSProperties}
+        />
+        <small className="desk-far">
+          <span>
+            {lost || view.waiting.has(p.asset)
+              ? 'Czekam na kurs z giełdy.'
+              : !trading
+                ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
+                : burn > 0 && price
+                  ? `Wejście ${quote(p.entry, asset)}. Do margin call brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
+                  : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
+          </span>
+          <Guard {...{ desk, p }} kind="sl" now={price && shareAt(p, price)} />
+          <Guard {...{ desk, p }} kind="tp" now={price && shareAt(p, price)} />
+        </small>
+      </li>
+    )
+  }
+  const count = (word: string, n: number) => word + (n ? ` (${n})` : '')
+  return (
+    <section className="desk-mine desk-pane" aria-labelledby="desk-mine" tabIndex={-1}>
+      <header>
+        <h2 id="desk-mine">Twoje pozycje</h2>
+        <Tabs
+          label="Które pozycje"
+          list={[
+            ['open', count('Otwarte', open.length)],
+            ['orders', count('Zlecenia', orders.length)],
+            ['closed', count('Historia', closed.length)],
+          ]}
+          value={tab}
+          pick={setTab}
+        />
+      </header>
+      <div className="desk-scroll">
+        {tab === 'open' ? (
+          open.length ? (
+            <ul>{open.map(line)}</ul>
+          ) : (
+            <p className="desk-empty">
+              {view.account.out
+                ? 'Rachunek jest pusty, więc nie otworzysz już nic w tej rundzie.'
+                : 'Puste pole. Wybierz instrument, kierunek i wkład, a pozycja pojawi się tutaj.'}
+            </p>
+          )
+        ) : tab === 'orders' ? (
+          orders.length ? (
+            <ul>
+              {orders.map((order) => {
+                const asset = assetOf(order.asset),
+                  { price } = view.quotes.get(order.asset)!
+                return (
+                  <li key={order.id}>
+                    <button type="button" className="desk-what" onClick={() => pick(order.asset)}>
+                      <Icon asset={asset} />
+                      <span>
+                        <b>{asset.name}</b>
+                        <small>
+                          {orderName(order)}, {whole(order.stake)} ×{order.lever}
+                        </small>
+                      </span>
+                    </button>
+                    <p>
+                      <b>{quote(order.price, asset)}</b>
+                      <small>
+                        {price
+                          ? `brakuje ${share(Math.abs(order.price / price - 1) * 100)}`
+                          : 'czeka na kurs'}
+                      </small>
+                    </p>
+                    <button
+                      type="button"
+                      className="desk-shut"
+                      aria-label={`Anuluj zlecenie ${orderName(order)}, ${asset.name}`}
+                      onClick={() => desk.cancel(order.id)}
+                    >
+                      Anuluj
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="desk-empty">
+              Zlecenie stop albo limit czeka tu, aż cena dojdzie tam, gdzie chcesz. Złożysz je z wykresu
+              przyciskiem „Stop/limit”.
+            </p>
+          )
+        ) : closed.length ? (
+          <ul>
+            {closed.slice(0, all ? undefined : 40).map((p) => {
+              const asset = assetOf(p.asset)
+              return (
+                <li key={p.id}>
+                  <button type="button" className="desk-what" onClick={() => pick(p.asset)}>
+                    <Icon asset={asset} />
+                    <span>
+                      <b>{asset.name}</b>
+                      <small>
+                        {side(p)}, {reasons[p.why]}
+                      </small>
+                    </span>
+                  </button>
+                  <p className={toned(p.pnl)}>
+                    <b>{gain(p.pnl, 2)}</b>
+                    <small>
+                      {day(p.end)}, {clock(p.end)}
+                    </small>
+                  </p>
+                </li>
+              )
+            })}
+            {!all && closed.length > 40 && (
+              <li>
+                <button type="button" className="desk-link" onClick={() => setAll(true)}>
+                  Pokaż wszystkie
+                </button>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p className="desk-empty">Tu trafią pozycje, które zamkniesz.</p>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -87,7 +87,11 @@ export function Accounts({
   login,
   proceed,
   entry,
-}: Omit<Auth, 'provider'> & { proceed: () => void; entry: Entry | null }) {
+}: Omit<Auth, 'provider'> & {
+  // Droga bez logowania. Gra na CFD jej nie ma.
+  proceed?: () => void
+  entry: Entry | null
+}) {
   return (
     <div className="account-body">
       <small className="kicker">
@@ -104,9 +108,11 @@ export function Accounts({
             : 'Wejdź przez jedną z czterech platform. Konto zakładasz raz i grasz pod nickiem, który tam masz.'}
       </p>
       <Providers {...{ account, streamer, login }} owner={entry} />
-      <button className="pill solid w-full" onClick={proceed}>
-        {entriesOpen() ? 'Ułóż skład bez logowania' : 'Zapisy zamknięte'} <ArrowRight />
-      </button>
+      {proceed && (
+        <button className="pill solid w-full" onClick={proceed}>
+          {entriesOpen() ? 'Ułóż skład bez logowania' : 'Zapisy zamknięte'} <ArrowRight />
+        </button>
+      )}
       <small>Demo: bez hasła i bez łączenia z platformą. Wszystko zostaje w tej przeglądarce.</small>
     </div>
   )

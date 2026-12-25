@@ -1,0 +1,98 @@
+/* Powiadomienia gry. Mają zwykłą wielkość, niezależnie od ustawień gry. Na komputerze wyskakują w prawym
+   dolnym rogu, bo na górze zasłaniałyby zlecenie, a na telefonie pod nagłówkiem, bo na dole są przyciski kupna. */
+.watch-stack {
+  --way: -1;
+  position: fixed;
+  z-index: 40;
+  right: 14px;
+  bottom: 14px;
+  width: min(384px, calc(100vw - 28px));
+  pointer-events: none;
+}
+.watch-stack > * {
+  transform-origin: bottom;
+  pointer-events: auto;
+}
+/* Przerwa między rozłożonymi też należy do stosu, żeby nie zwijał się w drodze do następnego. */
+.watch-stack > *::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.5rem 0;
+}
+@media (max-width: 819px) {
+  .watch-stack {
+    --way: 1;
+    top: calc(var(--mast) + 10px);
+    bottom: auto;
+  }
+  .watch-stack > * {
+    transform-origin: top;
+  }
+}
+.watch-note {
+  color: white;
+  font-size: 15px;
+  line-height: 1.4;
+  animation: watch-in 0.46s cubic-bezier(0.34, 1.25, 0.64, 1) backwards;
+}
+@keyframes watch-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--way) * -46px)) scale(0.94);
+  }
+}
+.watch-note i {
+  display: grid;
+  place-items: center;
+  background: #7cc7ff;
+  color: #101015;
+}
+.watch-note i svg {
+  width: 22px;
+  height: 22px;
+}
+.watch-note.good i {
+  background: #d0ff63;
+}
+.watch-note.bad i {
+  background: #ffa1d6;
+}
+.watch-note i[data-topic='alert'] {
+  background: #ffd166;
+}
+.watch-note button:not(.shut) {
+  overflow: hidden;
+  max-width: 100%;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.watch-note button:not(.shut):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.watch-note .shut {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  align-self: flex-start;
+  margin: 0 -2px 0 -6px;
+  border-radius: 50%;
+}
+.watch-note .shut:hover {
+  background: #ffffff26;
+}
+.watch-note .shut svg {
+  width: 15px;
+  height: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-note {
+    animation: none;
+  }
+}

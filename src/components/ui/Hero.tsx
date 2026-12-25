@@ -33,12 +33,15 @@ export function Hero({
   play,
   film,
   label,
+  cfd,
   covered,
   next,
 }: {
   play: () => void
   film: (from: Spot) => void
   label: string
+  // Drugie wejście: gra na CFD za pieniądze na niby. warm wczytuje jej stronę, zanim ktoś kliknie.
+  cfd: { label: string; go: () => void; warm: () => void }
   covered: boolean
   // Sekcja zaraz za intro. Przed startem to zapisy, potem ranking.
   next: { id: string; name: string }
@@ -215,10 +218,21 @@ export function Hero({
               lines[index]
             )}
           </p>
-          <button className="pill solid" onClick={play}>
-            {label}
-            <ArrowUpRight />
-          </button>
+          <div className="hero-go">
+            <button className="pill solid" onClick={play}>
+              {label}
+              <ArrowUpRight />
+            </button>
+            <button className="hero-cfd" onClick={cfd.go} onPointerEnter={cfd.warm} onFocus={cfd.warm}>
+              {cfd.label}
+              <svg viewBox="0 0 22 22" aria-hidden="true">
+                <path d="M4 5v13M11 2v13M18 6v14" />
+                <rect x="2" y="8" width="4" height="7" rx="1" />
+                <rect x="9" y="4" width="4" height="8" rx="1" />
+                <rect x="16" y="9" width="4" height="8" rx="1" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div className="hero-tools">
           <button

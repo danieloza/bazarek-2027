@@ -130,6 +130,21 @@ a:active {
   align-items: center;
   gap: 10px;
 }
+/* Strona CFD wczytuje się osobno. Do tego czasu ekran jest już ciemny, tak jak jej początek. */
+.cfd-wait {
+  min-height: 100svh;
+  background: var(--ink);
+}
+.cfd-wait:not(:empty) {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  padding: 0 24px;
+  background: #dcd8f4;
+  color: var(--ink);
+  text-align: center;
+}
 @keyframes rise {
   from {
     transform: translateY(12px);

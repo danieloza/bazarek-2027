@@ -1,0 +1,310 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Crown, PhoneCall, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { percent } from '../model'
+import type { Desk, Filter, View } from './engine'
+import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
+import type { Closed, Position } from './ledger'
+import { assetOf } from './market'
+import { CROWD, type Move, type Row } from './rivals'
+
+export const side = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
+export const reasons: Record<Closed['why'], string> = {
+  hand: 'zamknięta ręcznie',
+  sl: 'stop loss',
+  tp: 'take profit',
+  burn: 'margin call',
+  round: 'koniec rundy',
+}
+
+export function Tabs<T extends string>({
+  label,
+  list,
+  value,
+  pick,
+}: {
+  label: string
+  // Wartość, napis i, przy skrótach, pełna nazwa.
+  list: [T, string, string?][]
+  value: T
+  pick: (value: T) => void
+}) {
+  return (
+    <div className="desk-tabs" role="group" aria-label={label}>
+      {list.map(([id, text, name]) => (
+        <button
+          type="button"
+          key={id}
+          aria-label={name}
+          title={name}
+          aria-pressed={id === value}
+          onClick={() => pick(id)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nick: string) => void }) {
+  const self = move.nick === nick
+  // Na wspólnej liście są tylko świeże ruchy, a w historii gracza cały miesiąc.
+  const when = <time>{show ? clock(move.t) : `${day(move.t)}, ${clock(move.t)}`}</time>
+  const who = show && (
+    <button type="button" className="desk-nick" onClick={() => show(move.nick)}>
+      {self ? 'Ty' : move.nick}
+    </button>
+  )
+  if (move.kind === 'out')
+    return (
+      <li className={'out' + (self ? ' self' : '')}>
+        {when}
+        <X />
+        <p>
+          {who} <span>{self ? 'zerujesz rachunek' : 'zeruje rachunek'}</span>
+        </p>
+        <b>0&nbsp;$</b>
+      </li>
+    )
+  const { trade } = move,
+    { name } = assetOf(trade.asset)
+  const burned = move.kind === 'close' && move.trade.why === 'burn'
+  // Na wspólnej liście czasownik stoi po nicku, a w historii gracza zdanie zaczyna nazwa ruchu.
+  const words = burned
+    ? ['dostajesz margin call:', 'dostaje margin call:', 'Margin call:']
+    : move.kind === 'open'
+      ? ['otwierasz', 'otwiera', 'Otwarcie:']
+      : ['zamykasz', 'zamyka', 'Zamknięcie:']
+  const Icon = burned ? PhoneCall : trade.long ? TrendingUp : TrendingDown
+  return (
+    <li className={(burned ? 'burn' : trade.long ? 'up' : 'down') + (self ? ' self' : '')}>
+      {when}
+      <Icon />
+      <p>
+        {who}{' '}
+        <span>
+          {words[self ? 0 : show ? 1 : 2]} {trade.long ? 'long' : 'short'} {lever(trade.lever)}, {name}
+        </span>
+      </p>
+      {move.kind === 'open' ? (
+        <em>{dollars(trade.stake)}</em>
+      ) : (
+        <b className={move.trade.pnl < 0 ? 'minus' : 'plus'}>{gain(move.trade.pnl)}</b>
+      )}
+    </li>
+  )
+}
+
+const filters: [Filter, string][] = [
+  ['all', 'Wszystkie'],
+  ['close', 'Zamknięcia'],
+  ['burn', 'Margin call'],
+]
+// Wspólna lista: każde otwarcie, zamknięcie i wyzerowanie, od najnowszego.
+export function Moves({
+  desk,
+  view,
+  nick,
+  show,
+}: {
+  desk: Desk
+  view: View
+  nick: string
+  show: (nick: string) => void
+}) {
+  const [filter, setFilter] = useState<Filter>('all')
+  const list = useMemo(() => desk.moves(filter, 30), [desk, filter, view.turn, view.account])
+  return (
+    <section className="desk-moves desk-pane" aria-labelledby="desk-moves">
+      <header>
+        <h2 id="desk-moves">Ruchy graczy</h2>
+        <Tabs label="Które ruchy" list={filters} value={filter} pick={setFilter} />
+      </header>
+      <div className="desk-scroll">
+        {list.length ? (
+          <ul>
+            {list.map((move) => (
+              <MoveLine key={move.nick + move.t + move.kind} {...{ move, nick, show }} />
+            ))}
+          </ul>
+        ) : (
+          <p className="desk-empty">
+            {view.counted < CROWD
+              ? 'Zbieram ruchy z całego miesiąca.'
+              : 'Nikt jeszcze nie wykonał takiego ruchu.'}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick: string) => void }) {
+  return (
+    <li className={row.self ? 'self' : undefined}>
+      <i>{place}</i>
+      {show ? (
+        <button type="button" className="desk-nick" onClick={() => show(row.nick)}>
+          {row.self ? `${row.nick} (Ty)` : row.nick}
+        </button>
+      ) : (
+        <span className="desk-nick">{row.self ? `${row.nick} (Ty)` : row.nick}</span>
+      )}
+      {row.out ? (
+        <small>
+          {day(row.out)}, {clock(row.out)}
+        </small>
+      ) : (
+        <small>{dollars(row.value)}</small>
+      )}
+      <b className={row.result < 0 ? 'minus' : 'plus'}>{percent(row.result)}</b>
+    </li>
+  )
+}
+const SHORT = 8
+// Ranking miesiąca, lista wyzerowanych i końcowy wynik poprzedniej rundy.
+export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (nick: string) => void }) {
+  const [tab, setTab] = useState<'now' | 'out' | 'before'>('now')
+  const [whole, setWhole] = useState(false)
+  const [old, setOld] = useState<Row[]>()
+  useEffect(() => {
+    if (tab !== 'before') return
+    let gone = false
+    void desk.previous().then((rows) => !gone && setOld(rows))
+    return () => {
+      gone = true
+    }
+  }, [tab, desk, view.round.id])
+  const { rows, round } = view
+  const dead = rows.filter((row) => row.out)
+  const rowsOf = tab === 'before' ? old : tab === 'out' ? dead : rows
+  const places = new Map((tab === 'before' ? old : rows)?.map((row, i) => [row, i + 1]))
+  const list = whole ? rowsOf : rowsOf?.slice(0, SHORT)
+  // Własny wiersz jest widoczny zawsze, nawet z dalekiego miejsca.
+  const self = tab !== 'out' && rowsOf?.find((row) => row.self)
+  const last = monthName(round.from - 864e5)
+  return (
+    <section className="desk-rank desk-pane" aria-labelledby="desk-rank" tabIndex={-1}>
+      <header>
+        <h2 id="desk-rank">Ranking</h2>
+        <Tabs
+          label="Który ranking"
+          list={[
+            ['now', monthName(round.from)],
+            ['out', `Wyzerowani${dead.length ? ` (${dead.length})` : ''}`],
+            ['before', last],
+          ]}
+          value={tab}
+          pick={(next) => {
+            setTab(next)
+            setWhole(false)
+          }}
+        />
+      </header>
+      <div className="desk-scroll">
+        {tab === 'before' && old && (
+          <p className="desk-winner">
+            <Crown /> Zwycięzca {monthOf(round.from - 864e5)}: {old[0].nick}
+          </p>
+        )}
+        {list?.length ? (
+          <ol>
+            {list.map((row) => (
+              <RankLine
+                key={row.nick}
+                row={row}
+                place={places.get(row)!}
+                show={tab === 'before' ? undefined : show}
+              />
+            ))}
+            {self && !list.includes(self) && (
+              <RankLine row={self} place={places.get(self)!} show={tab === 'before' ? undefined : show} />
+            )}
+          </ol>
+        ) : (
+          <p className="desk-empty">
+            {tab === 'out' && view.counted === CROWD
+              ? 'Wszyscy jeszcze są w grze.'
+              : `Liczę wyniki ${CROWD} graczy.`}
+          </p>
+        )}
+        {!!rowsOf && rowsOf.length > SHORT && (
+          <button type="button" className="desk-link" onClick={() => setWhole(!whole)}>
+            {whole ? 'Zwiń listę' : `Pokaż wszystkich (${rowsOf.length})`}
+          </button>
+        )}
+      </div>
+      <p className="desk-note">Rywale są wymyśleni, a ich ruchy liczy program.</p>
+    </section>
+  )
+}
+
+// Rachunek jednego gracza: wynik, otwarta pozycja i wszystkie jego ruchy.
+export function TraderCard({
+  desk,
+  view,
+  who,
+  close,
+}: {
+  desk: Desk
+  view: View
+  who: string
+  close: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => dialog.current?.showModal(), [])
+  const trader = desk.trader(who)
+  const place = view.rows.findIndex((row) => row.nick === who)
+  const row = view.rows[place]
+  if (!trader || !row) return null
+  const moves: Move[] = [
+    ...trader.open.map((trade): Move => ({ kind: 'open', nick: who, t: trade.at, trade })),
+    ...trader.closed.slice(0, 40).map((trade): Move => ({ kind: 'close', nick: who, t: trade.end, trade })),
+  ]
+  const wins = trader.closed.filter((trade) => trade.pnl > 0).length
+  return (
+    <dialog
+      ref={dialog}
+      className="desk-card"
+      aria-labelledby="desk-card"
+      onClose={close}
+      onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
+    >
+      <div>
+        <div className="desk-card-head">
+          <h2 id="desk-card">{who}</h2>
+          <button
+            type="button"
+            className="desk-x"
+            aria-label="Zamknij"
+            onClick={() => dialog.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>
+        <p>
+          {trader.out
+            ? `Rachunek wyzerowany ${date(trader.out)} o ${clock(trader.out)}.`
+            : `${place + 1}. miejsce, na rachunku ${dollars(row.value)}.`}{' '}
+          {trader.closed.length
+            ? `Zamkniętych pozycji: ${trader.closed.length}, z zyskiem: ${wins}.`
+            : 'Nie ma jeszcze zamkniętych pozycji.'}
+        </p>
+        {trader.open.map((p) => (
+          <p className="desk-card-open" key={p.id}>
+            Teraz: {side(p)}, {assetOf(p.asset).name}, wkład {dollars(p.stake)}, wejście{' '}
+            {quote(p.entry, assetOf(p.asset))}
+          </p>
+        ))}
+        {moves.length > 0 && (
+          <ul className="desk-list">
+            {moves.map((move) => (
+              <MoveLine key={move.t + move.kind} move={move} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </dialog>
+  )
+}
