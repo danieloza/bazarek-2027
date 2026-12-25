@@ -15,8 +15,8 @@ import {
   type Position,
   type Round,
 } from './ledger'
-import { assetOf, assets, invented, seedOf, type Asset, type Span } from './market'
-import { dice } from './math'
+import { assetOf, assets, type Asset, type Span } from './market'
+import { dice, lastUpTo } from './math'
 
 // Trzystu wymyślonych graczy. Grają na tych samych kursach i według tych samych zasad co prawdziwy gracz.
 // Ich ruchy wynikają z numeru gracza i miesiąca, więc każdy widzi tę samą historię, a z czasem tylko dochodzi nowa.
@@ -36,6 +36,12 @@ const names = [
   'Kosmos',
 ]
 const HOUR = 36e5
+// Ziarno losowania z napisu, własne dla każdego gracza.
+function seedOf(text: string) {
+  let seed = 2166136261
+  for (const char of text) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
+  return seed | 0
+}
 // Co ile sprawdzamy, czy cena nie wyrzuciła gracza z pozycji.
 const GRID = 3e5
 // Starsze ruchy zostają tylko w historii poszczególnych graczy.
@@ -70,15 +76,26 @@ export type Move =
   | { kind: 'out'; nick: string; t: number }
 
 export function crowd(round: Round, hours: Hours) {
-  // Kurs, który już się nie zmieni: wymyślony co do sekundy, a krypto z początku godziny.
+  const knownOf = (asset: Asset) => hours.get(asset.pair ?? asset.id)
+  // Do jakiej chwili ceny są już przesądzone. Dalej gracz czeka, bo inaczej każdy widz policzyłby inne ruchy.
+  // Gdy znana jest ostatnia godzina sesji, cena stoi aż do następnej.
+  function reach(asset: Asset) {
+    const known = knownOf(asset)
+    if (!known) return -Infinity
+    const end = known.last + HOUR
+    return asset.market && end >= stretch(asset.market, known.last).to
+      ? nextOpen(asset.market, known.last)
+      : end
+  }
+  // Kurs z początku godziny, bo ten już się nie zmieni.
   function fixed(asset: Asset, t: number) {
-    if (!asset.pair) return invented(asset, t)
-    const known = hours.get(asset.pair)
-    // Pierwsze dwa dni rundy liczą się co cztery godziny. Pojedyncze godziny giełda pamięta tylko z 30 dni,
+    const known = knownOf(asset)
+    if (!known || t >= reach(asset)) return undefined
+    if (known.times) return known.opens.get(known.times[lastUpTo(known.times, t)])
+    // Pierwsze dwa dni rundy liczą się co cztery godziny. Pojedyncze godziny giełda krypto pamięta tylko z 30 dni,
     // więc ostatniego dnia miesiąca ranking przeliczyłby się inaczej.
     const size = t < round.from + 48 * HOUR ? 4 * HOUR : HOUR
     let hour = Math.floor(t / size) * size
-    if (!known || hour > known.last) return undefined
     for (let i = 0; i < 12; i++, hour -= HOUR) {
       const price = known.opens.get(hour)
       if (price !== undefined) return price
@@ -180,9 +197,9 @@ export function crowd(round: Round, hours: Hours) {
       const [open] = trader.open
       if (open) {
         const asset = assetOf(open.asset),
-          to = Math.min(now, habit.until)
+          to = Math.min(now, habit.until, reach(asset) - 1)
         const hit = firstHit(open, path(asset, habit.checked, to))
-        habit.checked = to
+        habit.checked = Math.max(habit.checked, to)
         if (!hit && now < habit.until) return
         const mid = hit ? hit.mid : fixed(asset, habit.until)
         if (mid === undefined) return
@@ -196,8 +213,8 @@ export function crowd(round: Round, hours: Hours) {
       const t = habit.at
       const plan = (habit.plan ??= habit.play(trader.cash, t))
       const mid = fixed(plan.asset, t),
-        missing = !!plan.asset.pair && !hours.has(plan.asset.pair)
-      // Kurs tej godziny dopiero przyjdzie, więc gracz czeka. Bez kursów tej pary odpuszcza pozycję.
+        missing = !knownOf(plan.asset)
+      // Kurs tej godziny dopiero przyjdzie, więc gracz czeka. Bez żadnych kursów odpuszcza pozycję.
       if (mid === undefined && !missing) return
       habit.plan = undefined
       habit.at = awake(t + plan.time + plan.pause, habit.next)

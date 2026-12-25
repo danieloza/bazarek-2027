@@ -1,3 +1,4 @@
+import { settle } from './gl'
 import { clamp, eio, eout, knots, lerp, seg, smooth } from './math'
 import { BRIGHT, COUNT, DIM, middle, ring as ringScene, STEP, type Frame } from './ring'
 import { splash } from './splash'
@@ -41,6 +42,8 @@ type Options = {
 }
 export type Show = {
   go: (index: number) => void
+  // Środek wiru w pikselach ekranu. Bez filmu na ekranie zwraca null.
+  eye: () => [number, number] | null
   stop: () => void
 }
 
@@ -76,8 +79,11 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
   try {
     if (gl) water = vortex(gl)
     if (gr) wheel = ringScene(gr)
+    if (gl) settle(gl)
+    if (gr) settle(gr)
   } catch (e) {
     console.warn('CFD:', e)
+    water = undefined
   }
   const free = () => [gl, gr].forEach((g) => g?.getExtension('WEBGL_lose_context')?.loseContext())
   if (!water || !wheel) {
@@ -108,11 +114,26 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     pour.style.height = band + 'px'
     pour.width = scene.width
     pour.height = Math.round((band * scene.height) / h)
-    const small = w < 820 || (h > w && w <= 1024)
+    const box = stage.getBoundingClientRect()
+    const text = document.createRange()
+    const quiet = [...headline.querySelectorAll('h1 span, p')].map((el) => {
+      text.selectNodeContents(el)
+      const { left, right } = text.getBoundingClientRect(),
+        { top, bottom } = el.getBoundingClientRect()
+      return [
+        ((left - box.x) / w) * 2 - 1,
+        1 - ((top - box.y) / h) * 2,
+        ((right - box.x) / w) * 2 - 1,
+        1 - ((bottom - box.y) / h) * 2,
+      ] as const
+    })
+    const small = (w < 820 && h > 480) || (h > w && w <= 1024)
+    water!.lay(w / h, small, quiet)
     ring.classList.toggle('small', small)
     // Pasek adresu na telefonie zasłania dół ekranu, więc treść liczy się od mniejszej wysokości.
     const bar = parseFloat(getComputedStyle(foot).getPropertyValue('scroll-margin-bottom')) || 0
-    const top = band - 6
+    // Na małym ekranie nad okręgiem jest jeszcze przycisk powrotu.
+    const top = band - 6 + (small ? 32 : 0)
     let ru = Math.min(w / 1440, (h - bar) / 728),
       oy = (h - bar - 728 * ru) / 2
     if (small) {
@@ -126,8 +147,8 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     ring.style.setProperty('--oy', oy + 'px')
     fit(board, w, h)
     if (small) {
-      arc('#cfd-arc-left', 440, 150, 530, 92, 700, 84)
-      arc('#cfd-arc-right', 745, 84, 905, 92, 1010, 150)
+      arc('#cfd-arc-left', 462, 150, 552, 92, 722, 84)
+      arc('#cfd-arc-right', 723, 84, 883, 92, 988, 150)
     } else {
       arc('#cfd-arc-left', 85, 196, 245, 84, 405, 196)
       arc('#cfd-arc-right', 1035, 196, 1195, 84, 1355, 196)
@@ -137,9 +158,12 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
   let at = -1,
     poured = still ? POURED : -1,
     idle = 0,
+    shown = still ? 99 : 0,
     last = 0,
     mx = 0,
     my = 0,
+    hand = 0,
+    held = false,
     px = 0,
     py = 0
   // Lądowanie okręgu: czas i kierunek. Cofa się szybciej, tak jak w oryginale.
@@ -152,6 +176,7 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     null
   let isBright: boolean | undefined
   const goal = (index: number) => -index * STEP
+  let shot: Parameters<typeof water.draw>[0] | null = null
   let rest = goal(0)
 
   const swap = (index: number) => {
@@ -197,8 +222,10 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
       landing = LANDED
     }
     if (poured >= 0 && poured < POURED) poured = Math.min(POURED, poured + dt)
+    if (poured >= 0) shown += dt
     mx += (px - mx) * 0.06
     my += (py - my) * 0.06
+    hand += ((held ? 1 : 0) - hand) * 0.06
 
     const q = still ? 1 : clamp(at - 3),
       t = 3.94 + 3 * clamp(at / 3),
@@ -207,13 +234,16 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
 
     // Film. Gdy okrąg zakrył ekran, nie ma go po co rysować.
     if (gl && water && (still ? scrolled < 1 : q < 0.995)) {
-      const shot = {
+      shot = {
         ft,
         dive: q > 0 && !still ? smooth(seg(late, 6.94, 8.3)) : 0,
         idle,
+        shown,
         aspect: scene.width / scene.height,
+        small: frame.small,
         mx,
         my,
+        hand,
       }
       gl.viewport(0, 0, scene.width, scene.height)
       gl.clearColor(0, 0, 0, 0)
@@ -231,7 +261,10 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
       clear()
       water.draw(shot)
       if (!still) water.ribbons(q > 0 ? late : t, shot.aspect)
-    } else over.clearRect(0, 0, pour.width, pour.height)
+    } else {
+      shot = null
+      over.clearRect(0, 0, pour.width, pour.height)
+    }
     if (!still) {
       headline.style.opacity = String(1 - smooth(seg(t, 4.55, 4.9)))
       outline.style.opacity = String(smooth(seg(t, 4.57, 4.9)) * (1 - smooth(seg(t, 5.8, 6))))
@@ -362,11 +395,13 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     'pointermove',
     (e) => {
       if (e.pointerType === 'touch') return
+      held = !still
       px = (e.clientX / innerWidth) * 2 - 1
       py = 1 - (e.clientY / innerHeight) * 2
     },
     { signal, passive: true },
   )
+  document.documentElement.addEventListener('pointerleave', () => (held = false), { signal })
   let from: number | null = null
   board.addEventListener(
     'pointerdown',
@@ -413,6 +448,7 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
         { duration: 1000, delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' },
       )
     ;[...(header?.children ?? [])].forEach((el, i) => rise(el, 80 * i, -10))
+    rise($('.cfd-back'), 160, -10)
     headline.querySelectorAll('h1 span, p').forEach((el, i) => rise(el, 220 + 120 * i, 18))
   }
 
@@ -423,7 +459,10 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     if (gl && water) {
       gl.viewport(0, 0, scene.width, scene.height)
       for (const ft of [0.5, 2.3, 4]) {
-        const shot = { ft, dive: 0, idle: 0, aspect: scene.width / scene.height, mx: 0, my: 0 }
+        const shot = {
+          ...{ ft, dive: 0, idle: 0, shown: 9, aspect: scene.width / scene.height, small: frame.small },
+          ...{ mx: 0, my: 0, hand: 0 },
+        }
         water.pour(shot)
         water.draw(shot)
       }
@@ -451,6 +490,12 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
 
   return {
     go,
+    eye() {
+      if (!shot || !water) return null
+      const [x, y] = water.eye(shot),
+        box = stage.getBoundingClientRect()
+      return [box.x + ((x + 1) / 2) * box.width, box.y + ((1 - y) / 2) * box.height]
+    },
     stop() {
       ended = true
       halt()

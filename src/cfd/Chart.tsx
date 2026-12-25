@@ -9,10 +9,11 @@ import {
 } from 'react'
 import { ChevronsRight, Minus, Plus, Trash2, X } from 'lucide-react'
 import { calm } from '../glide'
-import { history, livePrice } from './feed'
+import { history, livePrice, stampOf } from './feed'
 import { quote } from './format'
+import { isOpen } from './hours'
 import { fitSlot, type Look } from './look'
-import { inventedCandles, type Asset, type Candle } from './market'
+import type { Asset, Candle } from './market'
 import { clamp } from './math'
 import { paint, type Line, type Painted } from './paint'
 import { Floating } from './Pop'
@@ -34,21 +35,39 @@ import type { Drawn, Signal } from './studies'
 import type { Hand } from './Tools'
 
 const COUNT = 720
+const keyOf = (asset: Asset, step: number) => asset.id + '/' + step
+const recent = (asset: Asset, step: number) => history(asset, step / 1000, Date.now() - COUNT * step)
 
-// Świece wybranego instrumentu. Wymyślone liczą się na miejscu, a prawdziwe przychodzą z giełdy
-// i od tej chwili rosną z każdą transakcją.
+// Świece wczytane, zanim wykres się pokaże. Dzięki nim po wejściu do gry stoi od razu gotowy.
+const primed = new Map<string, Candle[]>()
+export const primeCandles = (asset: Asset, step: number) =>
+  recent(asset, step).then(
+    (list) => void primed.set(keyOf(asset, step), list),
+    () => {},
+  )
+
+// Świece wybranego instrumentu. Przychodzą z giełdy i od tej chwili rosną z każdym nowym kursem. Na osi stoi
+// czas giełdy, także tam, gdzie kurs dociera później.
 export function useCandles(asset: Asset, step: number, now: number) {
-  const key = asset.id + '/' + step
-  const [real, setReal] = useState<{ key: string; list: Candle[] }>()
+  const key = keyOf(asset, step)
+  const [real, setReal] = useState(() => {
+    const list = primed.get(key)
+    return list && { key, list }
+  })
   const [failed, setFailed] = useState('')
   useEffect(() => {
-    if (!asset.pair) return
     let gone = false,
       misses = 0,
       timer: ReturnType<typeof setTimeout>
+    // Po odmowie giełdy pytamy po 4 sekundach, a potem coraz rzadziej, najwyżej raz na minutę.
+    // Po sesji nowych świec już nie będzie, więc wystarczy zajrzeć co kilka minut.
+    const later = () => {
+      const usual = isOpen(asset, Date.now()) ? 60_000 : 300_000
+      timer = setTimeout(get, misses ? Math.min(60_000, 2000 * 2 ** misses) : usual)
+    }
     const get = async () => {
       try {
-        const list = await history(asset.pair!, step / 1000, Date.now() - COUNT * step)
+        const list = await recent(asset, step)
         if (gone) return
         misses = 0
         setReal({ key, list })
@@ -58,25 +77,26 @@ export function useCandles(asset: Asset, step: number, now: number) {
         misses++
         setFailed(key)
       }
-      // Po odmowie giełdy pytamy po 4 sekundach, a potem coraz rzadziej, najwyżej raz na minutę.
-      timer = setTimeout(get, misses ? Math.min(60_000, 2000 * 2 ** misses) : 60_000)
+      later()
     }
-    void get()
+    if (primed.delete(key)) later()
+    else void get()
     return () => {
       gone = true
       clearTimeout(timer)
     }
   }, [asset, step, key])
   return useMemo(() => {
-    if (!asset.pair) return { list: inventedCandles(asset, step, COUNT, now), failed: false }
     if (real?.key !== key) return { list: undefined, failed: failed === key }
     const { list } = real,
       last = list[list.length - 1],
-      price = livePrice(asset.pair) ?? last.c,
-      t = Math.floor(now / step) * step
-    if (t > last.t)
-      list.push({ t, o: last.c, h: Math.max(last.c, price), l: Math.min(last.c, price), c: price })
-    else {
+      price = livePrice(asset) ?? last.c,
+      t = last.t + Math.floor(((stampOf(asset, now) ?? last.t) - last.t) / step) * step
+    if (t > last.t) {
+      // Po przerwie w handlu świeca zaczyna się od pierwszej ceny, a nie od ostatniej sprzed przerwy.
+      const o = t - last.t > step ? price : last.c
+      list.push({ t, o, h: Math.max(o, price), l: Math.min(o, price), c: price })
+    } else if (t === last.t) {
       last.h = Math.max(last.h, price)
       last.l = Math.min(last.l, price)
       last.c = price

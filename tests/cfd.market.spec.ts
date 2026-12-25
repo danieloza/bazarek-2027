@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { freeDays, isOpen, lastClose, nextOpen, stretch } from '../src/cfd/hours'
+import { freeDays, isOpen, nextOpen, stretch } from '../src/cfd/hours'
 import {
   advance,
   firstHit,
@@ -14,9 +14,10 @@ import {
   shareAt,
   type Event,
 } from '../src/cfd/ledger'
-import { assetOf, invented, inventedCandles, travel, type Span } from '../src/cfd/market'
+import { assetOf, type Span } from '../src/cfd/market'
 import { crowd } from '../src/cfd/rivals'
 import { ema, rsi, sma, strategies, tryOut, type StrategyKind } from '../src/cfd/studies'
+import { candlesAt, hoursOf } from './cfd.prices'
 
 // Godziny handlu, luki, zlecenia oczekujące i wskaźniki. Bez przeglądarki, więc wystarczy jedno urządzenie.
 test.beforeEach(({ isMobile, browserName }) => test.skip(isMobile || browserName === 'webkit'))
@@ -43,6 +44,16 @@ test('w święta i w nocy gra tylko to, co naprawdę jest otwarte', () => {
   expect(open('2026-12-22T23:30:00+01:00')).toEqual(['EURPLN', 'BTC'])
 })
 
+test('giełda opóźniona o kwadrans gra o kwadrans później, rano i po południu', () => {
+  expect(open('2026-12-22T09:14:59+01:00')).toEqual(['XAU', 'EURPLN', 'BTC'])
+  expect(open('2026-12-22T09:15:00+01:00')).toEqual(['W20', 'DAX', 'XAU', 'EURPLN', 'BTC'])
+  expect(open('2026-12-22T17:14:59+01:00')).toContain('W20')
+  expect(open('2026-12-22T17:44:59+01:00')).toContain('DAX')
+  expect(open('2026-12-22T17:45:00+01:00')).not.toContain('DAX')
+  // Ceny z Nowego Jorku przychodzą od razu.
+  expect(open('2026-12-22T15:30:00+01:00')).toContain('SPX')
+})
+
 test('dni bez sesji zgadzają się z kalendarzami giełd', () => {
   const year = (market: 'gpw' | 'xetra' | 'usa', y: number) =>
     days(freeDays(market, Date.UTC(y, 0, 1), Date.UTC(y + 1, 0, 1)))
@@ -58,8 +69,8 @@ test('dni bez sesji zgadzają się z kalendarzami giełd', () => {
 
 test('następne otwarcie uwzględnia święta i zmianę czasu', () => {
   const next = (id: string, time: string) => new Date(nextOpen(assetOf(id).market!, at(time))).toISOString()
-  expect(next('W20', '2026-12-25T00:21:00+01:00')).toBe('2026-12-28T08:00:00.000Z')
-  expect(next('W20', '2026-12-30T18:00:00+01:00')).toBe('2027-01-04T08:00:00.000Z')
+  expect(next('W20', '2026-12-25T00:21:00+01:00')).toBe('2026-12-28T08:15:00.000Z')
+  expect(next('W20', '2026-12-30T18:00:00+01:00')).toBe('2027-01-04T08:15:00.000Z')
   expect(next('EURPLN', '2026-12-26T12:00:00+01:00')).toBe('2026-12-27T22:00:00.000Z')
   // W Stanach jest już czas letni, a w Polsce jeszcze zimowy: Nowy Jork otwiera się o 14:30.
   expect(next('SPX', '2027-03-15T10:00:00+01:00')).toBe('2027-03-15T13:30:00.000Z')
@@ -67,43 +78,6 @@ test('następne otwarcie uwzględnia święta i zmianę czasu', () => {
   // Waluty nie mają nocnej przerwy, więc handel ciągnie się od niedzieli do piątku.
   const week = stretch('money', at('2026-12-16T12:00:00+01:00'))
   expect((week.to - week.from) / DAY).toBe(5)
-})
-
-test('poza sesją kurs stoi, a po nocy otwiera się z luką', () => {
-  const w20 = assetOf('W20'),
-    close = at('2026-12-21T17:00:00+01:00'),
-    opening = at('2026-12-22T09:00:00+01:00')
-  const last = invented(w20, close)
-  for (const hours of [0.1, 3, 9, 15.9]) expect(invented(w20, close + hours * 36e5)).toBe(last)
-  expect(invented(w20, opening)).not.toBe(last)
-  expect(lastClose('gpw', opening + 1)).toBe(close)
-  // W czasie sesji cena rusza się co sekundę.
-  const prices = Array.from({ length: 30 }, (_, i) => invented(w20, opening + i * 1000))
-  expect(new Set(prices).size).toBe(30)
-  // Typowa zmiana dzienna zostaje taka, jak zapisana przy instrumencie.
-  const moves: number[] = []
-  for (let day = at('2024-01-01T17:00:00+01:00'); day < close; day += DAY)
-    if (isOpen(w20, day - MINUTE))
-      moves.push(Math.log(invented(w20, day) / invented(w20, lastClose('gpw', day - MINUTE))))
-  const typical = Math.sqrt(moves.reduce((sum, n) => sum + n * n, 0) / moves.length)
-  expect(typical / w20.swing).toBeGreaterThan(0.7)
-  expect(typical / w20.swing).toBeLessThan(1.4)
-})
-
-test('świece są tylko w godzinach handlu', () => {
-  const now = at('2026-12-25T00:21:00+01:00')
-  const list = inventedCandles(assetOf('W20'), 5 * MINUTE, 200, now)
-  expect(list).toHaveLength(200)
-  // Ostatnia sesja przed świętami była 23 grudnia, a świeca z 16:55 jest ostatnia.
-  expect(new Date(list[199].t).toISOString()).toBe('2026-12-23T15:55:00.000Z')
-  expect(list.every((c) => isOpen(assetOf('W20'), c.t))).toBe(true)
-  expect(list.every((c) => c.h >= Math.max(c.o, c.c) && c.l <= Math.min(c.o, c.c))).toBe(true)
-  // Dzień to jedna sesja, bez weekendów i świąt.
-  const daily = inventedCandles(assetOf('SPX'), DAY, 6, at('2026-12-28T12:00:00+01:00'))
-  expect(days(daily.map((c) => c.t))).toEqual(['12-17', '12-18', '12-21', '12-22', '12-23', '12-24'])
-  // Czterogodzinna świeca surowców obejmuje godzinę przerwy i nie dzieli się na dwie.
-  const four = inventedCandles(assetOf('XAU'), 4 * 36e5, 60, at('2026-12-17T12:00:00+01:00'))
-  expect(new Set(four.map((c) => c.t)).size).toBe(60)
 })
 
 const december = roundAt(at('2026-12-10T12:00:00Z'))
@@ -190,18 +164,12 @@ test('alarm odzywa się, gdy kurs dojdzie do ceny z właściwej strony', () => {
   const alert = { id: 'a', asset: 'W20', price: 3050, above: true, at: t0, seen: t0 }
   expect(firstTouch(alert, [{ t: t0 + 1, high: 3049, low: 2900 }])).toBeNull()
   expect(firstTouch(alert, [{ t: t0 + 1, high: 3051, low: 2900 }])).toEqual({ t: t0 + 1, mid: 3050 })
-  // Droga kursu omija noc i zaczyna nowy dzień od luki.
-  const path = [...travel(assetOf('W20'), at('2026-12-21T16:59:00+01:00'), at('2026-12-22T09:01:00+01:00'))]
-  const gaps = path.filter((span) => span.open !== undefined)
-  expect(gaps.map((span) => new Date(span.t).toISOString())).toEqual(['2026-12-22T08:00:00.000Z'])
-  expect(
-    path.every((span) => isOpen(assetOf('W20'), span.t) || span.t === at('2026-12-21T17:00:00+01:00')),
-  ).toBe(true)
 })
 
 test('wymyśleni gracze trzymają się godzin handlu', () => {
-  const people = crowd(december, new Map())
-  people.advance(at('2026-12-25T00:21:00+01:00'))
+  const now = at('2026-12-25T00:21:00+01:00')
+  const people = crowd(december, hoursOf(december.from, now))
+  people.advance(now)
   const trades = people.traders().flatMap((t) => [...t.closed, ...t.open])
   expect(trades.length).toBeGreaterThan(3000)
   expect(trades.filter((p) => !isOpen(assetOf(p.asset), p.at))).toEqual([])
@@ -228,7 +196,7 @@ test('wskaźniki i strategie liczą się z samych świec', () => {
   for (const kind of Object.keys(strategies) as StrategyKind[]) {
     let all = 0
     for (const id of ['XAU', 'NVDA', 'EURPLN']) {
-      const candles = inventedCandles(assetOf(id), 5 * MINUTE, 720, t0)
+      const candles = candlesAt(id, 300, t0)
       const { signals, deals, wins, result, hold } = tryOut(kind, candles, 0.0005)
       all += signals.length
       // Kupno i sprzedaż idą na zmianę, od kupna.

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bell, BellOff, Check, Eye, EyeOff, Minus, Plus, TrendingDown, TrendingUp, X } from 'lucide-react'
-import { ago, amount, date, quote, share, when } from './format'
+import { Check, Eye, EyeOff, Minus, Plus, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { amount, date, quote, share, when } from './format'
 import { nudge } from './deal'
 import type { Desk, View } from './engine'
 import { freeDays, isOpen, markets, nextOpen, stretch, type Market } from './hours'
 import { Icon } from './Icon'
 import type { Look } from './look'
 import { assetOf, assets, type Asset } from './market'
-import { topics, type Box, type Notices, type Topic } from './notices'
+import { Feed, Switches } from './News'
+import type { Box, Notices } from './notices'
 import { useLeave } from './Pop'
 import type { Drawer } from './Rail'
 
@@ -184,36 +185,9 @@ export function News({
   // Otwarcie listy znaczy, że wszystko jest przeczytane. Kropki przy nowych zostają do zamknięcia.
   const [seen] = useState(box.read)
   useEffect(() => notices.read(), [notices, box.list.length])
-  const names = Object.entries(topics) as [Topic, string][]
   return (
     <>
-      <div className="desk-switches">
-        <button
-          type="button"
-          className="desk-switch main"
-          role="switch"
-          aria-checked={box.on}
-          onClick={() => notices.flip()}
-        >
-          {box.on ? <Bell /> : <BellOff />}
-          <span>Powiadomienia na ekranie</span>
-          <i />
-        </button>
-        {names.map(([topic, name]) => (
-          <button
-            type="button"
-            key={topic}
-            className="desk-switch"
-            role="switch"
-            aria-checked={box.on && !box.off.includes(topic)}
-            disabled={!box.on}
-            onClick={() => notices.flip(topic)}
-          >
-            <span>{name}</span>
-            <i />
-          </button>
-        ))}
-      </div>
+      <Switches {...{ notices, box }} />
       <div className="desk-both-ways">
         <h3>Ostatnie</h3>
         {box.list.length > 0 && (
@@ -222,37 +196,17 @@ export function News({
           </button>
         )}
       </div>
-      {box.list.length ? (
-        <ul className="desk-news">
-          {box.list.map((notice) => (
-            <li key={notice.id} className={notice.tone + (notice.got > seen ? ' fresh' : '')}>
-              <button
-                type="button"
-                disabled={!notice.asset}
-                onClick={() => notice.asset && pick(notice.asset)}
-              >
-                {notice.asset ? <Icon asset={assetOf(notice.asset)} /> : <Bell />}
-                <span>
-                  <b>{notice.title}</b>
-                  <small>{notice.text}</small>
-                </span>
-                <time>{ago(now - notice.t)}</time>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="desk-empty">Puste pole. Tu trafi wszystko, co stanie się na Twoim rachunku.</p>
-      )}
+      <Feed {...{ box, seen, now, pick }} />
     </>
   )
 }
 
 const usual: Record<Market, string> = {
-  gpw: 'W dni robocze od 9:00 do 17:00.',
-  xetra: 'W dni robocze od 9:00 do 17:30.',
+  gpw: 'W dni robocze od 9:15 do 17:15, bo kursy są opóźnione o 15 minut.',
+  xetra: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   usa: 'W dni robocze od 15:30 do 22:00 czasu polskiego.',
-  goods: 'Od nocy z niedzieli na poniedziałek do piątku wieczorem, z godziną przerwy na dobę.',
+  goods:
+    'Od nocy z niedzieli na poniedziałek do piątku wieczorem, z godziną przerwy na dobę. Kursy są opóźnione o 30 minut.',
   money: 'Bez przerwy od niedzieli wieczorem do piątku wieczorem.',
 }
 export function Hours({ now }: { now: number }) {

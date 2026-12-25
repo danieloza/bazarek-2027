@@ -90,13 +90,18 @@ export function Mine({
 }) {
   const { open, closed, orders } = view.account
   const [all, setAll] = useState(false)
+  // Bez kursu pozycja liczy się po cenie otwarcia, tak samo jak na całym rachunku.
+  const now = (p: Position) => {
+    const { price } = view.quotes.get(p.asset)!
+    return price ? profit(p, price) : 0
+  }
   const line = (p: Position) => {
     const asset = assetOf(p.asset),
-      { price, open: trading } = view.quotes.get(p.asset)!,
-      pnl = price ? profit(p, price) : 0,
+      { price, open: trading, feed } = view.quotes.get(p.asset)!,
+      pnl = now(p),
       burn = levelFor(p, -1),
-      lost = !!asset.pair && view.feed !== 'on',
-      frozen = view.waiting.has(p.asset) || lost || !trading
+      lost = view.waiting.has(p.asset) || feed !== 'on',
+      frozen = lost || !trading
     return (
       <li key={p.id} className={frozen ? 'frozen' : undefined}>
         <button type="button" className="desk-what" onClick={() => pick(p.asset)}>
@@ -121,10 +126,10 @@ export function Mine({
         />
         <small className="desk-far">
           <span>
-            {lost || view.waiting.has(p.asset)
-              ? 'Czekam na kurs z giełdy.'
-              : !trading
-                ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
+            {!trading
+              ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
+              : lost
+                ? 'Czekam na kurs z giełdy.'
                 : burn > 0 && price
                   ? `Wejście ${quote(p.entry, asset)}. Do margin call brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
                   : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
@@ -136,10 +141,22 @@ export function Mine({
     )
   }
   const count = (word: string, n: number) => word + (n ? ` (${n})` : '')
+  const total = <P extends Position>(list: P[], pnl: (p: P) => number) =>
+    list.length > 0 && {
+      pnl: list.reduce((sum, p) => sum + pnl(p), 0),
+      stake: list.reduce((sum, p) => sum + p.stake, 0),
+    }
+  const sum = tab === 'open' ? total(open, now) : tab === 'closed' && total(closed, (p) => p.pnl)
   return (
     <section className="desk-mine desk-pane" aria-labelledby="desk-mine" tabIndex={-1}>
       <header>
         <h2 id="desk-mine">Twoje pozycje</h2>
+        {sum && (
+          <p className="desk-sum">
+            <span>Razem</span> <b className={toned(sum.pnl)}>{gain(sum.pnl, 2)}</b>{' '}
+            <small>{percent((sum.pnl / sum.stake) * 100)}</small>
+          </p>
+        )}
         <Tabs
           label="Które pozycje"
           list={[

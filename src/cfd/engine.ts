@@ -1,20 +1,26 @@
 import { load, percent, store } from '../model'
+import { plural } from '../season'
 import {
   dayStats,
   feedDelay,
   feedStatus,
   history,
+  hurry,
+  insist,
   keptHours,
   learnHours,
   listen,
   livePrice,
-  stepFor,
+  openAt,
+  priceTime,
+  sources,
   takeRanges,
+  trail,
   type Hours,
   type Status,
 } from './feed'
 import { dollars, gain, lever, monthName, quote, when } from './format'
-import { isOpen, lastClose, markets, nextOpen, sessionAt, stretch, type Market } from './hours'
+import { isOpen, markets, nextOpen, stretch, type Market } from './hours'
 import {
   advance,
   closePosition,
@@ -25,6 +31,7 @@ import {
   levelFor,
   openPosition,
   placeOrder,
+  profit,
   returnOf,
   roundAt,
   shareAt,
@@ -38,13 +45,14 @@ import {
   type Reason,
   type Round,
 } from './ledger'
-import { assetOf, assets, invented, travel, type Asset, type Candle, type Span } from './market'
+import { assetOf, assets, type Asset, type Candle, type Span } from './market'
 import { clamp } from './math'
 import { noticesOf } from './notices'
 import { passKey } from './pass'
 import { crowd, CROWD, rank, rowOf, type Crowd, type Move, type Pulse, type Row, type Trader } from './rivals'
 
-const HOUR = 36e5
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 // Wynik gracza z poprzedniej rundy.
@@ -56,7 +64,18 @@ type Saved = {
   alerts?: Alert[]
   // Najwyższy próg rankingu, o którym gracz już wie w tej rundzie.
   best?: { round: string; place: number }
+  // Rachunek z samych prawdziwych kursów. Starsze miały też wymyślone.
+  real?: boolean
 }
+const onCrypto = ({ asset }: { asset: string }) => !!assetOf(asset).pair
+// Pozycji po wymyślonej cenie nie da się uczciwie dokończyć, więc znika, a wkład wraca.
+const withoutMade = (account: Account): Account => ({
+  ...account,
+  cash:
+    Math.round(account.open.reduce((sum, p) => sum + (onCrypto(p) ? 0 : p.stake), account.cash) * 100) / 100,
+  open: account.open.filter(onCrypto),
+  orders: account.orders.filter(onCrypto),
+})
 export type Quote = {
   price?: number
   // Zmiana od zamknięcia poprzedniej sesji, a na krypto w ciągu doby.
@@ -66,6 +85,8 @@ export type Quote = {
   high?: number
   // Czy rynek jest teraz otwarty.
   open: boolean
+  // Czy kurs jest świeży. Bez tego nie da się nic kupić ani sprzedać.
+  feed: Status
 }
 export type View = {
   accepted: boolean
@@ -74,8 +95,10 @@ export type View = {
   account: Account
   value: number
   result: number
+  // Połączenie z giełdą krypto i ze źródłem reszty kursów.
   feed: Status
-  // Ile milisekund wraca odpowiedź giełdy.
+  shares: Status
+  // Ile milisekund wraca odpowiedź giełdy krypto.
   delay?: number
   alerts: Alert[]
   quotes: Map<string, Quote>
@@ -113,14 +136,25 @@ const steps: [number, string][] = [
   [10, 'Jesteś w pierwszej dziesiątce'],
   [50, 'Jesteś w pierwszej pięćdziesiątce'],
 ]
+// Kiedy gra sama się odzywa, zanim coś zamknie pozycję: przy takiej stracie i przy takich zyskach, liczonych
+// jako część wkładu.
+const danger = -0.75
+const peaks = [10, 5, 2, 1, 0.5]
 const pause = () => new Promise<void>((done) => setTimeout(done))
 
 // Cały stan gry jednego konta. Zasady są w ledger.ts, a tu jest zegar, zapis i pilnowanie pozycji.
 function createDesk(nick: string) {
   const key = passKey(nick)
   const read = () => {
-    const { accepted, account, past, alerts = [], best } = load<Saved>(key, {})
-    return { accepted, past, alerts, best, account: account && { ...account, orders: account.orders ?? [] } }
+    const { accepted, account, past, alerts = [], best, real } = load<Saved>(key, {})
+    const full = account && { ...account, orders: account.orders ?? [] }
+    if (real || !full) return { accepted, past, alerts, best, account: full, dropped: false }
+    return {
+      ...{ accepted, past, best },
+      account: withoutMade(full),
+      alerts: alerts.filter(onCrypto),
+      dropped: ![...full.open, ...full.orders, ...alerts].every(onCrypto),
+    }
   }
   const saved = read()
   let { accepted, past, alerts, best } = saved
@@ -139,7 +173,7 @@ function createDesk(nick: string) {
     // Kiedy znowu zapytać giełdę o kursy godzin i ile razy z rzędu nie podała kompletu.
     ask = 0,
     misses = 0,
-    // Na ilu parach krypto policzyliśmy graczy.
+    // Na ilu instrumentach policzyliśmy graczy.
     played = 0
   // Ile widoków używa gry i ile z nich potrzebuje rankingu.
   let runs = 0,
@@ -155,13 +189,12 @@ function createDesk(nick: string) {
   let burn: View['burn'], before: Promise<Row[]> | undefined
   const listeners = new Set<() => void>()
 
-  const mid = (asset: Asset, at: number) => (asset.pair ? livePrice(asset.pair) : invented(asset, at))
   const tradable = (asset: Asset, now: number) =>
-    asset.pair ? feedStatus() === 'on' && !waiting.has(asset.id) : isOpen(asset, now)
+    isOpen(asset, now) && feedStatus(asset, now) === 'on' && !waiting.has(asset.id)
   function save() {
     if (!accepted) return
     savedAt = Date.now()
-    store(key, { accepted, account, past, alerts, best } satisfies Saved)
+    store(key, { accepted, account, past, alerts, best, real: true } satisfies Saved)
   }
   // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
   function tell(event: Event) {
@@ -213,13 +246,13 @@ function createDesk(nick: string) {
       found.set(asset, Math.min(seen, found.get(asset) ?? Infinity))
     return found
   }
-  // Prowadzi rachunek i alarmy przez drogę cen aż do chwili now.
-  function apply(paths: Map<string, Span[]>, now: number) {
+  // Prowadzi rachunek i alarmy przez drogę cen. reached to chwila, do której każda z nich sięga.
+  function apply(paths: Map<string, Span[]>, reached: Map<string, number>) {
     const old = account
     account = advance(account, paths, tell)
     let changed = account !== old
     const see = <T extends { asset: string; seen: number }>(list: T[]) =>
-      list.map((item) => (paths.has(item.asset) ? { ...item, seen: now } : item))
+      list.map((item) => ({ ...item, seen: reached.get(item.asset) ?? item.seen }))
     alerts = see(
       alerts.filter((alert) => {
         const hit = firstTouch(alert, paths.get(alert.asset) ?? [])
@@ -242,15 +275,62 @@ function createDesk(nick: string) {
     if (changed) save()
   }
 
+  // Ostrzega przed margin call i daje znać o dużym zysku, o każdym progu raz na pozycję. Podobne pozycje
+  // przechodzą próg razem albo tuż po sobie, więc mówi o nich jedno powiadomienie.
+  const spoken = new Map<string, number>()
+  function warn(now: number) {
+    const due = new Map<string, { asset: Asset; step: number; price: number; list: Position[] }>()
+    const open = account.open.map((p) => {
+      const asset = assetOf(p.asset),
+        price = livePrice(asset)
+      if (!price || !tradable(asset, now)) return p
+      const at = shareAt(p, price),
+        step = at <= danger ? danger : peaks.find((n) => at >= n)
+      if (!step || (step < 0 ? p.warned : step <= (p.peak ?? 0))) return p
+      const next = step < 0 ? { ...p, warned: true } : { ...p, peak: step },
+        key = p.asset + step
+      due.set(key, { asset, step, price, list: [...(due.get(key)?.list ?? []), next] })
+      return next
+    })
+    if (!due.size) return
+    account = { ...account, open }
+    for (const [key, { asset, step, price, list }] of due) {
+      if (now - (spoken.get(key) ?? 0) < 10 * MINUTE) continue
+      spoken.set(key, now)
+      const [first] = list,
+        count = list.length,
+        many = count > 1,
+        sum = list.reduce((all, p) => all + profit(p, price), 0)
+      const [title, text] =
+        step < 0
+          ? [
+              'blisko margin call',
+              many
+                ? `${count} ${plural(count, 'pozycja straciła', 'pozycje straciły', 'pozycji straciło')} już ponad 75% wkładu.`
+                : `${wayOf(first)} stracił już ${Math.floor(-shareAt(first, price) * 100)}% wkładu.`,
+            ]
+          : [
+              `+${step * 100}% na ${many ? count + ' pozycjach' : 'pozycji'}`,
+              `${many ? 'Razem' : wayOf(first) + ', wynik'} ${gain(sum, 2)}`,
+            ]
+      notices.push({
+        ...{ id: `próg-${step}-${first.id}`, topic: 'risk', tone: step < 0 ? 'bad' : 'good' },
+        ...{ asset: asset.id, title: `${asset.name}: ${title}`, text },
+      })
+    }
+    save()
+  }
+
   // Po przerwie w połączeniu ceny z tego czasu przychodzą z historii giełdy.
-  async function backfill(id: string, seen: number) {
+  async function backfill(asset: Asset, seen: number) {
+    const { id } = asset
     waiting.add(id)
     try {
-      const to = Date.now(),
+      const began = Date.now(),
         of = round.id
-      const list = await history(assetOf(id).pair!, stepFor(to - seen), seen)
-      if (!finishing && of === round.id)
-        apply(new Map([[id, list.map((c) => ({ t: c.t, high: c.h, low: c.l }))]]), to)
+      const { spans } = await trail(asset, seen, Infinity)
+      const to = asset.pair ? began : priceTime(asset, Date.now())!
+      if (!finishing && of === round.id) apply(new Map([[id, spans]]), new Map([[id, to]]))
     } catch {
       retry = Date.now() + 10_000
     }
@@ -260,24 +340,30 @@ function createDesk(nick: string) {
   // Sprawdza, co cena zrobiła z pozycjami, zleceniami i alarmami od ostatniego razu.
   function settle(now: number) {
     const ranges = takeRanges(),
-      online = feedStatus() === 'on'
+      online = sources.krypto() === 'on'
     if (!online) broken = now
     if (finishing) return
     const current = roundAt(now)
     if (account.round !== current.id) return void finish(current)
-    const paths = new Map<string, Span[]>()
+    const paths = new Map<string, Span[]>(),
+      reached = new Map<string, number>()
     for (const [id, seen] of watched()) {
-      const asset = assetOf(id)
-      if (!asset.pair) paths.set(id, [...travel(asset, seen, now)])
-      else if (!online || waiting.has(id)) continue
-      else if (broken >= seen || now - seen > 90_000) {
-        if (now > retry) void backfill(id, seen)
-      } else {
-        const range = ranges.get(asset.pair)
-        paths.set(id, range ? [{ t: now, ...range }] : [])
+      const asset = assetOf(id),
+        to = priceTime(asset, now)
+      // Nie ma jeszcze kursu albo jest ten sam co ostatnio.
+      if (waiting.has(id) || to === undefined || (asset.pair ? !online : to <= seen)) continue
+      // Po przerwie sam bieżący kurs nie wystarczy, bo po drodze cena mogła zajść dalej.
+      if (asset.pair ? broken >= seen || now - seen > 90_000 : to - seen > 3 * MINUTE) {
+        if (now > retry) void backfill(asset, seen)
+        continue
       }
+      const price = livePrice(asset)!,
+        range = asset.pair ? ranges.get(asset.pair) : { high: price, low: price }
+      paths.set(id, range ? [{ t: now, ...range }] : [])
+      reached.set(id, to)
     }
-    if (paths.size) apply(paths, now)
+    if (paths.size) apply(paths, reached)
+    warn(now)
   }
   // Nowy miesiąc: otwarte pozycje zamykają się po kursie z ostatniej chwili rundy, zlecenia znikają,
   // a rachunek wraca do 10 000 $.
@@ -287,19 +373,9 @@ function createDesk(nick: string) {
     const paths = new Map<string, Span[]>(),
       lasts = new Map<string, number | undefined>()
     for (const [id, seen] of watched(false)) {
-      const asset = assetOf(id)
-      if (asset.pair) {
-        const list = await history(asset.pair, stepFor(Date.now() - seen), seen).catch(() => [])
-        const inside = list.filter((c) => c.t < old.to)
-        paths.set(
-          id,
-          inside.map((c) => ({ t: c.t, high: c.h, low: c.l })),
-        )
-        lasts.set(id, inside[inside.length - 1]?.c)
-      } else {
-        paths.set(id, [...travel(asset, seen, old.to)])
-        lasts.set(id, invented(asset, old.to))
-      }
+      const found = await insist(() => trail(assetOf(id), seen, old.to)).catch(() => undefined)
+      paths.set(id, found?.spans ?? [])
+      lasts.set(id, found?.last)
     }
     let done = advance(account, paths, () => {})
     // Bez kursu z giełdy pozycja kończy się bez zysku i straty.
@@ -343,11 +419,12 @@ function createDesk(nick: string) {
     const { known, full } = await learnHours(hours, Math.min(round.from, Date.now() - 1.1 * DAY))
     if (own !== generation) return
     misses = full ? 0 : misses + 1
-    // Kolejna godzina przychodzi kilka sekund po pełnej. Po odmowie giełdy pytamy coraz rzadziej.
+    // Kursy kolejnej godziny przychodzą na każdym rynku o innej porze, ale zawsze tuż po kwadransie.
+    // Po odmowie pytamy coraz rzadziej.
     ask = full
-      ? (Math.floor(Date.now() / HOUR) + 1) * HOUR + 9000
+      ? (Math.floor(Date.now() / (15 * MINUTE)) + 1) * 15 * MINUTE + 40_000
       : Date.now() + 15_000 * 2 ** Math.min(misses, 6)
-    // Nowa para zmienia ruchy graczy od początku rundy. Nowe godziny tylko je przedłużają.
+    // Nowy instrument zmienia ruchy graczy od początku rundy. Nowe godziny tylko je przedłużają.
     if (people && known.size === played) return
     const made = await play(round, known, Date.now, (count) => {
       counted = count
@@ -364,9 +441,10 @@ function createDesk(nick: string) {
     recounted = now
     people.advance(now)
     pulse = people.pulse(now)
-    const prices = new Map(assets.map((a) => [a.id, mid(a, now)]))
-    const price = (asset: Asset) => prices.get(asset.id)
-    rows = rank([...people.traders().map((t) => rowOf(t, price)), rowOf({ ...account, nick }, price, true)])
+    rows = rank([
+      ...people.traders().map((t) => rowOf(t, livePrice)),
+      rowOf({ ...account, nick }, livePrice, true),
+    ])
     turn++
     climb()
   }
@@ -387,42 +465,18 @@ function createDesk(nick: string) {
     save()
   }
 
-  // Najniższa i najwyższa cena sesji. Liczy się raz, a potem tylko dochodzą nowe sekundy.
-  const days = new Map<string, { from: number; upto: number; low: number; high: number }>()
-  function dayOf(asset: Asset, now: number) {
-    const { from, to } = sessionAt(asset.market!, now),
-      end = Math.min(now, to)
-    let day = days.get(asset.id)
-    if (day?.from !== from) {
-      day = { from, upto: from, low: Infinity, high: -Infinity }
-      days.set(asset.id, day)
-    }
-    if (day.upto < end || day.low === Infinity) {
-      const step = Math.max(1000, (end - day.upto) / 300)
-      for (let t = day.upto; t < end + step; t += step) {
-        const price = invented(asset, Math.min(t, end))
-        day.low = Math.min(day.low, price)
-        day.high = Math.max(day.high, price)
-      }
-      day.upto = end
-    }
-    return day
-  }
   function quoteOf(asset: Asset, now: number): Quote {
-    const price = mid(asset, now)
-    if (asset.market) {
-      const { low, high } = dayOf(asset, now),
-        old = invented(asset, lastClose(asset.market, now))
-      return { price, low, high, day: (price! / old - 1) * 100, open: isOpen(asset, now) }
-    }
-    const stats = dayStats(asset.pair!),
-      old = hours.get(asset.pair!)?.opens.get(Math.floor((now - DAY) / HOUR) * HOUR)
+    const price = livePrice(asset),
+      stats = dayStats(asset),
+      // Zanim giełda krypto poda zmianę z doby, liczy się ją z kursów godzin.
+      old = asset.pair && hours.get(asset.pair)?.opens.get(Math.floor((now - DAY) / HOUR) * HOUR)
     return {
       price,
       low: stats?.low,
       high: stats?.high,
       day: stats ? stats.change : price && old ? (price / old - 1) * 100 : undefined,
-      open: true,
+      open: isOpen(asset, now),
+      feed: feedStatus(asset, now),
     }
   }
 
@@ -449,30 +503,39 @@ function createDesk(nick: string) {
     }
   }
   // O zerwanym połączeniu mówimy dopiero po kilku sekundach, bo zwykle samo wraca.
-  let linked = false,
-    lost = 0,
-    told = false
+  const lines = [
+    {
+      ...{ status: sources.krypto, linked: false, told: false, lost: 0 },
+      gone: ['Giełda Kraken nie odpowiada', 'Krypto stoi, dopóki połączenie nie wróci.'],
+      back: ['Połączenie wróciło', 'Kursy krypto znowu są na żywo.'],
+    },
+    {
+      ...{ status: sources.reszta, linked: false, told: false, lost: 0 },
+      gone: ['Yahoo Finance nie odpowiada', 'Stoi wszystko poza krypto, dopóki połączenie nie wróci.'],
+      back: ['Połączenie wróciło', 'Akcje, indeksy, surowce i waluty znowu mają kursy.'],
+    },
+  ]
   function link(now: number) {
-    const status = feedStatus()
-    const say = (tone: 'good' | 'bad', title: string, text: string) =>
-      notices.push({ id: 'giełda-' + now, topic: 'link', tone, title, text })
-    if (status === 'on') {
-      if (told) say('good', 'Połączenie wróciło', 'Kursy krypto znowu są na żywo.')
-      linked = true
-      told = false
-      lost = 0
-    } else if (linked && status === 'off') {
-      lost ||= now
-      if (told || now - lost < 6000) return
-      told = true
-      say('bad', 'Giełda Kraken nie odpowiada', 'Krypto stoi, dopóki połączenie nie wróci.')
-    }
+    lines.forEach((line, i) => {
+      const say = (tone: 'good' | 'bad', [title, text]: string[]) =>
+        notices.push({ id: `giełda-${i}-${now}`, topic: 'link', tone, title, text })
+      const status = line.status()
+      if (status === 'on') {
+        if (line.told) say('good', line.back)
+        Object.assign(line, { linked: true, told: false, lost: 0 })
+      } else if (line.linked && status === 'off') {
+        line.lost ||= now
+        if (line.told || now - line.lost < 6000) return
+        line.told = true
+        say('bad', line.gone)
+      }
+    })
   }
 
   let view: View
   function publish() {
     const now = Date.now()
-    const value = worth(account, (asset) => mid(asset, now))
+    const value = worth(account, livePrice)
     view = {
       accepted: !!accepted,
       now,
@@ -480,7 +543,8 @@ function createDesk(nick: string) {
       account,
       value,
       result: returnOf(value),
-      feed: feedStatus(),
+      feed: sources.krypto(),
+      shares: sources.reszta(),
       delay: feedDelay(),
       alerts,
       quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
@@ -506,29 +570,42 @@ function createDesk(nick: string) {
   // Uruchamia zegar i połączenie z giełdą. Zwraca funkcję, która wszystko zatrzymuje.
   function start() {
     broken = Date.now()
-    const quit = listen(publish)
+    const quit = listen(publish, () => [...watched().keys()].some((id) => assetOf(id).market))
     const timer = setInterval(tick, 1000)
     const look = () => (document.visibilityState === 'visible' ? tick() : save())
-    // Druga karta z tym samym kontem zapisała nowszy stan.
-    const sync = (e: StorageEvent) => {
-      if (e.key !== 'bazarek.27.' + key || !e.newValue) return
-      const other = read()
-      if (!other.account) return
-      ;({ accepted, past, alerts, best } = other)
-      account = other.account
-      publish()
-    }
     document.addEventListener('visibilitychange', look)
     addEventListener('pagehide', save)
-    addEventListener('storage', sync)
     return () => {
       clearInterval(timer)
       quit()
       save()
       document.removeEventListener('visibilitychange', look)
       removeEventListener('pagehide', save)
-      removeEventListener('storage', sync)
     }
+  }
+  // Druga karta z tym samym kontem zapisała nowszy stan. Słucha też wtedy, gdy zegar stoi, bo właśnie tam
+  // gracz mógł otworzyć pierwszą pozycję.
+  if (typeof addEventListener === 'function')
+    addEventListener('storage', (e) => {
+      if (e.key !== 'bazarek.27.' + key || !e.newValue) return
+      const other = read()
+      if (!other.account) return
+      ;({ accepted, past, alerts, best } = other)
+      account = other.account
+      publish()
+    })
+  if (saved.dropped) {
+    save()
+    // Gra powstaje w trakcie rysowania strony, a wtedy nie wolno zmieniać innych jej części.
+    queueMicrotask(() =>
+      notices.push({
+        id: 'prawdziwe-kursy',
+        topic: 'market',
+        tone: 'plain',
+        title: 'Od teraz wszystkie kursy są prawdziwe',
+        text: 'Pozycje, zlecenia i alarmy po wymyślonych cenach zniknęły, a wkład wrócił na rachunek.',
+      }),
+    )
   }
   publish()
 
@@ -541,15 +618,17 @@ function createDesk(nick: string) {
     // Gra działa, dopóki ktoś z niej korzysta. Bez rankingu pilnuje tylko pozycji, zleceń i alarmów.
     run(ranked = true) {
       if (ranked && !whole++) ask = 0
+      hurry(whole > 0)
       if (!runs++) halt = start()
       tick()
       return () => {
         if (ranked && !--whole) generation++
+        hurry(whole > 0)
         if (!--runs) halt()
       }
     },
-    // Czy jest czego pilnować poza stroną gry.
-    busy: () => !!accepted && !!watched().size,
+    // Czy jest czego pilnować poza stroną gry. Stara runda też czeka, aż ktoś ją rozliczy.
+    busy: () => !!accepted && (!!watched().size || account.round !== roundAt(Date.now()).id),
     accept() {
       accepted = new Date().toISOString()
       account = fresh(round, Date.now())
@@ -561,10 +640,10 @@ function createDesk(nick: string) {
       const now = Date.now(),
         asset = assetOf(order.asset)
       settle(now)
-      const price = mid(asset, now),
+      const price = livePrice(asset),
         old = account
       if (!price || !tradable(asset, now) || finishing) return
-      account = openPosition(account, order, price, now)
+      account = openPosition(account, order, price, now, priceTime(asset, now))
       if (account === old) return
       const [trade] = account.open
       notices.push({
@@ -585,7 +664,7 @@ function createDesk(nick: string) {
       const position = account.open.find((p) => p.id === id)
       if (position) {
         const asset = assetOf(position.asset),
-          price = mid(asset, now)
+          price = livePrice(asset)
         if (price && tradable(asset, now)) {
           shut(id, price, now)
           save()
@@ -599,7 +678,7 @@ function createDesk(nick: string) {
       const now = Date.now()
       settle(now)
       const p = account.open.find((p) => p.id === id),
-        price = p && mid(assetOf(p.asset), now)
+        price = p && livePrice(assetOf(p.asset))
       if (!p || !price || waiting.has(p.asset)) return
       const at = shareAt(p, price),
         round = (n: number) => Math.round(n * 1e4) / 1e4,
@@ -616,10 +695,10 @@ function createDesk(nick: string) {
       const now = Date.now(),
         asset = assetOf(order.asset)
       settle(now)
-      const rate = mid(asset, now),
+      const rate = livePrice(asset),
         old = account
       if (!rate || finishing) return
-      account = placeOrder(account, order, price, rate, now)
+      account = placeOrder(account, order, price, rate, now, priceTime(asset, now))
       if (account === old) return
       const [made] = account.orders
       notices.push({
@@ -640,9 +719,10 @@ function createDesk(nick: string) {
       account = {
         ...account,
         orders: account.orders.map((order) => {
-          const rate = mid(assetOf(order.asset), now)
+          const asset = assetOf(order.asset),
+            rate = livePrice(asset)
           return order.id === id && rate && price > 0
-            ? { ...order, price, above: price > entryFor(order, rate), at: now, seen: now }
+            ? { ...order, price, above: price > entryFor(order, rate), at: now, seen: priceTime(asset, now)! }
             : order
         }),
       }
@@ -657,10 +737,11 @@ function createDesk(nick: string) {
     ring(asset: string, price: number, instead?: string) {
       const now = Date.now()
       settle(now)
-      const rate = mid(assetOf(asset), now)
+      const rate = livePrice(assetOf(asset))
       if (!rate || !(price > 0)) return
       const id = instead ?? `${now.toString(36)}-${++serial}`
-      const alert: Alert = { id, asset, price, above: price > rate, at: now, seen: now }
+      const seen = priceTime(assetOf(asset), now)!
+      const alert: Alert = { id, asset, price, above: price > rate, at: now, seen }
       alerts = [alert, ...alerts.filter((other) => other.id !== id)].slice(0, 60)
       save()
       publish()
@@ -727,18 +808,18 @@ export function deskOf(nick: string) {
 }
 
 // Zmiana ceny przez wiele dni. Na krypto wymaga świec dziennych z giełdy, więc pobieramy je, gdy ktoś o nie spyta.
+// Reszta ma kursy godzin z trzech miesięcy, te same, na których grają rywale.
 const far = new Map<string, Candle[]>()
 export async function learnDays() {
   const since = Date.now() - 95 * DAY
   await Promise.allSettled(
-    assets.map(async ({ pair }) => {
-      if (pair && !far.has(pair)) far.set(pair, await history(pair, 86_400, since))
+    assets.map(async (asset) => {
+      if (asset.pair && !far.has(asset.id)) far.set(asset.id, await history(asset, 86_400, since))
     }),
   )
 }
 export function changeOver(asset: Asset, days: number, price: number | undefined, now: number) {
-  const old = asset.pair
-    ? far.get(asset.pair)?.find((c) => c.t >= now - days * DAY)?.o
-    : invented(asset, now - days * DAY)
+  const from = now - days * DAY,
+    old = asset.pair ? far.get(asset.id)?.find((c) => c.t >= from)?.o : openAt(asset.id, from)
   return price && old ? (price / old - 1) * 100 : undefined
 }

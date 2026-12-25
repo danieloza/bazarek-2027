@@ -47,7 +47,7 @@ function Pick<T>({
 
 // Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko do kliknięcia, nic do wpisywania.
 export function Ticket({ deal }: { deal: Deal }) {
-  const { asset, price, live, closed, cash, draft, change, aim, target, open, place } = deal
+  const { asset, price, live, closed, asleep, cash, draft, change, aim, target, open, place } = deal
   const { long, lever } = draft
   const stake = Math.min(draft.stake, cash),
     entry = entryOf(deal),
@@ -61,7 +61,7 @@ export function Ticket({ deal }: { deal: Deal }) {
       return `Zlecenie czeka, aż cena dojdzie do ${quote(aim, asset)}. ${
         burn > 0 ? `Potem margin call przy ${quote(burn, asset)}.` : 'Bez dźwigni margin call Ci nie grozi.'
       }`
-    if (!live) return closed + (asset.pair ? '' : ' Teraz możesz złożyć zlecenie po własnej cenie.')
+    if (!live) return closed + (asleep ? ' Teraz możesz złożyć zlecenie po własnej cenie.' : '')
     const cost = stake * lever * asset.spread
     const fee = `Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu.`
     return long && lever === 1

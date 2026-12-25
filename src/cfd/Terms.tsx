@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
+import { fireworks } from '../components/ui/fireworks'
 import { dollars } from './format'
 import { START } from './ledger'
 
 const clauses = [
   'Gram za fake money. Nic nie wpłacam i nic nie wypłacam.',
-  'Kursy krypto są prawdziwe. Akcje, indeksy, surowce i waluty mają kursy wymyślone.',
+  'Wszystkie kursy są prawdziwe, a część z nich jest opóźniona o 15 albo 30 minut.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
   'Wyzerowany rachunek to koniec. Wracam dopiero w następnej rundzie.',
@@ -16,17 +17,19 @@ const clauses = [
 const left = (n: number) =>
   n === 1 ? 'Zostało jedno zdanie' : `${n < 5 ? 'Zostały' : 'Zostało'} ${n} ${n < 5 ? 'zdania' : 'zdań'}`
 
-// Bez kompletu zgód gra się nie zacznie. Przyjęcie dostaje miejsce przycisku, żeby odpalić z niego fajerwerki.
-export function Terms({ accept }: { accept: (from: DOMRect) => void }) {
+// Bez kompletu zgód gra się nie zacznie. Przyjęcie dostaje przycisk, bo z niego rusza przejście do gry.
+export function Terms({ accept }: { accept: (from: Element) => void }) {
   const [ticked, setTicked] = useState(() => clauses.map(() => false))
   const button = useRef<HTMLButtonElement>(null)
   const missing = ticked.filter((on) => !on).length
+  // Zaraz po przyjęciu warunków lecą fajerwerki, a wykres właśnie wtedy wjeżdża na swoje miejsce.
+  useEffect(() => fireworks({ trial: true }), [])
   return (
     <main id="cfd-gra" className="desk-terms">
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (!missing) accept(button.current!.getBoundingClientRect())
+          if (!missing) accept(button.current!)
         }}
       >
         <div className="desk-terms-top">

@@ -78,7 +78,7 @@ export function Cell({
 }) {
   const asset = assetOf(place.asset),
     id = asset.id,
-    { price, day, open: trading } = view.quotes.get(id)!
+    { price, day, open: trading, feed } = view.quotes.get(id)!
   const { account, alerts } = view
   const { list, failed } = useCandles(asset, +place.step, view.now)
   const end = list?.[list.length - 1]
@@ -109,8 +109,7 @@ export function Cell({
     const cash = (share: number, stake: number) => gain(share * stake, (share * stake) % 1 ? 2 : 0)
     if (trades)
       for (const p of own) {
-        const lost = !!asset.pair && view.feed !== 'on',
-          pnl = price ? profit(p, price) : 0,
+        const pnl = price ? profit(p, price) : 0,
           at = price ? shareAt(p, price) : 0
         all.push({
           id: p.id,
@@ -145,7 +144,7 @@ export function Cell({
             shut: {
               name: `Zamknij pozycję ${side(p)}, ${asset.name}`,
               run: () => desk.close(p.id),
-              off: view.waiting.has(id) || lost || !trading,
+              off: view.waiting.has(id) || feed !== 'on' || !trading,
             },
           },
         })
@@ -290,7 +289,23 @@ export function Cell({
       }
     }
     return all
-  }, [account, alerts, price, look.hide, draft, aim, peek, active, trading, deal, view, asset, id, desk])
+  }, [
+    account,
+    alerts,
+    price,
+    look.hide,
+    draft,
+    aim,
+    peek,
+    active,
+    trading,
+    feed,
+    deal,
+    view,
+    asset,
+    id,
+    desk,
+  ])
 
   const offer = (at: number, close: () => void) => {
     const order = (long: boolean) => (
@@ -348,9 +363,9 @@ export function Cell({
   const missing = !list && (
     <p className="desk-empty">
       {offline
-        ? 'Krypto działa tylko na stronie. W tym pliku zagrasz na akcjach, indeksach, surowcach i walutach.'
+        ? 'Wszystkie kursy w grze są prawdziwe, więc bez internetu ich nie ma. Zagrasz na stronie Bazarka.'
         : failed
-          ? 'Giełda nie podała wykresu. Próbuję ponownie, a reszta instrumentów działa.'
+          ? `${asset.pair ? 'Giełda Kraken nie podała' : 'Yahoo Finance nie podało'} wykresu. Próbuję ponownie.`
           : 'Wczytuję wykres z giełdy.'}
     </p>
   )
@@ -385,7 +400,7 @@ export function Cell({
         <Chart
           {...{ asset, list, look, change, levels, studies, hand, take, active, offer }}
           step={+place.step}
-          open={trading && (!asset.pair || view.feed === 'on')}
+          open={trading && feed === 'on'}
           signals={shows ? (trial?.signals ?? []) : []}
           small={many}
         >

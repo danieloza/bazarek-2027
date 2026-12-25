@@ -156,7 +156,7 @@ test('panel przed startem nie udaje wyników, a w trakcie kończy się na bież�
   const panel = page.locator('#panel')
   await expect(panel.locator('h1')).toHaveText('Gracz_Discord')
   await expect(panel.locator('.me-score')).toHaveCount(0)
-  await expect(panel.locator('.me-go b')).toHaveText(['10', '12', '00', '00'])
+  await expect(panel.locator('.me-go .rules-clock b')).toHaveText(['10', '12', '00', '00'])
   await expect(panel).not.toContainText(/[+-]\d+,\d\d%/)
   await panel.locator('.me-peek').click()
   await expect(panel.locator('.me-score')).toBeVisible()

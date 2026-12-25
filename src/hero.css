@@ -99,6 +99,89 @@
   gap: 12px;
   align-items: center;
 }
+/* Dzwonek z gry CFD, a obok wynik rachunku, gdy jest na niego miejsce. */
+.cfd-bell {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 120px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #ffffff3b;
+  border-radius: 30px;
+  background: #101015;
+  color: white;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.2s;
+}
+.cfd-bell:is(:hover, [aria-expanded='true']) {
+  background: #33313f;
+}
+.cfd-bell > span {
+  position: relative;
+}
+.cfd-bell svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  transform-origin: 50% 10%;
+}
+.cfd-bell i {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--acid);
+  color: var(--ink);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.cfd-bell .plus {
+  color: var(--acid);
+}
+.cfd-bell .minus {
+  color: var(--pink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cfd-bell [data-news] svg {
+    animation: cfd-ring 0.9s ease-in-out;
+  }
+  .cfd-bell [data-news] i {
+    animation: cfd-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) backwards;
+  }
+}
+@keyframes cfd-ring {
+  20% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes cfd-pop {
+  from {
+    transform: scale(0);
+  }
+}
 .hamburger {
   display: none;
 }
@@ -675,6 +758,51 @@
   .mast.handy .login:not(.extra) svg:last-child {
     display: block;
     width: 18px;
+  }
+}
+/* Z dzwonkiem jest ciaśniej: wynik czeka na szersze okno, a konto na małym telefonie i na mniejszym komputerze
+   jest samą ikoną. */
+@media (max-width: 967px) {
+  .cfd-bell {
+    min-width: 44px;
+    padding: 0;
+  }
+  .cfd-bell b {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .cfd-bell {
+    min-width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 480px), (min-width: 901px) and (max-width: 1365px) {
+  .mast.belled .login:not(.extra) {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .mast.belled .login:not(.extra) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 480px) {
+  .mast.belled .login:not(.extra) {
+    width: 40px;
+  }
+  .mast.belled .login:not(.extra) svg:last-child {
+    display: block;
+    width: 18px;
+  }
+}
+@media (max-width: 429px) {
+  .mast.handy.belled .brand {
+    gap: 0;
+    font-size: 0;
   }
 }
 @media (max-width: 480px) {

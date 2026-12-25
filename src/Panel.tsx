@@ -7,7 +7,9 @@ import {
   useMemo,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react'
 import {
   ArrowLeft,
@@ -34,6 +36,7 @@ import {
 } from 'lucide-react'
 import { EMAIL } from './streamers'
 import type { Account } from './account'
+import { joined } from './cfd/pass'
 import { AssetChart, companyAsset } from './components/ui/Holdings'
 import { ChartBackdrop } from './components/ui/ChartBackdrop'
 import { IndexPicker } from './components/ui/IndexPicker'
@@ -60,6 +63,7 @@ const points = (n: number) => Math.abs(n).toFixed(2).replace('.', ',') + ' p.p.'
 const toned = (team: string) => ({ '--tone': team ? teamTone(team) : '#d0ff63' }) as CSSProperties
 
 const Captain = lazy(() => import('./Captain'))
+const CfdLine = lazy(() => import('./cfd/Line').catch(() => ({ default: () => null })))
 export type Props = {
   entry: Entry | null
   draft: Entry
@@ -71,10 +75,47 @@ export type Props = {
   // Otwiera kreator na zatwierdzonym składzie. Jest tylko do końca zapisów.
   edit?: () => void
   logout: () => void
+  // Wraca do gry CFD, a kto jeszcze nie grał, trafia na stronę o niej.
+  cfd: (e: MouseEvent) => void
+}
+
+// Droga do gry CFD, z rachunkiem na żywo.
+export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
+  const back = joined(nick)
+  return (
+    <button type="button" className="me-cfd" onClick={cfd}>
+      <svg viewBox="0 0 44 40" aria-hidden="true">
+        {[
+          [5, 21, 12],
+          [14, 14, 14],
+          [23, 18, 9],
+          [32, 8, 15],
+        ].map(([x, y, h], i) => (
+          <g key={x} className={i === 2 ? 'down' : undefined}>
+            <path d={`M${x + 3.5} ${y - 5}v${h + 10}`} />
+            <rect x={x} y={y} width="7" height={h} rx="2" />
+          </g>
+        ))}
+      </svg>
+      <span>
+        <b>{back ? 'Wróć do CFD demo' : 'Poznaj CFD demo'}</b>
+        <small>
+          {back ? (
+            <Suspense fallback={'\u00a0'}>
+              <CfdLine nick={nick} />
+            </Suspense>
+          ) : (
+            '10 000 $ na niby i prawdziwe kursy'
+          )}
+        </small>
+      </span>
+      <ArrowRight size={19} />
+    </button>
+  )
 }
 
 // Przed startem: do końca zapisów skład można zmienić, potem czeka na otwarcie giełd.
-export function Ready({ edit }: { edit?: () => void }) {
+export function Ready({ edit, children }: { edit?: () => void; children?: ReactNode }) {
   const open = useSignupOpen()
   return (
     <>
@@ -90,6 +131,7 @@ export function Ready({ edit }: { edit?: () => void }) {
           </button>
         )}
         {open ? <Countdown title="Na zmiany zostało" /> : <Countdown title="Do startu gry" to={start} />}
+        {children}
       </div>
     </>
   )
@@ -135,17 +177,17 @@ export const Nick = ({ nick, logout }: { nick: string; logout: () => void }) => 
   </div>
 )
 
-function Season({ entry, nick, provider, account, logout }: Omit<Props, 'entry'> & { entry: Entry }) {
+function Season({ entry, nick, provider, account, logout, cfd }: Omit<Props, 'entry'> & { entry: Entry }) {
   const { month } = useSeason()
   const players = useMemo(() => simulate(entry, month), [entry, month])
   const self = players.find((p) => p.self)!
-  return <Results players={players} self={self} owner={{ nick, provider, account, logout, entry }} />
+  return <Results players={players} self={self} owner={{ nick, provider, account, logout, cfd, entry }} />
 }
 
 // Skład zatwierdzony, gra jeszcze nie ruszyła. Wyników nie ma, jest karta do pokazania i podgląd sezonu.
 function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
   const [sample, peek] = useState(false)
-  const { nick, provider, account, logout } = rest
+  const { nick, provider, account, logout, cfd } = rest
   const turn = (on: boolean) => {
     peek(on)
     scrollTo({ top: 0, behavior: 'instant' })
@@ -168,7 +210,9 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
         <ChartBackdrop seed={5} />
         <div className="me-lead">
           <Nick nick={nick} logout={logout} />
-          <Ready edit={rest.edit} />
+          <Ready edit={rest.edit}>
+            <CfdDoor {...{ nick, cfd }} />
+          </Ready>
           <button type="button" className="me-peek" onClick={() => turn(true)}>
             <ChartNoAxesCombined size={22} />
             <span>
@@ -208,7 +252,9 @@ function Results({
   self,
   compare,
   owner,
-}: ResultsProps & { owner?: Pick<Props, 'nick' | 'provider' | 'account' | 'logout'> & { entry: Entry } }) {
+}: ResultsProps & {
+  owner?: Pick<Props, 'nick' | 'provider' | 'account' | 'logout' | 'cfd'> & { entry: Entry }
+}) {
   const { nick } = self
   const entry = owner?.entry
   const boss = players.find((p) => p.team === self.team && p.streamer)
@@ -260,7 +306,10 @@ function Results({
               </div>
             </dl>
           </div>
-          <Story self={self} now={now} />
+          <div className="me-tell">
+            <Story self={self} now={now} />
+            {owner && <CfdDoor nick={nick} cfd={owner.cfd} />}
+          </div>
         </div>
         {owner && entry ? (
           <PlayerCard
@@ -362,7 +411,12 @@ function PublicPortrait({
   )
 }
 
-export function Steps({ draft, open, fixed = false }: Pick<Props, 'draft' | 'open'> & { fixed?: boolean }) {
+export function Steps({
+  draft,
+  open,
+  fixed = false,
+  children,
+}: Pick<Props, 'draft' | 'open'> & { fixed?: boolean; children?: ReactNode }) {
   const four = draft.picks.length === 4
   const next = !four ? 0 : !draft.team ? 2 : 3
   const steps: [title: string, value: string, done: boolean, at: number, ready: boolean][] = [
@@ -409,6 +463,7 @@ export function Steps({ draft, open, fixed = false }: Pick<Props, 'draft' | 'ope
           <ArrowRight />
         </button>
         <Countdown />
+        {children}
       </div>
     </>
   )
@@ -907,7 +962,7 @@ export function Badges({
 }
 
 // Po terminie bez zatwierdzonego składu: sezon z trybun, ale konto i karta zostają.
-function Stands({ nick, provider, account, logout }: Omit<Props, 'entry'>) {
+function Stands({ nick, provider, account, logout, cfd }: Omit<Props, 'entry'>) {
   return (
     <>
       <div className="me-top me-start">
@@ -922,6 +977,7 @@ function Stands({ nick, provider, account, logout }: Omit<Props, 'entry'>) {
             <a className="pill lime" href="#ranking">
               Zobacz ranking <ArrowRight />
             </a>
+            <CfdDoor {...{ nick, cfd }} />
           </div>
         </div>
         <PlayerCard {...{ nick, provider, account, logout }} team="" picks={[]} wild="" stands />
@@ -932,14 +988,16 @@ function Stands({ nick, provider, account, logout }: Omit<Props, 'entry'>) {
 }
 
 // Widok przed zatwierdzeniem: co już jest, czego brakuje i ile zostało czasu.
-function Start({ draft, nick, provider, account, open, logout }: Omit<Props, 'entry'>) {
+function Start({ draft, nick, provider, account, open, logout, cfd }: Omit<Props, 'entry'>) {
   return (
     <>
       <div className="me-top me-start">
         <ChartBackdrop seed={5} />
         <div className="me-lead">
           <Nick nick={nick} logout={logout} />
-          <Steps draft={draft} open={open} />
+          <Steps draft={draft} open={open}>
+            <CfdDoor {...{ nick, cfd }} />
+          </Steps>
         </div>
         <PlayerCard
           {...{ nick, provider, account, logout }}

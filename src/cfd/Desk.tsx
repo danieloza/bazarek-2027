@@ -16,17 +16,17 @@ import {
   Square,
 } from 'lucide-react'
 import { fireworks } from '../components/ui/fireworks'
+import { dip } from '../dip'
 import { calm } from '../glide'
 import { percent } from '../model'
 import { Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
-import { whyClosed, type Deal, type Draft } from './deal'
+import { primeCandles } from './Chart'
+import { originOf, sourceOf, whyClosed, type Deal, type Draft } from './deal'
 import { Alarms, Hours, News, Sheet } from './Drawers'
 import { deskOf, type Desk as Store, type View } from './engine'
-import { offline } from './feed'
-import { date, dollars, quote, remaining, when } from './format'
+import { date, dollars, quote, remaining } from './format'
 import { Grip } from './Grip'
-import { nextOpen } from './hours'
 import { Icon, toned } from './Icon'
 import { START } from './ledger'
 import {
@@ -122,13 +122,7 @@ function Floor({
   const notices = noticesOf(nick),
     box = useSyncExternalStore(notices.subscribe, notices.view)
   const link = useLink(view)
-  const [look, setLook] = useState(() => {
-    const kept = readLook()
-    // Kopia bez internetu nie zna kursów krypto, więc zaczyna od złota.
-    return offline
-      ? { ...kept, cells: kept.cells.map((c) => (assetOf(c.asset).pair ? { ...c, asset: 'XAU' } : c)) }
-      : kept
-  })
+  const [look, setLook] = useState(readLook)
   const latest = useRef(look)
   const dress = (part: Partial<Look>) => {
     latest.current = { ...latest.current, ...part }
@@ -175,10 +169,11 @@ function Floor({
   }, [asked])
   const dealOf = (id: string): Deal => {
     const asset = assetOf(id),
-      { price } = view.quotes.get(id)!,
+      { price, open } = view.quotes.get(id)!,
       closed = whyClosed(asset, view)
     return {
       ...{ asset, price, closed, draft },
+      asleep: !open,
       live: !closed && !view.waiting.has(id),
       cash: account.cash,
       out: !!account.out,
@@ -219,6 +214,13 @@ function Floor({
     else setDrawer(drawer === goal ? '' : goal)
   }
   const total = useFill(view.value, fresh)
+  // Po przyjęciu warunków panele siadają na swoich miejscach, a wykres rysuje się od lewej.
+  const [landing, setLanding] = useState(fresh && !calm())
+  useEffect(() => {
+    if (!landing) return
+    const timer = setTimeout(() => setLanding(false), 1800)
+    return () => clearTimeout(timer)
+  }, [landing])
   const place = view.rows.findIndex((row) => row.self) + 1
   const tied = account.open.reduce((sum, p) => sum + p.stake, 0)
   const news = unread(box)
@@ -237,7 +239,7 @@ function Floor({
   return (
     <main
       id="cfd-gra"
-      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}`}
+      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}${landing ? ' landing' : ''}`}
       style={
         {
           '--up': look.up,
@@ -357,21 +359,7 @@ function Floor({
               <Icon asset={asset} />
               <div>
                 <h2 id="desk-asset">{asset.name}</h2>
-                <small>
-                  {!asset.pair
-                    ? trading || !asset.market
-                      ? 'Kurs wymyślony na potrzeby gry'
-                      : `Kurs wymyślony, rynek ruszy ${when(nextOpen(asset.market, now), now)}`
-                    : view.feed === 'on'
-                      ? price
-                        ? 'Prawdziwy kurs z giełdy Kraken'
-                        : 'Czekam na pierwszy kurs z giełdy Kraken'
-                      : offline
-                        ? 'Kopia bez internetu nie zna kursów z giełdy'
-                        : view.feed === 'wait'
-                          ? 'Łączę się z giełdą Kraken'
-                          : 'Giełda Kraken nie odpowiada'}
-                </small>
+                <small title={`Kursy z ${sourceOf(asset)}`}>{originOf(asset, view)}</small>
               </div>
               <p>
                 <strong>{price ? quote(price, asset) : 'brak kursu'}</strong>
@@ -554,10 +542,18 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
     return (
       <Terms
         accept={(from) => {
-          desk.accept()
-          setFresh(true)
-          scrollTo({ top: 0, behavior: 'instant' })
-          if (!calm()) fireworks({ from })
+          const go = () => {
+            desk.accept()
+            setFresh(true)
+            scrollTo({ top: 0, behavior: 'instant' })
+            fireworks()
+          }
+          // Zanim koło zakryje ekran, wczytują się świece, więc wykres jest pod nim gotowy.
+          const { cells, count } = readLook()
+          const prepare = () => {
+            for (const { asset, step } of cells.slice(0, count)) void primeCandles(assetOf(asset), +step)
+          }
+          void dip(go, prepare, from)
         }}
       />
     )

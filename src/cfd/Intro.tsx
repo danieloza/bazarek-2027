@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { ChartBackdrop } from '../components/ui/ChartBackdrop'
 import { useReducedMotion } from '../components/ui/motion'
+import { curtain } from '../curtain'
+import { calm } from '../glide'
 import { useRevive } from '../revive'
 import { Leverage } from './Leverage'
 import { show, type Show } from './show'
 import { topics } from './topics'
+import { whirl, type Whirl } from './whirl'
 import './intro.css'
 
 const lead = 'CFD w wersji demo. Dostajesz 10 000 $ na niby i dźwignię do ×100.'
@@ -15,8 +20,16 @@ const steps = [
     'Każdy startuje z tą samą kwotą. W trakcie miesiąca nie ma dopłat ani drugiej szansy.',
   ],
   [
+    'Wybierasz rynek',
+    'Wszystkie kursy są prawdziwe. Krypto działa całą dobę, także w weekendy i święta, a akcje, indeksy, surowce i waluty mają godziny swoich giełd. Po zamknięciu rynku pozycja czeka na jego otwarcie.',
+  ],
+  [
+    'Czytasz wykres',
+    'Masz wskaźniki, rysowanie i do czterech wykresów naraz. Alarm da znać, gdy cena dojdzie do Twojego poziomu.',
+  ],
+  [
     'Otwierasz pozycje',
-    'Kryptowaluty mają prawdziwe kursy. Akcje, indeksy, surowce i waluty mają kursy wymyślone i są tak podpisane.',
+    'Kupujesz i sprzedajesz prosto z wykresu albo stawiasz zlecenie na swojej cenie. Stop loss i take profit zamkną pozycję za Ciebie.',
   ],
   [
     'Wszyscy patrzą',
@@ -34,15 +47,18 @@ export default function Intro({
   bright,
   start,
   label,
+  home,
 }: {
   header: RefObject<HTMLElement | null>
   // Nagłówek jest przezroczysty, dopóki leży na jasnej scenie.
   bright: (on: boolean) => void
   start: () => void
   label: string
+  home: () => void
 }) {
   const root = useRef<HTMLElement>(null)
   const stage = useRef<Show>(null)
+  const exit = useRef<Whirl>(null)
   const still = useReducedMotion()
   const [life, revive] = useRevive()
   const [active, setActive] = useState(0)
@@ -80,12 +96,19 @@ export default function Intro({
         setTimeout(() => {
           if (gone) return
           setActive(0)
+          // Wir na wyjście też przygotowuje się pod ciemnym ekranem, żeby po kliknięciu ruszył od razu.
+          const way = still ? null : whirl()
           stage.current = show(node, header.current, {
             still,
             active: setActive,
             bright: (on) => tell.current(on),
           })
-          if (!stage.current) setFlat(true)
+          if (stage.current) way?.warm()
+          else {
+            way?.stop()
+            setFlat(true)
+          }
+          exit.current = way
         }),
       ),
     )
@@ -93,113 +116,145 @@ export default function Intro({
       gone = true
       node.removeEventListener('webglcontextlost', lost, true)
       stage.current?.stop()
-      stage.current = null
+      exit.current?.stop()
+      stage.current = exit.current = null
     }
   }, [flat, still, life, header, revive])
+  // Za pierwszym ekranem z przycisku powrotu zostaje sama strzałka, żeby nie zasłaniał filmu.
+  const [folded, fold] = useState(false)
+  useEffect(() => {
+    const look = () => fold(scrollY > innerHeight * 0.3)
+    look()
+    addEventListener('scroll', look, { passive: true })
+    return () => removeEventListener('scroll', look)
+  }, [])
+  const back = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    if (calm()) return home()
+    const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
+    const go = () => {
+      // W trakcie przejścia gracz mógł już wyjść przyciskiem „wstecz”.
+      if (root.current) flushSync(home)
+      return null
+    }
+    const from = stage.current?.eye() ?? ([x + width / 2, y + height / 2] as const)
+    const ready = () => !!document.querySelector('.track[data-gl]')
+    if (!exit.current?.leave({ from, go, ready }))
+      void curtain({ word: 'Bazarek', tone: '#d0ff63', from: 'center', go })
+  }
   const left = topics[(active + topics.length - 1) % topics.length],
     right = topics[(active + 1) % topics.length]
   return (
     <main className={'cfd' + (still ? ' still' : '')} id="cfd" ref={root}>
-      {flat ? (
-        <section className="wrap cfd-plain" aria-label="Poznaj CFD">
-          <h1>Daj się wkręcić.</h1>
-          <p>{lead}</p>
-          <button type="button" className="pill solid" onClick={start}>
-            {label} <ArrowUpRight />
-          </button>
-          <ul>
-            {topics.map(({ title, text }) => (
-              <li key={title}>
-                <h2>{title}</h2>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <>
-          {!still && !life && <canvas className="cfd-splash" aria-hidden="true" />}
-          <canvas className="cfd-pour" aria-hidden="true" />
-          <section className="cfd-film" aria-label="Poznaj CFD">
-            <div className="cfd-stage">
-              <canvas className="cfd-scene" key={life} aria-hidden="true" />
-              <div className="cfd-outline" aria-hidden="true">
-                CFD
-              </div>
-              <div className="cfd-headline">
-                <h1>
-                  <span>Daj się</span> <span>wkręcić.</span>
-                </h1>
-                <p>{lead}</p>
-              </div>
-            </div>
+      <div>
+        <a href="#start" className={'cfd-back' + (folded ? ' folded' : '')} onClick={back}>
+          <ArrowLeft /> <span>Strona główna</span>
+        </a>
+        {flat ? (
+          <section className="wrap cfd-plain" aria-label="Poznaj CFD">
+            <h1>Daj się wkręcić.</h1>
+            <p>{lead}</p>
+            <button type="button" className="pill solid" onClick={start}>
+              {label} <ArrowUpRight />
+            </button>
+            <ul>
+              {topics.map(({ title, text }) => (
+                <li key={title}>
+                  <h2>{title}</h2>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
           </section>
-          <div className="cfd-ringwrap">
-            <section className="cfd-ring" aria-label="Najważniejsze pojęcia">
-              <canvas key={life} aria-hidden="true" />
-              <svg className="cfd-labels" aria-hidden="true">
-                <path id="cfd-arc-left" />
-                <path id="cfd-arc-right" />
-                {[
-                  ['left', left],
-                  ['right', right],
-                ].map(([side, topic]) => (
-                  <text key={side as string}>
-                    <textPath href={'#cfd-arc-' + side} startOffset="50%">
-                      <tspan dy="-0.55em">{(topic as typeof left).name}</tspan>
-                    </textPath>
-                    <textPath href={'#cfd-arc-' + side} startOffset="50%" className="hint">
-                      <tspan dy="1.15em">{(topic as typeof left).hint}</tspan>
-                    </textPath>
-                  </text>
-                ))}
-              </svg>
-              <div className="cfd-foot">
-                <div className="cfd-copy" aria-live="polite">
-                  {topics.map(({ title, text }, i) => (
-                    <div key={title} className={i === active ? 'on' : undefined}>
-                      <h2>{title}</h2>
-                      <p>{text}</p>
-                    </div>
-                  ))}
+        ) : (
+          <>
+            {!still && !life && <canvas className="cfd-splash" aria-hidden="true" />}
+            <canvas className="cfd-pour" aria-hidden="true" />
+            <section className="cfd-film" aria-label="Poznaj CFD">
+              <div className="cfd-stage">
+                <canvas className="cfd-scene" key={life} aria-hidden="true" />
+                <div className="cfd-outline" aria-hidden="true">
+                  CFD
                 </div>
-                <div className="cfd-pager" role="group" aria-label="Wybierz pojęcie">
-                  {topics.map(({ name }, i) => (
-                    <button
-                      type="button"
-                      key={name}
-                      aria-label={name}
-                      aria-current={i === active}
-                      onClick={() => stage.current?.go(i)}
-                    >
-                      <i />
-                    </button>
-                  ))}
+                <div className="cfd-headline">
+                  <h1>
+                    <span>Daj się</span> <span>wkręcić.</span>
+                  </h1>
+                  <p>{lead}</p>
                 </div>
-                <button type="button" className="cfd-cta" onClick={start}>
-                  <span>{label}</span>
-                </button>
               </div>
             </section>
-          </div>
-        </>
-      )}
+            <div className="cfd-ringwrap">
+              <section className="cfd-ring" aria-label="Najważniejsze pojęcia">
+                <canvas key={life} aria-hidden="true" />
+                <svg className="cfd-labels" aria-hidden="true">
+                  <path id="cfd-arc-left" />
+                  <path id="cfd-arc-right" />
+                  {[
+                    ['left', left],
+                    ['right', right],
+                  ].map(([side, topic]) => (
+                    <text key={side as string}>
+                      <textPath href={'#cfd-arc-' + side} startOffset="50%">
+                        <tspan dy="-0.55em">{(topic as typeof left).name}</tspan>
+                      </textPath>
+                      <textPath href={'#cfd-arc-' + side} startOffset="50%" className="hint">
+                        <tspan dy="1.15em">{(topic as typeof left).hint}</tspan>
+                      </textPath>
+                    </text>
+                  ))}
+                </svg>
+                <div className="cfd-foot">
+                  <div className="cfd-copy" aria-live="polite">
+                    {topics.map(({ title, text }, i) => (
+                      <div key={title} className={i === active ? 'on' : undefined}>
+                        <h2>{title}</h2>
+                        <p>{text}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="cfd-pager" role="group" aria-label="Wybierz pojęcie">
+                    {topics.map(({ name }, i) => (
+                      <button
+                        type="button"
+                        key={name}
+                        aria-label={name}
+                        aria-current={i === active}
+                        onClick={() => stage.current?.go(i)}
+                      >
+                        <i />
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="cfd-cta" onClick={start}>
+                    <span>{label}</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </>
+        )}
+      </div>
       <div className="cfd-after" ref={after}>
         <section className="wrap cfd-block">
           <h2>Co robi dźwignia</h2>
           <p className="cfd-lead">Przesuń cenę i zobacz, co zostaje z wkładu 1 000 $.</p>
           <Leverage />
         </section>
-        <section className="wrap cfd-block">
-          <h2>Jak gramy</h2>
-          <ol className="cfd-steps">
-            {steps.map(([title, text]) => (
-              <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ol>
+        <section className="cfd-how">
+          <ChartBackdrop seed={31} />
+          <div className="wrap cfd-block">
+            <h2>Jak gramy</h2>
+            <ol className="cfd-steps">
+              {steps.map(([title, text]) => (
+                <li key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
         <section className="cfd-real">
           <div className="wrap">
@@ -212,6 +267,9 @@ export default function Intro({
               <button type="button" className="pill solid" onClick={start}>
                 {label} <ArrowUpRight />
               </button>
+              <a href="#start" onClick={back}>
+                <ArrowLeft /> Strona główna
+              </a>
             </div>
           </div>
         </section>

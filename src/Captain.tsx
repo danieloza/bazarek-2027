@@ -5,6 +5,7 @@ import {
   YearButton,
   Climb,
   ClockHeader,
+  CfdDoor,
   Nick,
   Ready,
   Steps,
@@ -101,7 +102,7 @@ function TeamChart({
   )
 }
 
-export default function Captain({ entry, nick, provider, draft, logout, open, edit }: Props) {
+export default function Captain({ entry, nick, provider, draft, logout, open, edit, cfd }: Props) {
   const clock = useSeasonClock()
   const { month, seek } = clock
   const { stage, month: now } = useSeason()
@@ -178,10 +179,14 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
           <div className="me-lead">
             <Nick nick={nick} logout={logout} />
             {entry ? (
-              <Ready edit={edit} />
+              <Ready edit={edit}>
+                <CfdDoor {...{ nick, cfd }} />
+              </Ready>
             ) : (
               <div className="captain-setup">
-                <Steps fixed draft={{ ...draft, team: nick }} open={open} />
+                <Steps fixed draft={{ ...draft, team: nick }} open={open}>
+                  <CfdDoor {...{ nick, cfd }} />
+                </Steps>
               </div>
             )}
           </div>
@@ -209,14 +214,17 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
               </div>
             </dl>
           </div>
-          <p className="me-story">
-            <Trophy size={17} aria-hidden />
-            {current.place === 1
-              ? stage === 'during' && month === now
-                ? 'Na razie prowadzicie. Jeśli to utrzymacie, wskażecie cel dla 1\u00a0000\u00a0zł.'
-                : 'Wygrywacie! Wybieracie, komu przekazać 1\u00a0000\u00a0zł.'
-              : 'W wygranym miesiącu wskazujecie cel dla 1\u00a0000\u00a0zł.'}
-          </p>
+          <div className="me-tell">
+            <p className="me-story">
+              <Trophy size={17} aria-hidden />
+              {current.place === 1
+                ? stage === 'during' && month === now
+                  ? 'Na razie prowadzicie. Jeśli to utrzymacie, wskażecie cel dla 1\u00a0000\u00a0zł.'
+                  : 'Wygrywacie! Wybieracie, komu przekazać 1\u00a0000\u00a0zł.'
+                : 'W wygranym miesiącu wskazujecie cel dla 1\u00a0000\u00a0zł.'}
+            </p>
+            {!waiting && <CfdDoor {...{ nick, cfd }} />}
+          </div>
         </div>
         <div className="me-season">
           <ClockHeader {...clock} />

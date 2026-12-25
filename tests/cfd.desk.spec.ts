@@ -2,17 +2,21 @@ import { expect, test, type Page } from './base'
 import {
   chart,
   choose,
+  DAY,
   exchange,
   join,
   kept,
   list,
   mine,
+  MINUTE,
+  moves,
   notes,
   quick,
   ranking,
   SAVE,
   ticket,
   title,
+  visit,
 } from './cfd.base'
 
 // Terminal gry: zlecenia i alarmy z wykresu, rysunki, wskaźniki, układy strony, lista instrumentów i powiadomienia.
@@ -43,7 +47,7 @@ test('w święta po północy krypto gra dalej, a WIG20 czeka na najbliższą se
   await exchange(context, { now: Date.parse('2026-12-25T00:21:00+01:00') })
   await join(page)
   await choose(page, /^WIG20 Rynek zamknięty/)
-  await expect(page.locator('.desk-chart')).toContainText(/rynek ruszy .*9:00/)
+  await expect(page.locator('.desk-chart')).toContainText(/rynek ruszy .*9:15/)
   await expect(ticket(page).getByRole('button', { name: /^Kup ×/ })).toBeDisabled()
   await expect(quick(page).getByRole('button', { name: /^Kup/ })).toBeDisabled()
   await choose(page, /^Bitcoin/)
@@ -437,7 +441,7 @@ test('menu gry otwiera panele i pokazuje stan połączenia', async ({ page, cont
   const link = page.locator('.desk-status .desk-link-state')
   await expect(link).toContainText(/Połączono, \d+ ms/)
   await open(page, isMobile, /^Godziny rynków$/)
-  await expect(sheet(page, 'Godziny rynków')).toContainText('W dni robocze od 9:00 do 17:00.')
+  await expect(sheet(page, 'Godziny rynków')).toContainText('W dni robocze od 9:15 do 17:15')
   await page.keyboard.press('Escape')
   await expect(sheet(page, 'Godziny rynków')).toHaveCount(0)
   if (!isMobile) {
@@ -579,4 +583,25 @@ test('panele i okienka mieszczą się na najwęższym telefonie', async ({ page,
     await open(page, true, new RegExp(`^${name}$`))
     await fits(name)
   }
+})
+
+test('dwie pozycje z tej samej chwili to dwa osobne ruchy', async ({ page, context }) => {
+  const doubled: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('same key')) doubled.push(message.text())
+  })
+  await exchange(context)
+  // Jedna cena potrafi otworzyć albo zamknąć kilka pozycji naraz.
+  const one = { asset: 'BTC', long: true, stake: 500, lever: 5, entry: 50_000, at: DAY - MINUTE, seen: DAY }
+  await visit(page, '/#cfd-gra', {
+    cash: 9000,
+    open: [
+      { ...one, id: 'a' },
+      { ...one, id: 'b' },
+    ],
+  })
+  await expect(
+    moves(page).getByRole('listitem').filter({ hasText: 'otwierasz long ×5, Bitcoin' }),
+  ).toHaveCount(2)
+  expect(doubled).toEqual([])
 })

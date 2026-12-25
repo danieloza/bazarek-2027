@@ -1,0 +1,195 @@
+/* Okienko dzwonka z gry, na stronach poza grą. Lista i przełączniki są te same co w grze, więc dostają stąd
+   swoją jednostkę i kolory. */
+.cfd-box {
+  --u: 1.13px;
+  --up: #d0ff63;
+  --on-up: #101015;
+  --down: #ffa1d6;
+  --pane: #1b1a23;
+  --icon: 30px;
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(384px, 100vw - 16px);
+  max-height: calc(100svh - 16px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid #ffffff24;
+  border-radius: 24px;
+  background: #1b1a23;
+  color: #faf9ff;
+  box-shadow: 0 24px 80px #000c;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  outline: none;
+}
+.cfd-box .plus {
+  color: var(--up);
+}
+.cfd-box .minus {
+  color: var(--down);
+}
+.cfd-box :is(.company-logo, .stamp, .desk-flags) {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+.cfd-box > header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 12px 0 20px;
+}
+.cfd-box > header h2 {
+  flex: 1;
+  font: 400 25px/1.2 var(--display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.cfd-box > header button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.cfd-box > header button:first-child {
+  margin-left: -10px;
+}
+.cfd-box > header button:hover {
+  background: #33313f;
+}
+.cfd-box > header svg {
+  width: 19px;
+  height: 19px;
+}
+.cfd-box-sum {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 0 20px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cfd-box-sum b {
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+}
+.cfd-box-sum strong {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.cfd-box-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4b4957 transparent;
+}
+.cfd-box header + .cfd-box-body {
+  padding-top: 10px;
+}
+.cfd-box .desk-switches {
+  margin: 0;
+  background: #26252f;
+}
+.cfd-lots {
+  margin-bottom: 8px;
+  padding: 4px;
+  border-radius: 17px;
+  background: #26252f;
+}
+.cfd-lots :is(button, p) {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 13px;
+  text-align: left;
+}
+.cfd-lots p {
+  min-height: 34px;
+  color: #c9c6d6;
+}
+.cfd-lots button:hover {
+  background: #33313f;
+}
+.cfd-lots :is(button, p) > span:not(.company-logo, .stamp, .desk-flags) {
+  flex: 1;
+  min-width: 0;
+}
+.cfd-lots :is(b, small) {
+  display: block;
+  overflow: hidden;
+  line-height: 1.33;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cfd-lots small {
+  font-size: 13px;
+  color: #c9c6d6;
+}
+.cfd-lots strong {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.cfd-box .desk-empty {
+  padding: 8px 10px 12px;
+  color: #c9c6d6;
+  text-wrap: pretty;
+}
+.cfd-box-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 10px 10px;
+  border-radius: 16px;
+  background: #d0ff63;
+  color: #101015;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.cfd-box-go:hover {
+  background: #e2ffac;
+}
+.cfd-box-go svg {
+  width: 18px;
+  transition: translate 0.25s;
+}
+.cfd-box-go:hover svg {
+  translate: 3px 0;
+}
+.cfd-box :focus-visible {
+  outline: 3px solid #d0ff63;
+  outline-offset: -3px;
+}
+.cfd-box-go:focus-visible {
+  outline-color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cfd-box {
+    animation: cfd-box-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+    transform-origin: calc(100% - 30px) 0;
+  }
+}
+@keyframes cfd-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}

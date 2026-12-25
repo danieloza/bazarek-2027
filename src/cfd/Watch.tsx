@@ -38,6 +38,14 @@ const also: Record<string, string> = {
   PKN: 'pkn',
   KGH: 'miedz',
 }
+// Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
+const pace: Record<Group, string> = {
+  Krypto: 'na żywo',
+  Akcje: 'USA na żywo, GPW 15 min później',
+  Indeksy: 'USA na żywo, reszta 15 min później',
+  Surowce: 'opóźnione o 30 min',
+  Waluty: 'na żywo',
+}
 const hints: Partial<Record<Sort, string>> = {
   stars: 'Gwiazdka przy instrumencie dodaje go tutaj.',
   hot: 'Największe ruchy na początku.',
@@ -323,7 +331,7 @@ export function Watch({
             <section key={group} aria-label={group}>
               <h2>
                 {group}
-                <small>{group === 'Krypto' ? 'prawdziwe kursy' : 'kursy wymyślone'}</small>
+                <small>{pace[group]}</small>
               </h2>
               <ul>{assets.filter((asset) => asset.group === group).map(row)}</ul>
             </section>
@@ -334,8 +342,8 @@ export function Watch({
               <p className="desk-hint">
                 {!list.length && text
                   ? `Nie ma instrumentu „${text.trim()}”.`
-                  : (hints[sort] ?? (sort === 'Krypto' ? 'Prawdziwe kursy z giełdy.' : 'Kursy wymyślone.'))}
-                {list.length > 0 && !groups.includes(sort as Group) && ' Prawdziwy kurs ma tylko krypto.'}
+                  : (hints[sort] ??
+                    `Prawdziwe kursy z ${sort === 'Krypto' ? 'giełdy Kraken' : 'Yahoo Finance'}, ${pace[sort as Group]}.`)}
               </p>
             )}
             <ul>{list.map(row)}</ul>

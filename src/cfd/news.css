@@ -1,0 +1,126 @@
+/* Lista powiadomień i ich przełączniki. Stoją w panelu gry i w dzwonku na reszcie strony, więc wielkości biorą
+   z --u, a kolory z --up i --on-up tego miejsca, w którym są. */
+.desk-news > li {
+  --icon: calc(24 * var(--u));
+  display: flex;
+  align-items: center;
+}
+.desk-news > li > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  min-width: 0;
+  padding: calc(6 * var(--u));
+  border-radius: calc(9 * var(--u));
+  text-align: left;
+}
+.desk-news > li > button:not(:disabled):hover {
+  background: #3d3b49;
+}
+.desk-news > li > button:disabled {
+  opacity: 1;
+}
+.desk-news li button > span:not(.company-logo, .stamp, .desk-flags) {
+  flex: 1;
+  min-width: 0;
+}
+.desk-news li :is(b, small) {
+  display: block;
+  line-height: 1.33;
+}
+.desk-news li small {
+  font-size: calc(11.5 * var(--u));
+  color: #c9c6d6;
+  text-wrap: pretty;
+}
+/* Zajmuje tyle miejsca co logo spółki, więc teksty stoją równo jeden pod drugim. */
+.desk-news li button > svg {
+  flex: none;
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  margin: 0 calc(3.5 * var(--u));
+}
+.desk-news time {
+  align-self: flex-start;
+  flex: none;
+  font-size: calc(11.5 * var(--u));
+  color: #c9c6d6;
+}
+.desk-news .fresh time::after {
+  content: '';
+  display: block;
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+  margin: calc(6 * var(--u)) 0 0 auto;
+  border-radius: 50%;
+  background: var(--up);
+}
+.desk-switches {
+  margin-bottom: calc(14 * var(--u));
+  padding: calc(4 * var(--u));
+  border-radius: calc(13 * var(--u));
+  background: #1b1a23;
+}
+.desk-switches > p {
+  padding: calc(2 * var(--u)) calc(8 * var(--u)) calc(7 * var(--u));
+  font-size: calc(11.5 * var(--u));
+  color: #c9c6d6;
+  text-wrap: pretty;
+}
+.desk-switch {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  width: 100%;
+  min-height: calc(33 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border-radius: calc(9 * var(--u));
+  font-weight: 600;
+  text-align: left;
+}
+.desk-switch.main {
+  font-weight: 750;
+}
+.desk-switch span {
+  flex: 1;
+}
+.desk-switch svg {
+  width: calc(16 * var(--u));
+}
+.desk-switch:hover {
+  background: #2f2d3a;
+}
+.desk-switch:disabled {
+  opacity: 0.45;
+}
+.desk-switch i {
+  flex: none;
+  width: calc(30 * var(--u));
+  height: calc(18 * var(--u));
+  padding: calc(2 * var(--u));
+  border-radius: calc(9 * var(--u));
+  background: #4b4957;
+  transition: background 0.18s;
+}
+.desk-switch i::before {
+  content: '';
+  display: block;
+  width: calc(14 * var(--u));
+  height: 100%;
+  border-radius: 50%;
+  background: white;
+  transition: translate 0.18s;
+}
+.desk-switch[aria-checked='true'] i {
+  background: var(--up);
+}
+.desk-switch[aria-checked='true'] i::before {
+  background: var(--on-up);
+  translate: calc(12 * var(--u)) 0;
+}
+@media (max-width: 1139px) {
+  .desk-switch {
+    min-height: calc(40 * var(--u));
+  }
+}

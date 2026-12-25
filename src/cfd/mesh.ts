@@ -92,8 +92,8 @@ export function mesh() {
                 middle,
               )
     },
-    // Płaski kształt wyciągnięty w głąb.
-    prism(outline: Flat[], depth: number, color: Color) {
+    // Płaski kształt wyciągnięty w głąb. Boki mogą mieć inny kolor niż przód.
+    prism(outline: Flat[], depth: number, color: Color, side = color) {
       const z = depth / 2
       const middle: Vec3 = [
         outline.reduce((sum, p) => sum + p[0], 0) / outline.length,
@@ -115,9 +115,30 @@ export function mesh() {
             [u, v, -z],
             [x, y, -z],
           ],
-          color,
+          side,
           middle,
         )
+      })
+    },
+    // Gruba łamana z zaokrąglonymi końcami, wyciągnięta w głąb.
+    line(points: Flat[], radius: number, depth: number, color: Color, side = color) {
+      points.forEach(([x, y], i) => {
+        const round = Array.from({ length: 18 }, (_, k): Flat => {
+          const t = (k / 18) * 2 * Math.PI
+          return [x + radius * Math.cos(t), y + radius * Math.sin(t)]
+        })
+        this.prism(round, depth, color, side)
+        if (!i) return
+        const [u, v] = points[i - 1],
+          k = radius / Math.hypot(x - u, y - v),
+          [a, b] = [(v - y) * k, (x - u) * k]
+        const slab: Flat[] = [
+          [u + a, v + b],
+          [x + a, y + b],
+          [x - a, y - b],
+          [u - a, v - b],
+        ]
+        this.prism(slab, depth, color, side)
       })
     },
     // Moneta z ząbkowanym rantem. Leży płasko albo stoi przodem do widza.

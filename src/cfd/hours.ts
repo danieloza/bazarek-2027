@@ -1,8 +1,14 @@
-// Godziny handlu. Poza nimi kurs wymyślony stoi, a pozycji nie da się otworzyć ani zamknąć.
+import { lastUpTo } from './math'
+
+// Godziny handlu. Poza nimi cena stoi, a pozycji nie da się otworzyć ani zamknąć.
 // Sesje i dni wolne są takie jak na prawdziwych giełdach. Surowce i waluty mają godziny uproszczone.
 const HOUR = 36e5
 const DAY = 24 * HOUR
 export type Market = 'gpw' | 'xetra' | 'usa' | 'goods' | 'money'
+// O ile minut po giełdzie dociera do nas darmowy kurs. O tyle później niż na giełdzie zaczyna się i kończy handel
+// w grze. Inaczej rano widać byłoby wczorajszą cenę, a po zamknięciu kurs jeszcze by się ruszał.
+const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 30, usa: 0, money: 0 }
+export const lagOf = ({ market }: { market?: Market }) => (market ? late[market] * 60_000 : 0)
 export const markets: Record<Market, { name: string; open: string; shut: string }> = {
   gpw: {
     name: 'Giełda w Warszawie',
@@ -114,44 +120,34 @@ const rules: Record<Market, (day: number) => Session | null> = {
   // Bez przerwy od niedzielnego do piątkowego wieczoru.
   money: (day) => (newYear(day) ? null : { from: at(day - DAY, 17, america), to: at(day, 17, america) }),
 }
-const sessionOn = (market: Market, day: number) => (weekday(day) % 6 ? rules[market](day) : null)
+const sessionOn = (market: Market, day: number): Session | null => {
+  const session = weekday(day) % 6 ? rules[market](day) : null
+  const lag = lagOf({ market })
+  return session && { from: session.from + lag, to: session.to + lag }
+}
 
-// Kurs wymyślony wynika z zegara, który w czasie sesji idzie szybciej, a poza nią prawie stoi. Zwykły dzień
-// ma na nim zawsze dobę, więc typowa zmiana dzienna się zgadza, a po nocy cena otwiera się z luką.
-const SLEEP = 0.08
 type List = {
   from: number[]
   to: number[]
   // Początek i koniec nieprzerwanego handlu. Na walutach kolejne sesje stykają się ze sobą.
   start: number[]
   end: number[]
-  clock: number[]
-  pace: number
   near: number
 }
 const lists = new Map<Market, List>()
 function listOf(market: Market) {
   const made = lists.get(market)
   if (made) return made
-  const list: List = { from: [], to: [], start: [], end: [], clock: [], pace: 1, near: 0 }
-  const { from, to, start, end, clock } = list
-  let longest = 0
-  // Początek jest stały, bo od niego zależy każdy kurs.
-  for (let day = dayOf(2023, 1, 2); day < dayOf(yearOf(Date.now()) + 3, 1, 1); day += DAY) {
+  const list: List = { from: [], to: [], start: [], end: [], near: 0 }
+  const { from, to, start, end } = list
+  const year = yearOf(Date.now())
+  for (let day = dayOf(year - 1, 1, 1); day < dayOf(year + 3, 1, 1); day += DAY) {
     const session = sessionOn(market, day)
     if (!session) continue
     from.push(session.from)
     to.push(session.to)
-    longest = Math.max(longest, session.to - session.from)
   }
-  list.pace = DAY / (longest + (DAY - longest) * SLEEP)
-  from.forEach((time, i) => {
-    const gap = i ? time - to[i - 1] : 0
-    start.push(i && !gap ? start[i - 1] : time)
-    clock.push(
-      i ? clock[i - 1] + (to[i - 1] - from[i - 1] + Math.min(gap, DAY) * SLEEP) * list.pace : from[0],
-    )
-  })
+  from.forEach((time, i) => start.push(i && time === to[i - 1] ? start[i - 1] : time))
   for (let i = to.length - 1; i >= 0; i--) end[i] = from[i + 1] === to[i] ? end[i + 1] : to[i]
   lists.set(market, list)
   return list
@@ -160,21 +156,9 @@ function listOf(market: Market) {
 function find(list: List, t: number) {
   const { from, near } = list
   if (from[near] <= t && !(from[near + 1] <= t)) return near
-  let a = 0,
-    b = from.length
-  while (a < b) {
-    const middle = (a + b) >> 1
-    if (from[middle] <= t) a = middle + 1
-    else b = middle
-  }
-  return (list.near = Math.max(0, a - 1))
+  return (list.near = Math.max(0, lastUpTo(from, t)))
 }
 
-export const tradeTime = (market: Market, t: number) => {
-  const list = listOf(market),
-    i = find(list, t)
-  return list.clock[i] + Math.max(0, Math.min(t, list.to[i]) - list.from[i]) * list.pace
-}
 // Bez rynku, czyli na krypto, handel trwa zawsze.
 export const isOpen = ({ market }: { market?: Market }, t: number) => {
   if (!market) return true
@@ -187,23 +171,9 @@ export const stretch = (market: Market, t: number): Session => {
     i = find(list, t)
   return { from: list.start[i], to: list.end[i] }
 }
-export const sessionAt = (market: Market, t: number): Session => {
-  const list = listOf(market),
-    i = find(list, t)
-  return { from: list.from[i], to: list.to[i] }
-}
-// Kiedy skończyła się sesja przed tą, która trwa albo była ostatnia.
-export const lastClose = (market: Market, t: number) => {
-  const list = listOf(market)
-  return list.to[Math.max(0, find(list, t) - 1)]
-}
 export const nextOpen = (market: Market, t: number) => {
   const list = listOf(market)
   return list.from[find(list, t) + 1]
-}
-export function* sessionsBack(market: Market, t: number): Generator<Session> {
-  const list = listOf(market)
-  for (let i = find(list, t); i >= 0; i--) yield { from: list.from[i], to: list.to[i] }
 }
 // Dni robocze bez sesji, od dnia, w którym jest chwila t.
 export function freeDays(market: Market, t: number, until: number) {

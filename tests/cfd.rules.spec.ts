@@ -12,6 +12,7 @@ import {
   stakeUp,
 } from '../src/cfd/ledger'
 import { crowd, CROWD, rank, rowOf } from '../src/cfd/rivals'
+import { hoursOf } from './cfd.prices'
 
 // Zasady gry bez przeglądarki. Nie zależą od urządzenia, więc wystarczy jedno.
 test.beforeEach(({ isMobile }) => test.skip(isMobile))
@@ -75,11 +76,25 @@ test('stop loss działa przed margin call, a przy remisie liczy się strata', ()
 
 test('ruchy wymyślonych graczy są powtarzalne i trzymają się tych samych zasad', () => {
   const round = at('2026-11-15T12:00:00Z')
-  const whole = crowd(round, new Map())
+  const hours = hoursOf(round.from, round.to)
+  const whole = crowd(round, hours)
   whole.advance(round.to)
-  // Ta sama historia wychodzi, gdy strona dolicza ją po trochu.
-  const parts = crowd(round, new Map())
-  for (let t = round.from; t < round.to; t += 7.3 * 36e5) parts.advance(t)
+  // Ta sama historia wychodzi, gdy strona dolicza ją po trochu, a kursy godzin przychodzą spóźnione.
+  const known: typeof hours = new Map()
+  const learn = (until: number) => {
+    for (const [id, { opens, times }] of hours) {
+      const list = [...opens].filter(([t]) => t <= until),
+        last = Math.max(...list.map(([t]) => t))
+      known.set(id, { opens: new Map(list), last, ...(times && { times: list.map(([t]) => t) }) })
+    }
+  }
+  learn(round.from)
+  const parts = crowd(round, known)
+  for (let t = round.from, i = 0; t < round.to; t += 7.3 * 36e5, i++) {
+    learn(t - (i % 4) * 0.7 * 36e5)
+    parts.advance(t)
+  }
+  learn(round.to)
   parts.advance(round.to)
   expect(parts.traders()).toEqual(whole.traders())
 

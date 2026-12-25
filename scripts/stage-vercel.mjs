@@ -1,23 +1,28 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 
 const target = process.argv[2]
 if (!target) throw new Error('Podaj katalog paczki Vercel.')
 const output = resolve(target, '.vercel/output')
-const endpoint = resolve(output, 'functions/api/skin-prices.func')
-await mkdir(endpoint, { recursive: true })
 await cp('dist', resolve(output, 'static'), {
   recursive: true,
   filter: (path) => !path.endsWith('stocks-provenance.md'),
 })
-await cp('api/skin-prices.cjs', resolve(endpoint, 'skin-prices.cjs'))
-await cp('public/dzikie.json', resolve(endpoint, 'dzikie.json'))
-await writeFile(resolve(endpoint, 'index.cjs'),
-  'module.exports = require("./skin-prices.cjs").createSkinPricesHandler(require("./dzikie.json").skins)\n')
-await writeFile(resolve(endpoint, '.vc-config.json'), JSON.stringify({
-  runtime: 'nodejs22.x',
-  handler: 'index.cjs',
-  launcherType: 'Nodejs',
-  maxDuration: 10,
-}))
+// Każda funkcja to osobny katalog: jej pliki, wejście index.cjs i opis dla Vercela.
+async function endpoint(name, files, entry) {
+  const folder = resolve(output, `functions/api/${name}.func`)
+  await mkdir(folder, { recursive: true })
+  for (const file of files) await cp(file, resolve(folder, basename(file)))
+  await writeFile(resolve(folder, 'index.cjs'), `module.exports = ${entry}\n`)
+  await writeFile(resolve(folder, '.vc-config.json'), JSON.stringify({
+    runtime: 'nodejs22.x',
+    handler: 'index.cjs',
+    launcherType: 'Nodejs',
+    maxDuration: 10,
+  }))
+}
+await endpoint('skin-prices', ['api/skin-prices.cjs', 'public/dzikie.json'],
+  'require("./skin-prices.cjs").createSkinPricesHandler(require("./dzikie.json").skins)')
+await endpoint('market-prices', ['api/market-prices.cjs'],
+  'require("./market-prices.cjs").createMarketPricesHandler()')
 await writeFile(resolve(output, 'config.json'), '{"version":3}\n')

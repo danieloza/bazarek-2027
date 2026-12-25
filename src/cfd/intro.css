@@ -5,6 +5,26 @@
   color: var(--ink);
   /* Wysokość chowanego paska adresu na telefonie. */
   --bar: calc(100lvh - 100svh);
+  /* Wysokość przezroczystego nagłówka strony, taka jak w hero.css. */
+  --head: clamp(76px, 10svh, 115px);
+}
+@media (max-width: 900px) {
+  .cfd {
+    --head: 74px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .cfd {
+    --head: 58px;
+  }
+}
+/* Na telefonie położonym na boku pod nagłówkiem nie ma miejsca, więc przycisk staje w nim, za logo. */
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 900px) {
+  .cfd .cfd-back {
+    z-index: 32;
+    top: 7px;
+    margin-left: calc(var(--space) + 170px);
+  }
 }
 .cfd-splash {
   position: fixed;
@@ -23,6 +43,57 @@
   left: 0;
   width: 100%;
   pointer-events: none;
+}
+/* Powrót na stronę główną. Trzyma się pod logo przez cały film, także wtedy, gdy nagłówek znika. */
+.cfd-back {
+  position: sticky;
+  z-index: 3;
+  top: var(--head);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 44px;
+  margin: 0 0 -44px var(--space);
+  padding: 0 19px 0 13px;
+  border-radius: 44px;
+  overflow: hidden;
+  background: #faf9ff;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.cfd-back:hover {
+  background: var(--acid);
+}
+.cfd-back svg {
+  width: 20px;
+  height: 20px;
+  transition: translate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.cfd-back:hover svg {
+  translate: -3px 0;
+}
+.cfd-back span {
+  max-width: 120px;
+  margin-left: 10px;
+  transition:
+    max-width 0.5s cubic-bezier(0.3, 0.9, 0.2, 1),
+    margin 0.5s cubic-bezier(0.3, 0.9, 0.2, 1),
+    opacity 0.25s;
+}
+.cfd-back {
+  transition:
+    background 0.22s,
+    padding 0.5s cubic-bezier(0.3, 0.9, 0.2, 1);
+}
+.cfd-back.folded:not(:hover, :focus-visible) {
+  padding: 0 12px;
+}
+.cfd-back.folded:not(:hover, :focus-visible) span {
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
 }
 .cfd-film {
   position: relative;
@@ -457,6 +528,17 @@
   color: #d3d1dd;
   text-wrap: pretty;
 }
+.cfd-how {
+  position: relative;
+  overflow: hidden;
+}
+.cfd-how .chart-backdrop {
+  opacity: 0.4;
+}
+.cfd-how > .wrap {
+  position: relative;
+  padding-bottom: clamp(64px, 7vw, 116px);
+}
 .cfd-steps {
   margin-top: clamp(20px, 2.4vw, 36px);
   counter-reset: step;
@@ -493,7 +575,6 @@
   text-wrap: pretty;
 }
 .cfd-real {
-  margin-top: clamp(64px, 7vw, 116px);
   padding: clamp(56px, 6vw, 96px) 0;
   background: var(--pink);
   color: var(--ink);
@@ -514,15 +595,33 @@
   height: 58px;
   font-size: 17px;
 }
+.cfd-real a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 58px;
+  padding: 0 24px;
+  border-radius: 58px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.cfd-real a:hover {
+  background: #10101517;
+}
+.cfd-real a svg {
+  width: 20px;
+  height: 20px;
+}
 
-@media (max-width: 819px), (orientation: portrait) and (max-width: 1024px) {
+/* Ten sam warunek liczy small w show.ts. */
+@media (max-width: 819px) and (min-height: 481px), (orientation: portrait) and (max-width: 1024px) {
   .cfd-stage {
     --u: calc(100vw / 820);
   }
   .cfd-headline {
     left: var(--space);
     right: var(--space);
-    top: calc(var(--mast) + 4.4svh);
+    top: calc(var(--head) + 44px + 2.2svh);
   }
   .cfd-headline h1 {
     font-size: min(150 * var(--u), 13.5svh);
@@ -537,11 +636,13 @@
     top: 22%;
     font-size: calc(330 * var(--u));
   }
+}
+@media (max-width: 819px), (orientation: portrait) and (max-width: 1024px) {
   .cfd-calc {
     grid-template: 'set' auto 'chart' auto 'out' auto / 100%;
   }
   .cfd-calc-chart text {
-    font-size: 25px;
+    font-size: 24px;
   }
   .cfd-steps li,
   .cfd-real .wrap {
@@ -555,9 +656,20 @@
   .cfd-levers button {
     font-size: 14px;
   }
-  .cfd-real .pill {
+  .cfd-real :is(.pill, a) {
+    justify-content: center;
     width: 100%;
   }
+}
+
+/* Płynny rynek, który zakrywa ekran w drodze na stronę główną. Zatrzymuje też kliknięcia i dotyk. */
+.whirl {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
 }
 
 /* Ograniczony ruch: film stoi, a okrąg jest zwykłą sekcją pod nim. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { ArrowDown, ArrowUpRight, Pause, Play } from 'lucide-react'
 import { centered, END, LAST, paint, STEP, WORDS } from './drift'
 import { glide, topOf } from '../../glide'
@@ -41,7 +41,7 @@ export function Hero({
   film: (from: Spot) => void
   label: string
   // Drugie wejście: gra na CFD za pieniądze na niby. warm wczytuje jej stronę, zanim ktoś kliknie.
-  cfd: { label: string; go: () => void; warm: () => void }
+  cfd: { label: string; go: (e: MouseEvent<HTMLElement>) => void; warm: () => void }
   covered: boolean
   // Sekcja zaraz za intro. Przed startem to zapisy, potem ranking.
   next: { id: string; name: string }

@@ -27,7 +27,7 @@ export function useLeave(
       'keydown',
       (e) => {
         // Escape zamyka tylko okienko na wierzchu.
-        const top = document.querySelector('.desk-pop')
+        const top = document.querySelector('[data-pop]')
         if (e.key !== 'Escape' || (top && top !== box.current)) return
         e.stopPropagation()
         e.preventDefault()
@@ -47,6 +47,7 @@ export function Floating({
   label,
   anchor,
   side = 'below',
+  skin = 'desk-pop',
   className = '',
   close,
   children,
@@ -54,6 +55,8 @@ export function Floating({
   label: string
   anchor: RefObject<HTMLElement | null>
   side?: Side
+  // Wygląd okienka. Poza grą jest inny, bo tam nie ma jej stylów.
+  skin?: string
   className?: string
   close: () => void
   children: ReactNode
@@ -110,7 +113,8 @@ export function Floating({
     <div
       ref={box}
       popover="manual"
-      className={'desk-pop ' + className}
+      data-pop=""
+      className={skin + ' ' + className}
       role="dialog"
       aria-label={label}
       tabIndex={-1}

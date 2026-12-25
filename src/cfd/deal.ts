@@ -2,7 +2,7 @@ import type { View } from './engine'
 import { orderName } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
-import { markets, nextOpen } from './hours'
+import { lagOf, markets, nextOpen } from './hours'
 import { entryFor, levelFor, type Order } from './ledger'
 import type { Asset } from './market'
 
@@ -11,9 +11,10 @@ export type Draft = Omit<Order, 'asset'>
 export type Deal = {
   asset: Asset
   price?: number
-  // Czy na tym instrumencie da się teraz handlować, a jeśli nie, to dlaczego.
+  // Czy na tym instrumencie da się teraz handlować, a jeśli nie, to dlaczego. asleep: rynek jest zamknięty.
   live: boolean
   closed: string
+  asleep: boolean
   cash: number
   out: boolean
   draft: Draft
@@ -29,16 +30,34 @@ export const part = (n?: number) =>
 // Kwota wkładu bez groszy, gdy jest okrągła.
 export const whole = (n: number) => dollars(n, n % 1 ? 2 : 0)
 
+const opening = ({ market }: Asset, { now }: View) => when(nextOpen(market!, now), now)
+// Co jest nie tak ze źródłem kursu. Krypto idzie z innego miejsca niż reszta.
+const trouble = ({ pair }: Asset, off: boolean) =>
+  offline
+    ? 'Kopia bez internetu nie zna kursów'
+    : pair
+      ? off
+        ? 'Giełda Kraken nie odpowiada'
+        : 'Łączę się z giełdą Kraken'
+      : off
+        ? 'Yahoo Finance nie odpowiada'
+        : 'Czekam na świeży kurs z giełdy'
 // Jednym zdaniem, dlaczego nie da się teraz kupić ani sprzedać.
 export function whyClosed(asset: Asset, view: View) {
-  const { open } = view.quotes.get(asset.id)!
-  if (asset.pair) {
-    if (view.feed === 'on') return ''
-    if (offline) return 'Kopia bez internetu nie zna kursów z giełdy.'
-    return view.feed === 'wait' ? 'Łączę się z giełdą Kraken.' : 'Giełda Kraken nie odpowiada.'
-  }
-  if (open || !asset.market) return ''
-  return `${markets[asset.market].shut}. Otwarcie ${when(nextOpen(asset.market, view.now), view.now)}.`
+  const { open, feed } = view.quotes.get(asset.id)!
+  if (!open && !offline) return `${markets[asset.market!].shut}. Otwarcie ${opening(asset, view)}.`
+  return feed === 'on' ? '' : trouble(asset, feed === 'off') + '.'
+}
+export const sourceOf = ({ pair }: { pair?: string }) => (pair ? 'giełdy Kraken' : 'Yahoo Finance')
+// Skąd jest kurs, który gracz widzi nad wykresem.
+export function originOf(asset: Asset, view: View) {
+  const { price, open, feed } = view.quotes.get(asset.id)!,
+    lag = lagOf(asset) / 60_000
+  if (feed === 'off' || (open && feed === 'wait')) return trouble(asset, feed === 'off')
+  if (!price) return `Czekam na pierwszy kurs z ${sourceOf(asset)}`
+  if (!open) return `Prawdziwy kurs, rynek ruszy ${opening(asset, view)}`
+  if (lag) return `Prawdziwy kurs, opóźniony o ${lag} min`
+  return `Prawdziwy kurs z ${sourceOf(asset)}`
 }
 // Rodzaj zlecenia wynika z tego, czy cena jest nad kursem, czy pod nim.
 export const kindOf = (asset: Asset, long: boolean, aim: number, price: number) =>

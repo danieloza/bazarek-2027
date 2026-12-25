@@ -100,6 +100,9 @@ const filters: [Filter, string][] = [
   ['close', 'Zamknięcia'],
   ['burn', 'Margin call'],
 ]
+// Jedna cena potrafi ruszyć kilka pozycji w tej samej chwili, więc ruch poznajemy po pozycji, a nie po czasie.
+const keyOf = (move: Move) => move.nick + move.kind + ('trade' in move ? move.trade.id : '')
+
 // Wspólna lista: każde otwarcie, zamknięcie i wyzerowanie, od najnowszego.
 export function Moves({
   desk,
@@ -124,7 +127,7 @@ export function Moves({
         {list.length ? (
           <ul>
             {list.map((move) => (
-              <MoveLine key={move.nick + move.t + move.kind} {...{ move, nick, show }} />
+              <MoveLine key={keyOf(move)} {...{ move, nick, show }} />
             ))}
           </ul>
         ) : (
@@ -300,7 +303,7 @@ export function TraderCard({
         {moves.length > 0 && (
           <ul className="desk-list">
             {moves.map((move) => (
-              <MoveLine key={move.t + move.kind} move={move} />
+              <MoveLine key={keyOf(move)} move={move} />
             ))}
           </ul>
         )}

@@ -18,8 +18,8 @@ import {
 import type { View } from './engine'
 import { offline } from './feed'
 
-// Stan połączenia: internet w przeglądarce i giełda, z której idą kursy krypto.
-export function useLink({ feed, delay }: Pick<View, 'feed' | 'delay'>) {
+// Stan połączenia: internet w przeglądarce i oba źródła kursów.
+export function useLink({ feed, shares, delay }: Pick<View, 'feed' | 'shares' | 'delay'>) {
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
     const check = () => setOnline(navigator.onLine)
@@ -32,15 +32,15 @@ export function useLink({ feed, delay }: Pick<View, 'feed' | 'delay'>) {
   }, [])
   if (offline) return { tone: 'bad', text: 'Kopia bez internetu', short: 'offline' }
   if (!online) return { tone: 'bad', text: 'Brak internetu', short: 'offline' }
-  if (feed === 'on')
-    return {
-      tone: 'good',
-      text: delay === undefined ? 'Połączono z giełdą' : `Połączono, ${delay} ms`,
-      short: delay === undefined ? 'online' : `${delay} ms`,
-    }
-  return feed === 'wait'
-    ? { tone: 'wait', text: 'Łączę się z giełdą', short: 'łączę się' }
-    : { tone: 'bad', text: 'Giełda nie odpowiada', short: 'przerwa' }
+  if (feed === 'off') return { tone: 'bad', text: 'Giełda Kraken nie odpowiada', short: 'przerwa' }
+  if (shares === 'off') return { tone: 'bad', text: 'Yahoo Finance nie odpowiada', short: 'przerwa' }
+  if (feed === 'wait' || shares === 'wait')
+    return { tone: 'wait', text: 'Łączę się z giełdą', short: 'łączę się' }
+  return {
+    tone: 'good',
+    text: delay === undefined ? 'Połączono z giełdą' : `Połączono, ${delay} ms`,
+    short: delay === undefined ? 'online' : `${delay} ms`,
+  }
 }
 export type Link = ReturnType<typeof useLink>
 export const Signal = ({ link }: { link: Link }) => (link.tone === 'bad' ? <WifiOff /> : <Wifi />)

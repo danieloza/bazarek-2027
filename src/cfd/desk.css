@@ -54,34 +54,6 @@
 .desk .stamp svg {
   width: 60%;
 }
-.desk-oil {
-  background: #3d3b49;
-  color: white;
-}
-.desk-flags {
-  position: relative;
-  display: block;
-}
-.desk-flags > * {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.desk-flags > :nth-last-child(2) {
-  width: 72%;
-  height: 72%;
-}
-.desk-flags > :nth-child(2) {
-  top: 28%;
-  left: 28%;
-  width: 72%;
-  height: 72%;
-  box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--pane);
-}
 .desk-link {
   display: inline-flex;
   align-items: center;
@@ -127,10 +99,13 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* Odstępy mają zwykle 32 jednostki, a przy dłuższych liczbach robią miejsce na nie. */
 .desk-top dl {
   display: flex;
-  flex: 1;
-  gap: calc(6 * var(--u)) calc(32 * var(--u));
+  flex: 0 1 calc(850 * var(--u));
+  justify-content: space-between;
+  gap: calc(6 * var(--u)) calc(14 * var(--u));
+  margin-right: auto;
 }
 .desk-top dl > div {
   display: grid;
@@ -1069,6 +1044,31 @@
 .desk-mine {
   container-type: inline-size;
   flex: 1.35 1 0;
+}
+/* Łączny wynik stoi przy tytule, a zakładki po drugiej stronie. */
+.desk-sum {
+  display: flex;
+  gap: calc(6 * var(--u));
+  align-items: baseline;
+  margin-right: auto;
+  color: var(--quiet);
+  font-size: calc(12.5 * var(--u));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.desk-sum b {
+  font-size: calc(15 * var(--u));
+  letter-spacing: -0.03em;
+}
+/* W średnim panelu słowo „Razem” zepchnęłoby zakładki do drugiego wiersza, a kwota przy tytule wystarcza. */
+@container (min-width: 33em) and (max-width: 40em) {
+  .desk-sum span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .desk-mine li {
   position: relative;

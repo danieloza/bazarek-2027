@@ -188,6 +188,51 @@
   display: none;
 }
 
+/* Wejście po przyjęciu warunków: panele siadają na miejscach, a świece odsłaniają się od lewej. */
+@keyframes desk-land {
+  from {
+    opacity: 0;
+    translate: 0 calc(30 * var(--u));
+  }
+}
+@keyframes desk-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.desk.landing
+  :is(
+    .desk-rail,
+    .desk-top,
+    .desk-assets,
+    .desk-chart,
+    .desk-ticket,
+    .desk-mine,
+    .desk-rank,
+    .desk-moves,
+    .desk-grip
+  ) {
+  animation: desk-land 640ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0ms) backwards;
+}
+.desk.landing .desk-canvas {
+  animation: desk-draw 1150ms cubic-bezier(0.5, 0, 0.15, 1) 160ms backwards;
+}
+.desk.landing :is(.desk-assets, .desk-ticket) {
+  --wait: 90ms;
+}
+.desk.landing .desk-mine {
+  --wait: 170ms;
+}
+.desk.landing .desk-rank {
+  --wait: 230ms;
+}
+.desk.landing :is(.desk-moves, .desk-grip) {
+  --wait: 290ms;
+}
+
 /* Nagłówek wykresu */
 .desk-chart > header {
   container-type: inline-size;
@@ -1077,78 +1122,6 @@
   width: calc(17 * var(--u));
   height: calc(17 * var(--u));
 }
-.desk-news time {
-  align-self: flex-start;
-  flex: none;
-  font-size: calc(11.5 * var(--u));
-  color: #c9c6d6;
-}
-.desk-news .fresh b::after {
-  content: '';
-  display: inline-block;
-  width: calc(7 * var(--u));
-  height: calc(7 * var(--u));
-  margin-left: calc(6 * var(--u));
-  border-radius: 50%;
-  background: var(--up);
-}
-.desk-switches {
-  margin-bottom: calc(14 * var(--u));
-  padding: calc(4 * var(--u));
-  border-radius: calc(13 * var(--u));
-  background: #1b1a23;
-}
-.desk-switch {
-  display: flex;
-  align-items: center;
-  gap: calc(9 * var(--u));
-  width: 100%;
-  min-height: calc(33 * var(--u));
-  padding: 0 calc(8 * var(--u));
-  border-radius: calc(9 * var(--u));
-  font-weight: 600;
-  text-align: left;
-}
-.desk-switch.main {
-  font-weight: 750;
-}
-.desk-switch span {
-  flex: 1;
-}
-.desk-switch svg {
-  width: calc(16 * var(--u));
-}
-.desk-switch:hover {
-  background: #2f2d3a;
-}
-.desk-switch:disabled {
-  opacity: 0.45;
-}
-.desk-switch i {
-  flex: none;
-  width: calc(30 * var(--u));
-  height: calc(18 * var(--u));
-  padding: calc(2 * var(--u));
-  border-radius: calc(9 * var(--u));
-  background: #4b4957;
-  transition: background 0.18s;
-}
-.desk-switch i::before {
-  content: '';
-  display: block;
-  width: calc(14 * var(--u));
-  height: 100%;
-  border-radius: 50%;
-  background: white;
-  transition: translate 0.18s;
-}
-.desk-switch[aria-checked='true'] i {
-  background: var(--up);
-}
-.desk-switch[aria-checked='true'] i::before {
-  background: var(--on-up);
-  translate: calc(12 * var(--u)) 0;
-}
 .desk-hours li {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1366,12 +1339,15 @@
     min-height: calc(40 * var(--u));
   }
   .desk-sheet .desk-pick button,
-  .desk-sheet .desk-step,
-  .desk-switch {
+  .desk-sheet .desk-step {
     min-height: calc(40 * var(--u));
   }
 }
 @media (max-width: 819px) {
+  /* Kurs zostaje w wierszu z nazwą, a dłuższy opis łamie się pod nią. */
+  .desk-chart > header > div:not(.desk-bar) {
+    flex: 1;
+  }
   .desk-pencil {
     display: flex !important;
   }

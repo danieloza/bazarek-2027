@@ -120,6 +120,18 @@ export function project(m: Mat4, [x, y, z]: Vec3): [number, number] {
   return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w]
 }
 
+// Miejsce ostatniego elementu nie większego niż t. Lista rośnie, a -1 znaczy, że takiego nie ma.
+export function lastUpTo(list: readonly number[], t: number) {
+  let a = 0,
+    b = list.length
+  while (a < b) {
+    const middle = (a + b) >> 1
+    if (list[middle] <= t) a = middle + 1
+    else b = middle
+  }
+  return a - 1
+}
+
 // Powtarzalne losowanie: to samo ziarno daje zawsze ten sam układ.
 export function dice(seed: number) {
   let state = seed

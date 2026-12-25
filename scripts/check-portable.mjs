@@ -112,8 +112,8 @@ try {
     0,
   )
   await p.getByRole('dialog').getByRole('link', { name: 'Zobacz ranking' }).click()
-  // Gra CFD działa z pliku na wymyślonych kursach, a do giełdy nic nie wychodzi. We wtorek po południu
-  // wszystkie rynki są otwarte, a w niedzielę złota nie da się kupić.
+  // Gra CFD otwiera się z pliku, ale bez internetu nie zna kursów. Mówi o tym i nie daje handlować, a do giełdy
+  // nic nie wychodzi. We wtorek po południu wszystkie rynki są otwarte, więc przycisku nie blokuje godzina.
   await p.clock.setFixedTime(new Date('2026-12-22T16:00:00+01:00'))
   await p.emulateMedia({ reducedMotion: 'reduce' })
   await p.goto(pathToFileURL('Bazarek-2027.html').href + '#cfd')
@@ -121,12 +121,11 @@ try {
   await p.locator('.cfd-real .pill').click()
   await p.locator('.desk-terms .desk-link').click()
   await p.locator('.desk-terms .pill').click()
-  await p.waitForSelector('.desk-chart h2:text-is("Złoto")')
-  await p.locator('.desk-open').click()
-  await p.waitForSelector('.desk-mine li:has-text("Złoto")')
+  await p.waitForSelector('.desk-chart:has-text("Kopia bez internetu nie zna kursów")')
+  assert(await p.locator('.desk-open').isDisabled())
   await p.waitForSelector('.desk-rank li.self:has-text("Gracz_Kick")')
-  await p.locator('.desk-assets button', { hasText: 'Bitcoin' }).click()
-  await p.waitForSelector('.desk-chart:has-text("Krypto działa tylko na stronie")')
+  await p.locator('.desk-assets button', { hasText: 'Złoto' }).click()
+  await p.waitForSelector('.desk-chart h2:text-is("Złoto")')
   assert(await p.locator('.desk-open').isDisabled())
   await p.goto(pathToFileURL('Bazarek-2027.html').href)
   await p.emulateMedia({ reducedMotion: null })

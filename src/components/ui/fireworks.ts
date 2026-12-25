@@ -36,20 +36,27 @@ const lime = '#d0ff63',
 const rand = (min: number, max: number) => min + Math.random() * (max - min)
 const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 
-export function fireworks({ from, rockets = 5 }: { from?: DOMRect | null; rockets?: number } = {}) {
+// trial: próba na małym płótnie, którego nie widać. Pierwszy wybuch zatrzymuje kartę graficzną na ćwierć
+// sekundy, bo dopiero wtedy powstają programy do tych kształtów. Lepiej, żeby stało się to przed pokazem.
+export function fireworks({
+  from,
+  trial,
+  rockets = trial ? 1 : 5,
+}: { from?: DOMRect | null; trial?: boolean; rockets?: number } = {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   canvas.className = 'fireworks'
   canvas.setAttribute('aria-hidden', 'true')
-  const layer = typeof canvas.showPopover === 'function'
+  const layer = !trial && typeof canvas.showPopover === 'function'
   if (layer) canvas.popover = 'manual'
-  ;(layer ? document.body : (document.querySelector('dialog[open]') ?? document.body)).append(canvas)
+  if (!trial)
+    (layer ? document.body : (document.querySelector('dialog[open]') ?? document.body)).append(canvas)
   if (layer) canvas.showPopover()
 
-  const W = innerWidth,
-    H = innerHeight,
+  const W = trial ? 400 : innerWidth,
+    H = trial ? 400 : innerHeight,
     dpr = Math.min(devicePixelRatio || 1, 2)
   canvas.width = W * dpr
   canvas.height = H * dpr

@@ -2,6 +2,7 @@ import { Droplet } from 'lucide-react'
 import { Flag } from '../countries'
 import { WildMark } from '../WildMark'
 import type { Asset } from './market'
+import './icon.css'
 
 export function Icon({ asset }: { asset: Asset }) {
   if (asset.icon === 'oil')

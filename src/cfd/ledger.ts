@@ -27,6 +27,9 @@ export type Position = {
   tp?: number
   // Do kiedy sprawdziliśmy, czy cena nie zamknęła tej pozycji.
   seen: number
+  // O czym gracz już wie: że jest blisko margin call i jaki próg zysku przeszła pozycja.
+  warned?: boolean
+  peak?: number
 }
 // Zlecenie, które czeka, aż cena dojdzie do price. To kurs wejścia, razem ze spreadem. above mówi, czy leży
 // nad ceną z chwili złożenia. Wkładu nie blokuje: jeśli zabraknie na niego środków, zlecenie przepada.
@@ -91,7 +94,8 @@ export type Order = Pick<Position, 'asset' | 'long' | 'stake' | 'lever' | 'sl' |
 export const entryFor = (order: Pick<Order, 'asset' | 'long'>, mid: number) =>
   entryPrice(assetOf(order.asset), mid, order.long)
 
-export function openPosition(account: Account, order: Order, mid: number, now: number): Account {
+// seen: z jakiej chwili jest kurs mid. Kursy opóźnione są trochę starsze niż now.
+export function openPosition(account: Account, order: Order, mid: number, now: number, seen = now): Account {
   const stake = cents(order.stake)
   if (!(mid > 0) || stake < LEAST || stake > account.cash) return account
   const position: Position = {
@@ -100,7 +104,7 @@ export function openPosition(account: Account, order: Order, mid: number, now: n
     id: named(account, now),
     entry: entryFor(order, mid),
     at: now,
-    seen: now,
+    seen,
   }
   return { ...account, cash: cents(account.cash - stake), open: [position, ...account.open] }
 }
@@ -129,11 +133,18 @@ const midFor = (order: Pick<Pending, 'asset' | 'long' | 'price'>) =>
   order.price / (1 + (way(order) * assetOf(order.asset).spread) / 2)
 // Limit czeka na lepszą cenę niż teraz, a stop na wybicie w stronę, w którą gra gracz.
 export const isStop = (order: Pick<Pending, 'long' | 'above'>) => order.long === order.above
-export function placeOrder(account: Account, order: Order, price: number, mid: number, now: number): Account {
+export function placeOrder(
+  account: Account,
+  order: Order,
+  price: number,
+  mid: number,
+  now: number,
+  seen = now,
+): Account {
   const stake = cents(order.stake)
   if (!(price > 0) || !(mid > 0) || stake < LEAST || stake > account.cash) return account
   const above = price > entryFor(order, mid)
-  const pending: Pending = { ...order, stake, price, above, id: named(account, now), at: now, seen: now }
+  const pending: Pending = { ...order, stake, price, above, id: named(account, now), at: now, seen }
   return { ...account, orders: [pending, ...account.orders] }
 }
 

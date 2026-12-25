@@ -1,8 +1,7 @@
 import { expect, test, type Page } from './base'
-import { chart, choose, DAY, join, kept, mine, quick, ranking, ticket } from './cfd.base'
+import { chart, choose, exchange, join, kept, mine, quick, ranking, ticket } from './cfd.base'
 
-// Wykres, przyciski na nim i ustawienia wyglądu. Giełda milczy, a testy grają na złocie,
-// którego kurs liczy sama strona.
+// Wykres, przyciski na nim i ustawienia wyglądu. Giełda krypto milczy, a testy grają na złocie.
 const looks = (page: Page) => page.getByRole('dialog', { name: 'Wygląd' })
 const dressing = (page: Page) => page.getByRole('button', { name: 'Wygląd', exact: true })
 
@@ -18,9 +17,7 @@ const painted = (page: Page, hex: string) =>
   }, hex)
 
 test.beforeEach(async ({ context, page }) => {
-  await context.route('https://api.kraken.com/**', (route) => route.abort())
-  await context.routeWebSocket(/ws\.kraken\.com/, () => {})
-  await context.clock.install({ time: DAY })
+  await exchange(context, { works: false })
   await join(page)
   await choose(page, /^Złoto/)
   await expect(chart(page)).toHaveAccessibleName(/^Wykres: Złoto/)

@@ -3,6 +3,7 @@ import { load, store } from '../model'
 // Powiadomienia zalogowanego gracza. Dymek pokazuje się na chwilę, a lista trzyma ostatnie pięćdziesiąt.
 export const topics = {
   trade: 'Zlecenia i pozycje',
+  risk: 'Blisko margin call i duże zyski',
   alert: 'Alarmy cenowe',
   market: 'Otwarcie i zamknięcie rynków',
   link: 'Połączenie z giełdą',
@@ -21,11 +22,26 @@ export type Notice = {
   text: string
   asset?: string
 }
-type Kept = { on: boolean; off: Topic[]; list: Notice[]; read: number }
+// far: czy gracz chce też powiadomień od systemu, gdy karta z Bazarkiem jest schowana.
+type Kept = { on: boolean; off: Topic[]; list: Notice[]; read: number; far?: boolean }
 // asked: instrument z powiadomienia, w które gracz kliknął. Gra pokaże go na wykresie.
 export type Box = Kept & { shown: Notice[]; asked?: { asset: string } }
 export const wants = ({ on, off }: Pick<Box, 'on' | 'off'>, topic: Topic) => on && !off.includes(topic)
 export const unread = (box: Box) => box.list.filter((n) => n.got > box.read && wants(box, n.topic)).length
+// Powiadomienie od systemu. Mówi, czy ta przeglądarka umie je pokazać.
+export function announce({ id, title, text }: Pick<Notice, 'id' | 'title' | 'text'>, go = () => {}) {
+  try {
+    const note = new Notification(title, { body: text, tag: id, icon: './znak.svg', lang: 'pl' })
+    note.onclick = () => {
+      focus()
+      note.close()
+      go()
+    }
+    return true
+  } catch {
+    return false
+  }
+}
 
 function create(nick: string) {
   const key = 'powiadomienia.' + nick
@@ -34,8 +50,8 @@ function create(nick: string) {
   let box: Box = { ...read(), shown: [] }
   const set = (part: Partial<Box>) => {
     box = { ...box, ...part }
-    const { on, off, list, read } = box
-    store(key, { on, off, list, read } satisfies Kept)
+    const { on, off, list, read, far } = box
+    store(key, { on, off, list, read, far } satisfies Kept)
     listeners.forEach((notify) => notify())
   }
   if (typeof addEventListener === 'function')
@@ -64,6 +80,7 @@ function create(nick: string) {
     hide: (id: string) => set({ shown: box.shown.filter((n) => n.id !== id) }),
     read: () => set({ read: Date.now(), shown: [] }),
     clear: () => set({ list: [], shown: [] }),
+    reach: (far: boolean) => set({ far }),
     // Bez tematu włącza i wyłącza wszystkie.
     flip(topic?: Topic) {
       if (!topic) set({ on: !box.on, shown: [] })

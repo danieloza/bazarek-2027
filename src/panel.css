@@ -1674,6 +1674,144 @@ button.me-stock[aria-expanded='true'] {
 }
 
 /* Przed startem: odliczanie i wejście do przykładowego sezonu */
+/* Droga do gry CFD: obok odliczania albo pod nim, a w trakcie sezonu pod opisem wyniku. */
+.me-cfd {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 68px;
+  padding: 11px 18px 11px 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 20px;
+  background: #1e1e25;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.me-go {
+  container-type: inline-size;
+}
+/* Bez odliczania mieści się obok przycisku. */
+.me-go > .me-cfd:nth-child(2) {
+  flex: 1 1 292px;
+  max-width: 420px;
+}
+@container (min-width: 846px) {
+  .me-go > .me-cfd {
+    flex: 1 1 292px;
+    max-width: 400px;
+    margin-left: auto;
+  }
+}
+.me-tell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin-top: 8px;
+}
+/* Obok przycisku opis bierze całe wolne miejsce, a przycisk w osobnym wierszu ma pełną szerokość. */
+.me-tell > .me-story {
+  flex: 99 1 300px;
+  margin: 0;
+}
+.me-tell > .me-cfd {
+  flex: 1 1 330px;
+}
+.me-cfd:hover {
+  border-color: var(--acid);
+  background: #262630;
+}
+.me-cfd > svg:first-child {
+  flex: none;
+  width: 48px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #101015;
+}
+.me-cfd g {
+  fill: var(--acid);
+  stroke: var(--acid);
+  stroke-width: 1.6;
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+}
+.me-cfd g.down {
+  fill: var(--pink);
+  stroke: var(--pink);
+}
+.me-cfd rect {
+  stroke: none;
+}
+.me-cfd > svg:last-child {
+  flex: none;
+  transition: translate 0.25s;
+}
+.me-cfd:hover > svg:last-child {
+  translate: 3px 0;
+}
+.me-cfd span {
+  flex: 1;
+  min-width: 0;
+}
+.me-cfd span > b,
+.me-cfd small {
+  display: block;
+  line-height: 1.35;
+}
+.me-cfd span > b {
+  font-size: 17px;
+  font-weight: 730;
+  letter-spacing: -0.03em;
+}
+.me-cfd small {
+  font-size: 14px;
+  color: #c6c3d2;
+  font-variant-numeric: tabular-nums;
+}
+.me-cfd small b {
+  margin-right: 5px;
+  color: white;
+  font-weight: 750;
+}
+.me-cfd small .plus {
+  color: var(--acid);
+}
+.me-cfd small .minus {
+  color: var(--pink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .me-cfd:hover g {
+    animation: me-cfd-tick 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .me-cfd:hover g:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .me-cfd:hover g:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .me-cfd:hover g:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+}
+@keyframes me-cfd-tick {
+  35% {
+    transform: translateY(-4px) scaleY(1.12);
+  }
+  65% {
+    transform: translateY(2px) scaleY(0.94);
+  }
+}
+@media (max-width: 640px) {
+  .me-cfd,
+  .me-go > .me-cfd:nth-child(n) {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
 .me-peek {
   display: flex;
   align-items: center;

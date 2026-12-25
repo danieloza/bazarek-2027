@@ -19,6 +19,7 @@ import { useComparison } from './components/ui/Comparisons'
 import { Panel, Profile } from './Panel'
 import { profileLink } from './profile'
 import { curtain, type Route } from './curtain'
+import { dip } from './dip'
 import { flyHome } from './flight'
 import { prepareVoice } from './voice'
 import { Film, type Spot } from './Film'
@@ -28,6 +29,7 @@ import { deskTitle, joined } from './cfd/pass'
 
 // Animacja CFD i gra mają własne sceny, więc wczytują się dopiero po wejściu.
 const cfdIntro = () => import('./cfd/Intro')
+const cfdPrime = () => import('./cfd/prime')
 // Po nowym wdrożeniu pliki starej wersji znikają z serwera, więc karta otwarta wcześniej musi się odświeżyć.
 const Stale = () => (
   <main className="cfd-wait">
@@ -39,6 +41,7 @@ const Stale = () => (
 )
 const CfdIntro = lazy(() => cfdIntro().catch(() => ({ default: Stale })))
 const CfdWatcher = lazy(() => import('./cfd/Watcher').catch(() => ({ default: () => null })))
+const CfdBell = lazy(() => import('./cfd/Bell').catch(() => ({ default: () => null })))
 // Gra musi być gotowa przed zasłoną, bo nazwa z zasłony siada w nagłówku gry.
 let CfdDesk: typeof import('./cfd/Desk').default | undefined
 const cfdDesk = () =>
@@ -101,6 +104,8 @@ function Logo({ home }: { home: () => void }) {
 }
 export default function App() {
   const [dialog, setDialog] = useState<'play' | 'account' | ''>('')
+  // Czy logo są potrzebne już na górze strony, bo ktoś sięga po dzwonek z gry.
+  const [marks, setMarks] = useState(false)
   const [film, setFilm] = useState<Spot | null>(null)
   const [menu, setMenu] = useState(false),
     [active, setActive] = useState('')
@@ -225,11 +230,17 @@ export default function App() {
   useEffect(() => {
     if ((desk || cfd) && !CfdDesk) void cfdDesk().then(() => deskReady(1))
   }, [desk, cfd])
-  const discover = () => {
-    history.pushState(null, '', CFD)
-    setMenu(false)
-    setView(CFD)
+  const discover = (e?: MouseEvent) => {
+    const go = () => {
+      history.pushState(null, '', CFD)
+      setMenu(false)
+      setView(CFD)
+    }
+    const prepare = () => void cfdPrime().then(({ prime }) => prime(), () => {})
+    void dip(go, prepare, e?.currentTarget)
   }
+  const plays = player && joined(nick)
+  const toCfd = plays ? trade : discover
   const leave = () => setView('#start')
   // Wyjście z gry na stronę główną, tak żeby przycisk „wstecz” wracał do gry.
   const home = () => {
@@ -385,7 +396,7 @@ export default function App() {
     if ((view === PANEL || view === DESK) && !player) setDialog('account')
   }, [view, player])
   return (
-    <CompanyMarks active={!!here || !!dialog}>
+    <CompanyMarks active={!!here || !!dialog || marks}>
       <div
         id="start"
         onClick={(e) => {
@@ -402,7 +413,12 @@ export default function App() {
       >
         <header
           ref={mast}
-          className={'mast' + (here && !(cfd && bright) ? ' dark' : '') + (handy ? ' handy' : '')}
+          className={
+            'mast' +
+            (here && !(cfd && bright) ? ' dark' : '') +
+            (handy ? ' handy' : '') +
+            (plays && !desk ? ' belled' : '')
+          }
           onClick={(e) => e.stopPropagation()}
         >
           <div onClick={() => setMenu(false)}>
@@ -428,9 +444,17 @@ export default function App() {
             {menu && !profile && player && <button onClick={logout}>Wyloguj się</button>}
           </nav>
           <div className="mast-actions">
+            {/* Gra ma własny dzwonek na swoim pasku. */}
+            {plays && !desk && (
+              <Suspense fallback={<span className="cfd-bell" />}>
+                <CfdBell key={nick} nick={nick} visit={trade} warm={() => setMarks(true)} />
+              </Suspense>
+            )}
             <button
               className="pill solid login"
               aria-current={panel ? 'page' : undefined}
+              // Z dzwonkiem przycisk bywa samą ikoną.
+              title={provider ? nick : undefined}
               onClick={() => (!player ? open('account') : panel ? glide(() => 0) : enter())}
             >
               <span>{provider ? nick : 'Zaloguj się'}</span>
@@ -470,6 +494,7 @@ export default function App() {
           <Panel
             key={phase}
             {...{ entry, draft, provider, nick, account, logout }}
+            cfd={toCfd}
             open={(step) => open('play', step)}
             edit={entry && registrationOpen ? () => edit() : undefined}
           />
@@ -480,7 +505,8 @@ export default function App() {
               header={mast}
               bright={setBright}
               start={trade}
-              label={player && joined(nick) ? 'Wejdź do gry' : 'Zagraj za fake money'}
+              label={plays ? 'Wejdź do gry' : 'Zagraj za fake money'}
+              home={home}
             />
           </Suspense>
         )}
@@ -489,13 +515,13 @@ export default function App() {
             <CfdDesk
               key={nick}
               nick={nick}
-              doors={{ about: discover, leave: home, account: () => enter(), logout }}
+              doors={{ about: () => discover(), leave: home, account: () => enter(), logout }}
             />
           ) : (
             <main className="cfd-wait" />
           ))}
         {/* Pozycje, zlecenia i alarmy działają na całej stronie, więc powiadomienia też. */}
-        {player && (desk || joined(nick)) && (
+        {(desk || plays) && (
           <Suspense>
             <CfdWatcher key={nick} nick={nick} inside={!!desk} visit={trade} />
           </Suspense>
@@ -507,9 +533,9 @@ export default function App() {
               film={setFilm}
               label={label}
               cfd={{
-                label: player && joined(nick) ? 'Graj w CFD' : 'Poznaj CFD demo',
-                go: player && joined(nick) ? trade : discover,
-                warm: () => void cfdIntro().catch(() => {}),
+                label: plays ? 'Graj w CFD' : 'Poznaj CFD demo',
+                go: toCfd,
+                warm: () => void Promise.all([cfdIntro(), cfdPrime()]).catch(() => {}),
               }}
               covered={!!dialog || !!film || separate}
               next={

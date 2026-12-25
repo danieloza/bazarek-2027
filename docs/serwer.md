@@ -1,6 +1,6 @@
 # Serwer na prawdziwy konkurs: plan
 
-Stan na 14 grudnia 2026. To plan, nic z niego jeszcze nie działa. Limity i regulaminy sprawdzone tego samego dnia, linki są przy każdej informacji. Dni pracy to szacunek.
+Stan na 14 grudnia 2026, notowania gry CFD w punkcie 8 na 25 grudnia. To plan, nic z niego jeszcze nie działa. Limity i regulaminy sprawdzone tego samego dnia, linki są przy każdej informacji. Dni pracy to szacunek.
 
 ## W skrócie
 
@@ -225,11 +225,16 @@ Ktoś może uczciwie nazywać się podobnie do streamera. Nie blokujemy mu gry: 
 | TradingView | [Tylko wyświetlanie. Zakaz pobierania danych, obróbki i użytku komercyjnego bez umowy](https://www.tradingview.com/policies/) | Wykres tak, liczenie wyników nie |
 | Krypto, CoinGecko | [10 000 zapytań miesięcznie, wymagany podpis](https://www.coingecko.com/en/api/pricing). [Zapisywanie danych jest odradzane, a zapisane trzeba odświeżać co najmniej raz na 24 godziny](https://www.coingecko.com/en/api_terms) | Prawie. Trzeba zapytać o zapis kursu startowego |
 | Krypto na żywo, Kraken | [Kursy i świece bez klucza, użycie komercyjne po wcześniejszej zgodzie](https://docs-legacy.kraken.com/api/docs/guides/global-intro/). Korzysta z nich gra CFD w demo | Po zgodzie giełdy |
+| Akcje, indeksy, surowce i waluty, Yahoo Finance | [USA i waluty na żywo, GPW i Xetra po 15 minutach, surowce po 30](https://help.yahoo.com/kb/SLN2310.html). Korzysta z nich gra CFD w demo. Nie ma oficjalnego API ani umowy, a plik `robots.txt` tego adresu nie życzy sobie automatów | Tylko demo |
 | Waluty i złoto, NBP | [Darmowe API z kursami i ceną złota](https://api.nbp.pl/) | Tak dla złota. Srebra i platyny nie ma |
 
-Serwisy Stooq i Yahoo odpadają na razie: regulaminu Stooq nie znalazłem, a Yahoo nie ma oficjalnego API.
+Serwisy Stooq i Yahoo odpadają w konkursie: regulaminu Stooq nie znalazłem, a Yahoo nie ma oficjalnego API.
 
-Gra CFD w demo trzyma rachunek w przeglądarce, więc gracz może go zmienić. W prawdziwym konkursie rachunki, ceny wejścia, czas zleceń, margin call i listę ruchów musi prowadzić serwer, a przeglądarka tylko je pokazuje. Akcje, indeksy, surowce i waluty na żywo wymagają osobnego źródła, bo w demo ich kursy są wymyślone.
+Gra CFD w demo trzyma rachunek w przeglądarce, więc gracz może go zmienić. W prawdziwym konkursie rachunki, ceny wejścia, czas zleceń, margin call i listę ruchów musi prowadzić serwer, a przeglądarka tylko je pokazuje.
+
+**Opóźnione kursy można wykorzystać.** Kto ma gdzie indziej kurs na żywo, przez 15 minut wie, co za chwilę zrobi cena w grze. Dla zabawy to nie szkodzi, ale przy nagrodach już tak. Serwer powinien więc wykonywać zlecenie po pierwszym kursie, który powstał na giełdzie po kliknięciu, czyli na GPW kwadrans później. Prostsze wyjście to zostawić w konkursie tylko rynki z kursem na żywo.
+
+**Ile to zapytań.** Otwarta gra pyta naszą funkcję co 10 sekund, czyli 360 razy na godzinę. Poza grą pyta co 30 sekund, gdy gracz ma coś na tych rynkach, a bez tego co 5 minut. Odpowiedź jest wspólna dla wszystkich przez 8 sekund, więc liczba graczy nie zwiększa ruchu do Yahoo. Darmowy Vercel daje [milion zapytań i milion uruchomień funkcji miesięcznie](https://vercel.com/docs/plans/hobby), czyli najwyżej około 2700 godzin gry wszystkich graczy razem. Po przekroczeniu [wstrzymuje stronę](https://vercel.com/docs/limits/fair-use-guidelines), a nie nalicza opłat. Ten plan jest [tylko do użytku osobistego albo niekomercyjnego](https://vercel.com/legal/terms), więc konkurs i tak potrzebuje innego miejsca.
 
 Zlecenia stop i limit, stop loss, take profit i alarmy cenowe demo sprawdza tylko na otwartej stronie, a po powrocie gracza rozlicza zaległy czas ze świec. Serwer musi sprawdzać je przy każdym nowym kursie, także gdy gracza nie ma. Powiadomienie poza stroną (e-mail albo przeglądarka) wymaga osobnej zgody gracza. Godziny handlu i dni wolne serwer powinien brać z kalendarza giełdy, a nie z reguł w `src/cfd/hours.ts`, bo giełda może dopisać wolny dzień albo skrócić sesję. Rysunki, szablony, ulubione i układ strony mogą zostać w przeglądarce, ale wtedy gracz nie zobaczy ich na drugim urządzeniu.
 

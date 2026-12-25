@@ -1,13 +1,29 @@
 /* Powiadomienia gry. Mają zwykłą wielkość, niezależnie od ustawień gry. Na komputerze wyskakują w prawym
    dolnym rogu, bo na górze zasłaniałyby zlecenie, a na telefonie pod nagłówkiem, bo na dole są przyciski kupna. */
+.watch-top {
+  position: fixed;
+  z-index: 41;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
 .watch-stack {
   --way: -1;
   position: fixed;
-  z-index: 40;
   right: 14px;
   bottom: 14px;
   width: min(384px, calc(100vw - 28px));
   pointer-events: none;
+}
+/* Okna mają swój główny przycisk po prawej na dole. */
+dialog .watch-stack {
+  right: auto;
+  left: 14px;
 }
 .watch-stack > * {
   transform-origin: bottom;
@@ -57,6 +73,9 @@
 }
 .watch-note.bad i {
   background: #ffa1d6;
+}
+.watch-note.bad i[data-topic='risk'] {
+  background: #ff8a5c;
 }
 .watch-note i[data-topic='alert'] {
   background: #ffd166;

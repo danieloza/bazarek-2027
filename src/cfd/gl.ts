@@ -1,22 +1,35 @@
 import type { Mat4 } from './math'
 
+// Programy składają się równolegle, dopóki nikt nie pyta o wynik. Pytanie pada więc raz, o wszystkie naraz.
+const checks = new WeakMap<WebGL2RenderingContext, (() => void)[]>()
+export function settle(gl: WebGL2RenderingContext) {
+  for (const check of checks.get(gl) ?? []) check()
+  checks.delete(gl)
+}
+
 export type Program = ReturnType<typeof program>
+// Po dodaniu ostatniego programu trzeba wywołać settle. Dopiero ono zgłasza błędy.
 export function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const p = gl.createProgram()!
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
+  const shaders = (
+    [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ] as const
+  ).map(([type, source]) => {
     const shader = gl.createShader(type)!
     gl.shaderSource(shader, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + source)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader) || 'Nie udało się przygotować sceny.')
     gl.attachShader(p, shader)
-  }
+    return shader
+  })
   gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(p) || 'Nie udało się przygotować sceny.')
+  const check = () => {
+    if (gl.getProgramParameter(p, gl.LINK_STATUS)) return
+    const reasons = [...shaders.map((shader) => gl.getShaderInfoLog(shader)), gl.getProgramInfoLog(p)]
+    throw Error(reasons.find(Boolean) || 'Nie udało się przygotować sceny.')
+  }
+  checks.set(gl, [...(checks.get(gl) ?? []), check])
   const found = new Map<string, WebGLUniformLocation | null>()
   const at = (name: string) => {
     if (!found.has(name)) found.set(name, gl.getUniformLocation(p, name))

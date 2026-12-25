@@ -13,6 +13,7 @@ import {
   ranking,
   ticket,
   title,
+  watchCircle,
 } from './cfd.base'
 
 test('przycisk na stronie głównej prowadzi przez animację i konto do warunków gry', async ({
@@ -60,7 +61,7 @@ test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamkni
   await exchange(context)
   await join(page)
   await choose(page, /^Złoto/)
-  await expect(page.locator('.desk-chart')).toContainText('Kurs wymyślony')
+  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs, opóźniony o 30 min')
   await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
   await expect(ticket(page)).toContainText('Obracasz kwotą 100 000 $')
   await ticket(page).getByRole('button', { name: 'Kup ×100 za 1 000 $' }).click()
@@ -74,6 +75,27 @@ test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamkni
   await expect(mine(page).getByRole('listitem')).toContainText('zamknięta ręcznie')
   await expect(moves(page).locator('.self').first()).toContainText('Ty zamykasz long ×100, Złoto')
   await expect(page.locator('.desk-top')).toContainText('w pozycjach 0 $')
+})
+
+test('nad listą pozycji widać ich łączny wynik, a w historii sumę zamkniętych', async ({ page, context }) => {
+  const market = await exchange(context)
+  await join(page)
+  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
+  const sum = mine(page).locator('.desk-sum')
+  await expect(sum).toHaveCount(0)
+  await ticket(page).getByRole('button', { name: 'Kup ×20 za 1 000 $' }).click()
+  await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
+  await ticket(page).getByRole('button', { name: 'Kup ×100 za 1 000 $' }).click()
+  market.trade(49_750)
+  // Przy tym kursie ×100 traci 559,68 $, a ×20 piątą część tego.
+  await expect(sum).toHaveText(/^Razem\s*-671,62\s\$\s*-33,58%$/)
+  // Pierwsza na liście jest nowsza pozycja, czyli ×100.
+  await mine(page).getByRole('button', { name: 'Zamknij' }).first().click()
+  await expect(sum).toHaveText(/^Razem\s*-111,94\s\$\s*-11,19%$/)
+  await mine(page).getByRole('button', { name: 'Zamknij' }).click()
+  await expect(sum).toHaveCount(0)
+  await mine(page).getByRole('button', { name: 'Historia (2)' }).click()
+  await expect(sum).toHaveText(/^Razem\s*-671,62\s\$\s*-33,58%$/)
 })
 
 test('margin call na prawdziwym kursie zabiera wkład, a reszta rachunku zostaje', async ({
@@ -277,6 +299,284 @@ test('bez grafiki 3D strona CFD od razu pokazuje wszystkie pojęcia', async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await page.locator('.cfd-plain').getByRole('button').click()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Discord' })).toBeVisible()
+  await page.getByRole('button', { name: 'Zamknij' }).click()
+  await page.locator('.cfd-back').click()
+  await expect(page).toHaveURL(/#start$/)
+  await expect(page.locator('.track')).toBeInViewport()
+})
+
+type Area = { x: number; y: number; width: number; height: number }
+// Jaka część każdego miejsca jest limonkowa, różowa albo w kolorze monet. Samo tło jest lila, a napisy czarne.
+async function colors(page: Page, areas: Area[]) {
+  const shot = (await page.screenshot()).toString('base64')
+  return page.evaluate(
+    async ({ shot, areas }) => {
+      const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + shot)).blob())
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+      const g = canvas.getContext('2d')!
+      g.drawImage(image, 0, 0)
+      const k = image.width / innerWidth
+      return areas.map(({ x, y, width, height }) => {
+        const { data } = g.getImageData(x * k, y * k, Math.max(1, width * k), Math.max(1, height * k))
+        const found = { lime: 0, pink: 0, coins: 0 }
+        for (let i = 0; i < data.length; i += 4) {
+          const [red, green, blue] = [data[i], data[i + 1], data[i + 2]]
+          if (green - blue > 40) found.lime += 4 / data.length
+          else if (red - green > 45) found.pink += 4 / data.length
+          else if (blue - red > 25 && red < 140) found.coins += 4 / data.length
+        }
+        return found
+      })
+    },
+    { shot, areas },
+  )
+}
+// Miejsce samych liter, bez pustej reszty wiersza.
+const letters = (page: Page) =>
+  page.locator('.cfd-headline :is(h1 span, p)').evaluateAll((all) =>
+    all.map((el) => {
+      const text = document.createRange()
+      text.selectNodeContents(el)
+      const { x, width } = text.getBoundingClientRect(),
+        { y, height } = el.getBoundingClientRect()
+      return { x, y, width, height }
+    }),
+  )
+const clean = Array(3).fill({ lime: 0, pink: 0, coins: 0 })
+
+test('w tle pierwszego ekranu wykres wpada w wir i omija hasło', async ({ page }, { project }) => {
+  await page.goto('/#cfd')
+  await expect(page.locator('.cfd-headline p')).toBeVisible()
+  const lead = (await letters(page))[2]
+  // Puste miejsce: na komputerze nad hasłem, na telefonie pod nim, z lewej strony monet.
+  const empty =
+    project.name === 'desktop'
+      ? { x: 480, y: 80, width: 860, height: 140 }
+      : { x: 0, y: lead.y + lead.height + 10, width: 150, height: 250 }
+  await expect
+    .poll(async () => (await colors(page, [empty]))[0].lime, { timeout: 20_000 })
+    .toBeGreaterThan(0.02)
+  expect((await colors(page, [empty]))[0].pink).toBeGreaterThan(0.01)
+  expect(await colors(page, await letters(page))).toEqual(clean)
+})
+
+test('hasło strony CFD ma czyste tło w każdym oknie', async ({ page }, { project }) => {
+  test.skip(project.name !== 'desktop', 'Jedna przeglądarka sprawdza wszystkie rozmiary.')
+  await page.goto('/#cfd')
+  await expect(page.locator('.cfd-headline p')).toBeVisible()
+  for (const [width, height] of [
+    [1920, 1080],
+    [1200, 1000],
+    [1100, 1300],
+    [1000, 889],
+    [885, 889],
+    [800, 600],
+    [844, 390],
+    [390, 664],
+    [320, 640],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(async () => colors(page, await letters(page)), { message: `${width}×${height}`, timeout: 6_000 })
+      .toEqual(clean)
+  }
+})
+
+test('za opisem gry płynie ten sam wykres co na reszcie strony', async ({ page }) => {
+  await page.goto('/#cfd')
+  const how = page.locator('.cfd-how')
+  await expect(how.getByRole('heading', { name: 'Jak gramy' })).toBeAttached()
+  const chart = how.locator('.chart-backdrop')
+  // Wypełnia całą szerokość sekcji i nie łapie kliknięć.
+  const [box, room] = await Promise.all([chart.boundingBox(), how.boundingBox()])
+  expect(box).toEqual(room)
+  await expect(chart).toHaveCSS('pointer-events', 'none')
+})
+
+test('gdy karta graficzna nie złoży sceny, strona CFD zostaje zwykłym tekstem', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const ask = WebGL2RenderingContext.prototype.getProgramParameter
+    WebGL2RenderingContext.prototype.getProgramParameter = function (program, name) {
+      return name === this.LINK_STATUS ? false : ask.call(this, program, name)
+    }
+  })
+  await page.goto('/#cfd')
+  await expect(page.locator('.cfd-plain h2')).toHaveCount(6)
+  await expect(page.locator('.cfd-splash')).toHaveCount(0)
+  await expect(page.locator('.mast')).toHaveCSS('opacity', '1')
+})
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`wejście na stronę CFD ${motion === 'reduce' ? 'bez ruchu jest od razu' : 'rozlewa się z klikniętego przycisku'}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/')
+    const button = page.getByRole('button', { name: 'Poznaj CFD demo' })
+    await expect(button).toBeVisible()
+    // Pod znikającym kołem musi już leżeć ciemny początek strony CFD, inaczej ekran by mignął.
+    const seen = await watchCircle(page, '.hero-cfd', '.cfd-splash, .cfd-wait')
+    await button.click()
+    await expect(page).toHaveURL(/#cfd$/)
+    await expect(title(page)).toHaveText('Daj się wkręcić.')
+    await expect.poll(seen).toEqual(motion === 'reduce' ? [] : ['rusza z przycisku', 'gotowe'])
+    await expect(page.locator('.dip')).toHaveCount(0)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    expect(errors).toEqual([])
+  })
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`po przyjęciu warunków ${motion === 'reduce' ? 'gra bez ruchu jest od razu' : 'koło z przycisku odsłania gotowy wykres'}`, async ({
+    page,
+    context,
+  }) => {
+    await exchange(context)
+    await page.emulateMedia({ reducedMotion: motion })
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto('/#cfd-gra')
+    await createAccount(page)
+    await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
+    const accept = page.getByRole('button', { name: 'Akceptuję i gram' })
+    await accept.scrollIntoViewIfNeeded()
+    const seen = await watchCircle(page, '.desk-terms .pill', '.desk-canvas')
+    await accept.click()
+    await expect(title(page)).toHaveText('CFD demo')
+    await expect.poll(seen).toEqual(motion === 'reduce' ? [] : ['rusza z przycisku', 'gotowe'])
+    await expect(page.locator('.dip')).toHaveCount(0)
+    await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    // Panele siadają na miejscach i wejście nie zostawia po sobie żadnego ruchu.
+    await expect(page.locator('.desk')).not.toHaveClass(/landing/)
+    expect(errors).toEqual([])
+  })
+
+test('ze strony CFD przycisk wraca na główną, a „wstecz” prowadzi z powrotem', async ({ page }) => {
+  await page.goto('/#cfd')
+  for (const back of [
+    page.locator('.cfd-back'),
+    page.locator('.cfd-real').getByRole('link', { name: 'Strona główna' }),
+  ]) {
+    await expect(back).toHaveAccessibleName('Strona główna')
+    await back.click()
+    await expect(page).toHaveURL(/#start$/)
+    await expect(page.locator('.track')).toBeInViewport()
+    await expect(page.locator('.cfd')).toHaveCount(0)
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    await page.goBack()
+    await expect(title(page)).toHaveText('Daj się wkręcić.')
+  }
+})
+
+test('powrót ze strony CFD przechodzi przez wir, także z połowy filmu, i nic po nim nie zostaje', async ({
+  page,
+}) => {
+  test.slow()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#cfd')
+  for (const at of [0, 2.6]) {
+    await expect(page.locator('.cfd-splash')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.cfd-splash')).toBeHidden({ timeout: 45_000 })
+    await page.evaluate((at) => scrollTo({ top: innerHeight * at, behavior: 'instant' }), at)
+    // W połowie filmu nagłówka nie ma, a przycisk dalej jest pod ręką.
+    if (at) await expect(page.locator('.mast')).toHaveCSS('opacity', '0', { timeout: 20_000 })
+    await expect(page.locator('.cfd-back')).toBeInViewport({ ratio: 1 })
+    await page.locator('.cfd-back').click()
+    await expect(page.locator('.whirl')).toBeVisible()
+    await expect(page.locator('.whirl')).toHaveCount(0, { timeout: 30_000 })
+    await expect(page).toHaveURL(/#start$/)
+    await expect(page.locator('.track')).toBeInViewport()
+    await expect(page.locator('.mast')).toHaveCSS('opacity', '1')
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+    if (!at) await page.goBack()
+  }
+  expect(errors).toEqual([])
+})
+
+test('przycisk powrotu niczego nie zasłania na żadnym ekranie', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Rozmiary sprawdza komputer.')
+  await page.goto('/#cfd')
+  await expect(page.locator('.cfd-back')).toBeVisible()
+  const met: string[] = []
+  for (const [width, height] of [
+    [320, 568],
+    [320, 640],
+    [390, 844],
+    [667, 375],
+    [740, 360],
+    [844, 390],
+    [932, 430],
+    [885, 889],
+    [1024, 768],
+    [1280, 600],
+    [1440, 700],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const place of ['.cfd-headline', '.cfd-ring']) {
+      await page
+        .locator(place)
+        .evaluate((el) =>
+          scrollTo(0, el.matches('.cfd-ring') ? el.getBoundingClientRect().top + scrollY : 0),
+        )
+      // Zwijanie i rozwijanie trwa chwilę, a okrąg mierzy się po zmianie rozmiaru.
+      await page.waitForTimeout(350)
+      const names = await page.evaluate(() => {
+        const back = document.querySelector('.cfd-back')!.getBoundingClientRect()
+        const text = (el: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return [...range.getClientRects()]
+        }
+        const near = (name: string, boxes: DOMRect[]) =>
+          boxes.some(
+            (b) =>
+              b.width &&
+              b.left < back.right + 4 &&
+              b.right > back.left - 4 &&
+              b.top < back.bottom + 2 &&
+              b.bottom > back.top - 2,
+          )
+            ? [name]
+            : []
+        const all = (query: string) => [...document.querySelectorAll(query)]
+        // Podpisy biegną po łuku, więc liczy się miejsce każdej litery, a nie prostokąt wokół napisu.
+        const letters = (el: Element) => {
+          const label = el as SVGTextElement,
+            svg = label.ownerSVGElement!.getBoundingClientRect()
+          return Array.from({ length: label.getNumberOfChars() }, (_, i) => {
+            const { x, y, width, height } = label.getExtentOfChar(i)
+            return new DOMRect(svg.x + x, svg.y + y, width, height)
+          })
+        }
+        return [
+          ...(back.left < 0 || back.right > innerWidth || back.height < 44 || back.width < 44 ? ['rozmiar'] : []),
+          ...near('nagłówek', all('.mast .brand, .mast-actions button').map((el) => el.getBoundingClientRect())),
+          ...near('hasło', all('.cfd-headline p').flatMap(text)),
+          ...near('podpisy okręgu', all('.cfd-labels text').flatMap(letters)),
+          ...near('opis pojęcia', all('.cfd-copy .on, .cfd-pager, .cfd-cta').map((el) => el.getBoundingClientRect())),
+        ]
+      })
+      for (const name of names) met.push(`${width}×${height}, ${place}: ${name}`)
+    }
+  }
+  expect(met).toEqual([])
+})
+
+test('strona CFD mówi, kiedy działają rynki i co gracz ma na wykresie', async ({ page }) => {
+  await page.goto('/#cfd')
+  const steps = page.locator('.cfd-steps')
+  await expect(steps).toContainText('Wszystkie kursy są prawdziwe.')
+  await expect(steps).toContainText('Krypto działa całą dobę, także w weekendy i święta')
+  await expect(steps).toContainText('Po zamknięciu rynku pozycja czeka na jego otwarcie.')
+  for (const word of [/wskaźniki/i, /alarm/i, /zlecenie/i, /stop loss i take profit/i])
+    await expect(steps).toContainText(word)
 })
 
 test('kalkulator pokazuje, kiedy przepada wkład', async ({ page }) => {
@@ -288,6 +588,68 @@ test('kalkulator pokazuje, kiedy przepada wkład', async ({ page }) => {
   await expect(calculator).toContainText('Cały wkład przepadł')
   await calculator.getByRole('button', { name: /Short/ }).click()
   await expect(calculator.locator('strong')).toHaveText('+1 000 $')
+})
+
+test('podpisy w kalkulatorze mieszczą się na wykresie i na nic nie wchodzą', async ({ page }) => {
+  await page.goto('/#cfd')
+  const calculator = page.locator('.cfd-calc')
+  await expect(calculator).toBeAttached()
+  await page.evaluate(() => document.fonts.ready)
+  // Liczy się sam kształt liter, bez pustego miejsca nad nimi i pod nimi.
+  const clashes = () =>
+    calculator.locator('.cfd-calc-chart svg').evaluate((node) => {
+      const svg = node as unknown as SVGSVGElement,
+        g = document.createElement('canvas').getContext('2d')!
+      const boxes = [...svg.querySelectorAll('text')].map((text) => {
+        g.font = getComputedStyle(text).font
+        const name = text.textContent!.trim(),
+          ink = g.measureText(name),
+          { x, width } = text.getBBox(),
+          base = text.getStartPositionOfChar(0).y
+        return {
+          name,
+          left: x,
+          right: x + width,
+          top: base - ink.actualBoundingBoxAscent,
+          bottom: base + ink.actualBoundingBoxDescent,
+        }
+      })
+      const path = svg.querySelector('path')!,
+        lines = [...svg.querySelectorAll('line')].map((line) => line.y1.baseVal.value),
+        steps = Math.ceil(path.getTotalLength() / 2),
+        curve = Array.from({ length: steps }, (_, i) => path.getPointAtLength(i * 2)),
+        { cx, cy, r } = svg.querySelector('circle')!,
+        reach = r.baseVal.value + parseFloat(getComputedStyle(svg.querySelector('circle')!).strokeWidth) / 2
+      return boxes.flatMap((box, i) => {
+        const other = boxes[1 - i],
+          near = (y: number, gap: number) => y > box.top - gap && y < box.bottom + gap,
+          beside = (from: number, to: number) => from < box.right && to > box.left
+        return Object.entries({
+          'wychodzi poza wykres': box.top < 0 || box.bottom > svg.viewBox.baseVal.height,
+          'dotyka linii': lines.some((y) => near(y, 1.2)),
+          'zasłania koniec linii':
+            beside(cx.baseVal.value - reach, cx.baseVal.value + reach) && near(cy.baseVal.value, reach),
+          'leży na wykresie': curve.some(({ x, y }) => beside(x, x) && near(y, 2.5)),
+          'zachodzi na drugi podpis':
+            beside(other.left, other.right) && other.top < box.bottom && other.bottom > box.top,
+        })
+          .filter(([, wrong]) => wrong)
+          .map(([what]) => box.name + ' ' + what)
+      })
+    })
+  const found: string[] = []
+  for (const side of ['Long', 'Short']) {
+    await calculator.getByRole('button', { name: side }).click()
+    for (const lever of ['×20', '×50', '×100']) {
+      await calculator.getByRole('button', { name: lever, exact: true }).click()
+      await expect(calculator.getByText('Tu przepada wkład')).toBeAttached()
+      for (const move of ['-5', '-1', '0', '0.1', '1.5', '5']) {
+        await calculator.getByRole('slider').fill(move)
+        found.push(...(await clashes()).map((what) => `${side} ${lever}, ruch ${move}%: ${what}`))
+      }
+    }
+  }
+  expect(found).toEqual([])
 })
 
 test('strona CFD, warunki i gra mieszczą się na każdej szerokości', async ({ page, context, isMobile }) => {

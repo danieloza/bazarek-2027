@@ -5,7 +5,12 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 const { createSkinPricesHandler } = require('./api/skin-prices.cjs')
-const skinPrices = createSkinPricesHandler(require('./public/dzikie.json').skins)
+const { createMarketPricesHandler } = require('./api/market-prices.cjs')
+// Te same funkcje, które na serwerze Vercela stoją pod /api.
+const doors = {
+  '/api/skin-prices': createSkinPricesHandler(require('./public/dzikie.json').skins),
+  '/api/market-prices': createMarketPricesHandler(),
+}
 
 export default defineConfig({
   base: './',
@@ -13,12 +18,12 @@ export default defineConfig({
   // Skrypt pakujący zapisuje tu paczki ZIP. Próba obserwowania zablokowanego pliku wyłączała serwer.
   server: { watch: { ignored: ['**/qa/**', '**/*.zip', '**/tests/.results/**'] } },
   plugins: [react(), tailwind(), {
-    name: 'skin-prices',
+    name: 'api',
     configureServer(server) {
-      server.middlewares.use('/api/skin-prices', skinPrices)
+      for (const [path, door] of Object.entries(doors)) server.middlewares.use(path, door)
     },
     configurePreviewServer(server) {
-      server.middlewares.use('/api/skin-prices', skinPrices)
+      for (const [path, door] of Object.entries(doors)) server.middlewares.use(path, door)
     },
   }],
 })

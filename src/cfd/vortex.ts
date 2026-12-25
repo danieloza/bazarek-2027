@@ -4,6 +4,7 @@ import {
   clamp,
   cross,
   dice,
+  dot,
   eio,
   eout,
   lerp,
@@ -22,6 +23,7 @@ import {
   type Vec3,
 } from './math'
 import { INK, LAYOUT, LIME, mesh, PINK, type Color } from './mesh'
+import { train, type Quiet } from './train'
 
 // Pierwsza część animacji. Zamiast kawy kurs leje się do wielkiej monety, a w środku kręci się płynny rynek.
 // Czas ft to sekundy filmu z pliku wzorcowego: 0,12–0,6 strumień spada, 1,1–2,0 najazd kamery,
@@ -64,7 +66,7 @@ float lift(float r){float d=r-uWave.w;
   return -uWave.x*exp(-r*r/(uWave.y*uWave.y))+uWave.z*cos(d*4.6)*exp(-d*d*1.3)-uBend*r*r;}
 `
 // Smugi: kąt rośnie z logarytmem odległości, więc spirala wygląda tak samo blisko środka i przy horyzoncie.
-const MARBLE = `uniform float uWind,uTurn;
+export const MARBLE = `uniform float uWind,uTurn;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float noise(vec3 x){vec3 i=floor(x),f=x-i;f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -314,6 +316,7 @@ export function vortex(gl: WebGL2RenderingContext) {
     void main(){float e=smoothstep(0.,.03,T.x)*(1.-smoothstep(.97,1.,T.x));O=texture(uBands,T)*e*uShow;}`,
   )
   const object = solid(gl)
+  const chart = train(gl, object)
 
   const sea = grid(gl, 240, 120),
     tube = grid(gl, 40, 160),
@@ -393,16 +396,22 @@ export function vortex(gl: WebGL2RenderingContext) {
     dive: number
     // Sekundy od wejścia na stronę: ruch, który trwa także wtedy, gdy nikt nie przewija.
     idle: number
+    // Sekundy, odkąd widać pierwszy ekran.
+    shown: number
     aspect: number
+    // Układ jak na telefonie: hasło nad monetami, a nie obok nich.
+    small: boolean
+    // Wygładzone położenie kursora i to, czy w ogóle jest nad stroną, od 0 do 1.
     mx: number
     my: number
+    hand: number
   }
-  function camera({ ft, dive, aspect, mx, my }: Shot) {
+  function camera({ ft, dive, aspect, small, mx, my }: Shot) {
     const [far, high, pitch, fov, side] = track(CAMERA, ft)
-    // Na pionowym ekranie moneta musi zmieścić się na szerokość i stoi niżej, pod nagłówkiem.
-    const tall = 1 - smooth(seg(aspect, 0.9, 1.45)),
+    // W wąskim oknie moneta musi zmieścić się na szerokość, a na telefonie stoi niżej, pod hasłem.
+    const tall = small ? 1 : 0,
       calm = 1 - smooth(seg(ft, 1.1, 2.1))
-    const back = lerp(1, lerp(1, clamp(0.8 / aspect, 1, 1.95), calm), tall)
+    const back = lerp(1, clamp((small ? 0.8 : 1.45) / aspect, 1, 1.95), calm)
     const eye: Vec3 = [mx * 0.35 * (1 - calm * 0.4), high * back + my * 0.12, far * back]
     const angle = (pitch * Math.PI) / 180
     const target = add(eye, [-mx * 0.03, -Math.sin(angle), -Math.cos(angle)])
@@ -423,8 +432,14 @@ export function vortex(gl: WebGL2RenderingContext) {
     // Punkt w przestrzeni, który na ekranie wypada w (x, y), w podanej odległości.
     const anchor = (x: number, y: number, depth: number) =>
       add(eye, scale(add(ahead, add(scale(right, x * t * aspect), scale(up, y * t))), depth))
-    return { eye, PV, right, up, anchor, wide: t * aspect }
+    // Odległość punktu od obiektywu. 1 to środek monety na pierwszym ekranie.
+    const depth = (p: Vec3) => dot(sub(p, eye), ahead) / (22 * back)
+    return { eye, PV, right, up, anchor, depth, tall, wide: t * aspect }
   }
+
+  // Głębokość lejka pośrodku płynu.
+  const sink = (ft: number) =>
+    0.24 * seg(ft, 0.56, 0.8) + 0.3 * smooth(seg(ft, 2.35, 2.6)) + 0.5 * smooth(seg(ft, 2.9, 3.5))
 
   function drawStream(shot: Shot, cam: ReturnType<typeof camera>) {
     const { ft, idle, dive } = shot
@@ -442,6 +457,14 @@ export function vortex(gl: WebGL2RenderingContext) {
   }
 
   return {
+    // Dopasowuje tor wykresu do kształtu ekranu i do napisów, których nie może zasłonić.
+    lay: (aspect: number, small: boolean, quiet: Quiet[]) =>
+      chart.lay(
+        camera({ ft: 0.84, dive: 0, idle: 0, shown: 0, aspect, small, mx: 0, my: 0, hand: 0 }),
+        quiet,
+      ),
+    // Środek wiru na obrazie, w zakresie od -1 do 1.
+    eye: (shot: Shot) => project(camera(shot).PV, [0, -sink(shot.ft), 0]),
     // Sam strumień na przezroczystym tle. Trafia na warstwę nad nagłówkiem strony.
     pour(shot: Shot) {
       drawStream(shot, camera(shot))
@@ -450,9 +473,7 @@ export function vortex(gl: WebGL2RenderingContext) {
       const { ft, dive, idle, aspect } = shot
       const cam = camera(shot)
       const wave = [
-        lerp(0, 0.24, seg(ft, 0.56, 0.8)) +
-          lerp(0, 0.3, smooth(seg(ft, 2.35, 2.6))) +
-          lerp(0, 0.5, smooth(seg(ft, 2.9, 3.5))),
+        sink(ft),
         lerp(lerp(0.4, 0.62, seg(ft, 2.3, 2.7)), 1.25, smooth(seg(ft, 2.9, 3.5))),
         0.045 * (seg(ft, 0.56, 0.62) - seg(ft, 0.8, 1.2)) + 0.11 * (seg(ft, 2.45, 2.6) - seg(ft, 2.95, 3.5)),
         ft < 2 ? Math.max(0, ft - 0.56) * 3.2 : 0.7 + Math.max(0, ft - 2.45) * 3.2,
@@ -611,6 +632,14 @@ export function vortex(gl: WebGL2RenderingContext) {
             0.35,
             -0.55 + 0.1 * Math.sin(idle * 0.5),
           )
+      }
+      // Najazd kamery wciąga cały wykres w wir, zanim obiektyw znajdzie się nad płynem.
+      const pull = seg(ft, 0.85, 1.42) ** 1.35
+      if (pull < 1) {
+        common(object)
+        object.unit('uArt', 0)
+        object.set('uBack', 0.72, 0.69, 0.91)
+        chart.draw(cam, shot, pull)
       }
       drawStream(shot, cam)
     },

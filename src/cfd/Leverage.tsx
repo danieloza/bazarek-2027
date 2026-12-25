@@ -6,7 +6,7 @@ import { dollars, gain, lever as times } from './format'
 const LEVERS = [1, 2, 5, 10, 20, 50, 100]
 const STAKE = 1000
 // Kształt przykładowego notowania. Zaczyna i kończy się na zerze, więc koniec linii wyznacza suwak.
-const NOISE = [0, 0.5, 0.1, 0.9, 0.35, -0.45, 0.2, -0.7, -0.2, 0.6, 0.15, -0.35, 0.3, -0.1, 0]
+const NOISE = [0, 0.5, 0.1, 0.9, 0.35, -0.45, 0.2, -0.7, -0.2, 0.6, 0.15, -0.35, 0.2, -0.1, 0]
 const W = 640,
   H = 340,
   RANGE = 5.6
@@ -21,6 +21,9 @@ export function Leverage() {
   const dead = raw <= -STAKE
   const result = Math.max(-STAKE, raw)
   const limit = (long ? -100 : 100) / lever
+  // Pas straty przy ×20 jest niższy od tekstu, więc podpis staje po drugiej stronie linii. W szerszym pasie
+  // trzyma się krawędzi wykresu, bo tam nie dochodzi linia ceny.
+  const edge = Math.abs(limit) > 4 ? y(limit) : long ? H : 0
   const points = NOISE.map((v, i) => {
     const k = i / (NOISE.length - 1)
     return [k * (W - 60), y(Math.max(-RANGE + 0.2, Math.min(RANGE - 0.2, move * k + v * 0.9)))]
@@ -69,7 +72,8 @@ export function Leverage() {
       <div className="cfd-calc-chart">
         <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           <line className="open" x2={W} y1={y(0)} y2={y(0)} />
-          <text x={W} y={move > 0 ? y(0) + 22 : y(0) - 9} textAnchor="end">
+          {/* Podpis mieści się na styk między kropką na końcu ceny a linią straty przy ×100. */}
+          <text x={W} y={move > 0 ? y(0) + 25 : y(0) - 10.5} textAnchor="end">
             Cena otwarcia
           </text>
           {Math.abs(limit) < RANGE && (
@@ -81,14 +85,13 @@ export function Leverage() {
                 height={limit < 0 ? H - y(limit) : y(limit)}
               />
               <line className="limit" x2={W} y1={y(limit)} y2={y(limit)} />
-              {/* Przy ×100 linia jest tak blisko otwarcia, że podpis musi stanąć po drugiej stronie. */}
-              <text className="limit" x="4" y={limit < 0 ? y(limit) + 21 : y(limit) - 9}>
+              <text className="limit" x="4" y={edge} dy={long ? '-0.5em' : '1.2em'}>
                 Tu przepada wkład
               </text>
             </>
           )}
           <path d={path} />
-          <circle cx={endX} cy={endY} r="8" />
+          <circle cx={endX} cy={endY} r="7" />
         </svg>
       </div>
       <div className="cfd-calc-out" aria-live="polite">
