@@ -1,0 +1,85 @@
+# Gra CFD: wspólny ranking, konta i nowe zasady
+
+Projekt z 26 grudnia 2026. Decyzje Daniela: robimy wszystko naraz (rywale i dziennik, trening na historii, zasady prawdziwego CFD, wspólny ranking), serwer na Cloudflare, logowanie Discord, Twitch, Kick i YouTube, administrator danych Daniel Danek z publicznym e-mailem, commity etapami na gałęzi `feat/cfd-liga`, push i wdrożenie dopiero na jego słowo. Zero kosztów.
+
+## Dlaczego Cloudflare
+
+| | Cloudflare Workers i D1 | Vercel Hobby z bazą |
+| --- | --- | --- |
+| Umowa powierzenia danych (RODO) | [część regulaminu](https://www.cloudflare.com/terms/), punkt 6.1 | [tylko plany Pro i Enterprise](https://vercel.com/legal/dpa) |
+| Użytek | bez zakazu komercyjnego w regulaminie | [osobisty, niekomercyjny](https://vercel.com/docs/plans/hobby) |
+| Limity | [100 000 zapytań dziennie, 10 ms procesora na zapytanie](https://developers.cloudflare.com/workers/platform/limits/), [5 mln odczytów i 100 000 zapisów wierszy dziennie](https://developers.cloudflare.com/d1/platform/pricing/) | [1 mln zapytań i 4 godziny procesora miesięcznie](https://vercel.com/docs/plans/hobby) |
+| Zadanie co minutę | tak | raz dziennie |
+
+[Turso na darmowym planie nie daje umowy powierzenia](https://turso.tech/pricing.md), dlatego odpadło.
+
+Strona, serwer i baza stoją pod jednym adresem `*.workers.dev`, więc ciasteczko sesji jest własne i działa w Safari. Kursy z Yahoo dalej podaje funkcja na Vercelu (`api/market-prices.cjs`), bo tam sprawdzone jest, że źródło odpowiada. Nie idą tam żadne dane graczy.
+
+## Zasady rachunku (`src/cfd/ledger.ts`, te same w przeglądarce i na serwerze)
+
+- **Podejścia.** Po wyzerowaniu gracz może zacząć od nowa w tej samej rundzie. Dostaje kolejne 10 000 $, ale wynik liczy się od wszystkich otrzymanych pieniędzy: `wartość / (10 000 × podejścia) − 1`. Drugie podejście zaczyna więc od −50%. Dzięki temu nie opłaca się grać vabank do skutku.
+- **Koszt nocy.** Każdej nocy o 23:00 czasu polskiego, także w weekend, pozycja płaci część kwoty, którą obraca: krypto 0,05%, reszta 0,02%. Koszt pomniejsza wynik pozycji i przybliża margin call. Stawka zapisuje się w pozycji przy otwarciu, więc pozycje sprzed tej zmiany nic nie płacą.
+- **Część pozycji.** Można zamknąć 25, 50 albo 75%. Reszta gra dalej na tych samych warunkach. Gdy zostałoby mniej niż 10 $, zamyka się całość.
+- **Kroczący stop loss.** Podąża za najlepszą ceną w stałym odstępie i nigdy się nie cofa. W obrębie jednej świecy najpierw sprawdzamy stary poziom, dopiero potem go przesuwamy, bo nie wiemy, co było wcześniej.
+
+## Rywale z rynku
+
+Punkty odniesienia liczone z prawdziwych kursów od początku rundy: „Kup i trzymaj” Bitcoina, WIG20 i złoto oraz robot, który gra przecięcie średnich na Bitcoinie. W rankingu mają podpis „punkt odniesienia” i inny wygląd. Nie zajmują miejsc: gracz widzi, kogo z nich wyprzedza.
+
+## Dziennik i karta
+
+Krzywa rachunku, skuteczność, średni zysk i strata, największy spadek, koszt spreadu i nocy, wynik na każdym instrumencie, najlepszy i najgorszy ruch. Notatka do pozycji zostaje w przeglądarce. Karta wyniku to PNG 1:1 i 9:16 ze znakiem „powered by DANIELOZA”.
+
+## Trening na historii
+
+Osobny rachunek 10 000 $, który nie dotyka rundy. Gracz wybiera instrument i dzień albo losuje moment, a świece odsłaniają się po kolei, krokiem albo same. Zasady i zlecenia są te same co w grze. Data jest zasłonięta do końca treningu, żeby nikt nie grał z pamięci.
+
+## Serwer (`worker/`)
+
+Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i ranking liczy serwer.
+
+| Zapytanie | Co robi |
+| --- | --- |
+| `GET /api/konto` | kto jest zalogowany i jakie logowania działają |
+| `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth z `state` i PKCE |
+| `POST /api/konto/nick` | nick dla kont YouTube, bo od Google bierzemy tylko numer konta |
+| `POST /api/wyjscie`, `DELETE /api/konto` | wylogowanie, usunięcie konta |
+| `GET /api/konto/dane` | wszystkie dane gracza w jednym pliku |
+| `GET /api/cfd/rachunek`, `POST /api/cfd/ruch` | rachunek gracza i jego ruchy: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście |
+| `GET /api/cfd/ranking`, `GET /api/cfd/gracz/:id` | wspólny ranking, ruchy, sentyment, karta gracza |
+
+**Baza.** `players` (platforma, numer konta, nick, data założenia konta na platformie, wersja sesji), `accounts` (gracz, runda, stan rachunku jako JSON, wolne środki, podejścia, wersja), `positions` (kopia otwartych pozycji do liczenia rankingu w SQL i najbliższe ceny, przy których coś się dzieje), `trades` (historia ruchów), `prices` (ostatni kurs i chwila, do której rynek jest rozliczony), `used` (numery wykonanych poleceń). Zapis rachunku przechodzi tylko przy zgodnej wersji, więc dwa równoczesne ruchy nie wydadzą tych samych pieniędzy.
+
+**Zegar.** Co minutę serwer bierze świece minutowe instrumentów, na których ktoś gra, i rozlicza tylko te rachunki, których ceny graniczne zostały dotknięte. Zaległości nadrabia z historii.
+
+## Ochrona przed oszustami
+
+| Oszustwo | Zabezpieczenie |
+| --- | --- |
+| Zmiana rachunku w przeglądarce | rachunek prowadzi serwer, przeglądarka wysyła tylko polecenia |
+| Podanie własnej ceny albo godziny | cenę i czas bierze serwer |
+| Znajomość kursu przed grą (GPW i Xetra 15 minut, surowce 30) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
+| Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |
+| Granie vabank do skutku | wynik liczony od pieniędzy ze wszystkich podejść |
+| Kilka kont | jedno konto na numer z platformy, oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
+| Usunięcie konta i powrót z czystym rachunkiem | do końca rundy zostaje sam skrót numeru konta |
+| Automaty | limit poleceń na minutę dla konta |
+| Obce strony wysyłające polecenia | sprawdzanie `Origin`, ciasteczko `HttpOnly`, `Secure`, `SameSite=Lax` |
+| Podszywanie się pod streamera | zastrzeżone nicki |
+
+Adresów IP nie zapisujemy. Nie ma panelu administratora w sieci: przegląd i ukrywanie nicków to polecenia z komputera Daniela.
+
+## Gra bez konta
+
+Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak samo działa kopia z pliku i strona bez serwera.
+
+## Co robi Daniel
+
+Konto Cloudflare, cztery darmowe aplikacje logowania i wpisanie ich kluczy. Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie pokazuje.
+
+## Czego jeszcze nie wiemy
+
+- Czy minuta pracy zegara mieści się w 10 ms procesora przy większej liczbie instrumentów. Do zmierzenia.
+- Czy Kraken odpowiada serwerom Cloudflare. Do sprawdzenia po założeniu konta, w zapasie jest droga przez Vercel.
+- Regulaminu i polityki prywatności nie sprawdzał prawnik.
+- Yahoo nie ma oficjalnego API ani umowy na dalsze pokazywanie kursów. Gra jest darmowa i bez nagród.
