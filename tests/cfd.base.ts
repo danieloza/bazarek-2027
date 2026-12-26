@@ -48,6 +48,13 @@ export async function exchange(
   const sockets = new Set<WebSocketRoute>()
   let serial = 1000
   const send = (ws: WebSocketRoute, message: object) => ws.send(JSON.stringify(message))
+  // Kurs z podsumowaniem doby. Prawdziwa giełda przysyła go na wejściu i po każdej transakcji.
+  const opening = state.price
+  const ticker = (ws: WebSocketRoute, symbol: string, type: 'snapshot' | 'update') => {
+    const { price: last, low } = state
+    const data = { symbol, last, low: low || last * 0.999, high: last * 1.001 }
+    send(ws, { channel: 'ticker', type, data: [{ ...data, change_pct: (last / opening - 1) * 100 }] })
+  }
   await context.route('https://api.kraken.com/**', async (route) => {
     state.asked++
     if (!state.works) return route.abort()
@@ -75,10 +82,12 @@ export async function exchange(
       const { method, req_id, params } = JSON.parse(String(raw)) as {
         method: string
         req_id?: number
-        params?: { channel: string; symbol: string[] }
+        params?: { channel: string; symbol: string[]; snapshot?: boolean }
       }
       if (method === 'ping' && !state.mute) send(ws, { method: 'pong', req_id })
-      if (method !== 'subscribe' || params?.channel !== 'trade') return
+      if (method !== 'subscribe' || !params?.snapshot) return
+      if (params.channel === 'ticker')
+        return params.symbol.forEach((symbol) => ticker(ws, symbol, 'snapshot'))
       // Na wejściu przychodzą też starsze transakcje. Ich cena nie może niczego zmienić.
       for (const symbol of params.symbol)
         send(ws, {
@@ -112,12 +121,14 @@ export async function exchange(
     // Transakcja na bitcoinie po nowej cenie.
     trade(price: number) {
       state.price = price
-      for (const ws of sockets)
+      for (const ws of sockets) {
         send(ws, {
           channel: 'trade',
           type: 'update',
           data: [{ symbol: 'BTC/USD', price, trade_id: ++serial }],
         })
+        ticker(ws, 'BTC/USD', 'update')
+      }
     },
   })
 }

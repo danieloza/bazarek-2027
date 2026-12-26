@@ -11,6 +11,7 @@ import {
   Minimize2,
   Pencil,
   PhoneCall,
+  RotateCcw,
   Rows2,
   SlidersHorizontal,
   Square,
@@ -29,6 +30,7 @@ import { date, dollars, quote, remaining } from './format'
 import { Grip } from './Grip'
 import { Icon, toned } from './Icon'
 import { START } from './ledger'
+import { Leftovers } from './Leftovers'
 import {
   counts,
   inkOn,
@@ -36,6 +38,7 @@ import {
   plans,
   readLook,
   saveLook,
+  usual,
   type Count,
   type Look,
   type Panel,
@@ -139,6 +142,8 @@ function Floor({
   const [spot, setSpot] = useState(0)
   const [hand, setHand] = useState<Hand>({ tool: 'cross' })
   const [kit, setKit] = useState(false)
+  // Ile razy gracz zresetował każdy z wykresów i gdzie ostatnio.
+  const [cleared, setCleared] = useState({ times: [0, 0, 0, 0], asset: '' })
   const [drawer, setDrawer] = useState<Drawer | ''>('')
   const [pocket, setPocket] = useState(false)
   const [shelf, setShelf] = useState<Shelf>('open')
@@ -155,12 +160,20 @@ function Floor({
   const active = Math.min(spot, look.count - 1),
     cell = look.cells[active],
     asset = assetOf(cell.asset),
-    { price, day: change, open: trading } = view.quotes.get(asset.id)!
+    { price, day: change, open: trading } = view.quotes.get(asset.id)!,
+    [origin, opens] = originOf(asset, view).split(/(?<=^Prawdziwy kurs, )(?=rynek)/)
   const setCell = (i: number, part: Partial<Look['cells'][number]>) =>
     dress({ cells: latest.current.cells.map((c, j) => (j === i ? { ...c, ...part } : c)) })
   const choose = (id: string) => {
     setCell(active, { asset: id })
     setAim(null)
+  }
+  // Wykres znowu wygląda jak na początku. Rysunki, wskaźniki, pozycje, instrument i czas świecy zostają.
+  const untangle = () => {
+    setHand({ tool: 'cross' })
+    setKit(false)
+    setCleared(({ times }) => ({ times: times.map((n, i) => n + +(i === active)), asset: asset.id }))
+    dress({ slot: usual.slot, scale: usual.scale, hide: [] })
   }
   // Kliknięte powiadomienie pokazuje swój instrument na wykresie.
   const { asked } = box
@@ -359,7 +372,11 @@ function Floor({
               <Icon asset={asset} />
               <div>
                 <h2 id="desk-asset">{asset.name}</h2>
-                <small title={`Kursy z ${sourceOf(asset)}`}>{originOf(asset, view)}</small>
+                <small title={`Kursy z ${sourceOf(asset)}`}>
+                  {/* Gdy giełda śpi, a miejsca jest mało, ważniejsze jest to, kiedy ruszy. */}
+                  {opens ? <span className="desk-real">{origin}</span> : origin}
+                  {opens}
+                </small>
               </div>
               <p>
                 <strong>{price ? quote(price, asset) : 'brak kursu'}</strong>
@@ -437,6 +454,19 @@ function Floor({
                   </button>
                   <button
                     type="button"
+                    className="desk-fresh"
+                    aria-label="Zresetuj wykres"
+                    title="Zresetuj wykres: najnowsze świece, zwykłe powiększenie i skala"
+                    onClick={untangle}
+                  >
+                    <RotateCcw
+                      key={cleared.times.join()}
+                      data-turn={cleared.times.some(Boolean) || undefined}
+                    />{' '}
+                    <span>Zresetuj wykres</span>
+                  </button>
+                  <button
+                    type="button"
                     className="desk-grow"
                     aria-label={wide ? 'Zmniejsz wykres' : 'Powiększ wykres'}
                     title={wide ? 'Zmniejsz wykres' : 'Powiększ wykres'}
@@ -460,16 +490,27 @@ function Floor({
                     many={!lonely}
                     active={i === active}
                     activate={() => setSpot(i)}
+                    fresh={cleared.times[i]}
                     take={setHand}
                     deal={dealOf(own.asset)}
                     report={setTrial}
                   />
                 ))}
               </div>
-              {guide && (
+              {guide ? (
                 <p className="desk-guide" role="status">
                   {guide}
                 </p>
+              ) : (
+                cleared.asset === asset.id && (
+                  <Leftovers
+                    key={cleared.times.join()}
+                    look={look}
+                    asset={asset.id}
+                    change={dress}
+                    close={() => setCleared(({ times }) => ({ times, asset: '' }))}
+                  />
+                )
               )}
             </div>
             {dressing && <Looks look={look} change={dress} close={() => setDressing(false)} />}

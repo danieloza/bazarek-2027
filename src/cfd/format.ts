@@ -1,10 +1,17 @@
+const spaced = (whole: string) => whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
 // Kwoty i kursy po polsku: spacja co trzy cyfry, przecinek, dolar na końcu.
 export const amount = (n: number, digits = 0) => {
   const [whole, rest] = Math.abs(n).toFixed(digits).split('.')
   const zero = !Number(whole) && !Number(rest ?? 0)
-  return (
-    (n < 0 && !zero ? '-' : '') + whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (rest ? ',' + rest : '')
-  )
+  return (n < 0 && !zero ? '-' : '') + spaced(whole) + (rest ? ',' + rest : '')
+}
+// Kwota wpisana z klawiatury: jej tekst ze spacją co trzy cyfry i wartość, o ile są w nim jakieś cyfry. Grosze
+// stoją po przecinku albo po kropce, a kropka i trzy cyfry to zwykłe tysiące, jak w „10.000”.
+export function readAmount(raw: string): { text: string; value?: number } {
+  const plain = raw.replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(?!\d))/g, '')
+  const [, digits, mark = '', rest = ''] = plain.match(/^(\d*)(?:([.,])(\d{0,2}))?/)!
+  const whole = digits.replace(/^0+(?=\d)/, '').slice(0, 12)
+  return { text: spaced(whole) + mark + rest, value: whole || rest ? Number(`${whole}.${rest}0`) : undefined }
 }
 export const dollars = (n: number, digits = 0) => amount(n, digits) + '\u00a0$'
 // Wynik ze znakiem, także dodatnim.
@@ -19,6 +26,7 @@ const hours = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-dig
 const days = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', timeZone: zone })
 const dates = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: zone })
 const months = new Intl.DateTimeFormat('pl-PL', { month: 'long', timeZone: zone })
+const briefs = new Intl.DateTimeFormat('pl-PL', { month: 'short', timeZone: zone })
 // Dzień w Polsce jako liczba, żeby dało się liczyć różnicę dni.
 const plain = new Intl.DateTimeFormat('en-CA', { timeZone: zone })
 const dayNumber = (t: number) => Date.parse(plain.format(t)) / 864e5
@@ -52,9 +60,11 @@ export function ago(ms: number) {
 export const clock = (t: number) => hours.format(t)
 export const day = (t: number) => days.format(t)
 export const date = (t: number) => dates.format(t)
+export const month = (t: number) => months.format(t)
+export const shortMonth = (t: number) => briefs.format(t)
 // Miesiąc w mianowniku, od wielkiej litery.
 export const monthName = (t: number) => {
-  const name = months.format(t)
+  const name = month(t)
   return name[0].toUpperCase() + name.slice(1)
 }
 // Miesiąc w dopełniaczu: „listopada”.

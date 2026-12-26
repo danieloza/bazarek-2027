@@ -28,10 +28,13 @@ const times = (n: number, one: string, few: string, many: string) =>
 // Wynik strategii zwykłymi zdaniami.
 function Result({ trial }: { trial: Report }) {
   const hours = trial.span / 36e5,
+    days = Math.round(hours / 24),
     span =
       hours < 48
         ? times(Math.max(1, Math.round(hours)), 'godziny', 'godzin', 'godzin')
-        : `${Math.round(hours / 24)} dni`
+        : days < 730
+          ? `${days} dni`
+          : `${Math.round(days / 365.25)} lat`
   return (
     <div className="desk-trial">
       {trial.deals ? (

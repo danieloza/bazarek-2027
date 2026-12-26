@@ -1,7 +1,9 @@
 import { ChartNoAxesGantt } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { entryOf, kindOf, part, whole, type Deal } from './deal'
 import { amount, lever as times, quote } from './format'
 import { entryFor, LEAST, LEVERS, stakeDown, stakeUp } from './ledger'
+import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
 
 // Kupno i sprzedaż prosto z wykresu, jednym kliknięciem. Wkład, dźwignia, stop loss i take profit
@@ -21,28 +23,33 @@ export function Trade({
   small?: boolean
 }) {
   const { asset, price, live, closed, cash, draft, change, aim, target, open } = deal
-  const stake = Math.min(draft.stake, cash),
-    at = LEVERS.indexOf(draft.lever),
+  const money = useStake(deal),
+    { stake, wrong } = money
+  const at = LEVERS.indexOf(draft.lever),
     poor = cash < LEAST
   const button = (long: boolean) => {
     const word = long ? 'Kup' : 'Sprzedaj',
-      entry = price && entryFor({ asset: asset.id, long }, price)
+      entry = price && entryFor({ asset: asset.id, long }, price),
+      text = entry ? amount(entry, asset.digits) : '…'
     return (
       <button
         type="button"
         className={long ? 'up' : 'down'}
-        disabled={poor || !live || !entry}
-        title={closed || undefined}
+        disabled={poor || !!wrong || !live || !entry}
+        title={closed || wrong || undefined}
         aria-label={
-          entry
+          entry && !wrong
             ? `${word} ${quote(entry, asset)}: ${long ? 'long' : 'short'} ${times(draft.lever)} za ${whole(stake)}`
             : word
         }
         onPointerEnter={() => peek(long)}
-        onClick={() => open(long)}
+        onClick={() => {
+          money.settle()
+          open(long)
+        }}
       >
         <small>{word}</small>
-        <b>{entry ? amount(entry, asset.digits) : '…'}</b>
+        <b style={{ '--n': text.length } as CSSProperties}>{text}</b>
       </button>
     )
   }
@@ -73,10 +80,11 @@ export function Trade({
         <div>
           <Step
             name="Wkład"
-            text={whole(stake)}
-            less={stake > LEAST ? () => change({ stake: stakeDown(stake) }) : undefined}
-            more={stake < cash ? () => change({ stake: stakeUp(stake, cash) }) : undefined}
-          />
+            less={stake > LEAST ? () => money.pick(stakeDown(stake)) : undefined}
+            more={stake < cash ? () => money.pick(stakeUp(stake, cash)) : undefined}
+          >
+            <StakeField money={money} note="desk-quick-note" />
+          </Step>
           <Step
             name="Dźwignia"
             text={times(draft.lever)}
@@ -102,6 +110,7 @@ export function Trade({
           </button>
         </div>
       )}
+      {!small && wrong && <p id="desk-quick-note">{wrong}</p>}
     </div>
   )
 }

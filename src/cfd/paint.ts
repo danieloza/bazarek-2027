@@ -1,4 +1,5 @@
-import { amount, clock, day, quote, share } from './format'
+import { MONTH, WEEK, YEAR } from './calendar'
+import { amount, clock, day, month, quote, share, shortMonth } from './format'
 import { inkOn, type Look } from './look'
 import type { Asset, Candle } from './market'
 import { clamp } from './math'
@@ -56,7 +57,23 @@ const nice = (raw: number) => {
   const power = 10 ** Math.floor(Math.log10(raw))
   return [1, 2, 2.5, 5, 10].find((k) => k * power >= raw * 0.9999)! * power
 }
-const paces = [3e5, 9e5, 18e5, 36e5, 108e5, 216e5, 432e5, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 28 * DAY]
+const paces = [
+  ...[3e5, 9e5, 18e5, 36e5, 108e5, 216e5, 432e5, DAY, 2 * DAY, WEEK, 2 * WEEK],
+  ...[1, 3, 6, 12, 24, 60, 120].map((n) => n * MONTH),
+]
+// Numer odcinka osi czasu, w którym leży chwila t. Od miesiąca wzwyż odcinki idą za kalendarzem.
+const part = (t: number, pace: number) => {
+  if (pace < MONTH) return Math.floor(t / pace)
+  const day = new Date(t)
+  return Math.floor((day.getUTCFullYear() * 12 + day.getUTCMonth()) / (pace / MONTH))
+}
+const year = (t: number) => String(new Date(t).getUTCFullYear())
+// Która to świeca, słowami. Świece od dnia wzwyż zaczynają się o północy czasu uniwersalnego.
+const named = (t: number, step: number) => {
+  if (step < DAY) return `${day(t)}, ${clock(t)}`
+  if (step < MONTH) return `${step === WEEK ? 'tydzień od ' : ''}${day(t)} ${year(t)}`
+  return step < YEAR ? `${month(t)} ${year(t)}` : year(t)
+}
 export const tones = (look: Look): Record<Tone, string> => ({
   entry: '#ffffff',
   burn: look.down,
@@ -93,11 +110,21 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
   const font = (weight: number, size = 12) =>
     (g.font = `${weight} ${size * u}px "Manrope Variable", sans-serif`)
   const relative = look.scale === 'percent',
+    log = look.scale === 'log',
     smooth = kind === 'line' || kind === 'area'
+  // Miesiące i lata wstecz cena bywała kilka razy wyższa albo tysiąc razy niższa, a oś musi pomieścić każdą.
+  const peak = list.reduce((most, c) => Math.max(most, c.h), price * 1.01),
+    least = list.reduce((least, c) => (c.c < least ? c.c : least), price),
+    growth = (p: number, from: number) => {
+      const change = (p / from - 1) * 100
+      return (change > 0.004 ? '+' : '') + share(change, Math.abs(change) < 1000 ? 2 : 0)
+    }
   font(700)
-  const gutter = Math.max(
+  const wide = (text: string) => g.measureText(text).width,
+    gutter = Math.max(
       50 * u,
-      g.measureText(relative ? '+00,00%' : amount(price * 1.01, asset.digits)).width + 18 * u,
+      18 * u +
+        (relative ? Math.max(wide('+00,00%'), wide(growth(peak, least))) : wide(amount(peak, asset.digits))),
     ),
     right = w - gutter,
     floor = h - 21 * u
@@ -111,11 +138,14 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     ground = scene.deck ? clamp(scene.deck - 4 * u, 40 * u, bottom) : bottom
 
   const last = list.length - 1,
-    // Po oddaleniu do końca wszystkie świece wypełniają szerokość.
-    slot = Math.max(scene.slot * u, (right - 12 * u) / list.length),
+    // Po oddaleniu do końca wszystkie świece wypełniają szerokość. Kilka lat to tylko kilka świec, więc zamiast
+    // rosnąć bez końca, stają na środku.
+    full = right - 12 * u,
+    slot = Math.max(scene.slot * u, Math.min(full / list.length, 56 * u)),
+    rim = 10 * u + Math.max(0, full - slot * list.length) / 2,
     edge = last - scene.pan,
-    x = (i: number) => right - 10 * u - (edge - i + 0.5) * slot,
-    at = (px: number) => edge + 0.5 - (right - 10 * u - px) / slot,
+    x = (i: number) => right - rim - (edge - i + 0.5) * slot,
+    at = (px: number) => edge + 0.5 - (right - rim - px) / slot,
     from = clamp(Math.floor(at(0)), 0, last),
     to = clamp(Math.ceil(at(right)), 0, last)
   const head = { ...list[last], c: price }
@@ -126,14 +156,10 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
   for (let i = from; i <= to; i++) seen.push(i)
 
   // Skala logarytmiczna liczy na logarytmach cen, a procentowa tylko inaczej podpisuje oś.
-  const F = look.scale === 'log' ? (p: number) => Math.log(Math.max(p, 1e-9)) : (p: number) => p,
-    G = look.scale === 'log' ? Math.exp : (v: number) => v,
+  const F = log ? (p: number) => Math.log(Math.max(p, 1e-9)) : (p: number) => p,
+    G = log ? Math.exp : (v: number) => v,
     base = list[from].c
-  const words = (p: number) => {
-    if (!relative) return amount(p, asset.digits)
-    const change = (p / base - 1) * 100
-    return (change > 0.004 ? '+' : '') + share(change)
-  }
+  const words = (p: number) => (relative ? growth(p, base) : amount(p, asset.digits))
 
   // Opis świecy i nazwy wskaźników stoją u góry, obok przycisków albo pod nimi.
   const inside = !!pointer && pointer.x < right && pointer.y < floor
@@ -194,7 +220,9 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
   for (const i of seen) {
     const c = candle(i)
     top = Math.max(top, smooth ? c.c : c.h)
-    low = Math.min(low, smooth ? c.c : c.l)
+    // Raz, w kwietniu 2020, ropa zeszła poniżej zera. Skala logarytmiczna tam nie sięga, więc knot tej świecy
+    // biegnie do samego dołu.
+    low = Math.min(low, smooth ? c.c : log && c.l <= 0 ? Math.min(c.o, c.c) : c.l)
   }
   let hi: number, lo: number
   if (scene.range) {
@@ -206,6 +234,7 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     let above = top,
       below = low
     const reach = (p: number, most: number) => {
+      if (log && p <= 0) return
       if (p > top && p - top < span * most) above = Math.max(above, p)
       if (p < low && low - p < span * most) below = Math.min(below, p)
     }
@@ -218,7 +247,8 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     lo = F(below)
     const pad = (hi - lo || Math.abs(hi) * 0.001) * 0.08
     hi += Math.max(pad, ((hi - lo) * Math.min(26 * u, bottom * 0.2)) / bottom)
-    lo -= pad
+    // Cena rosła czasem od prawie zera, a poniżej niego nie ma czego pokazywać.
+    lo = below > 0 && !log ? Math.max(0, lo - pad) : lo - pad
     if (ground < bottom) lo = Math.min(lo, hi - ((hi - F(below)) * bottom) / (ground - 8 * u))
     // Przyciski w rogu nie zasłaniają świec: wykres schodzi pod nie tylko tyle, ile trzeba.
     const under = Math.max(shade.h, beside ? 0 : crown) + 6 * u
@@ -316,7 +346,8 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     const unit = relative ? base / 100 : 1,
       zero = relative ? base : 0,
       gap = nice((hi - lo) / unit / Math.max(2, bottom / pace)) * unit
-    for (let k = Math.ceil((lo - zero) / gap); zero + k * gap < hi; k++) rungs.push(zero + k * gap)
+    for (let k = Math.ceil((lo - zero) / gap); zero + k * gap < hi; k++)
+      if (zero + k * gap >= 0 || low < 0) rungs.push(zero + k * gap)
   }
   for (const v of rungs) {
     const py = y(v)
@@ -327,28 +358,31 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     g.fillText(words(v), right + 8 * u, py)
   }
 
-  // Podziałka czasu: podpis stoi tam, gdzie zaczyna się nowa godzina albo dzień. Noce i święta nie mają świec.
+  // Podziałka czasu: podpis stoi tam, gdzie zaczyna się nowa godzina, dzień, miesiąc albo rok. Noce i święta nie
+  // mają świec. Wśród godzin wyróżnia się nowy dzień, a wśród miesięcy nowy rok.
   const usualGap = Math.max(step, (list[to].t - list[from].t) / Math.max(1, to - from)),
     tempo = paces.find((p) => p >= step && (p / usualGap) * slot > 80 * u) ?? paces[paces.length - 1],
+    bigger = tempo < DAY ? DAY : tempo >= MONTH && tempo < YEAR ? YEAR : 0,
     // Świece dzienne zaczynają się o północy czasu uniwersalnego.
     local = (t: number) => (step >= DAY ? t : t - new Date(t).getTimezoneOffset() * 60_000)
   const shore = Math.min(right - 18 * u, w - scene.foot - 6 * u)
   let free = 0
   g.textAlign = 'center'
   for (const i of seen) {
-    if (!i) continue
     const { t } = list[i],
-      before = local(list[i - 1].t),
       own = local(t),
+      // Pierwsza świeca nie ma poprzedniczki, ale podpis dostaje, jeśli sama zaczyna miesiąc albo rok.
+      before = i ? local(list[i - 1].t) : own - 1,
       px = x(i)
-    if (Math.floor(before / tempo) === Math.floor(own / tempo) || px < free || px > shore) continue
-    const fresh = Math.floor(before / DAY) !== Math.floor(own / DAY),
-      text = tempo >= DAY || step >= DAY || fresh ? day(t) : clock(t),
+    if (part(before, tempo) === part(own, tempo) || px < free || px > shore) continue
+    const fresh = bigger > 0 && part(before, bigger) !== part(own, bigger),
+      small = tempo < DAY ? clock : tempo < MONTH ? day : shortMonth,
+      text = tempo >= YEAR || (fresh && bigger === YEAR) ? year(own) : fresh ? day(t) : small(t),
       half = g.measureText(text).width / 2
     if (px - half < 2 * u || (scene.foot && px + half > shore)) continue
     free = px + half + 26 * u
     if (look.grid) line({ x: px, y: 0 }, { x: px, y: floor }, '#ffffff0c')
-    g.fillStyle = fresh && tempo < DAY ? '#dddbe6' : QUIET
+    g.fillStyle = fresh ? '#dddbe6' : QUIET
     g.fillText(text, px, h - 9 * u)
   }
 
@@ -677,12 +711,12 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     tag(pointer!.y, words(value(pointer!.y)), '#ffffff')
   }
   font(700, 11.5)
-  const moment = step >= DAY ? day(c.t) : `${day(c.t)}, ${clock(c.t)}`,
-    wide = g.measureText(moment).width + 14 * u,
-    start = clamp(x(aimed) - wide / 2, 0, Math.min(right, w - scene.foot - 4 * u) - wide)
+  const moment = named(c.t, step),
+    size = wide(moment) + 14 * u,
+    start = clamp(x(aimed) - size / 2, 0, Math.min(right, w - scene.foot - 4 * u) - size)
   g.fillStyle = 'white'
   g.beginPath()
-  g.roundRect(start, floor + 2 * u, wide, 18 * u, 5 * u)
+  g.roundRect(start, floor + 2 * u, size, 18 * u, 5 * u)
   g.fill()
   g.fillStyle = '#101015'
   g.textAlign = 'left'

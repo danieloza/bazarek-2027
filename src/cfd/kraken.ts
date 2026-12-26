@@ -1,5 +1,5 @@
 import { load, store } from '../model'
-import { assets, type Candle } from './market'
+import { assets, played, type Candle } from './market'
 import { insist, offline, wait, type Hours, type Stats, type Status } from './net'
 
 // Prawdziwe kursy kryptowalut: publiczne dane giełdy Kraken, bez kluczy i bez kosztów.
@@ -8,6 +8,8 @@ const API = 'https://api.kraken.com/0/public/OHLC'
 const LIVE = 'wss://ws.kraken.com/v2'
 const HOUR = 36e5
 const pairs = assets.flatMap((a) => a.pair ?? [])
+// Kursy godzin są potrzebne tylko tam, gdzie grają rywale.
+const known = played.flatMap((a) => a.pair ?? [])
 
 let status: Status = offline ? 'off' : 'wait'
 export const krakenStatus = () => status
@@ -80,12 +82,12 @@ const tell = (next: Status) => {
   status = next
   listeners.forEach((notify) => notify())
 }
-type Trade = { symbol: string; price: number; trade_id: number }
-type Ticker = { symbol: string; low: number; high: number; change_pct: number }
+type Trade = { symbol: string; price: number }
+type Ticker = { symbol: string; last: number; low: number; high: number; change_pct: number }
 type Message =
   | { method: string; channel?: undefined }
-  | { method?: undefined; channel: 'trade'; type: string; data: Trade[] }
-  | { method?: undefined; channel: 'ticker'; data: Ticker[] }
+  | { method?: undefined; channel: 'trade'; data: Trade[] }
+  | { method?: undefined; channel: 'ticker'; type: string; data: Ticker[] }
   | { method?: undefined; channel: 'heartbeat' | 'status' }
 let socket: WebSocket | undefined,
   retry: ReturnType<typeof setTimeout> | undefined,
@@ -120,8 +122,10 @@ function open() {
       asked = performance.now()
       say({ method: 'ping' })
     }
+    // Kurs na wejściu przychodzi z podsumowaniem doby. Bez tego giełda przysłałaby po 50 starych transakcji
+    // z każdej pary, razem prawie megabajt.
     for (const channel of ['trade', 'ticker'])
-      say({ method: 'subscribe', params: { channel, symbol: pairs, snapshot: true } })
+      say({ method: 'subscribe', params: { channel, symbol: pairs, snapshot: channel === 'ticker' } })
     ping()
     clearInterval(probe)
     probe = setInterval(ping, 5000)
@@ -132,14 +136,12 @@ function open() {
     const message = JSON.parse(data) as Message
     if (message.method === 'pong') delay = Math.round(performance.now() - asked)
     if (message.channel === 'ticker')
-      for (const { symbol, low, high, change_pct } of message.data)
+      for (const { symbol, last, low, high, change_pct } of message.data) {
         stats.set(symbol, { low, high, change: change_pct })
-    if (message.channel !== 'trade') return
-    const { type, data: list } = message
-    // Na wejściu przychodzi po 50 ostatnich transakcji. Liczy się tylko najnowsza, bo reszta jest sprzed połączenia.
-    const old = ({ symbol, trade_id }: Trade) =>
-      type === 'snapshot' && list.some((other) => other.symbol === symbol && other.trade_id > trade_id)
-    for (const trade of list) if (!old(trade)) put(trade.symbol, trade.price)
+        if (message.type === 'snapshot') put(symbol, last)
+      }
+    else if (message.channel === 'trade') for (const { symbol, price } of message.data) put(symbol, price)
+    else return
     failures = 0
     tell('on')
   }
@@ -178,7 +180,7 @@ export function keptHours() {
 function keep(hours: Hours) {
   const since = Date.now() - 63 * 24 * HOUR,
     list: Kept = {}
-  for (const pair of pairs)
+  for (const pair of known)
     if (hours.has(pair))
       list[pair] = Object.fromEntries(
         [...hours.get(pair)!.opens].filter(([t]) => t > since).map(([t, price]) => [t / HOUR, price]),
@@ -186,7 +188,7 @@ function keep(hours: Hours) {
   store(KEPT, list)
 }
 // Dociąga brakujące godziny od from do teraz. Nie czeka dłużej niż kilka sekund, bo reszta gry działa bez nich.
-// Odpowiada, czy zna już wszystkie pary co do ostatniej godziny.
+// Odpowiada, czy zna już wszystkie pary rywali co do ostatniej godziny.
 export async function learnPairs(hours: Hours, from: number) {
   const now = Math.floor(Date.now() / HOUR) * HOUR
   const reaches = (pair: string) => Math.min(...(hours.get(pair)?.opens.keys() ?? [])) <= from
@@ -196,15 +198,15 @@ export async function learnPairs(hours: Hours, from: number) {
     const list = await pairHistory(pair, 3600, since)
     // Dalej niż 30 dni wstecz sięgają dopiero świece czterogodzinne.
     const older = list[0].t > since ? await pairHistory(pair, 14400, since) : []
-    const known = hours.get(pair) ?? { last: 0, opens: new Map<number, number>() }
-    for (const { t, o } of [...list, ...older]) if (!known.opens.has(t)) known.opens.set(t, o)
-    known.last = Math.max(known.last, list[list.length - 1].t)
-    hours.set(pair, known)
+    const own = hours.get(pair) ?? { last: 0, opens: new Map<number, number>() }
+    for (const { t, o } of [...list, ...older]) if (!own.opens.has(t)) own.opens.set(t, o)
+    own.last = Math.max(own.last, list[list.length - 1].t)
+    hours.set(pair, own)
   }
   await Promise.race([
     wait(8000),
-    Promise.allSettled(pairs.filter((pair) => !ready(pair)).map((pair) => insist(() => learn(pair)))),
+    Promise.allSettled(known.filter((pair) => !ready(pair)).map((pair) => insist(() => learn(pair)))),
   ])
   keep(hours)
-  return pairs.every(ready)
+  return known.every(ready)
 }

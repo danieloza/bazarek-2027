@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
+import { MONTH, WEEK, YEAR } from '../src/cfd/calendar'
 import { assets } from '../src/cfd/market'
 
 // Funkcja serwera, która podaje prawdziwe kursy. Źródło jest podstawione, więc nic nie wychodzi do internetu.
@@ -9,7 +10,8 @@ const { createMarketPricesHandler } = createRequire(import.meta.url)('../api/mar
 const MINUTE = 60,
   HOUR = 3600
 // Wtorek 22 grudnia 2026, 16:00 w Polsce.
-const now = Date.parse('2026-12-22T15:00:00Z') / 1000
+const at = (moment: string) => Date.parse(moment) / 1000
+const now = at('2026-12-22T15:00:00Z')
 const own = assets.filter((asset) => !asset.pair).map((asset) => asset.id)
 
 type Candle = [t: number, price: number | null]
@@ -131,6 +133,76 @@ test('dzienna świeca stoi o północy, a dni WIG20 składają się z godzin', a
     [Date.UTC(2026, 11, 21), 4000, 4052, 3948, 3951],
     [Date.UTC(2026, 11, 22), 4100, 4122, 4098, 4121],
   ])
+})
+
+test('tydzień zaczyna się w poniedziałek, a miesiąc i rok pierwszego dnia', async () => {
+  // W Warszawie okres zaczyna się o północy jej czasu, a na końcu źródło dokleja dzień, który trwa.
+  list = (_, interval) =>
+    interval === '1wk'
+      ? [
+          [at('2026-12-13T23:00Z'), 100],
+          [at('2026-12-20T23:00Z'), 110],
+          [at('2026-12-22T14:45Z'), 120],
+        ]
+      : [
+          [at('2025-10-31T23:00Z'), 60],
+          [at('2025-11-30T23:00Z'), 70],
+          [at('2025-12-31T23:00Z'), 80],
+          [at('2026-11-30T23:00Z'), 90],
+          [at('2026-12-22T14:45Z'), 95],
+        ]
+  const handler = createMarketPricesHandler()
+  const ofStep = async (step: number) => (await ask(handler, `?id=CDR&step=${step / 1000}`)).json.candles
+  expect(await ofStep(WEEK)).toEqual([
+    [Date.UTC(2026, 11, 14), 100, 102, 98, 101],
+    [Date.UTC(2026, 11, 21), 110, 122, 108, 121],
+  ])
+  expect(await ofStep(MONTH)).toEqual([
+    [Date.UTC(2025, 10), 60, 62, 58, 61],
+    [Date.UTC(2025, 11), 70, 72, 68, 71],
+    [Date.UTC(2026, 0), 80, 82, 78, 81],
+    [Date.UTC(2026, 11), 90, 97, 88, 96],
+  ])
+  // Rok 2025 zna źródło dopiero od listopada, więc jego otwarcie byłoby zmyślone.
+  expect(await ofStep(YEAR)).toEqual([[Date.UTC(2026, 0), 80, 97, 78, 96]])
+  expect(asked.map((url) => url.searchParams.get('interval'))).toEqual(['1wk', '1mo', '1mo'])
+})
+
+test('miesiące surowców składają się z dni, a ropa poniżej zera zostaje w historii', async () => {
+  // W miesięcznych świecach surowców źródło gubi miesiące, które zaczęły się w niedzielę.
+  list = () => [
+    [at('2020-03-30T04:00Z'), 21],
+    [at('2020-04-01T04:00Z'), 20],
+    [at('2020-04-20T04:00Z'), -37],
+    [at('2020-04-30T04:00Z'), 18],
+    [at('2020-05-01T04:00Z'), 19],
+  ]
+  const { json } = await ask(createMarketPricesHandler(), `?id=OIL&step=${MONTH / 1000}`)
+  expect(asked[0].searchParams.get('interval')).toBe('1d')
+  expect(json.candles).toEqual([
+    [Date.UTC(2020, 3), 20, 22, -39, 19],
+    [Date.UTC(2020, 4), 19, 21, 17, 20],
+  ])
+})
+
+test('dawne świece monet pochodzą tylko ze sprawdzonych symboli', async () => {
+  const handler = createMarketPricesHandler(),
+    older = (id: string) => ask(handler, `?id=${id}&step=${MONTH / 1000}`)
+  list = () => [
+    [at('2022-10-01T00:00Z'), 10],
+    [at('2022-11-01T00:00Z'), 20],
+    [at('2022-12-01T00:00Z'), 30],
+  ]
+  expect((await older('BTC')).json.candles).toHaveLength(3)
+  expect((await older('UNI')).json.candles).toHaveLength(3)
+  // Do października 2022 ten skrót należał do innej monety, a sam październik zaczyna się jeszcze od jej ceny.
+  expect((await older('OP')).json.candles[0][0]).toBe(Date.UTC(2022, 10))
+  expect(asked.map((url) => url.pathname.split('/').pop())).toEqual(['BTC-USD', 'UNI7083-USD', 'OP-USD'])
+  // Bez pewnego źródła odpowiedź jest pusta, a nie zmyślona.
+  expect(await older('SHIB')).toMatchObject({ status: 200, json: { candles: [] } })
+  expect(asked).toHaveLength(3)
+  // Krótkie świece monet gra bierze prosto z giełdy.
+  expect((await ask(handler, '?id=BTC&step=60')).status).toBe(400)
 })
 
 test('godziny wszystkich instrumentów przychodzą razem, bez zasypywania źródła zapytaniami', async () => {

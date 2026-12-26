@@ -6,12 +6,22 @@ export const START = 10_000
 // Najmniejszy wkład. Kto ma mniej i nie ma otwartej pozycji, ten wyzerował rachunek.
 export const LEAST = 10
 export const LEVERS = [1, 2, 5, 10, 20, 50, 100]
-// Następna i poprzednia okrągła kwota wkładu, dla przycisków plus i minus.
-const pace = (n: number) => (n < 100 ? 10 : n < 1000 ? 100 : n < 5000 ? 500 : 1000)
+// Następna i poprzednia okrągła kwota wkładu, dla przycisków plus i minus. Krok rośnie razem z kwotą: od tysiąca
+// po 500, od pięciu tysięcy po 1000, od dziesięciu tysięcy po 5000 i tak dalej.
+const pace = (n: number) => {
+  if (n < 1000) return n < 100 ? 10 : 100
+  const size = 10 ** Math.floor(Math.log10(n))
+  return n < 5 * size ? size / 2 : size
+}
 export const stakeUp = (n: number, cash: number) => Math.min(cash, (Math.floor(n / pace(n)) + 1) * pace(n))
 export const stakeDown = (n: number) => {
   const by = pace(n - 0.01)
   return Math.max(LEAST, (Math.ceil(n / by) - 1) * by)
+}
+// Kwoty pod ręką. Od 50 000 $ wolnych środków rosną razem z rachunkiem.
+export const handy = (cash: number) => {
+  const unit = 100 * 10 ** Math.max(0, Math.floor(Math.log10(cash / 5000)))
+  return [1, 5, 10, 25].map((n) => n * unit).filter((n) => n < cash)
 }
 
 export type Position = {

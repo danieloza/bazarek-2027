@@ -19,8 +19,26 @@ const symbols = {
   USDPLN: 'USDPLN=X',
 }
 const ids = Object.keys(symbols)
-const DAY = 86400
-// Krok świecy w sekundach, jego nazwa w źródle i okres, w którym mieści się 720 świec.
+// Krypto idzie do graczy prosto z giełdy Kraken, a stąd tylko długie świece sprzed dwóch lat, których ona nie podaje.
+// Symbol to skrót monety, a gdy w źródle jest ich kilka, skrót z numerem. Każdy zgadza się miesiąc po miesiącu
+// z innymi giełdami. Pozostałych monet tu nie ma, bo ich skrót należał do czego innego albo mają za mało cyfr
+// po przecinku.
+const coins = Object.fromEntries(
+  `BTC ETH SOL XRP TRX XMR DOGE ADA BNB HYPE32196 ZEC LINK XLM BCH LTC NEAR UNI7083 AVAX SUI20947 HBAR TAO22974 ENA
+  QNT AAVE MORPHO34104 WLD SKY33038 ALGO DOT ICP ETC ARB11841 ONDO JUP29210 KAS MNT27075 POL28321 RENDER XDC ATOM INJ
+  STRK22691 ZRO26997 VET DASH FIL RAY STX4847 FLR AERO29270 PYTH APT21794 GRASS32956 CRV VIRTUAL XTZ SEI FET LDO
+  PENDLE OP ZBCN DCR BAT FARTCOIN AKT WIF AXS JTO EIGEN TRAC XCN18679`
+    .split(/\s+/)
+    .map((name) => [name.replace(/\d+$/, ''), name + '-USD']),
+)
+// Wcześniej pod tym skrótem była inna moneta.
+const since = { WLD: Date.UTC(2023, 7) / 1000, OP: Date.UTC(2022, 10) / 1000 }
+const DAY = 86400,
+  WEEK = 7 * DAY,
+  YEAR = 365.25 * DAY,
+  MONTH = YEAR / 12
+// Krok świecy w sekundach, jego nazwa w źródle i okres, w którym mieści się 720 świec. Miesiąc i rok mają tu
+// średnią długość, bo ich świece idą za kalendarzem.
 const steps = {
   60: ['1m', '5d'],
   300: ['5m', '1mo'],
@@ -29,8 +47,19 @@ const steps = {
   3600: ['60m', '6mo'],
   14400: ['4h', '2y'],
   [DAY]: ['1d', '5y'],
+  [WEEK]: ['1wk', '14y'],
+  [MONTH]: ['1mo', '99y'],
+  [YEAR]: ['1mo', '99y'],
 }
 const COUNT = 720
+// Dziennej historii WIG20 źródło nie prowadzi, więc jego dni powstają z godzin. W miesiącach surowców gubi te,
+// które zaczęły się w niedzielę, więc powstają z dni.
+const sourceOf = (id, step) =>
+  id === 'W20' && step >= DAY
+    ? ['60m', '2y']
+    : ['XAU', 'XAG', 'OIL'].includes(id) && step >= MONTH
+      ? ['1d', '99y']
+      : steps[step]
 
 async function ask(path) {
   for (const host of hosts) {
@@ -68,37 +97,46 @@ async function quotes() {
 }
 
 async function chart(id, interval, range) {
-  const symbol = encodeURIComponent(symbols[id])
+  const symbol = encodeURIComponent(symbols[id] ?? coins[id])
   const answer = await ask(`/v8/finance/chart/${symbol}?interval=${interval}&range=${range}`)
   const { timestamp = [], indicators } = answer.chart.result[0]
   const { open = [], high = [], low = [], close = [] } = indicators.quote[0]
+  // Puste dni mają null albo zero. Ujemna cena jest prawdziwa: w kwietniu 2020 za ropę dopłacano.
   return timestamp
     .map((t, i) => [t, open[i], high[i], low[i], close[i]])
-    .filter(([, ...prices]) => good(...prices))
+    .filter(([, ...prices]) => prices.every((price) => Number.isFinite(price) && price !== 0))
 }
 // Na końcu listy źródło dokleja bieżący kurs z niepełną minutą. To nie jest świeca. Godziny w Nowym Jorku
 // zaczynają się o wpół, stąd siatka co pół godziny.
 const whole = (list, step) => list.filter(([t]) => t % Math.min(step, 1800) === 0)
-// Sesje zaczynają się o różnych porach, a na walutach o północy w Londynie. Dzień stoi na osi o północy.
-const dayOf = (t) => Math.floor((t + 7200) / DAY) * DAY
-function toDays(list) {
-  const days = new Map()
-  for (const [t, o, h, l, c] of list) {
-    const day = days.get(dayOf(t))
-    if (!day) days.set(dayOf(t), [dayOf(t), o, h, l, c])
+// Sesje zaczynają się o różnych porach, a na walutach o północy w Londynie. Dzień stoi na osi o północy, tydzień
+// w poniedziałek, a miesiąc i rok pierwszego dnia.
+function startOf(t, step) {
+  const day = Math.floor((t + 7200) / DAY),
+    date = new Date(day * DAY * 1000)
+  if (step === DAY) return day * DAY
+  if (step === WEEK) return (day - ((date.getUTCDay() + 6) % 7)) * DAY
+  return Date.UTC(date.getUTCFullYear(), step === MONTH ? date.getUTCMonth() : 0) / 1000
+}
+function pack(list, step) {
+  const made = new Map()
+  for (const [t, ...prices] of list) {
+    const start = startOf(t, step),
+      candle = made.get(start)
+    if (!candle) made.set(start, [start, ...prices])
     else {
-      day[2] = Math.max(day[2], h)
-      day[3] = Math.min(day[3], l)
-      day[4] = c
+      candle[2] = Math.max(candle[2], prices[1])
+      candle[3] = Math.min(candle[3], prices[2])
+      candle[4] = prices[3]
     }
   }
-  return [...days.values()]
+  const ready = [...made.values()]
+  // Źródło zaczyna zwykle w środku pierwszego okresu, więc nie zna jego otwarcia.
+  return step > DAY && ready.length > 1 && startOf(list[0][0], DAY) > ready[0][0] ? ready.slice(1) : ready
 }
 async function candles(id, step) {
-  // Dziennej historii WIG20 źródło nie prowadzi.
-  const [interval, range] = step === DAY && id === 'W20' ? ['60m', '2y'] : steps[step]
-  const list = await chart(id, interval, range)
-  const ready = (step === DAY ? toDays(list) : whole(list, step)).slice(-COUNT)
+  const list = (await chart(id, ...sourceOf(id, step))).filter(([t]) => t >= (since[id] ?? 0))
+  const ready = (step < DAY ? whole(list, step) : pack(list, step)).slice(-COUNT)
   if (!ready.length) throw new Error('Brak świec')
   return { candles: ready.map(([t, ...prices]) => [t * 1000, ...prices]) }
 }
@@ -126,7 +164,13 @@ function plan(url) {
       ? { key: range, seconds: range === '5d' ? 60 : 300, run: () => hours(range) }
       : undefined
   if (id === undefined && step === undefined) return { key: 'quotes', seconds: 8, run: quotes }
-  if (!Object.hasOwn(symbols, id ?? '') || !Object.hasOwn(steps, step ?? '')) return undefined
+  if (!Object.hasOwn(steps, step ?? '')) return undefined
+  if (!Object.hasOwn(symbols, id ?? '')) {
+    if (step < WEEK) return undefined
+    // Pusta lista mówi grze, że starszych świec tej monety nie ma.
+    if (!Object.hasOwn(coins, id ?? ''))
+      return { key: 'none', seconds: 300, run: async () => ({ candles: [] }) }
+  }
   return { key: `${id}/${step}`, seconds: Math.min(300, step / 3), run: () => candles(id, +step) }
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, GripVertical, MoonStar, RotateCcw, Search, Settings, Star, X } from 'lucide-react'
 import { percent } from '../model'
+import { coins } from './coins'
 import { changeOver, learnDays, type View } from './engine'
 import { amount, quote } from './format'
 import { Icon, toned } from './Icon'
@@ -14,9 +15,10 @@ import {
   type Sort,
   type Watch as Setup,
 } from './look'
-import { assets, entryPrice, groups, type Asset, type Group } from './market'
+import { assets, entryPrice, groups, played, type Asset, type Group } from './market'
 import { clamp } from './math'
 import { Menu } from './Pop'
+import { useStrip } from './strip'
 
 const plain = (text: string) =>
   text
@@ -37,7 +39,31 @@ const also: Record<string, string> = {
   CDR: 'cdprojekt wiedzmin cyberpunk',
   PKN: 'pkn',
   KGH: 'miedz',
+  XRP: 'ripple',
+  BNB: 'binance',
+  XLM: 'lumen',
+  GRAM: 'ton toncoin telegram',
+  HBAR: 'hashgraph',
+  PUMP: 'pumpfun',
+  SKY: 'maker mkr',
+  ICP: 'dfinity',
+  POL: 'matic',
+  RENDER: 'rndr',
+  FET: 'fetch asi',
+  WIF: 'dog wif hat',
+  EIGEN: 'eigenlayer',
+  BAT: 'brave',
 }
+const about = new Map(
+  assets.map(({ id, name, group }) => [id, plain(`${name} ${id} ${group} ${also[id] ?? ''}`)]),
+)
+// Całe słowo jest lepszym trafieniem niż jego początek, a początek lepszym niż środek.
+const fit = (id: string, word: string) => {
+  const own = about.get(id)!.split(' ')
+  return own.includes(word) ? 2 : own.some((one) => one.startsWith(word)) ? 1 : 0
+}
+// Tyle kryptowalut stoi na wspólnej liście. Resztę pokazuje filtr „Krypto” i wyszukiwarka.
+const few = coins.slice(0, 8).map(([id]) => id)
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
@@ -52,7 +78,6 @@ const hints: Partial<Record<Sort, string>> = {
   mood: 'Ilu graczy stawia na wzrost, a ilu na spadek. Rywale są wymyśleni.',
   popular: 'Na czym gracze zawarli najwięcej transakcji. Rywale są wymyśleni.',
 }
-
 // „Personalizuj Market Watch”: które wartości widać na liście i w jakiej kolejności.
 function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) => void; close: () => void }) {
   const [draft, setDraft] = useState(watch)
@@ -173,13 +198,9 @@ export function Watch({
   const [text, setText] = useState('')
   const [, learned] = useState(0)
   const { sort, stars, watch } = look
+  const strip = useStrip(sort)
   const { days } = watch,
     shown = watch.order.filter((name) => watch.shown.includes(name))
-  const far = days > 1 && shown.includes('change')
-  useEffect(() => {
-    // Zmiana przez tydzień i dłużej wymaga na krypto świec dziennych z giełdy.
-    if (far) void learnDays().then(() => learned((n) => n + 1))
-  }, [far])
   const rate = (asset: Asset) => {
     const { price, day } = view.quotes.get(asset.id)!
     return days > 1 ? changeOver(asset, days, price, view.now) : day
@@ -190,22 +211,35 @@ export function Watch({
     return long + short ? long / (long + short) : undefined
   }
   const words = plain(text.trim()).split(/\s+/)
+  // Kryptowaluty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
+  const near = new Set([
+    ...few,
+    ...stars,
+    ...look.cells.slice(0, look.count).map((cell) => cell.asset),
+    ...[...view.account.open, ...view.account.orders].map((own) => own.asset),
+  ])
   let list = text.trim()
-    ? assets.filter((asset) => {
-        const about = plain(`${asset.name} ${asset.id} ${asset.group} ${also[asset.id] ?? ''}`)
-        return words.every((word) => about.includes(word))
-      })
+    ? assets.filter(({ id }) => words.every((word) => about.get(id)!.includes(word)))
     : groups.includes(sort as Group)
       ? assets.filter((asset) => asset.group === sort)
       : sort === 'stars'
         ? assets.filter((asset) => stars.includes(asset.id))
-        : assets
+        : sort === 'mood' || sort === 'popular'
+          ? played
+          : sort === 'hot'
+            ? assets
+            : assets.filter((asset) => !asset.pair || near.has(asset.id))
+  // Zmiana przez tydzień i dłużej wymaga na krypto świec dziennych z giełdy. Pobieramy tylko te z listy.
+  const far =
+    days > 1 && shown.includes('change') ? list.flatMap(({ pair, id }) => (pair ? id : [])).join() : ''
+  useEffect(() => {
+    if (far) void learnDays(far.split(','), () => learned((n) => n + 1))
+  }, [far])
   const order = (score: (asset: Asset) => number) => (list = [...list].sort((a, b) => score(b) - score(a)))
-  if (!text.trim()) {
-    if (sort === 'hot') order((asset) => Math.abs(rate(asset) ?? 0))
-    if (sort === 'mood') order((asset) => Math.abs((bullish(asset) ?? 0.5) - 0.5))
-    if (sort === 'popular') order((asset) => pulseOf(asset).trades)
-  }
+  if (text.trim()) order(({ id }) => words.reduce((sum, word) => sum + fit(id, word), 0))
+  else if (sort === 'hot') order((asset) => Math.abs(rate(asset) ?? 0))
+  else if (sort === 'mood') order((asset) => Math.abs((bullish(asset) ?? 0.5) - 0.5))
+  else if (sort === 'popular') order((asset) => pulseOf(asset).trades)
   const grouped = !text.trim() && sort === 'all'
   const value = (asset: Asset, name: Column) => {
     const { price, low, high } = view.quotes.get(asset.id)!,
@@ -242,7 +276,8 @@ export function Watch({
           onClick={() => pick(asset.id)}
         >
           <Icon asset={asset} />
-          <b>{asset.name}</b>
+          {/* Długa nazwa nie zmieściłaby się obok kursu z wieloma cyframi. Pełna stoi nad wykresem. */}
+          <b>{asset.pair && asset.name.length + asset.digits > 17 ? asset.id : asset.name}</b>
           {!open && <MoonStar aria-label="Rynek zamknięty" />}
           {shown.slice(0, 2).map((name) => (
             <span key={name} className="cell">
@@ -318,14 +353,15 @@ export function Watch({
           {(close) => <Personal {...{ watch, close }} save={(watch) => change({ watch })} />}
         </Menu>
       </div>
-      <div className="desk-tabs desk-sorts" role="group" aria-label="Sortowanie i filtry">
+      <div className="desk-tabs desk-sorts" role="group" aria-label="Sortowanie i filtry" ref={strip}>
         {chips.map(([key, name]) => (
           <button type="button" key={key} aria-pressed={sort === key} onClick={() => change({ sort: key })}>
             {name}
           </button>
         ))}
       </div>
-      <div className="desk-rows">
+      {/* Po zmianie filtra lista zaczyna się od początku. */}
+      <div className="desk-rows" key={sort}>
         {grouped ? (
           groups.map((group) => (
             <section key={group} aria-label={group}>
@@ -333,7 +369,16 @@ export function Watch({
                 {group}
                 <small>{pace[group]}</small>
               </h2>
-              <ul>{assets.filter((asset) => asset.group === group).map(row)}</ul>
+              <ul>
+                {list.filter((asset) => asset.group === group).map(row)}
+                {group === 'Krypto' && (
+                  <li className="desk-more">
+                    <button type="button" onClick={() => change({ sort: group })}>
+                      Pokaż wszystkie krypto ({coins.length})
+                    </button>
+                  </li>
+                )}
+              </ul>
             </section>
           ))
         ) : (

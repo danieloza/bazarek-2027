@@ -590,32 +590,35 @@ export default function App() {
             <Rules play={play} label={label} />
           </main>
         )}
-        <footer>
-          <div className="wrap">
-            <Logo home={leave} />
-            <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
-              Archiwum 2025 i 2026 <ArrowUpRight size={17} />
-            </a>
-            <a
-              href={separate ? view : '#start'}
-              onClick={(e) => {
-                if (profile) {
-                  e.preventDefault()
-                  glide(() => 0)
-                }
-              }}
-            >
-              Na górę <ArrowUp size={17} />
-            </a>
-          </div>
-          <div className="wrap">
-            <p>
-              Wersja pokazowa. Bezpłatna gra edukacyjna. Wyniki są symulacją. Składy nie są rekomendacjami
-              inwestycyjnymi. Wyniki historyczne nie gwarantują przyszłych zysków.
-            </p>
-            <span className="mono">#bajka #zabawa #gra</span>
-          </div>
-        </footer>
+        {/* Gra CFD ma całą stronę dla siebie, więc stopka Bazarka zostaje poza nią. */}
+        {!desk && (
+          <footer>
+            <div className="wrap">
+              <Logo home={leave} />
+              <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
+                Archiwum 2025 i 2026 <ArrowUpRight size={17} />
+              </a>
+              <a
+                href={separate ? view : '#start'}
+                onClick={(e) => {
+                  if (profile) {
+                    e.preventDefault()
+                    glide(() => 0)
+                  }
+                }}
+              >
+                Na górę <ArrowUp size={17} />
+              </a>
+            </div>
+            <div className="wrap">
+              <p>
+                Wersja pokazowa. Bezpłatna gra edukacyjna. Wyniki są symulacją. Składy nie są rekomendacjami
+                inwestycyjnymi. Wyniki historyczne nie gwarantują przyszłych zysków.
+              </p>
+              <span className="mono">#bajka #zabawa #gra</span>
+            </div>
+          </footer>
+        )}
         <dialog
           ref={modal}
           aria-label={dialog === 'account' ? 'Konto' : 'Twój skład'}

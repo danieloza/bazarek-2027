@@ -6,6 +6,7 @@ import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } fro
 import type { Closed, Position } from './ledger'
 import { assetOf } from './market'
 import { CROWD, type Move, type Row } from './rivals'
+import { useStrip } from './strip'
 
 export const side = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
 export const reasons: Record<Closed['why'], string> = {
@@ -28,8 +29,9 @@ export function Tabs<T extends string>({
   value: T
   pick: (value: T) => void
 }) {
+  const strip = useStrip(value)
   return (
-    <div className="desk-tabs" role="group" aria-label={label}>
+    <div className="desk-tabs" role="group" aria-label={label} ref={strip}>
       {list.map(([id, text, name]) => (
         <button
           type="button"

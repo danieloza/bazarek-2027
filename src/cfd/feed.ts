@@ -7,6 +7,7 @@ import {
   pairPrice,
   pairStats,
 } from './kraken'
+import { pack, WEEK } from './calendar'
 import type { Asset, Candle, Span } from './market'
 import { stretch } from './hours'
 import type { Hours, Stats, Status } from './net'
@@ -47,9 +48,39 @@ export function listen(notify: () => void, shares: () => boolean) {
   return () => quits.forEach((quit) => quit())
 }
 
-// Świece co najmniej od chwili from do teraz. step w sekundach, taki jak w stepFor albo doba.
+// Starszych świec krypto nic już nie zmieni, więc gra pyta o nie raz. Bez nich zostają dwa ostatnie lata, a przy
+// następnym odświeżeniu wykresu próbuje znowu.
+const old = new Map<string, Promise<Candle[]>>()
+function older(id: string, step: number) {
+  const key = `${id}/${step}`,
+    asked = old.get(key) ?? shareHistory(id, step)
+  old.set(key, asked)
+  return asked.catch((): Candle[] => {
+    old.delete(key)
+    return []
+  })
+}
+// Kraken oddaje tylko 720 ostatnich dni. Składają się z nich tygodnie, miesiące i lata, a wcześniejsze podaje
+// nasz serwer.
+async function longHistory(pair: string, id: string, step: number) {
+  const [days, past] = await Promise.all([
+      pairHistory(pair, 86400, Date.now() - 720 * 864e5),
+      older(id, step),
+    ]),
+    own = pack(days, step * 1000),
+    [{ t: first }] = own
+  // Pierwszy okres jest zwykle ucięty, chyba że giełda zna monetę od niedawna, a wcześniej nie było jej nigdzie.
+  if (own.length > 1 && days[0].t > first && (days.length >= 720 || past.some(({ t }) => t === first)))
+    own.shift()
+  return [...past.filter(({ t }) => t < own[0].t), ...own]
+}
+// Świece od chwili from do teraz, a długie od początku. step w sekundach: taki jak w stepFor, doba albo dłuższy.
 export const history = ({ pair, id }: Asset, step: number, from: number): Promise<Candle[]> =>
-  pair ? pairHistory(pair, step, from) : shareHistory(id, step)
+  !pair
+    ? shareHistory(id, step)
+    : step * 1000 < WEEK
+      ? pairHistory(pair, step, from)
+      : longHistory(pair, id, step)
 // Najdrobniejsze świece, które sięgają tak daleko wstecz.
 const stepFor = (gap: number) => [60, 300, 900, 1800, 3600].find((s) => gap / 1000 / s < 715) ?? 14400
 // Droga ceny w czasie gry, od chwili seen do until, i ostatni kurs przed until. Po nocy i po weekendzie pierwsza

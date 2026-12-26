@@ -1,3 +1,4 @@
+import { coins } from './coins'
 import type { Market } from './hours'
 
 // Instrumenty w grze. Kursy są prawdziwe: krypto idzie prosto z giełdy, a reszta przez nasz serwer (feed.ts).
@@ -18,15 +19,12 @@ export type Asset = {
   // Wszystko inne ma swój rynek i jego godziny.
   market?: Market
 }
-const crypto = (id: string, name: string, digits: number): Asset => ({
-  id,
-  name,
+const crypto = ([id, name, digits, pair = id + '/USD']: (typeof coins)[number]): Asset => ({
+  ...{ id, name, digits, pair },
   group: 'Krypto',
   icon: 'crypto:' + id,
   unit: '$',
-  digits,
   spread: 0.0006,
-  pair: id + '/USD',
 })
 const made =
   (group: Group, spread: number, market: Market) =>
@@ -38,12 +36,7 @@ const polish = made('Akcje', 0.0008, 'gpw'),
   good = made('Surowce', 0.0005, 'goods'),
   money = made('Waluty', 0.0002, 'money')
 export const assets: Asset[] = [
-  crypto('BTC', 'Bitcoin', 0),
-  crypto('ETH', 'Ethereum', 2),
-  crypto('SOL', 'Solana', 2),
-  crypto('XRP', 'XRP', 4),
-  crypto('DOGE', 'Dogecoin', 5),
-  crypto('ADA', 'Cardano', 5),
+  ...coins.map(crypto),
   polish('CDR', 'CD Projekt', 'PL:CDR', 'zł', 2),
   polish('PKN', 'Orlen', 'PL:PKN', 'zł', 2),
   polish('KGH', 'KGHM', 'PL:KGH', 'zł', 2),
@@ -61,6 +54,12 @@ export const assets: Asset[] = [
 ]
 const known = new Map(assets.map((a) => [a.id, a]))
 export const assetOf = (id: string) => known.get(id)!
+// Na tym grają wymyśleni rywale. Kolejność bierze udział w losowaniu, więc każda zmiana tej listy przeliczyłaby
+// od nowa trwający ranking.
+export const played =
+  'BTC ETH SOL XRP DOGE ADA CDR PKN KGH NVDA TSLA AAPL SPX W20 DAX XAU XAG OIL EURPLN USDPLN'
+    .split(' ')
+    .map(assetOf)
 
 export type Candle = { t: number; o: number; h: number; l: number; c: number }
 // Zakres cen w jednym odcinku czasu. open to pierwsza cena po przerwie w handlu: zlecenie, które cena

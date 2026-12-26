@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { ChevronsRight, Minus, Plus, Trash2, X } from 'lucide-react'
 import { calm } from '../glide'
+import { startOf, WEEK } from './calendar'
 import { history, livePrice, stampOf } from './feed'
 import { quote } from './format'
 import { isOpen } from './hours'
@@ -91,10 +92,13 @@ export function useCandles(asset: Asset, step: number, now: number) {
     const { list } = real,
       last = list[list.length - 1],
       price = livePrice(asset) ?? last.c,
-      t = last.t + Math.floor(((stampOf(asset, now) ?? last.t) - last.t) / step) * step
+      stamp = stampOf(asset, now) ?? last.t,
+      long = step >= WEEK,
+      t = long ? startOf(stamp, step) : last.t + Math.floor((stamp - last.t) / step) * step
     if (t > last.t) {
-      // Po przerwie w handlu świeca zaczyna się od pierwszej ceny, a nie od ostatniej sprzed przerwy.
-      const o = t - last.t > step ? price : last.c
+      // Po przerwie w handlu świeca zaczyna się od pierwszej ceny, a nie od ostatniej sprzed przerwy. Między
+      // tygodniami taką przerwę ma wszystko poza krypto.
+      const o = (long ? !asset.pair : t - last.t > step) ? price : last.c
       list.push({ t, o, h: Math.max(o, price), l: Math.min(o, price), c: price })
     } else if (t === last.t) {
       last.h = Math.max(last.h, price)
@@ -139,6 +143,7 @@ export function Chart({
   take,
   small = false,
   active = true,
+  fresh = 0,
   offer,
   children,
 }: {
@@ -156,6 +161,8 @@ export function Chart({
   take: (hand: Hand) => void
   small?: boolean
   active?: boolean
+  // Ile razy gracz zresetował ten wykres.
+  fresh?: number
   // Co można dodać przy wskazanej cenie.
   offer: (price: number, close: () => void) => ReactNode
   // Przyciski kupna i sprzedaży.
@@ -249,12 +256,23 @@ export function Chart({
   }
 
   const { slot } = look
+  // Klatka płynnego powrotu po „Zresetuj wykres”. Ruch gracza kończy go od razu.
+  const way = useRef(0)
+  const land = () => {
+    if (!way.current) return
+    cancelAnimationFrame(way.current)
+    way.current = 0
+    sight.current = { slot, pan: 0, range: null }
+    draw.current()
+  }
   useEffect(() => {
+    land()
     sight.current.slot = slot
   }, [slot])
   const key = asset.id + '/' + step
-  useEffect(() => {
-    // Nowy instrument albo inna świeca zaczynają od najnowszych cen i automatycznej skali.
+  // Nowy instrument, inna świeca i reset zaczynają od najnowszych cen i automatycznej skali.
+  const restart = () => {
+    land()
     sight.current.pan = 0
     sight.current.range = null
     sketch.current = moving.current = grip.current = null
@@ -263,7 +281,42 @@ export function Chart({
     setChosen('')
     setAsked(null)
     setHeld(null)
-  }, [key])
+  }
+  useEffect(restart, [key])
+  // Ręczny zakres cen z jednej skali na drugiej nic nie znaczy, a zera logarytmiczna w ogóle nie zna.
+  useEffect(() => {
+    sight.current.range = null
+    setAuto(true)
+  }, [look.scale])
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => {
+    if (!fresh) return
+    const { pan } = sight.current,
+      old = shot.current?.frame
+    // Powiększenie z ostatniej chwili nie zdążyło się zapisać i już nie powinno.
+    clearTimeout(settle.current)
+    restart()
+    sight.current.slot = slot
+    pointer.current = null
+    draw.current()
+    const end = shot.current?.frame
+    if (!old || !end || calm()) return
+    const { lo, hi } = end,
+      began = performance.now()
+    const run = (now: number) => {
+      const k = clamp((now - began) / 520),
+        mix = (from: number, to: number) => from + (to - from) * (1 - (1 - k) ** 3)
+      sight.current = {
+        slot: mix(old.slot / old.u, slot),
+        pan: mix(pan, 0),
+        range: k < 1 ? { lo: mix(old.lo, lo), hi: mix(old.hi, hi) } : null,
+      }
+      way.current = k < 1 ? requestAnimationFrame(run) : 0
+      draw.current()
+    }
+    run(began)
+    return land
+  }, [fresh])
   // Skończony pomiar zostaje na wykresie, mimo że kursor wraca do zwykłego krzyżyka.
   useEffect(() => {
     if (!sketch.current?.done) sketch.current = null
@@ -323,7 +376,6 @@ export function Chart({
     }
     sight.current.slot = size
   }
-  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
   const keep = () => {
     clearTimeout(settle.current)
     settle.current = setTimeout(() => changed.current({ slot: sight.current.slot }), 250)
@@ -335,6 +387,7 @@ export function Chart({
     // Na wąskim ekranie kółko przewija stronę, więc wykres go nie zabiera.
     if (!e.ctrlKey && !matchMedia('(min-width: 1140px)').matches) return
     e.preventDefault()
+    land()
     const across = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX,
       f = shot.current?.frame
     if (Math.abs(across) > Math.abs(e.deltaY) || e.shiftKey)
@@ -631,6 +684,7 @@ export function Chart({
     <div
       className={'desk-view' + (drawing ? ' busy' : '')}
       ref={box}
+      onPointerDownCapture={land}
       onPointerDown={press}
       onPointerMove={move}
       onPointerUp={(e) => release(e)}

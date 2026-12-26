@@ -8,9 +8,11 @@ import {
   profit,
   roundAt,
   START,
+  handy,
   stakeDown,
   stakeUp,
 } from '../src/cfd/ledger'
+import { readAmount } from '../src/cfd/format'
 import { crowd, CROWD, rank, rowOf } from '../src/cfd/rivals'
 import { hoursOf } from './cfd.prices'
 
@@ -112,6 +114,12 @@ test('ruchy wymyślonych graczy są powtarzalne i trzymają się tych samych zas
   expect(out.length).toBeGreaterThan(10)
   expect(out.length).toBeLessThan(90)
   expect(rows.slice(-out.length)).toEqual(out)
+
+  // Rywale grają na stałej dwudziestce. Dołożony instrument przeliczyłby od nowa trwający ranking.
+  const used = new Set(whole.traders().flatMap(({ closed }) => closed.map((p) => p.asset)))
+  expect([...used].sort().join(' ')).toBe(
+    'AAPL ADA BTC CDR DAX DOGE ETH EURPLN KGH NVDA OIL PKN SOL SPX TSLA USDPLN W20 XAG XAU XRP',
+  )
 })
 
 test('plus i minus chodzą po okrągłych kwotach', () => {
@@ -122,4 +130,41 @@ test('plus i minus chodzą po okrągłych kwotach', () => {
   // Wkład nie przekroczy wolnych środków.
   expect(stakeUp(1000, 1234.56)).toBe(1234.56)
   expect(stakeDown(1234.56)).toBe(1000)
+  // Na dużym rachunku kroki rosną razem z kwotą, więc do miliona nie trzeba tysiąca kliknięć.
+  const big = [10_000, 45_000, 50_000, 100_000, 730_000].map((n) => stakeUp(n, 5_000_000))
+  expect(big).toEqual([15_000, 50_000, 60_000, 150_000, 800_000])
+  expect([1_000_000, 100_000, 60_000, 50_000, 12_345].map((n) => stakeDown(n))).toEqual([
+    900_000, 90_000, 50_000, 45_000, 10_000,
+  ])
+})
+
+test('kwoty pod ręką rosną razem z rachunkiem', () => {
+  expect(handy(10_000)).toEqual([100, 500, 1000, 2500])
+  expect(handy(700)).toEqual([100, 500])
+  expect(handy(49_999)).toEqual([100, 500, 1000, 2500])
+  expect(handy(50_000)).toEqual([1000, 5000, 10_000, 25_000])
+  expect(handy(800_000)).toEqual([10_000, 50_000, 100_000, 250_000])
+  expect(handy(0)).toEqual([])
+})
+
+test('kwota wpisana z klawiatury porządkuje się sama i nie zmienia po cichu wartości', () => {
+  const read = (raw: string) => {
+    const { text, value } = readAmount(raw)
+    return [text.replaceAll('\u00a0', ' '), value]
+  }
+  expect(read('1234567')).toEqual(['1 234 567', 1234567])
+  expect(read(' 2 500 $')).toEqual(['2 500', 2500])
+  expect(read('0700')).toEqual(['700', 700])
+  // Grosze: po przecinku i po kropce, najwyżej dwa miejsca.
+  expect(read('100,')).toEqual(['100,', 100])
+  expect(read('9383,69')).toEqual(['9 383,69', 9383.69])
+  expect(read('100.5')).toEqual(['100.5', 100.5])
+  expect(read('100,507')).toEqual(['100,50', 100.5])
+  // Kropka i trzy cyfry to po prostu tysiące.
+  expect(read('10.000')).toEqual(['10 000', 10_000])
+  expect(read('1.234.567,8')).toEqual(['1 234 567,8', 1234567.8])
+  // Bez cyfr nie ma kwoty.
+  expect(read('')).toEqual(['', undefined])
+  expect(read('abc')).toEqual(['', undefined])
+  expect(read(',')).toEqual([',', undefined])
 })

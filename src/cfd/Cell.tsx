@@ -11,6 +11,7 @@ import { Icon, toned } from './Icon'
 import { levelFor, profit, shareAt } from './ledger'
 import { intervals, type Cell as Place, type Look } from './look'
 import { assetOf } from './market'
+import { clamp } from './math'
 import { Item, Menu } from './Pop'
 import { boardOf, inksOf, shapeId } from './shapes'
 import { compute, tryOut, type Trial } from './studies'
@@ -51,6 +52,7 @@ export function Cell({
   many,
   active,
   activate,
+  fresh,
   hand,
   take,
   deal,
@@ -67,6 +69,8 @@ export function Cell({
   many: boolean
   active: boolean
   activate: () => void
+  // Ile razy gracz zresetował ten wykres.
+  fresh: number
   hand: Hand
   take: (hand: Hand) => void
   deal: Deal
@@ -357,8 +361,10 @@ export function Cell({
   const aimed = () => {
     if (!list || !price) return
     const recent = list.slice(-60),
-      reach = Math.max(...recent.map((c) => c.h)) - Math.min(...recent.map((c) => c.l)) || price * 0.002
-    return nudge(asset, price + (draft.long ? -1 : 1) * Math.max(reach * 0.3, price * asset.spread * 1.5), 0)
+      reach = Math.max(...recent.map((c) => c.h)) - Math.min(...recent.map((c) => c.l)) || price * 0.002,
+      // Na świecach miesięcznych cena bywała bardzo daleko, a zlecenie ma mieć szansę wejść.
+      away = clamp(reach * 0.3, price * asset.spread * 1.5, price * 0.1)
+    return nudge(asset, price + (draft.long ? -away : away), 0)
   }
   const missing = !list && (
     <p className="desk-empty">
@@ -398,7 +404,7 @@ export function Cell({
       )}
       {list ? (
         <Chart
-          {...{ asset, list, look, change, levels, studies, hand, take, active, offer }}
+          {...{ asset, list, look, change, levels, studies, hand, take, active, fresh, offer }}
           step={+place.step}
           open={trading && feed === 'on'}
           signals={shows ? (trial?.signals ?? []) : []}

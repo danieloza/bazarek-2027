@@ -231,6 +231,16 @@
 .desk-tabs::-webkit-scrollbar {
   display: none;
 }
+/* Pasek, który się nie zmieścił, blaknie z tej strony, gdzie są następne zakładki. */
+.desk-tabs[data-more='right'] {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 34 * var(--u)), #0000);
+}
+.desk-tabs[data-more='left'] {
+  mask-image: linear-gradient(90deg, #0000, #000 calc(34 * var(--u)));
+}
+.desk-tabs[data-more='both'] {
+  mask-image: linear-gradient(90deg, #0000, #000 calc(34 * var(--u)) calc(100% - 34 * var(--u)), #0000);
+}
 .desk-tabs button:focus-visible {
   outline-offset: -3px;
 }
@@ -342,6 +352,21 @@
 .desk-sorts {
   flex: none;
 }
+/* Trzy równe rzędy filtrów: trzy, trzy i cztery. Żaden nie chowa się za krawędzią. */
+@media (min-width: 1140px) {
+  .desk:not(.flat) .desk-sorts {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .desk:not(.flat) .desk-sorts button {
+    grid-column: span 4;
+    padding: 0;
+  }
+  .desk:not(.flat) .desk-sorts button:nth-child(n + 7) {
+    grid-column: span 3;
+  }
+}
+
 .desk-rows {
   display: flex;
   flex: 1;
@@ -367,15 +392,21 @@
   font-size: calc(12.5 * var(--u));
   font-weight: 750;
 }
-@media (max-height: 690px) {
+@media (max-height: 690px), (min-width: 1140px) and (max-height: 720px) {
+  .desk-assets {
+    --icon: calc(16 * var(--u));
+  }
   .desk-assets h2 {
     padding-block: 0;
     line-height: 1.3;
   }
-  .desk .desk-asset {
-    min-height: calc(19 * var(--u));
+  .desk :is(.desk-asset, .desk-more button) {
+    min-height: calc(16.4 * var(--u));
     padding-block: 0;
-    line-height: 1.3;
+    line-height: 1.25;
+  }
+  .desk-sorts button {
+    height: calc(21 * var(--u));
   }
 }
 .desk-assets h2 small {
@@ -440,6 +471,7 @@
   min-width: calc(48 * var(--u));
   text-align: right;
 }
+
 .desk-asset em {
   font-style: normal;
   font-weight: 650;
@@ -456,6 +488,24 @@
 }
 .desk-asset small span span {
   color: #dddbe6;
+}
+/* Reszta kryptowalut: wiersz pod ostatnią z nich, równo z nazwami. */
+.desk-more button {
+  flex: 1;
+  min-height: calc(18 * var(--u));
+  padding: 0 calc(6 * var(--u)) 0 calc(13 * var(--u) + var(--icon));
+  border-radius: calc(8 * var(--u));
+  color: #c9c6d6;
+  font-size: calc(12 * var(--u));
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #ffffff55;
+  text-underline-offset: calc(3 * var(--u));
+  white-space: nowrap;
+}
+.desk-more button:hover {
+  background: var(--well);
+  color: white;
 }
 /* Ilu graczy stawia na wzrost, a ilu na spadek. */
 .desk-asset .mood {
@@ -476,6 +526,7 @@
   place-items: center;
   width: calc(20 * var(--u));
   height: calc(23 * var(--u));
+  max-height: 100%;
   color: #ffffff3d;
 }
 .desk-star:hover {
@@ -519,7 +570,7 @@
   white-space: nowrap;
 }
 .desk-chart > header p {
-  margin-left: calc(8 * var(--u));
+  margin-left: calc(3 * var(--u));
 }
 .desk-bar {
   display: flex;
@@ -622,7 +673,8 @@
   color: inherit;
 }
 .desk-quick > button b {
-  font-size: calc(16.5 * var(--u));
+  /* --n to liczba znaków. Kurs Shiby ma ich jedenaście i musi się zmieścić na tym samym przycisku. */
+  font-size: min(calc(16.5 * var(--u)), calc(141 * var(--u) / var(--n)));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -634,6 +686,8 @@
 }
 .desk-quick > p {
   grid-column: 1 / 4;
+  /* Długie zdanie nie rozpycha kolumn. */
+  contain: inline-size;
   padding: 0 calc(8 * var(--u)) calc(2 * var(--u));
   font-size: calc(11.5 * var(--u));
   font-weight: 600;
@@ -642,17 +696,50 @@
 }
 .desk-step {
   display: grid;
-  grid-template-columns: minmax(calc(19 * var(--u)), 1fr) auto minmax(calc(19 * var(--u)), 1fr);
+  grid-template-columns: minmax(calc(19 * var(--u)), 1fr) minmax(0, auto) minmax(calc(19 * var(--u)), 1fr);
   align-items: center;
+  /* Tyle zajmuje „1 000 $” z plusem i minusem. Węższe pole ścisnęłoby kwotę na najmniejszych telefonach. */
+  min-width: calc(86 * var(--u));
   border-radius: calc(7 * var(--u));
   background: var(--back);
 }
-.desk-step output {
+.desk-step output,
+.desk-step .desk-stake {
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   text-align: center;
   white-space: nowrap;
+}
+/* Pole ma szerokość wpisanej kwoty, więc stoi razem z dolarem na środku, jak zwykły napis. Długa kwota maleje,
+   żeby nie wypchnąć plusa za przycisk kupna. */
+.desk-step .desk-stake {
+  justify-content: center;
+  border-radius: calc(5 * var(--u));
+  font-size: calc(1em * min(1, 9 / var(--signs)));
+  cursor: text;
+}
+.desk-step .desk-stake input {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: calc(var(--signs) * 0.56em);
+  text-align: center;
+  field-sizing: content;
+}
+@supports (field-sizing: content) {
+  .desk-step .desk-stake input {
+    width: auto;
+  }
+}
+.desk-step .desk-stake:hover {
+  background: var(--well);
+}
+.desk-step .desk-stake:focus-within {
+  background: var(--well);
+  box-shadow: 0 0 0 calc(1.5 * var(--u)) white;
+}
+.desk-step .desk-stake:has([aria-invalid='true']) {
+  box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--down);
 }
 .desk-step button {
   display: grid;
@@ -905,62 +992,67 @@
 .desk-ticket fieldset {
   min-width: 0;
 }
-.desk-ticket legend {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  width: 100%;
-}
-.desk-ticket legend,
-.desk-field > span {
+.desk-field > span:first-child {
   font-size: calc(12.5 * var(--u));
   font-weight: 700;
   letter-spacing: -0.015em;
 }
-.desk-ticket legend b {
-  font-size: calc(16 * var(--u));
+/* Kwota do wpisania. Dolar stoi tuż za liczbą, jak w każdej innej kwocie w grze. */
+.desk-stake {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+.desk-stake input {
+  flex: 1;
+  width: 0;
+  height: 100%;
+  background: none;
+  text-align: right;
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.desk-stake i {
+  padding-left: 0.28em;
+  font-style: normal;
+}
+.desk-ticket .desk-stake {
+  width: 100%;
+  height: calc(33 * var(--u));
+  padding: 0 calc(11 * var(--u));
+  border-radius: calc(9 * var(--u));
+  background: white;
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) #10101559;
+  font-size: calc(17 * var(--u));
   font-weight: 800;
   letter-spacing: -0.04em;
+  cursor: text;
 }
-.desk-ticket input {
-  display: block;
-  width: 100%;
-  height: calc(21 * var(--u));
-  margin: 0;
-  background: none;
-  appearance: none;
-  cursor: grab;
+.desk-ticket .desk-stake:hover {
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--ink);
 }
-.desk-ticket input::-webkit-slider-runnable-track {
-  height: calc(5 * var(--u));
-  border-radius: calc(5 * var(--u));
-  background: #10101538;
+.desk-ticket .desk-stake:focus-within {
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--u)) var(--ink),
+    0 0 0 calc(2.5 * var(--u)) #6a4bd0;
 }
-.desk-ticket input::-moz-range-track {
-  height: calc(5 * var(--u));
-  border-radius: calc(5 * var(--u));
-  background: #10101538;
+.desk-ticket .desk-stake:has([aria-invalid='true']) {
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) #c4003a;
 }
-.desk-ticket input::-webkit-slider-thumb {
-  width: calc(19 * var(--u));
-  height: calc(19 * var(--u));
-  margin-top: calc(-7 * var(--u));
-  border: calc(5.5 * var(--u)) solid var(--ink);
-  border-radius: 50%;
-  background: var(--way);
-  appearance: none;
+.desk-ticket .desk-stake:has([aria-invalid='true']):focus-within {
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--u)) #c4003a,
+    0 0 0 calc(2.5 * var(--u)) #c4003a4d;
 }
-.desk-ticket input::-moz-range-thumb {
-  width: calc(19 * var(--u));
-  height: calc(19 * var(--u));
-  border: calc(5.5 * var(--u)) solid var(--ink);
-  border-radius: 50%;
-  background: var(--way);
+.desk-ticket fieldset:disabled .desk-stake {
+  opacity: 0.55;
 }
-.desk-ticket input:focus-visible {
-  outline: 3px solid #6a4bd0;
-  outline-offset: 2px;
-  border-radius: 9px;
+.desk-ticket:has([aria-invalid='true']) .desk-risk {
+  color: #a30030;
+  font-weight: 700;
 }
 .desk-field {
   display: grid;
@@ -979,7 +1071,7 @@
   gap: calc(3 * var(--u));
 }
 .desk-chips {
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(5 * var(--u));
 }
 .desk-chips button,
 .desk-pick button {
@@ -1346,7 +1438,8 @@ button.desk-nick:hover {
     gap: calc(10 * var(--u));
     height: auto;
     min-height: 100svh;
-    padding: calc(var(--mast) + calc(6 * var(--u))) calc(12 * var(--u)) calc(28 * var(--u));
+    padding: calc(var(--mast) + calc(6 * var(--u))) calc(12 * var(--u))
+      calc(20 * var(--u) + env(safe-area-inset-bottom));
   }
   .desk-top {
     --u: var(--size);
@@ -1402,6 +1495,11 @@ button.desk-nick:hover {
     column-gap: calc(8 * var(--u));
     min-height: calc(44 * var(--u));
     padding: 0 calc(26 * var(--u)) 0 calc(9 * var(--u));
+    border-radius: calc(12 * var(--u));
+    background: var(--pane);
+  }
+  .desk-more button {
+    padding-inline: calc(12 * var(--u));
     border-radius: calc(12 * var(--u));
     background: var(--pane);
   }
@@ -1546,7 +1644,10 @@ button.desk-nick:hover {
   .desk-quick {
     position: sticky;
     inset: auto auto calc(8px + env(safe-area-inset-bottom)) auto;
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr) minmax(max-content, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) minmax(calc(86 * var(--u)), 1.25fr) minmax(
+        max-content,
+        1fr
+      );
     margin: calc(6 * var(--u)) calc(6 * var(--u)) 0 0;
     border-radius: calc(15 * var(--u));
   }
@@ -1558,7 +1659,8 @@ button.desk-nick:hover {
     font-size: calc(14 * var(--u));
   }
   .desk-quick > button b {
-    font-size: calc(17 * var(--u));
+    /* Tyle zostaje na cenę, gdy wkład i dźwignia między przyciskami mają swoje minimum. */
+    font-size: min(calc(17 * var(--u)), calc((88vw - 154 * var(--u)) / var(--n)));
   }
   .desk-pin button {
     width: calc(28 * var(--u));
@@ -1567,8 +1669,13 @@ button.desk-nick:hover {
     gap: calc(14 * var(--u));
     padding: calc(13 * var(--u));
   }
-  .desk-ticket input {
-    height: calc(30 * var(--u));
+  /* Od 16 pikseli iPhone nie powiększa strony po dotknięciu pola. */
+  .desk-ticket .desk-stake {
+    height: calc(46 * var(--u));
+    font-size: max(19 * var(--u), 16px);
+  }
+  .desk-step .desk-stake:focus-within {
+    font-size: 16px;
   }
   .desk-field {
     gap: calc(5 * var(--u));
@@ -1815,7 +1922,7 @@ button.desk-nick:hover {
   display: grid;
   align-items: center;
   min-height: 100svh;
-  padding: calc(var(--mast) + 26px) var(--space) 48px;
+  padding: calc(var(--mast) + 26px) var(--space) calc(48px + env(safe-area-inset-bottom));
   background: var(--ink);
   color: #faf9ff;
 }

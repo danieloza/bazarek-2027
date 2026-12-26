@@ -1,4 +1,5 @@
 import { load, store } from '../model'
+import { MONTH, WEEK, YEAR } from './calendar'
 import { assets, groups, type Group } from './market'
 import { clamp } from './math'
 import { strategies, studies, studyOf, type Chosen, type StrategyKind, type Template } from './studies'
@@ -14,6 +15,9 @@ export const intervals: [string, string, string][] = [
   ['3600000', '1h', '1 godzina'],
   ['14400000', '4h', '4 godziny'],
   ['86400000', '1D', '1 dzień'],
+  [String(WEEK), '1W', '1 tydzień'],
+  [String(MONTH), '1MN', '1 miesiąc'],
+  [String(YEAR), '1R', '1 rok'],
 ]
 export const inks = [
   { name: 'Limonkowy i różowy', up: '#d0ff63', down: '#ffa1d6' },

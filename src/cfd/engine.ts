@@ -810,13 +810,24 @@ export function deskOf(nick: string) {
 // Zmiana ceny przez wiele dni. Na krypto wymaga świec dziennych z giełdy, więc pobieramy je, gdy ktoś o nie spyta.
 // Reszta ma kursy godzin z trzech miesięcy, te same, na których grają rywale.
 const far = new Map<string, Candle[]>()
-export async function learnDays() {
-  const since = Date.now() - 95 * DAY
-  await Promise.allSettled(
-    assets.map(async (asset) => {
-      if (asset.pair && !far.has(asset.id)) far.set(asset.id, await history(asset, 86_400, since))
-    }),
-  )
+const sought = new Set<string>()
+export async function learnDays(ids: string[], tell: () => void) {
+  const since = Date.now() - 95 * DAY,
+    line = ids.values()
+  // Po dwie naraz, żeby wykres wybranego instrumentu nie czekał za całą listą.
+  const work = async () => {
+    for (const id of line) {
+      if (sought.has(id)) continue
+      sought.add(id)
+      try {
+        far.set(id, await history(assetOf(id), 86_400, since))
+        tell()
+      } catch {
+        sought.delete(id)
+      }
+    }
+  }
+  await Promise.all([work(), work()])
 }
 export function changeOver(asset: Asset, days: number, price: number | undefined, now: number) {
   const from = now - days * DAY,

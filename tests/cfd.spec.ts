@@ -677,6 +677,27 @@ test('strona CFD, warunki i gra mieszczą się na każdej szerokości', async ({
   await spills('strona CFD')
 })
 
+test('gra ma całą stronę dla siebie, bez stopki Bazarka', async ({ page, context, isMobile }) => {
+  await exchange(context)
+  const footer = page.getByRole('contentinfo'),
+    // Ile strony zostaje pod oknem.
+    below = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+  await page.goto('/#cfd')
+  await expect(footer).toBeVisible()
+  await page.goto('/#cfd-gra')
+  await createAccount(page)
+  await expect(footer).toHaveCount(0)
+  await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
+  await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
+  await expect(title(page)).toHaveText('CFD demo')
+  await expect(footer).toHaveCount(0)
+  // Na komputerze cała gra stoi w oknie, więc nie ma już czego przewijać.
+  if (!isMobile) await expect.poll(below).toBe(0)
+  if (isMobile) await page.getByRole('button', { name: 'Menu gry' }).click()
+  await page.getByRole('navigation', { name: 'Menu gry' }).getByRole('button', { name: 'Start' }).click()
+  await expect(footer).toBeVisible()
+})
+
 for (const motion of ['no-preference', 'reduce'] as const)
   test(`po skoku na sam dół strony CFD nagłówek jest czysty (${motion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion })

@@ -1,3 +1,4 @@
+import { assets } from '../src/cfd/market'
 import { expect, test, type Page } from './base'
 import {
   chart,
@@ -42,6 +43,33 @@ const drag = async (page: Page, from: readonly [number, number], to: readonly [n
   await page.mouse.up()
 }
 const spill = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+const sorts = (page: Page) => list(page).getByRole('group', { name: 'Sortowanie i filtry' })
+// Które przyciski paska nie mieszczą się w nim w całości i z której strony jego krawędź blaknie.
+const strips = (page: Page) =>
+  page.locator('.desk-tabs:visible').evaluateAll((all) =>
+    all.map((strip) => {
+      const own = strip.getBoundingClientRect(),
+        stops = getComputedStyle(strip).maskImage.match(/rgba?\([^)]*\)/g) ?? [],
+        clear = (color = '') => /^rgba.*, 0\)$/.test(color)
+      const cut = [...strip.children].filter((chip) => {
+        const box = chip.getBoundingClientRect(),
+          text = document.createRange()
+        text.selectNodeContents(chip)
+        return (
+          Math.min(box.left - own.left, own.right - box.right, box.top - own.top, own.bottom - box.bottom) <
+            -0.5 || text.getBoundingClientRect().width > box.width - 3
+        )
+      })
+      return {
+        name: strip.getAttribute('aria-label'),
+        cut: cut.map((chip) => chip.textContent),
+        chosen: cut.some((chip) => chip.getAttribute('aria-pressed') === 'true'),
+        fade: [clear(stops[0]) && 'lewa', clear(stops.at(-1)) && 'prawa'].filter(Boolean),
+      }
+    }),
+  )
+const sortStrip = async (page: Page) =>
+  (await strips(page)).find(({ name }) => name === 'Sortowanie i filtry')!
 
 test('w święta po północy krypto gra dalej, a WIG20 czeka na najbliższą sesję', async ({ page, context }) => {
   await exchange(context, { now: Date.parse('2026-12-25T00:21:00+01:00') })
@@ -360,6 +388,18 @@ test('każdy układ strony mieści się w oknie', async ({ page, context, isMobi
           `${name}, ${width} na ${height}`,
         )
         .toEqual({ panels: 9, outside: [], canvas: true })
+      // Wszystkie filtry widać naraz. Inne paski najwyżej się przewijają i nie urywają się wtedy bez śladu.
+      await expect
+        .poll(
+          async () => ({
+            filtry: (await sortStrip(page)).cut,
+            urwane: (await strips(page)).filter(
+              ({ cut, fade, chosen }) => chosen || (cut.length > 0 && !fade.length),
+            ),
+          }),
+          `paski: ${name}, ${width} na ${height}`,
+        )
+        .toEqual({ filtry: [], urwane: [] })
     }
   }
   await pick(/^Pełny ekran/)
@@ -379,7 +419,8 @@ test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ pa
     find = list(page).getByRole('searchbox', { name: 'Szukaj instrumentu' }),
     sort = (name: string) =>
       list(page).getByRole('group', { name: 'Sortowanie i filtry' }).getByRole('button', { name })
-  await expect(rows).toHaveCount(20)
+  // Krypto jest dużo, więc na wspólnej liście stoi osiem.
+  await expect(rows).toHaveCount(22)
   await find.fill('zloto')
   await expect(rows).toHaveCount(1)
   await find.press('Enter')
@@ -387,7 +428,7 @@ test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ pa
   await find.fill('nie ma takiego')
   await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
   await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
-  await expect(rows).toHaveCount(20)
+  await expect(rows).toHaveCount(22)
 
   await sort('Indeksy').click()
   await expect(rows).toHaveCount(3)
@@ -399,7 +440,7 @@ test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ pa
   const rates = (await rows.locator('em').allTextContents()).map((text) =>
     Math.abs(Number(text.replace('%', '').replace(',', '.'))),
   )
-  expect(rates).toHaveLength(20)
+  expect(rates).toHaveLength(assets.length)
   expect(rates).toEqual([...rates].sort((a, b) => b - a))
   await sort('Sentyment').click()
   await expect(rows.first()).toContainText(/\d+% na wzrost, \d+% na spadek/)
@@ -407,6 +448,30 @@ test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ pa
   await expect(rows.first()).toContainText(/Transakcje w tej rundzie: \d+/)
   await page.reload()
   await expect(sort('Popularne')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('na wąskim ekranie pasek filtrów zdradza, że jest ich więcej, i dosuwa wybrany', async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Na komputerze widać wszystkie filtry naraz.')
+  await exchange(context)
+  await join(page)
+  const strip = sorts(page),
+    chosen = strip.locator('[aria-pressed="true"]'),
+    own = () => sortStrip(page)
+  await expect(chosen).toHaveText('Wszystkie')
+  await expect.poll(own).toMatchObject({ chosen: false, fade: ['prawa'] })
+  await strip.getByRole('button', { name: 'Sentyment' }).click()
+  await expect.poll(own).toMatchObject({ chosen: false, fade: ['lewa', 'prawa'] })
+  await strip.evaluate((node) => node.scrollTo({ left: 9999, behavior: 'instant' }))
+  await expect.poll(own).toMatchObject({ chosen: true, fade: ['lewa'] })
+  expect((await own()).cut).not.toContain('Waluty')
+  // Po powrocie do gry wybrany filtr znowu jest w kadrze.
+  await page.reload()
+  await expect(chosen).toHaveText('Sentyment')
+  await expect.poll(own).toMatchObject({ chosen: false, fade: ['lewa', 'prawa'] })
 })
 
 test('Market Watch pokazuje wybrane kolumny w wybranej kolejności', async ({ page, context }) => {

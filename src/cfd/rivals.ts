@@ -15,7 +15,7 @@ import {
   type Position,
   type Round,
 } from './ledger'
-import { assetOf, assets, type Asset, type Span } from './market'
+import { assetOf, assets, played, type Asset, type Span } from './market'
 import { dice, lastUpTo } from './math'
 
 // Trzystu wymyślonych graczy. Grają na tych samych kursach i według tych samych zasad co prawdziwy gracz.
@@ -126,7 +126,7 @@ export function crowd(round: Round, hours: Hours) {
       yield opening ? { t, high: price, low: price, open: price } : { t, high: price, low: price }
     }
   }
-  const coins = assets.filter((asset) => asset.pair)
+  const coins = played.filter((asset) => asset.pair)
   const habits: Habit[] = Array.from({ length: CROWD }, (_, i) => {
     const next = dice((Math.abs(seedOf(round.id + '#' + i)) % 2147483645) + 1)
     const pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)]
@@ -136,7 +136,7 @@ export function crowd(round: Round, hours: Hours) {
       calm = temper < 0.32
     const levers = calm ? LEVERS.slice(0, 3) : wild ? LEVERS.slice(4) : LEVERS.slice(2, 5)
     const [least, most] = calm ? [0.12, 0.45] : wild ? [0.1, 0.6] : [0.05, 0.3]
-    const liked = Array.from({ length: 5 }, () => pick(assets))
+    const liked = Array.from({ length: 5 }, () => pick(played))
     const busy = 2.2 + next() * 9
     const mood = 0.35 + next() * 0.4
     const play = (cash: number, t: number): Plan => {

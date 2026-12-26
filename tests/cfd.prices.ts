@@ -1,3 +1,4 @@
+import { MONTH, WEEK, YEAR } from '../src/cfd/calendar'
 import type { Hours } from '../src/cfd/feed'
 import { stretch, type Market } from '../src/cfd/hours'
 import { assetOf, assets, type Candle } from '../src/cfd/market'
@@ -15,7 +16,7 @@ export const shares = Object.keys(levels)
 const names = [...shares, ...Object.keys(coins)]
 // Ile minut po giełdzie źródło podaje kurs.
 const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 30, usa: 0, money: 0 }
-export const lateOf = (id: string) => late[assetOf(id).market!] * MINUTE
+export const lateOf = (id: string) => (late[assetOf(id).market!] ?? 0) * MINUTE
 
 // Fale od minuty do dwóch tygodni, tym większe, im dłuższe.
 const waves = [47, 610, 5200, 33_000, 270_000, 1_500_000]
@@ -26,7 +27,7 @@ export function priceAt(id: string, t: number) {
       sum + Math.sqrt(period / 86_400) * Math.sin(((t / 1000 / period) * 2 + own * (i + 1) * 0.55) * Math.PI),
     0,
   )
-  return (levels[id] ?? coins[id]) * Math.exp(0.012 * sum)
+  return (levels[id] ?? coins[id] ?? 1) * Math.exp(0.012 * sum)
 }
 // Czy na giełdzie trwa wtedy handel. x to czas giełdy, czyli wcześniejszy niż w grze.
 function trades(id: string, x: number) {
@@ -38,11 +39,28 @@ const candle = (id: string, t: number, end: number): Candle => {
   const list = Array.from({ length: 9 }, (_, i) => priceAt(id, t + ((end - t) * i) / 8))
   return { t, o: list[0], h: Math.max(...list), l: Math.min(...list), c: list[8] }
 }
+// Od którego dnia zaczyna się długa świeca. Testy liczą to po swojemu, dzień po dniu.
+const begins: Record<number, (d: Date) => boolean> = {
+  [WEEK]: (d) => d.getUTCDay() === 1,
+  [MONTH]: (d) => d.getUTCDate() === 1,
+  [YEAR]: (d) => d.getUTCMonth() === 0 && d.getUTCDate() === 1,
+}
 // Świece tak, jak oddaje je nasz serwer: tylko z godzin handlu, od najstarszej. step w sekundach.
 export function candlesAt(id: string, step: number, now: number, count = 720) {
   const gap = step * 1000,
     edge = now - lateOf(id),
-    // Nowy Jork zaczyna o wpół, a dzień stoi na osi o północy i liczy się z popołudnia.
+    first = begins[gap]
+  if (first) {
+    const list: Candle[] = []
+    let end = edge
+    for (let t = Math.floor(edge / DAY) * DAY; t >= Date.UTC(2010, 0) && list.length < count; t -= DAY)
+      if (first(new Date(t))) {
+        list.push(candle(id, t, end))
+        end = t
+      }
+    return list.reverse()
+  }
+  const // Nowy Jork zaczyna o wpół, a dzień stoi na osi o północy i liczy się z popołudnia.
     shift = assetOf(id).market === 'usa' && step >= 3600 && gap < DAY ? (14.5 * HOUR) % gap : 0,
     probe = gap === DAY ? 15 * HOUR : 0
   const list: Candle[] = []
