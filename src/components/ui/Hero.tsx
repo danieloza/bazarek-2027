@@ -4,6 +4,7 @@ import { centered, END, LAST, paint, STEP, WORDS } from './drift'
 import { glide, topOf } from '../../glide'
 import { useRevive } from '../../revive'
 import type { Spot } from '../../Film'
+import { sample } from '../../stage'
 
 const lines = [
   'Cztery spółki. Jeden rok. Pobijesz S&P 500?',
@@ -43,7 +44,7 @@ export function Hero({
   // Drugie wejście: gra na CFD za pieniądze na niby. warm wczytuje jej stronę, zanim ktoś kliknie.
   cfd: { label: string; go: (e: MouseEvent<HTMLElement>) => void; warm: () => void }
   covered: boolean
-  // Sekcja zaraz za intro. Przed startem to zapisy, potem ranking.
+  // Sekcja zaraz za intro.
   next: { id: string; name: string }
 }) {
   const stage = useRef<HTMLDivElement>(null)
@@ -202,11 +203,15 @@ export function Hero({
         <Seal />
         <div className="hero-panel left-panel">
           <h2>Grasz też dla swojej ekipy.</h2>
-          <p>Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.</p>
+          <p>
+            {sample
+              ? 'Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.'
+              : 'Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.'}
+          </p>
         </div>
         <div className="hero-panel right-panel">
           <h2>Masz własny typ?</h2>
-          <p>Od złota po kartę kolekcjonerską. Dodaj własny typ do osobnego rankingu.</p>
+          <p>Od złota po kartę kolekcjonerską. Dodaj go do składu jako dziką kartę.</p>
         </div>
         <div className="hero-caption">
           <p key={index}>

@@ -1,17 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowRight, ArrowLeft, Check, ChevronRight, Lock, UserRound, X } from 'lucide-react'
-import {
-  cash,
-  entriesOpen,
-  isCash,
-  lockEntry,
-  platformNick,
-  platforms,
-  stockId,
-  type Stock,
-  type Entry,
-} from './model'
+import { cash, isCash, lockEntry, platformNick, platforms, stockId, type Stock, type Entry } from './model'
 import { local, type Account } from './account'
+import { entriesOpen, sample } from './stage'
+import { TERMS } from './terms'
 import { getCatalog, type Catalog } from './catalog'
 import { Closed, Locked, Review } from './Lineup'
 import { Market, WildPicker } from './Picker'
@@ -23,6 +15,9 @@ import { AccountMark, StreamerLogin } from './StreamerLogin'
 import { EMAIL, reserved } from './streamers'
 
 const nothing: Stock[] = []
+// Podpowiedzi w stopce kreatora. Termin i wynik ma tylko tryb pokazowy.
+const until = sample ? 'Zmiany do 30 grudnia' : 'Potem też go zmienisz',
+  blank = sample ? 'Puste pole daje 0% przez cały rok' : 'Pole może zostać puste'
 type Auth = {
   provider: string
   streamer: string
@@ -46,7 +41,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
           <Mark name={asked} />
           <span>
             <b>{platformNick(asked)}</b>
-            <small>Nick weźmiemy z Twojego konta {asked}</small>
+            <small>Taki nick dostaniesz na tej stronie</small>
           </span>
         </span>
         <p>Konto na Bazarku zakładasz raz. Potem nie zmienisz platformy ani nie założysz drugiego.</p>
@@ -75,7 +70,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
           </button>
         ))}
       </div>
-      {(!only || only === EMAIL) && (
+      {sample && (!only || only === EMAIL) && (
         <StreamerLogin streamer={streamer} login={login} owner={only && owner?.nick} />
       )}
     </>
@@ -105,7 +100,7 @@ export function Accounts({
             : `Twój skład jest przypisany do konta ${entry.provider}. Zaloguj się tą samą platformą.`
           : account
             ? `Masz już konto przez ${account.provider}. Wejdź tą samą platformą.`
-            : 'Wejdź przez jedną z czterech platform. Konto zakładasz raz i grasz pod nickiem, który tam masz.'}
+            : 'Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.'}
       </p>
       <Providers {...{ account, streamer, login }} owner={entry} />
       {proceed && (
@@ -113,7 +108,12 @@ export function Accounts({
           {entriesOpen() ? 'Ułóż skład bez logowania' : 'Zapisy zamknięte'} <ArrowRight />
         </button>
       )}
-      <small>{local}</small>
+      <small>
+        {local}{' '}
+        <a href={TERMS} target="_blank">
+          Regulamin
+        </a>
+      </small>
     </div>
   )
 }
@@ -124,8 +124,8 @@ type GameProps = Auth & {
   setStep: (step: number) => void
   save: (e: Entry) => void
 }
-// Jedyna droga do kreatora. Zatwierdzony skład otwiera go tylko „Zmień skład” w panelu (editing),
-// a po 30 grudnia koniec zapisów zamyka go dla każdego przycisku na stronie.
+// Jedyna droga do kreatora. Zatwierdzony skład otwiera go tylko „Zmień skład” w panelu (editing).
+// W trybie pokazowym po 30 grudnia koniec zapisów zamyka go dla każdego przycisku na stronie.
 export function Game({
   entry,
   close,
@@ -428,8 +428,9 @@ function Builder({
         {step === 2 && !streamer && (
           <>
             <p className="team-lead">
-              Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel
-              charytatywny.
+              {sample
+                ? 'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.'
+                : 'Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.'}
             </p>
             <TeamCarousel value={d.team} at={card} go={setCard} choose={(team) => update({ team })} />
           </>
@@ -459,7 +460,7 @@ function Builder({
                           <small>
                             {streamer
                               ? 'Zastrzeżony nick streamera. Nikt inny go nie użyje.'
-                              : `Nick weźmiemy z Twojego konta ${provider}.`}
+                              : 'Taki nick masz na tej stronie.'}
                           </small>
                         </>
                       )}
@@ -508,12 +509,8 @@ function Builder({
             )}
           </small>
         )}
-        {step === 3 && (
-          <small>{!provider ? 'Potrzebne konto' : !sure ? 'Zaznacz zgodę' : 'Zmiany do 30 grudnia'}</small>
-        )}
-        {step < 2 && (
-          <small>{step === 0 && empty ? 'Puste pole daje 0% przez cały rok' : 'Zmiany do 30 grudnia'}</small>
-        )}
+        {step === 3 && <small>{!provider ? 'Potrzebne konto' : !sure ? 'Zaznacz zgodę' : until}</small>}
+        {step < 2 && <small>{step === 0 && empty ? blank : until}</small>}
         <button
           className="pill solid"
           ref={nextButton}

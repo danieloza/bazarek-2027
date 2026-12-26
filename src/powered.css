@@ -1,0 +1,12 @@
+.powered {
+  white-space: nowrap;
+}
+.powered svg {
+  width: 21px;
+  height: 16px;
+  color: #bd94ff;
+}
+.powered b {
+  font: 400 17px/1 var(--display);
+  letter-spacing: 0.03em;
+}

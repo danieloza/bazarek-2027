@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 declare const __POKAZ__: boolean
-// Tryb pokazowy (`npm run pokaz`) ma wymyślony sezon i podgląd etapów. Służy do oglądania i testowania widoków,
-// które czekają na prawdziwe wyniki. Strona dla graczy startuje od zera, a budowanie wycina z niej cały ten kod.
+// Sezon 2027 na tej stronie się nie odbędzie (decyzja z 26 grudnia 2026). Strona dla graczy nie ma więc terminów,
+// odliczania ani wyników, a skład można w niej zmieniać zawsze. Cały sezon, od zapisów do finału, ma tylko tryb
+// pokazowy (`npm run pokaz`) z wymyślonymi graczami. Budowanie wycina ten kod ze strony dla graczy.
 export const sample = typeof __POKAZ__ === 'undefined' || __POKAZ__
 
 // Etap sezonu wynika z daty: najpierw zapisy, potem dwanaście miesięcy gry i wynik końcowy.
@@ -75,15 +76,17 @@ export function show(stage: Stage) {
 
 const phase = () => phaseAt(now())
 // month: ostatni miesiąc, dla którego są wyniki. Przed startem pokazujemy cały przykładowy sezon.
-// Prawdziwych wyników jeszcze nie ma, więc strona dla graczy stoi na starcie, a o dacie mówi samo phase.
+// Strona dla graczy wyników nie ma i nie będzie miała, więc zawsze stoi na zerze.
+const still = { phase: 0, stage: 'before', month: 0 } as const
 export function useSeason(): { phase: number; stage: Stage; month: number } {
+  if (!sample) return still
   const at = useSyncExternalStore(subscribe, phase)
-  if (!sample) return { phase: at, stage: 'before', month: 0 }
   const stage = stageOf(at)
   return { phase: at, stage, month: stage === 'during' ? at : 12 }
 }
 // Ile sekund zostało do danej chwili: końca zapisów (close) albo startu gry (start).
 export const useSecondsTo = (time: number) =>
   useSyncExternalStore(subscribe, () => Math.max(0, Math.ceil((time - now()) / 1000)))
-// Czy można jeszcze zapisać albo zmienić skład. Przełącza się o północy bez odświeżania.
-export const useSignupOpen = () => useSyncExternalStore(subscribe, () => now() < close)
+// Czy można zapisać albo zmienić skład. Termin ma tylko tryb pokazowy i tam przełącza się o północy bez odświeżania.
+export const entriesOpen = () => !sample || now() < close
+export const useSignupOpen = () => useSyncExternalStore(subscribe, entriesOpen)

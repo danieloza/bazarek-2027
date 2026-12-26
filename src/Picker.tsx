@@ -8,6 +8,7 @@ import { PickChart } from './PickChart'
 import { searchStocks } from './search'
 import { WildMark } from './WildMark'
 import { MarketFilters, noFilters } from './MarketFilters'
+import { sample } from './stage'
 import { priceSource, wears, WildQuote } from './WildQuote'
 import { hasCardReference } from './card-price'
 import { openTabs, shortName, unnamed, wildLists, wildName, wildTabs, type WildTab } from './wild'
@@ -345,7 +346,11 @@ export function WildPicker({
             <WildQuote stock={chosen} catalog={catalog} prices={prices} />
           </div>
         )}
-        <p>Osobny ranking. Nie zmienia wyniku czterech spółek.</p>
+        <p>
+          {sample
+            ? 'Osobny ranking. Nie zmienia wyniku czterech spółek.'
+            : 'Piąty typ obok czterech spółek.'}
+        </p>
       </div>
       <div className="wild-choice">
         <div className="options" role="group" aria-label="Kategoria">

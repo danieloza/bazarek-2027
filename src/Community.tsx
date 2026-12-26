@@ -30,10 +30,10 @@ const confetti = Array.from({ length: 22 }, (_, i) => ({
 }))
 
 // Zwycięzca miesiąca stoi za czekiem. Postać i czek ruszają się z różną prędkością, stąd głębia.
-// Dopóki nie ma wyników, za czekiem czeka cień i nie wiadomo, kto to będzie.
-function Prize({ best, month, open }: { best?: Group; month: number; open: boolean }) {
+// Czek obiecuje pieniądze, więc ma go tylko tryb pokazowy.
+function Prize({ best, month, open }: { best: Group; month: number; open: boolean }) {
   const box = useRef<HTMLDivElement>(null)
-  const photo = best && teamPhoto(best.team)
+  const photo = teamPhoto(best.team)
   const tilt = (x: number, y: number) => {
     box.current?.style.setProperty('--px', x.toFixed(3))
     box.current?.style.setProperty('--py', y.toFixed(3))
@@ -47,16 +47,18 @@ function Prize({ best, month, open }: { best?: Group; month: number; open: boole
     <div
       className="charity"
       ref={box}
-      style={{ '--tone': best ? teamTone(best.team) : '#d3c8ff' } as CSSProperties}
+      style={{ '--tone': teamTone(best.team) } as CSSProperties}
       onPointerMove={follow}
       onPointerLeave={() => tilt(0, 0)}
     >
       <div className="prize-stage" aria-hidden="true">
         <span className="prize-rays" />
-        {best && <span className="prize-word">{best.team}</span>}
-        {best && confetti.map((style, i) => <i key={i} style={style as CSSProperties} />)}
+        <span className="prize-word">{best.team}</span>
+        {confetti.map((style, i) => (
+          <i key={i} style={style as CSSProperties} />
+        ))}
       </div>
-      <div className="prize-star" key={(best?.team ?? '') + month} aria-hidden="true">
+      <div className="prize-star" key={best.team + month} aria-hidden="true">
         {photo ? <img src={photo} alt="" draggable={false} loading="lazy" /> : <Mystery />}
       </div>
       <div className="cheque-shade">
@@ -73,24 +75,18 @@ function Prize({ best, month, open }: { best?: Group; month: number; open: boole
           <strong>1 000 zł</strong>
           <dl>
             <div>
-              <dt>{open || !best ? 'Cel wybierze' : 'Cel wybiera'}</dt>
+              <dt>{open ? 'Cel wybierze' : 'Cel wybiera'}</dt>
               <dd>
-                {best ? (
-                  <>
-                    Team{' '}
-                    <a className="person-link" href={profileLink(best.team)}>
-                      {best.team}
-                    </a>
-                  </>
-                ) : (
-                  'najlepszy team stycznia'
-                )}
+                Team{' '}
+                <a className="person-link" href={profileLink(best.team)}>
+                  {best.team}
+                </a>
               </dd>
             </div>
             <div>
               <dt>Paczka edukacyjna dla</dt>
               <dd>
-                {best?.leader ? (
+                {best.leader ? (
                   <a className="person-link" href={profileLink(best.leader.nick)}>
                     {best.leader.nick}
                   </a>
@@ -172,22 +168,17 @@ export function Community({
           <h2>Społeczności</h2>
           <Sample />
           <p>
-            Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu.{' '}
-            {now
-              ? 'Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.'
-              : 'Zwycięski team co miesiąc wybiera cel charytatywny.'}
+            {sample
+              ? 'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.'
+              : 'Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.'}
           </p>
-          <Prize
-            best={now ? groups[0] : undefined}
-            month={month}
-            open={stage === 'during' && month === now}
-          />
+          {sample && <Prize best={groups[0]} month={month} open={stage === 'during' && month === now} />}
           <button className="pill solid" onClick={play}>
             {label} <ArrowUpRight />
           </button>
         </div>
         <div className={'groups ' + fold(full)}>
-          {now ? (
+          {sample && (
             <div className="switch-month">
               <button onClick={() => change(month === 1 ? now : month - 1)} aria-label="Poprzedni miesiąc">
                 <ChevronLeft />
@@ -197,10 +188,6 @@ export function Community({
                 <ChevronRight />
               </button>
             </div>
-          ) : (
-            <p className="first-month">
-              <b>{months[0]} 2027</b> pierwszy miesiąc rywalizacji
-            </p>
           )}
           {groups.map((g, i) => (
             <details
@@ -229,16 +216,16 @@ export function Community({
                       g.team
                     )}
                   </b>
-                  <i aria-hidden="true" />
+                  {sample && <i aria-hidden="true" />}
                 </span>
-                <strong>{percent(g.value)}</strong>
+                {sample && <strong>{percent(g.value)}</strong>}
                 <ChevronDown size={17} />
               </summary>
               {now && g.leader ? (
                 <Leader group={g} leader={g.leader} select={select} />
               ) : (
                 <div>
-                  <p>{g.team === own ? 'Grasz w tym teamie.' : 'Nikt jeszcze nie gra w tym teamie.'}</p>
+                  <p>{g.team === own ? 'To Twoja ekipa.' : 'Weź ten team do swojego składu.'}</p>
                   {join && (
                     <button type="button" onClick={() => join(g.team)}>
                       Zagraj w tym teamie <ArrowUpRight size={15} />

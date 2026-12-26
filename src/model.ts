@@ -1,4 +1,4 @@
-import { close, now } from './stage'
+import { entriesOpen, now } from './stage'
 
 // kind to numer branży z kinds.ts, a alias druga nazwa, po której też można szukać.
 export type Stock = {
@@ -90,8 +90,6 @@ export function store(key: string, value: unknown) {
     return false
   }
 }
-// Koniec zapisów i zmian: ostatnia chwila 30 grudnia 2026 czasu polskiego.
-export const entriesOpen = () => now() < close
 // Zatwierdzenie składu, a do końca zapisów także każda jego zmiana (change). Nowy skład nie nadpisze
 // tego, który inna karta zatwierdziła wcześniej. Zmiana nie rusza konta ani nicka.
 export async function lockEntry(draft: Entry, change = false): Promise<Entry | null> {

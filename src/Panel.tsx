@@ -114,17 +114,17 @@ export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
   )
 }
 
-// Przed startem: do końca zapisów skład można zmienić, potem czeka na otwarcie giełd.
+// Zatwierdzony skład bez wyników. W trybie pokazowym do końca zapisów można go zmienić, a potem czeka na otwarcie
+// giełd. Na stronie dla graczy zmienia się go zawsze i nic go nie odlicza.
 export function Ready({ edit, children }: { edit?: () => void; children?: ReactNode }) {
   const open = useSignupOpen()
-  const { phase } = useSeason()
   return (
     <>
       <p className="me-story">
-        {open
-          ? 'Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
-          : phase
-            ? 'Gra trwa. Skład jest zamknięty na cały rok i liczy się od ceny otwarcia giełd 4\u00a0stycznia.'
+        {!sample
+          ? 'Skład zatwierdzony. Zmienisz go, kiedy chcesz.'
+          : open
+            ? 'Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
             : 'Skład zamknięty na cały rok. Liczymy go od ceny otwarcia giełd 4 stycznia.'}
       </p>
       <div className="me-go">
@@ -133,11 +133,8 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
             Zmień skład <ArrowRight />
           </button>
         )}
-        {open ? (
-          <Countdown title="Na zmiany zostało" />
-        ) : (
-          !phase && <Countdown title="Do startu gry" to={start} />
-        )}
+        {sample &&
+          (open ? <Countdown title="Na zmiany zostało" /> : <Countdown title="Do startu gry" to={start} />)}
         {children}
       </div>
     </>
@@ -439,16 +436,36 @@ export function Steps({
       0,
       true,
     ],
-    ['Dzika karta', draft.wild || 'Dla chętnych, osobny ranking', !!draft.wild, 1, true],
-    ['Team streamera', draft.team || 'Grasz dla jednej ekipy cały rok', !!draft.team, 2, four],
-    ['Zatwierdzenie', 'Zmiany możliwe do 30 grudnia', false, 3, four && !!draft.team],
+    [
+      'Dzika karta',
+      draft.wild || (sample ? 'Dla chętnych, osobny ranking' : 'Dla chętnych'),
+      !!draft.wild,
+      1,
+      true,
+    ],
+    [
+      'Team streamera',
+      draft.team || (sample ? 'Grasz dla jednej ekipy cały rok' : 'Jego twarz trafi na kartę'),
+      !!draft.team,
+      2,
+      four,
+    ],
+    [
+      'Zatwierdzenie',
+      sample ? 'Zmiany możliwe do 30 grudnia' : 'Zmienisz go potem, kiedy chcesz',
+      false,
+      3,
+      four && !!draft.team,
+    ],
   ]
   return (
     <>
       <p className="me-story">
-        {next === 3
-          ? 'Skład gotowy. Zostało jedno kliknięcie, a do 30 grudnia możesz go jeszcze zmienić.'
-          : 'Konto masz. Teraz złóż skład, z którym wejdziesz w 2027 rok.'}
+        {next < 3
+          ? 'Konto masz. Teraz złóż skład' +
+            (sample ? ', z którym wejdziesz w 2027 rok.' : ' i zrób swoją kartę.')
+          : 'Skład gotowy. Zostało jedno kliknięcie, a ' +
+            (sample ? 'do 30 grudnia możesz go jeszcze zmienić.' : 'zmienić możesz go zawsze.')}
       </p>
       <ol className="me-steps">
         {steps
@@ -472,7 +489,7 @@ export function Steps({
           {next === 3 ? 'Sprawdź i zatwierdź' : draft.picks.length ? 'Dokończ skład' : 'Zbuduj skład'}
           <ArrowRight />
         </button>
-        <Countdown />
+        {sample && <Countdown />}
         {children}
       </div>
     </>
@@ -997,7 +1014,7 @@ function Stands({ nick, provider, account, logout, cfd }: Omit<Props, 'entry'>) 
   )
 }
 
-// Widok przed zatwierdzeniem: co już jest, czego brakuje i ile zostało czasu.
+// Widok przed zatwierdzeniem: co już jest i czego brakuje, a w trybie pokazowym też ile zostało czasu.
 function Start({ draft, nick, provider, account, open, logout, cfd }: Omit<Props, 'entry'>) {
   return (
     <>

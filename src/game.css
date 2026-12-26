@@ -1311,6 +1311,12 @@ dialog::backdrop {
   color: #d9d6e6;
   margin-top: 10px;
 }
+/* Link w środku zdania musi wyglądać jak link. */
+:is(.vow label, .rules-faq p, dialog small) > a,
+.vow label span > a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .vow label {
   display: flex;
   align-items: center;

@@ -17,7 +17,55 @@ export function clockParts(left: number) {
   ]
 }
 
-// Strona na grudzień: ile zostało, jak wejść i dla kogo grać. Po starcie sezonu znika, a pierwszy jest ranking.
+// Dwanaście kart ze streamerami. Kliknięta prowadzi do kreatora z tą ekipą.
+export function Crews({
+  team,
+  fixed,
+  join,
+  title,
+}: {
+  team: string
+  // Zatwierdzony skład i konto streamera mają już swoją ekipę.
+  fixed: boolean
+  join: (team: string) => void
+  title: string
+}) {
+  return (
+    <div className="signup-teams">
+      <h3>{title}</h3>
+      <ul>
+        {crews.map((crew, i) => {
+          const mine = crew === team
+          const face = (
+            <>
+              <TeamBust team={crew} />
+              <b>{crew}</b>
+              {mine && <Check size={16} aria-hidden="true" />}
+            </>
+          )
+          return (
+            <li
+              key={crew}
+              className={mine ? 'mine' : ''}
+              style={{ '--tone': teamTone(crew), '--i': i } as CSSProperties}
+            >
+              {fixed ? (
+                <span>{face}</span>
+              ) : (
+                <button type="button" aria-pressed={mine} onClick={() => join(crew)}>
+                  {face}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+// Grudzień w trybie pokazowym: ile zostało, jak wejść i dla kogo grać. Po starcie sezonu znika, a pierwszy jest
+// ranking. Na stronie dla graczy stoi w tym miejscu Finale.tsx.
 export function Signup({
   entry,
   team,
@@ -28,7 +76,6 @@ export function Signup({
 }: {
   entry: Entry | null
   team: string
-  // Zatwierdzony skład i konto streamera mają już swoją ekipę.
   fixed: boolean
   play: () => void
   join: (team: string) => void
@@ -75,36 +122,7 @@ export function Signup({
             </div>
           )}
         </div>
-        <div className="signup-teams">
-          <h3>{team ? 'Grasz dla: ' + team : 'Dla kogo grasz?'}</h3>
-          <ul>
-            {crews.map((crew, i) => {
-              const mine = crew === team
-              const face = (
-                <>
-                  <TeamBust team={crew} />
-                  <b>{crew}</b>
-                  {mine && <Check size={16} aria-hidden="true" />}
-                </>
-              )
-              return (
-                <li
-                  key={crew}
-                  className={mine ? 'mine' : ''}
-                  style={{ '--tone': teamTone(crew), '--i': i } as CSSProperties}
-                >
-                  {fixed ? (
-                    <span>{face}</span>
-                  ) : (
-                    <button type="button" aria-pressed={mine} onClick={() => join(crew)}>
-                      {face}
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+        <Crews {...{ team, fixed, join }} title={team ? 'Grasz dla: ' + team : 'Dla kogo grasz?'} />
       </div>
     </section>
   )

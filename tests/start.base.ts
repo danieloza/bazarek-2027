@@ -17,9 +17,16 @@ const words = (page: Page) =>
       ]),
   )
 
-// Strona bez śladu wymyślonego sezonu i bez liczb, których nie dało się policzyć.
+// Sezonu 2027 nie będzie, więc strona nie podaje terminów, nie obiecuje nagród ani niczego, co miało dopiero ruszyć.
+const promised =
+  /stycznia|30 grudnia|30\.12|1 000 zł|paczka edukacyjna|nagroda specjalna|organizator|przed startem|zapisy|ruszą|włączymy|weźmiemy|wyślemy|na razie/i
+
+// Strona bez śladu wymyślonego sezonu, bez obietnic i bez liczb, których nie dało się policzyć.
 export async function clean(page: Page) {
-  expect((await words(page)).filter((text) => invented.test(text))).toEqual([])
+  const seen = await words(page)
+  expect(seen.filter((text) => invented.test(text))).toEqual([])
+  expect(seen.filter((text) => promised.test(text))).toEqual([])
+  await expect(page.getByRole('timer')).toHaveCount(0)
   expect(
     await page.evaluate(() => document.body.innerHTML.match(/.{0,60}(NaN|Infinity|undefined).{0,60}/g)),
   ).toBeNull()

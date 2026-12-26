@@ -46,7 +46,7 @@ function About({ stock, market }: { stock: Stock; market: string }) {
     return (
       <div className="globe-about">
         <strong>{stock.name}</strong>
-        <p>Nie zarobi i nie straci: 0% przez cały rok.</p>
+        <p>Nie zarobi i nie straci.</p>
       </div>
     )
   const id = stockId(stock)

@@ -1,8 +1,10 @@
-import { test, expect, type Page } from './base'
+import { test, expect, pokaz, type Page } from './base'
 import type { Entry } from '../src/model'
 import { button, fourStocks, join, modal, pick } from './kreator'
 
-// Zapisy i zmiany trwają do końca 30 grudnia 2026 czasu polskiego.
+// Terminy ma tylko tryb pokazowy: zapisy i zmiany trwają tam do końca 30 grudnia 2026 czasu polskiego.
+// Strona dla graczy nie ma sezonu, więc skład zmienia się w niej zawsze (start.spec.ts).
+test.use({ baseURL: pokaz })
 const before = '2026-12-30T23:58:00+01:00'
 const after = '2026-12-31T00:00:00+01:00'
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem('bazarek.2027.entry'))
@@ -436,7 +438,7 @@ test('nick pochodzi z platformy i nigdzie się go nie wpisuje', async ({ page })
   }
   await join(page, 'YouTube')
   await expect(modal(page).locator('.nick')).toContainText('Grasz jako Gracz_YouTube')
-  await expect(modal(page).locator('.nick')).toContainText('Nick weźmiemy z Twojego konta YouTube')
+  await expect(modal(page).locator('.nick')).toContainText('Taki nick masz na tej stronie')
   await confirm(page)
   await expectLocked(page, 'Gracz_YouTube')
   await expect(page.locator('.mast .login').first()).toContainText('Gracz_YouTube')

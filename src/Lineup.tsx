@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, Lock, LockKeyhole, Share2 } from 'lucide-react'
-import { entriesOpen, info, isCash, type Entry } from './model'
+import { info, isCash, type Entry } from './model'
 import { Mark } from './Mark'
+import { TERMS } from './terms'
 import { WildMark } from './WildMark'
 import { CardFace } from './PlayerCard'
 import { seal } from './Rules'
+import { entriesOpen, sample } from './stage'
 import { TeamFace, teamTone } from './Teams'
 import './lineup.css'
 
@@ -19,7 +21,7 @@ function Ticket({ entry }: { entry: Entry }) {
         <div key={i}>
           <Mark name={p.symbol} country={p.country} />
           <b>{p.symbol || p.name}</b>
-          <span>{isCash(p) ? '0% przez cały rok' : p.name}</span>
+          <span>{!isCash(p) ? p.name : sample ? '0% przez cały rok' : 'Bez spółki'}</span>
           <small>25%</small>
         </div>
       ))}
@@ -93,14 +95,28 @@ export function Locked({
         </div>
       </div>
       <div className="lineup-head">
-        <h2>{fresh === 'new' ? 'Wchodzisz do gry' : fresh ? 'Zmiany zapisane' : 'Twój skład'}</h2>
+        <h2>
+          {fresh === 'change'
+            ? 'Zmiany zapisane'
+            : !fresh
+              ? 'Twój skład'
+              : sample
+                ? 'Wchodzisz do gry'
+                : 'Skład gotowy'}
+        </h2>
         <p>
           <span className="sr-only">{entry.nick}. </span>
           {entry.lockedAt && <>Zatwierdzono {day.format(new Date(entry.lockedAt))}. </>}
-          {entriesOpen()
-            ? 'Do końca 30 grudnia zmienisz go w swoim panelu. Potem zostaje na cały sezon.'
-            : 'Skład jest zamknięty na cały sezon.'}{' '}
-          Wynik liczymy od ceny otwarcia giełd 4&nbsp;stycznia do końca 2027 roku.
+          {sample ? (
+            <>
+              {entriesOpen()
+                ? 'Do końca 30 grudnia zmienisz go w swoim panelu. Potem zostaje na cały sezon.'
+                : 'Skład jest zamknięty na cały sezon.'}{' '}
+              Wynik liczymy od ceny otwarcia giełd 4&nbsp;stycznia do końca 2027 roku.
+            </>
+          ) : (
+            'Zmienisz go w swoim panelu, kiedy chcesz. Kartę możesz od razu zapisać i pokazać innym.'
+          )}
         </p>
       </div>
       <div className="lineup-list">
@@ -137,6 +153,7 @@ export function Locked({
   )
 }
 
+// Po terminie w trybie pokazowym. Strona dla graczy terminu nie ma.
 export function Closed({ close }: { close: () => void }) {
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => body.current?.focus({ preventScroll: true }), [])
@@ -193,15 +210,28 @@ export function Review({
         {account}
         <div className="vow">
           <h3>
-            <Lock size={19} /> Zmiany do 30 grudnia
+            <Lock size={19} /> {sample ? 'Zmiany do 30 grudnia' : 'Zapis w tej przeglądarce'}
           </h3>
           <p>
-            Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok.
-            Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.
+            {sample
+              ? 'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.'
+              : 'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.'}
           </p>
           <label>
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
-            <span>Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.</span>
+            <span>
+              {sample ? (
+                'Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.'
+              ) : (
+                <>
+                  Znam{' '}
+                  <a href={TERMS} target="_blank">
+                    regulamin
+                  </a>{' '}
+                  i wiem, że to zabawa bez wyników i nagród.
+                </>
+              )}
+            </span>
           </label>
         </div>
       </div>

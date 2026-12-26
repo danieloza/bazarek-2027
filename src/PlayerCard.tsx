@@ -142,7 +142,7 @@ export function PlayerCard({
             {provider === 'E-mail'
               ? 'Wracaj przez link w wiadomości.'
               : 'Konto jest jedno i zostaje przy tej platformie.'}{' '}
-            Na razie dane są tylko w tej przeglądarce.
+            Dane są tylko w tej przeglądarce.
           </p>
           <button type="button" className="pill" onClick={logout}>
             <LogOut /> Wyloguj

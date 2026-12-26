@@ -60,13 +60,11 @@ export function Sample() {
 
 // Dwanaście świec: zamknięte miesiące, bieżący i te, które dopiero przyjdą.
 export function SeasonLine({ leader }: { leader: Standing }) {
-  const { phase, stage, month } = useSeason()
+  const { stage, month } = useSeason()
   if (!sample)
     return (
       <p className="season-line">
-        {phase
-          ? 'Gra trwa od 4\u00a0stycznia. Pierwsze wyniki pojawią się tutaj, gdy je policzymy.'
-          : 'Gra rusza 4\u00a0stycznia o 9:00, razem z giełdami. Na starcie wszyscy mają zero.'}
+        Bez sezonu ranking zostaje na zerze. Zatwierdzony skład i tak znajdziesz niżej, na liście.
       </p>
     )
   if (stage === 'before')

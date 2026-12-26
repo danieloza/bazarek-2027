@@ -22,8 +22,8 @@ try {
   p.on('request', (req) => {
     if (req.url().startsWith('http') && !req.url().startsWith(quotes)) errors.push(req.url())
   })
-  // Zapisy kończą się 31 grudnia 2026, więc sprawdzenie ma stałą datę.
-  await p.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'))
+  // Skład można układać zawsze, więc sprawdzenie stoi celowo po dawnym terminie zapisów.
+  await p.clock.setFixedTime(new Date('2027-02-12T12:00:00+01:00'))
   await p.goto(pathToFileURL('Bazarek-2027.html').href)
   await p.evaluate(() => document.fonts.ready)
   await p.waitForSelector('.scene[style*="opacity: 1"]')
@@ -121,7 +121,13 @@ try {
   await p.locator('.desk-assets button', { hasText: 'Złoto' }).click()
   await p.waitForSelector('.desk-chart h2:text-is("Złoto")')
   assert(await p.locator('.desk-open').isDisabled())
+  // Regulamin też jest w pliku, razem ze swoim wyglądem.
+  await p.goto(pathToFileURL('Bazarek-2027.html').href + '#regulamin')
+  await p.waitForSelector('main#regulamin h1:text-is("Regulamin")')
+  assert.equal(await p.locator('main#regulamin').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(233, 228, 255)')
   await p.goto(pathToFileURL('Bazarek-2027.html').href)
+  await p.waitForSelector('#kropka h2:text-is("Stawiamy kropkę")')
+  assert.equal(await p.getByRole('timer').count(), 0)
   await p.emulateMedia({ reducedMotion: null })
   await p.evaluate(() => window.scrollTo(0, 0))
   for (const [width, height] of [
@@ -139,7 +145,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'OK: offline WebGL, fonts, company icons, wild card prices and pictures, team photo, player panel, line-up card PNG, empty ranking, CFD game, no remote requests except TradingView quotes, lineup locked after reload, 7 responsive widths.',
+    'OK: offline WebGL, fonts, company icons, wild card prices and pictures, team photo, player panel, line-up card PNG, empty ranking, CFD game, terms page, no countdown, no remote requests except TradingView quotes, lineup locked after reload, 7 responsive widths.',
   )
 } finally {
   await app.close()

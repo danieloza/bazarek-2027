@@ -111,6 +111,7 @@ test('pobrany PNG zawiera zdjęcie i cztery loga w obu proporcjach', async ({ pa
   await expect(button(page, 'Kopiuj obraz')).toHaveCount(supportsPng ? 1 : 0)
   expect(lineup).toMatch(/bitcoin|btc/i)
   expect(lineup).not.toMatch(/%|symulacja/i)
+  expect(lineup).toMatch(/powered by.*DANIELOZA/s)
   for (const height of [1350, 1920]) {
     if (height === 1920) await render(page, '9:16')
     const { name, png } = await download(page, height)

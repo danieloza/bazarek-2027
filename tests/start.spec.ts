@@ -1,10 +1,11 @@
 import { expect, test, type Page } from './base'
 import { crews, type Entry } from '../src/model'
-import { button, modal } from './kreator'
+import { button, fourStocks, join, modal, pick } from './kreator'
+import { exchange, watchCircle } from './cfd.base'
 import { clean } from './start.base'
 
-// Strona dla graczy tuż przed startem: bez wymyślonego sezonu, wszyscy mają zero.
-// Widoki, które czekają na prawdziwe wyniki, sprawdzają testy trybu pokazowego (pokaz w base.ts).
+// Strona dla graczy po zamknięciu projektu: sezonu 2027 nie będzie, więc nie ma terminów, wyników ani nagród.
+// Skład i karta działają dalej dla zabawy. Widoki z wynikami sprawdzają testy trybu pokazowego (pokaz w base.ts).
 const entry: Entry = {
   picks: [
     { symbol: 'CDR', name: 'CD Projekt RED', country: 'PL', market: 'GPW' },
@@ -34,14 +35,57 @@ const at = (page: Page, time: string) => page.clock.setFixedTime(new Date(time))
 
 test.beforeEach(({ page }) => at(page, '2026-12-26T12:00:00+01:00'))
 
-test('gość widzi stronę tuż przed startem: zapisy, puste podium i same zera', async ({ page }) => {
+for (const [when, time] of [
+  ['dziś', '2026-12-26T12:00:00+01:00'],
+  ['po dawnym starcie', '2027-02-12T12:00:00+01:00'],
+])
+  test('strona mówi wprost, że sezonu nie będzie, i niczego nie odlicza: ' + when, async ({ page }) => {
+    await at(page, time)
+    await page.goto('/')
+    await expect(page.locator('#kropka h2')).toHaveText('Stawiamy kropkę')
+    await expect(page.locator('#kropka')).toContainText('Sezon 2027 na tej stronie się nie odbędzie')
+    await expect(page.locator('#ranking .season-line')).toContainText('ranking zostaje na zerze')
+    await expect(page.locator('.hero-caption .pill')).toContainText('Zbuduj skład')
+    await expect(page.locator('.signup-clock, .rules-clock, .rules-season, .cheque')).toHaveCount(0)
+    await clean(page)
+  })
+
+test('kropka prowadzi do gry CFD, a kto już gra, wchodzi prosto do niej', async ({ page, context }) => {
+  await exchange(context)
+  await page.goto('/')
+  await page.locator('#kropka').getByRole('button', { name: 'Poznaj grę CFD' }).click()
+  await expect(page).toHaveURL(/#cfd$/)
+  await signIn(page)
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'bazarek.2027.cfd.Gracz_Discord',
+      JSON.stringify({ accepted: '2026-12-01T10:00:00Z' }),
+    ),
+  )
+  await page.goto('/?gram')
+  await page.locator('#kropka').getByRole('button', { name: 'Graj w CFD' }).click()
+  await expect(page).toHaveURL(/#cfd-gra$/)
+})
+
+test('kropka rozlewa się na cały ekran i odsłania stronę CFD', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const dot = page.locator('.finale-dot')
+  await dot.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  // Najazd powiększa kropkę. Playwright czeka, aż stanie, i przewija przy tym stronę, więc czekamy przed pomiarem.
+  await dot.hover()
+  await dot.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const seen = await watchCircle(page, '.finale-dot', '.cfd-splash, .cfd-wait')
+  await dot.click()
+  await expect(page).toHaveURL(/#cfd$/)
+  await expect.poll(seen).toEqual(['rusza z przycisku', 'gotowe'])
+  await expect(page.locator('.dip')).toHaveCount(0)
+})
+
+test('pusty ranking i porównania pokazują same zera', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
-  await expect(page.locator('#zapisy h2')).toHaveText('Startujemy 4 stycznia')
-  await expect(page.locator('#ranking .season-line')).toHaveText(
-    'Gra rusza 4 stycznia o 9:00, razem z giełdami. Na starcie wszyscy mają zero.',
-  )
   await expect(page.locator('.stage-switch, .sample')).toHaveCount(0)
   await expect(page.locator('.graph .chart-stats strong')).toHaveText('0,00%')
   await expect(page.locator('.gauge-front strong')).toHaveText('0%')
@@ -59,8 +103,7 @@ test('gość widzi stronę tuż przed startem: zapisy, puste podium i same zera'
   await expect(page.locator('#porownania .cmp-counts button b small').first()).toHaveText('0,00%')
 
   await expect(page.locator('#spolecznosci .group-name b')).toHaveText(crews)
-  await expect(page.locator('#spolecznosci summary > strong')).toHaveText(Array(12).fill('0,00%'))
-  await expect(page.locator('.cheque')).toContainText('najlepszy team stycznia')
+  await expect(page.locator('#spolecznosci summary > strong')).toHaveCount(0)
   await expect(page.locator('#spolecznosci .winner, #spolecznosci .medal')).toHaveCount(0)
   await clean(page)
   expect(errors).toEqual([])
@@ -75,17 +118,17 @@ test('pusta lista graczy i team ze społeczności prowadzą do kreatora', async 
   const more = page.locator('#spolecznosci .fold-more')
   if (await more.isVisible()) await more.click()
   await team.locator('summary').click()
-  await expect(team).toContainText('Nikt jeszcze nie gra w tym teamie.')
+  await expect(team).toContainText('Weź ten team do swojego składu.')
   await team.getByRole('button', { name: 'Zagraj w tym teamie' }).click()
   await expect(modal(page)).toBeVisible()
   await button(page, 'Zamknij').click()
-  await expect(page.locator('#zapisy h3')).toHaveText('Grasz dla: Nitro')
+  await expect(page.locator('#kropka h3')).toHaveText('Twoja ekipa: Nitro')
 })
 
 test('adres z etapem niczego nie podgląda', async ({ page }) => {
   for (const stage of ['trwa', 'final']) {
     await page.goto('/?etap=' + stage)
-    await expect(page.locator('#zapisy h2')).toHaveText('Startujemy 4 stycznia')
+    await expect(page.locator('#kropka h2')).toHaveText('Stawiamy kropkę')
     await expect(page.locator('#gracze .person')).toHaveCount(0)
   }
 })
@@ -112,11 +155,11 @@ test('zatwierdzony skład staje w rankingu z zerem, a panel nie udaje sezonu', a
   const more = page.locator('#spolecznosci .fold-more')
   if (await more.isVisible()) await more.click()
   await own.locator('summary').click()
-  await expect(own).toContainText('Grasz w tym teamie.')
+  await expect(own).toContainText('To Twoja ekipa.')
 
   await page.goto('/#panel')
   await expect(page.locator('.me-nick h1')).toHaveText('Gracz_Discord')
-  await expect(page.locator('.me-story')).toContainText('Do końca 30 grudnia możesz go jeszcze zmienić')
+  await expect(page.locator('.me-story')).toContainText('Zmienisz go, kiedy chcesz')
   await expect(page.locator('.me-peek, .me-popular')).toHaveCount(0)
   await clean(page)
   // Własny profil prowadzi do panelu, a cudzego jeszcze nie ma.
@@ -124,48 +167,50 @@ test('zatwierdzony skład staje w rankingu z zerem, a panel nie udaje sezonu', a
   await expect(page).toHaveURL(/#ranking$/)
 })
 
-test('między końcem zapisów a startem skład czeka zamknięty', async ({ page }) => {
-  await at(page, '2027-01-02T12:00:00+01:00')
-  await signIn(page)
-  await page.goto('/')
-  await expect(page.locator('#zapisy')).toContainText('Składy są zamknięte')
-  await clean(page)
-  await page.goto('/#panel')
-  await expect(page.locator('.me-story')).toContainText('Skład zamknięty na cały rok')
-  await clean(page)
-})
-
-test('po starcie bez wyników strona dalej niczego nie zmyśla', async ({ page }) => {
+test('skład da się zatwierdzić i zmienić także po dawnym terminie', async ({ page }) => {
   await at(page, '2027-02-12T12:00:00+01:00')
-  await signIn(page)
   await page.goto('/')
-  await expect(page.locator('#zapisy h2')).toHaveText('Gramy od 4 stycznia')
-  await expect(page.locator('.signup-clock')).toHaveCount(0)
-  await expect(page.locator('#ranking .season-line')).toHaveText(
-    'Gra trwa od 4 stycznia. Pierwsze wyniki pojawią się tutaj, gdy je policzymy.',
-  )
-  await expect(page.locator('#gracze .rank-row > strong')).toHaveText('0,00%')
-  // Start już był, więc nic go nie zapowiada.
-  await expect(page.locator('main')).not.toContainText(/ruszą 4\s+stycznia|po starcie/)
+  await page.locator('.hero-caption .pill').click()
   await clean(page)
-  await page.goto('/#panel')
-  await expect(page.locator('.me-story')).toHaveText(
-    'Gra trwa. Skład jest zamknięty na cały rok i liczy się od ceny otwarcia giełd 4 stycznia.',
-  )
-  await expect(page.locator('.rules-clock')).toHaveCount(0)
-  // Bez przycisku i odliczania wejście do CFD stoi od lewej, równo z tekstem.
-  const left = (selector: string) =>
-    page.locator(selector).evaluate((node) => Math.round(node.getBoundingClientRect().left))
-  expect(await left('.me-cfd')).toBe(await left('.me-story'))
+  await fourStocks(page)
+  await button(page, 'Dalej').click()
+  await clean(page)
+  await button(page, 'Pomiń').click()
+  await expect(modal(page).locator('.team-lead')).toContainText('Jego twarz trafi na Twoją kartę')
+  await clean(page)
+  await button(page, 'Ortis').click()
+  await button(page, 'Dalej').click()
+  await join(page, 'Discord')
+  await expect(modal(page).locator('.vow')).toContainText('kiedy chcesz')
+  await clean(page)
+  await modal(page).getByRole('checkbox').check()
+  await button(page, 'Zatwierdź skład').click()
+  await expect(modal(page).locator('.lineup-head h2')).toHaveText('Skład gotowy')
+  await expect(modal(page).locator('.lineup-head')).toContainText('Zmienisz go w swoim panelu, kiedy chcesz')
+  await clean(page)
+
+  await button(page, 'Wejdź do swojego panelu').click()
+  await page.locator('#panel').getByRole('button', { name: 'Zmień skład' }).click()
+  await pick(page, 'PKO')
+  for (let i = 0; i < 4; i++) await button(page, 'Dalej').click()
+  await button(page, 'Pomiń').click()
+  await button(page, 'Dalej').click()
+  await modal(page).getByRole('checkbox').check()
+  await button(page, 'Zapisz zmiany').click()
+  await expect(modal(page).getByRole('heading', { name: 'Zmiany zapisane' })).toBeVisible()
+  await expect(modal(page).locator('.lineup .ticket')).toContainText('PKO')
   await clean(page)
 })
 
-test('gość po starcie nie widzi zaproszenia do zapisów', async ({ page }) => {
-  await at(page, '2027-01-12T12:00:00+01:00')
-  await page.goto('/')
-  await expect(page.locator('#gracze .rank-empty')).toBeVisible()
-  await expect(page.locator('#gracze .rank-empty button')).toHaveCount(0)
-  await expect(page.locator('main')).not.toContainText(/ruszą 4\s+stycznia|po starcie|Zbuduj skład|Zagraj/)
+test('panel bez składu i ze składem nie liczy czasu', async ({ page }) => {
+  await signIn(page, null)
+  await page.goto('/#panel')
+  await expect(page.locator('.me-story')).toHaveText('Konto masz. Teraz złóż skład i zrób swoją kartę.')
+  await expect(page.locator('.me-steps')).toContainText('Zmienisz go potem, kiedy chcesz')
+  await clean(page)
+  await signIn(page)
+  await page.goto('/?sklad#panel')
+  await expect(page.locator('.me-story')).toHaveText('Skład zatwierdzony. Zmienisz go, kiedy chcesz.')
   await clean(page)
 })
 
@@ -174,20 +219,18 @@ test('konto i wybory z wersji pokazowej nie wracają', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#gracze .person')).toHaveCount(0)
   await expect(page.locator('.member-line')).toHaveCount(0)
-  await expect(page.locator('#zapisy h3')).toHaveText('Dla kogo grasz?')
+  await expect(page.locator('#kropka h3')).toHaveText('Wybierz ekipę')
 })
 
-test('logowanie mówi wprost, gdzie jest konto, a streamer nie wejdzie bez linku', async ({ page }) => {
+test('logowanie mówi wprost, gdzie jest konto, i nie zaprasza streamerów', async ({ page }) => {
   // Adres panelu bez konta sam otwiera logowanie.
   await page.goto('/#panel')
+  await expect(modal(page)).toContainText('Strona nie łączy się z platformami i nie prosi o hasło')
   await expect(modal(page)).toContainText('konto i skład zapisują się tylko w tej przeglądarce')
-  await button(page, 'Jesteś streamerem? Wejdź przez e-mail').click()
-  await expect(modal(page)).toContainText(
-    'Link do logowania wyślemy na adres, który masz podany u organizatora',
-  )
+  await expect(modal(page)).not.toContainText(/streamer/i)
   await expect(modal(page).getByRole('textbox')).toHaveCount(0)
   await button(page, 'Discord').click()
-  await expect(modal(page)).toContainText('Nick weźmiemy z Twojego konta Discord')
+  await expect(modal(page)).toContainText('Taki nick dostaniesz na tej stronie')
   await clean(page)
 })
 
@@ -195,7 +238,7 @@ test('notowania i mapa pokazują giełdę, a nie symulację', async ({ page }) =
   await page.goto('/#wykresy')
   await expect(page.locator('#wykresy .hold-name h4')).toBeVisible()
   await expect(page.locator('#wykresy .tabs button')).toHaveText(['Notowania', /Wykres/])
-  // Nikt jeszcze nie gra, więc lista nie powołuje się na wybory graczy.
+  // Nikt nie gra, więc lista nie powołuje się na wybory graczy.
   await expect(page.locator('#wykresy .stock-count')).toHaveText('Najbardziej znane spółki')
   await page.goto('/#atlas')
   await expect(page.locator('.atlas')).toBeVisible()

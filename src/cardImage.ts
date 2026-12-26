@@ -2,6 +2,7 @@ import { getCatalog } from './catalog'
 import { sheetUrl } from './Mark'
 import { type Entry, percent } from './model'
 import { months } from './simulation'
+import { studioMark } from './Powered'
 import { sample } from './stage'
 import { teamPhoto, teamTone, mysteryPath } from './Teams'
 
@@ -184,12 +185,21 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
     60,
     h - 78,
     34,
-    result && sample ? 650 : 956,
+    result && sample ? 650 : 610,
     color,
   )
   if (result && sample) {
     box(756, h - 116, 264, 75, 37, color)
     text('Symulacja', 888, h - 79, 39, 236, ink, false, true)
+  } else {
+    text('powered by', 716, h - 78, 23, 128, '#c7c6d6')
+    c.save()
+    c.translate(849, h - 93)
+    c.scale(0.93, 0.93)
+    c.fillStyle = '#bd94ff'
+    c.fill(new Path2D(studioMark))
+    c.restore()
+    text('DANIELOZA', 896, h - 78, 33, 124, white, true)
   }
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(Error('PNG'))), 'image/png'),

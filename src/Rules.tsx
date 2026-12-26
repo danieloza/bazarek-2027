@@ -5,12 +5,14 @@ import { bitcoin, counterStrike } from './glyphs'
 import { Mark } from './Mark'
 import { info } from './model'
 import { clockParts, two } from './Signup'
-import { close, useSeason, useSecondsTo } from './stage'
+import { close, sample, useSeason, useSecondsTo } from './stage'
+import { TERMS } from './terms'
 import { TeamBust } from './Teams'
 import { ChartBackdrop } from './components/ui/ChartBackdrop'
 import './rules.css'
 
-const faq = [
+// Zasady sezonu ma tylko tryb pokazowy.
+const seasonFaq = [
   [
     'Jak zagrać w edycji 2027?',
     'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.',
@@ -54,6 +56,34 @@ const faq = [
   ],
   ['Czy udział w grze wiąże się z kosztami?', info],
 ]
+const closedFaq = [
+  [
+    'Czy sezon 2027 się odbędzie?',
+    'Nie na tej stronie. Nie ma tu terminów, wyników ani nagród. Bazarek 2.0 zostaje jako skończony projekt, a rozwija się dalej gra CFD.',
+  ],
+  [
+    'Co mogę tu zrobić?',
+    'Ułożyć skład z czterech spółek, dobrać dziką kartę i team, a potem zapisać kartę gracza jako obraz. Obejrzysz też notowania spółek z całego świata i zagrasz w CFD za fake money.',
+  ],
+  [
+    'Czy mogę zmienić skład po zatwierdzeniu?',
+    'Tak, kiedy chcesz i ile razy chcesz. Służy do tego „Zmień skład” w Twoim panelu. Nick i konto zostają.',
+  ],
+  [
+    'Co mogę wybrać jako dziką kartę?',
+    'Dowolny kruszec, kryptowalutę, konkretną kartę kolekcjonerską, skórkę CS2, spółkę spoza głównej listy lub cenę metra kwadratowego mieszkania.',
+  ],
+  [
+    'Jak działa gra CFD?',
+    'Zaczynasz z 10 000 $ na niby i handlujesz po prawdziwych kursach. Runda trwa miesiąc, a kto wyzeruje rachunek, wraca dopiero w następnej.',
+  ],
+  [
+    'Jak działa konto na Bazarku?',
+    'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ' + local,
+  ],
+  ['Czy to coś kosztuje?', info],
+]
+const faq = sample ? seasonFaq : closedFaq
 
 // Cztery kroki gry. Ilustracje to te same loga, karty i twarze, które gracz zobaczy w kreatorze.
 const tiles = [
@@ -80,7 +110,7 @@ const steps: { tone: string; title: string; text: string; art: ReactNode }[] = [
   {
     tone: '#d0ff63',
     title: 'Wybierz cztery spółki',
-    text: 'Dwie z GPW i dwie ze świata. Każda waży 25% wyniku.',
+    text: 'Dwie z GPW i dwie ze świata. ' + (sample ? 'Każda waży 25% wyniku.' : 'Każda waży 25% składu.'),
     art: (
       <span className="art-tiles">
         {tiles.map(([name, country]) => (
@@ -94,7 +124,9 @@ const steps: { tone: string; title: string; text: string; art: ReactNode }[] = [
   {
     tone: '#a8dcff',
     title: 'Dorzuć dziką kartę',
-    text: 'Krypto, kruszec, mieszkanie, karta albo skin z CS2. Gra w osobnym rankingu.',
+    text:
+      'Krypto, kruszec, mieszkanie, karta albo skin z CS2. ' +
+      (sample ? 'Gra w osobnym rankingu.' : 'To Twój piąty typ.'),
     art: (
       <span className="art-cards">
         {suits.map((suit, i) => (
@@ -109,7 +141,9 @@ const steps: { tone: string; title: string; text: string; art: ReactNode }[] = [
   {
     tone: '#d3c8ff',
     title: 'Wejdź do teamu',
-    text: 'Streamerzy też grają. Co miesiąc najlepszy team wskazuje cel charytatywny.',
+    text: sample
+      ? 'Streamerzy też grają. Co miesiąc najlepszy team wskazuje cel charytatywny.'
+      : 'Dwanaście ekip do wyboru. Twarz streamera trafi na Twoją kartę.',
     art: (
       <span className="art-crew">
         {['Xntentacion', 'Patiro', 'Mokry Suchar', 'Nitro'].map((team) => (
@@ -120,11 +154,13 @@ const steps: { tone: string; title: string; text: string; art: ReactNode }[] = [
   },
   {
     tone: '#ffa1d6',
-    title: 'Zatwierdź do 30 grudnia',
-    text: 'Do tego dnia możesz zmienić zdanie. Potem skład zostaje na cały rok, a wszyscy startują od tej samej ceny.',
+    title: sample ? 'Zatwierdź do 30 grudnia' : 'Zatwierdź i weź kartę',
+    text: sample
+      ? 'Do tego dnia możesz zmienić zdanie. Potem skład zostaje na cały rok, a wszyscy startują od tej samej ceny.'
+      : 'Zapiszesz ją jako obraz i pokażesz innym. Skład zmienisz, kiedy chcesz.',
     art: (
       <span className="art-lock">
-        <b>Do 30.12</b>
+        <b>{sample ? 'Do 30.12' : 'Karta'}</b>
         <i>
           <svg viewBox="0 0 100 100" fill="currentColor">
             <path d={seal} />
@@ -135,7 +171,8 @@ const steps: { tone: string; title: string; text: string; art: ReactNode }[] = [
     ),
   },
 ]
-// Mały licznik w panelu gracza. Duży stoi na początku strony, w zapisach. Domyślnie liczy do końca zapisów.
+// Mały licznik w panelu gracza w trybie pokazowym. Duży stoi na początku strony, w zapisach. Domyślnie liczy do końca
+// zapisów.
 export function Countdown({ title = 'Do końca zapisów', to = close }: { title?: string; to?: number }) {
   const left = useSecondsTo(to)
   const parts = clockParts(left)
@@ -180,29 +217,33 @@ export function Rules({ play, label }: { play: () => void; label: string }) {
             </li>
           ))}
         </ol>
-        <ol className="rules-season">
-          <li>
-            <small>do 30 grudnia 2026</small>
-            <b>Zapisy i zmiany</b>
-          </li>
-          <li>
-            <small>4 stycznia 2027</small>
-            <b>Start gry</b>
-          </li>
-          <li>
-            <small>co miesiąc</small>
-            <b>Wygrywa jeden team</b>
-          </li>
-          <li>
-            <small>31 grudnia 2027</small>
-            <b>Finał i nagroda specjalna</b>
-          </li>
-        </ol>
+        {sample && (
+          <ol className="rules-season">
+            <li>
+              <small>do 30 grudnia 2026</small>
+              <b>Zapisy i zmiany</b>
+            </li>
+            <li>
+              <small>4 stycznia 2027</small>
+              <b>Start gry</b>
+            </li>
+            <li>
+              <small>co miesiąc</small>
+              <b>Wygrywa jeden team</b>
+            </li>
+            <li>
+              <small>31 grudnia 2027</small>
+              <b>Finał i nagroda specjalna</b>
+            </li>
+          </ol>
+        )}
         <div className="rules-faq">
           <ChartBackdrop seed={11} />
           <div>
             <h3>Masz pytanie?</h3>
-            <p>Tu są odpowiedzi na te, które wracają najczęściej.</p>
+            <p>
+              Tu są odpowiedzi na te, które wracają najczęściej. Resztę ma <a href={TERMS}>regulamin</a>.
+            </p>
             <button className="pill lime" onClick={play}>
               {label}
               <ArrowUpRight />

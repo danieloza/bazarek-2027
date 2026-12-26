@@ -612,6 +612,34 @@
   flex: 1;
   min-height: 0;
 }
+/* Znak wodny leży pod przezroczystym płótnem, więc świece go zasłaniają, a kliknięcia trafiają w wykres. */
+.desk-sign {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+}
+.desk-sign span {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: clamp(9px, 2.1cqw, 22px);
+  white-space: nowrap;
+  color: white;
+  opacity: 0.11;
+}
+.desk-sign svg {
+  width: 3.4em;
+  height: 2.6em;
+  color: #bd94ff;
+}
+.desk-sign b {
+  font: 400 2.9em/1 var(--display);
+  letter-spacing: 0.02em;
+}
 .desk-canvas {
   position: absolute;
   inset: 0;
@@ -1943,6 +1971,14 @@ button.desk-nick:hover {
   font-size: clamp(16px, 1.3vw, 19px);
   color: #d3d1dd;
   text-wrap: pretty;
+}
+.desk-terms-top p a {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.desk-terms-top p a:hover {
+  color: var(--acid);
 }
 .desk-terms-top > div {
   display: flex;

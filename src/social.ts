@@ -39,5 +39,5 @@ export function postText({ entry, result }: CardData) {
   const team = entry.team && !entry.streamer ? ` Gram dla: ${entry.team}.` : ''
   if (result)
     return `Mój wynik w Bazarku 2027${sample ? ' (symulacja)' : ''}: ${percent(result.value)}, miejsce #${result.rank}.${team}`
-  return `Mój skład na Bazarek 2027${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
+  return `Mój skład ${sample ? 'na Bazarek 2027' : 'z Bazarka 2.0'}${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
 }

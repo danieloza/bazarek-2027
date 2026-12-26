@@ -22,7 +22,7 @@ test('przycisk na stronie głównej prowadzi przez animację i konto do warunkó
 }) => {
   const market = await exchange(context)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Poznaj grę CFD' }).click()
+  await page.locator('.hero-cfd', { hasText: 'Poznaj grę CFD' }).click()
   await expect(page).toHaveURL(/#cfd$/)
   await expect(title(page)).toHaveText('Daj się wkręcić.')
   // Strona dla gościa niczego nie pobiera z giełdy.
@@ -50,7 +50,7 @@ test('gra zaczyna się dopiero po ośmiu zgodach i pamięta je po odświeżeniu'
   await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
   await page.goto('/')
-  await page.getByRole('button', { name: 'Graj w CFD' }).click()
+  await page.locator('.hero-cfd', { hasText: 'Graj w CFD' }).click()
   await expect(title(page)).toHaveText('Gra CFD')
 })
 
@@ -420,7 +420,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/')
-    const button = page.getByRole('button', { name: 'Poznaj grę CFD' })
+    const button = page.locator('.hero-cfd', { hasText: 'Poznaj grę CFD' })
     await expect(button).toBeVisible()
     // Pod znikającym kołem musi już leżeć ciemny początek strony CFD, inaczej ekran by mignął.
     const seen = await watchCircle(page, '.hero-cfd', '.cfd-splash, .cfd-wait')
@@ -729,7 +729,7 @@ test('gdy plik strony CFD zniknął po nowym wdrożeniu, gracz wie, co zrobić',
   const file = /\/Intro[^/]*\.(tsx|js)/
   await page.route(file, (route) => route.abort())
   await page.goto('/')
-  await page.getByRole('button', { name: 'Poznaj grę CFD' }).click()
+  await page.locator('.hero-cfd', { hasText: 'Poznaj grę CFD' }).click()
   const again = page.getByRole('button', { name: 'Odśwież stronę' })
   await expect(again).toBeVisible()
   await page.unroute(file)

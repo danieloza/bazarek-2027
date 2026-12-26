@@ -66,7 +66,7 @@ export function Gauge({ players }: { players: Player[] }) {
           </svg>
           <strong>{Math.round(t * 100)}%</strong>
           <span className="gauge-count">
-            {month ? `${count} z ${players.length} graczy` : 'Od 4 stycznia'} ·{' '}
+            {month ? `${count} z ${players.length} graczy` : 'Bez wyników'} ·{' '}
             {countryName(benchmark(index).country)}
           </span>
           <span className="gauge-more">

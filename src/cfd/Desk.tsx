@@ -296,7 +296,7 @@ function Floor({
                 ? 'liczę wyniki graczy'
                 : view.rows.length > 1
                   ? `na ${view.rows.length} graczy`
-                  : 'na razie bez rywali'}
+                  : 'bez rywali'}
             </dd>
           </div>
           <div>

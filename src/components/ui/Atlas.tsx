@@ -310,7 +310,7 @@ export default function Atlas({
             <h3>
               <Earth strokeWidth={1.5} /> Bazarek <em>Atlas</em>
             </h3>
-            <span>{sample ? 'Symulacja' : 'Sezon'} 2027</span>
+            <span>{sample ? 'Symulacja 2027' : 'Giełdy świata'}</span>
           </div>
           <div className="atlas-switch">
             <button aria-pressed={!heat} onClick={() => switchView(false)}>

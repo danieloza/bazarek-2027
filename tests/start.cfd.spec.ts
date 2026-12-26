@@ -25,9 +25,9 @@ test('ranking, ruchy i sentyment mają tylko to, co zrobił gracz', async ({ pag
   )
   expect(digit).not.toBe(back)
   await expect(rows).toContainText('0,00%')
-  await expect(ranking(page)).toContainText('Na razie widzisz tu swój wynik')
+  await expect(ranking(page)).toContainText('Wspólnego rankingu jeszcze nie ma')
   await expect(ranking(page).getByRole('button', { name: /Listopad/ })).toHaveCount(0)
-  await expect(page.locator('.desk-top')).toContainText('na razie bez rywali')
+  await expect(page.locator('.desk-top')).toContainText('bez rywali')
   await expect(moves(page)).toContainText('Tu pojawi się każde otwarcie i zamknięcie pozycji.')
   await clean(page)
 

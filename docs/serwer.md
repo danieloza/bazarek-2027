@@ -1,5 +1,7 @@
 # Serwer na prawdziwy konkurs: plan
 
+> **Nieaktualne od 26 grudnia 2026.** Sezon 2027 na tej stronie się nie odbędzie, więc serwer dla Bazarka nie powstanie. Plan zostaje, bo punkt 8 (notowania gry CFD) może się przydać przy rozwoju gry.
+
 Stan na 14 grudnia 2026, notowania gry CFD w punkcie 8 na 25 grudnia. To plan, nic z niego jeszcze nie działa. Limity i regulaminy sprawdzone tego samego dnia, linki są przy każdej informacji. Dni pracy to szacunek.
 
 ## W skrócie

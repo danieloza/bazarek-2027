@@ -49,9 +49,8 @@ const colors = [
   ['#d7ff70', '#86ee91'],
 ]
 const zero = [0]
-// Bez gracza, czyli gdy nikt nie zatwierdził jeszcze składu, wykres stoi na starcie i czeka na linię.
+// Bez gracza, czyli gdy nikt nie zatwierdził składu, wykres stoi na starcie.
 function Chart({ player }: { player?: Player }) {
-  const { phase } = useSeason()
   const series = player?.series ?? zero
   const [index, choose] = useState<IndexName>('S&P 500'),
     [cursor, setCursor] = useState(series.length - 1)
@@ -79,9 +78,7 @@ function Chart({ player }: { player?: Player }) {
           <small>
             {series.length > 1
               ? `${checkpoints[cursor]} 2027 · ${delta(gap)} względem indeksu`
-              : phase
-                ? 'Linie ruszą z pierwszymi wynikami'
-                : 'Obie linie ruszą 4\u00a0stycznia'}
+              : 'Obie linie stoją na starcie'}
           </small>
         </span>
       </div>
@@ -101,9 +98,9 @@ function Chart({ player }: { player?: Player }) {
 
 const views = ['Gracze', 'Streamerzy', 'Dzikie karty'] as const
 const nobody: Record<(typeof views)[number], string> = {
-  Gracze: 'Tu staną gracze z zatwierdzonym składem. Na razie lista jest pusta.',
-  Streamerzy: 'Tu staną streamerzy, gdy zatwierdzą swoje składy.',
-  'Dzikie karty': 'Tu staną gracze, którzy dobiorą do składu dziką kartę.',
+  Gracze: 'Tu stanie Twój skład, gdy go zatwierdzisz.',
+  Streamerzy: 'Bez sezonu nie ma składów streamerów.',
+  'Dzikie karty': 'Tu stanie Twój skład, jeśli dobierzesz do niego dziką kartę.',
 }
 function Standings({
   comparison,

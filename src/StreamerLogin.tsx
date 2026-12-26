@@ -38,13 +38,7 @@ export function StreamerLogin({
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Mail size={18} /> Jesteś streamerem? Wejdź przez e-mail
       </button>
-      {open && !sample && (
-        <p>
-          Nicki streamerów są zastrzeżone. Link do logowania wyślemy na adres, który masz podany u
-          organizatora.
-        </p>
-      )}
-      {open && sample && !sent && (
+      {open && !sent && (
         <form
           onSubmit={(e) => {
             e.preventDefault()

@@ -131,9 +131,7 @@ function PlayerPicker({
           ))}
           {!results.length && (
             <p role="status">
-              {standings.length
-                ? 'Brak nowych graczy z takim nickiem.'
-                : 'Nikt jeszcze nie zatwierdził składu.'}
+              {standings.length ? 'Brak nowych graczy z takim nickiem.' : 'Nikt nie zatwierdził składu.'}
             </p>
           )}
         </div>
@@ -157,7 +155,7 @@ function Trend({
   remove: (id: string) => void
 }) {
   // Oś obejmuje cały rok, a linie kończą się na ostatnim miesiącu z wynikami.
-  const { month: now, phase } = useSeason()
+  const { month: now } = useSeason()
   const [month, seek] = useState(now)
   const [hover, highlight] = useState('')
   const lines = [
@@ -266,9 +264,7 @@ function Trend({
           <p>
             {some
               ? 'Wpisz nick lub wybierz liderów, żeby zestawić wyniki z indeksem.'
-              : phase
-                ? 'Linie graczy ruszą z pierwszymi wynikami.'
-                : 'Gracze pojawią się tutaj, gdy zatwierdzą składy. Linie ruszą 4\u00a0stycznia.'}
+              : 'Zatwierdzony skład pojawi się tutaj obok indeksu.'}
           </p>
         )}
       </div>
@@ -390,9 +386,7 @@ function Distribution({ players }: { players: Player[] }) {
           <>
             <div className="cmp-stats">
               <div>
-                <small>
-                  Średni wynik · {month ? `${n} graczy` : n ? playerCount(n) : 'start 4\u00a0stycznia'}
-                </small>
+                <small>Średni wynik · {month ? `${n} graczy` : n ? playerCount(n) : 'bez wyników'}</small>
                 <strong>{percent(mean(values))}</strong>
               </div>
               <div className="cmp-regions" role="group" aria-label="Region indeksów">

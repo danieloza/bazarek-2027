@@ -13,6 +13,9 @@ import { MarketTapes } from './components/ui/market-tape'
 import { CompanyBubble } from './components/ui/CompanyBubble'
 import { Rules } from './Rules'
 import { Signup } from './Signup'
+import { Finale } from './Finale'
+import { Powered } from './Powered'
+import { TERMS } from './terms'
 import { simulate } from './simulation'
 import { sample, useSeason, useSignupOpen } from './stage'
 import { useComparison } from './components/ui/Comparisons'
@@ -39,6 +42,7 @@ const Stale = () => (
     </button>
   </main>
 )
+const Regulamin = lazy(() => import('./Regulamin').catch(() => ({ default: Stale })))
 const CfdIntro = lazy(() => cfdIntro().catch(() => ({ default: Stale })))
 const CfdWatcher = lazy(() => import('./cfd/Watcher').catch(() => ({ default: () => null })))
 const CfdBell = lazy(() => import('./cfd/Bell').catch(() => ({ default: () => null })))
@@ -123,7 +127,7 @@ export default function App() {
   // Szkic gościa. Po zatwierdzeniu składu zaczyna się od nowa, żeby nie zdradzał wyboru po wylogowaniu.
   const [draft, setDraft] = useState<Entry>(() => (load('entry', null) ? empty : load('draft', empty)))
   const [step, setStep] = useState(0)
-  // Kreator otwarty na zatwierdzonym składzie, żeby go zmienić. Działa do końca zapisów.
+  // Kreator otwarty na zatwierdzonym składzie, żeby go zmienić.
   const [editing, setEditing] = useState(false)
   const { phase, stage, month } = useSeason()
   const registrationOpen = useSignupOpen()
@@ -139,6 +143,7 @@ export default function App() {
   const desk = view === DESK && player
   // Gra jest tylko dla zalogowanych. Gość pod jej adresem trafia na stronę, która ją tłumaczy.
   const cfd = view === CFD || (view === DESK && !player)
+  const terms = view === TERMS
   const [bright, setBright] = useState(true)
   const mast = useRef<HTMLElement>(null)
   const players = useMemo(() => simulate(entry, month), [entry, month])
@@ -149,7 +154,7 @@ export default function App() {
     ? players.find((p) => profileLink(p.nick) === view || p.nick === readNick(view))
     : undefined
   const mine = !!profile?.self || (player && visiting && readNick(view) === nick)
-  const separate = panel || desk || cfd || !!profile
+  const separate = panel || desk || cfd || terms || !!profile
   const here = separate ? 'panel' : active
   // Na telefonie główny przycisk stoi w nagłówku, gdy ma dokąd prowadzić. Konto zwija się wtedy do ikony.
   const handy = !separate && !!active && (registrationOpen || !!entry)
@@ -242,6 +247,11 @@ export default function App() {
   }
   const plays = player && joined(nick)
   const toCfd = plays ? trade : discover
+  const cfdDoor = {
+    label: plays ? 'Graj w CFD' : 'Poznaj grę CFD',
+    go: toCfd,
+    warm: () => void Promise.all([cfdIntro(), cfdPrime()]).catch(() => {}),
+  }
   const leave = () => setView('#start')
   // Wyjście z gry na stronę główną, tak żeby przycisk „wstecz” wracał do gry.
   const home = () => {
@@ -275,7 +285,7 @@ export default function App() {
   const label = entry ? 'Mój skład' : registrationOpen ? 'Zbuduj skład' : 'Zapisy zamknięte'
   useEffect(() => {
     // Pod notowaniami jest tabela graczy, czyli dalej ranking.
-    const ids = ['zapisy', 'ranking', 'wykresy', 'gracze', 'porownania', 'spolecznosci', 'zasady']
+    const ids = ['kropka', 'zapisy', 'ranking', 'wykresy', 'gracze', 'porownania', 'spolecznosci', 'zasady']
     const visibleSection = () => {
       const styles = getComputedStyle(document.documentElement)
       const offset =
@@ -374,7 +384,7 @@ export default function App() {
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
-  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : ''
+  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : terms ? TERMS : ''
   const was = useRef(screen)
   useLayoutEffect(() => {
     if (was.current === screen) return
@@ -477,7 +487,10 @@ export default function App() {
             </button>
           </div>
         </header>
-        <MarketTapes shown={!!here && here !== 'zapisy' && !separate} covered={!!dialog || !!film} />
+        <MarketTapes
+          shown={!!here && here !== 'zapisy' && here !== 'kropka' && !separate}
+          covered={!!dialog || !!film}
+        />
         {notice && (
           <div role="status" className="profile-notice">
             Nie znaleziono gracza. Sprawdź nick w rankingu.
@@ -499,6 +512,11 @@ export default function App() {
             open={(step) => open('play', step)}
             edit={entry && registrationOpen ? () => edit() : undefined}
           />
+        )}
+        {terms && (
+          <Suspense fallback={<main className="cfd-wait" />}>
+            <Regulamin />
+          </Suspense>
         )}
         {cfd && (
           <Suspense fallback={<div className="cfd-wait" />}>
@@ -533,17 +551,20 @@ export default function App() {
               play={play}
               film={setFilm}
               label={label}
-              cfd={{
-                label: plays ? 'Graj w CFD' : 'Poznaj grę CFD',
-                go: toCfd,
-                warm: () => void Promise.all([cfdIntro(), cfdPrime()]).catch(() => {}),
-              }}
+              cfd={cfdDoor}
               covered={!!dialog || !!film || separate}
               next={
-                stage === 'before' ? { id: 'zapisy', name: 'Zapisy' } : { id: 'ranking', name: 'Ranking' }
+                !sample
+                  ? { id: 'kropka', name: 'Co dalej' }
+                  : stage === 'before'
+                    ? { id: 'zapisy', name: 'Zapisy' }
+                    : { id: 'ranking', name: 'Ranking' }
               }
             />
-            {stage === 'before' && (
+            {!sample && (
+              <Finale {...{ entry, play, join, label }} team={(entry ?? draft).team} cfd={cfdDoor} />
+            )}
+            {sample && stage === 'before' && (
               <Signup
                 {...{ entry, play, join, label }}
                 team={entry?.team || streamer || draft.team}
@@ -597,8 +618,9 @@ export default function App() {
           <footer>
             <div className="wrap">
               <Logo home={leave} />
+              <a href={TERMS}>Regulamin</a>
               <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
-                Archiwum 2025 i 2026 <ArrowUpRight size={17} />
+                bazarekfinansowy.pl <ArrowUpRight size={17} />
               </a>
               <a
                 href={separate ? view : '#start'}
@@ -618,6 +640,7 @@ export default function App() {
                 gwarantują przyszłych zysków.
               </p>
               <span className="mono">#bajka #zabawa #gra</span>
+              <Powered />
             </div>
           </footer>
         )}

@@ -1,0 +1,119 @@
+/* Druk na lila papierze: wielki paragraf z lewej, zwykły tekst z prawej. */
+.terms {
+  min-height: 100svh;
+  padding: calc(var(--mast) + clamp(34px, 5vw, 90px)) 0 clamp(60px, 8vw, 130px);
+  background: #e9e4ff;
+  color: var(--ink);
+}
+.terms header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 60px;
+  padding-bottom: clamp(28px, 3.4vw, 56px);
+  border-bottom: 5px solid var(--ink);
+}
+.terms h1 {
+  font: 400 clamp(64px, 11.4vw, 190px) / 1.05 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+.terms header p {
+  max-width: 430px;
+  padding-bottom: 1.1em;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 650;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+.terms-body {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 130px);
+  padding-top: clamp(28px, 3.4vw, 56px);
+}
+.terms nav {
+  position: sticky;
+  top: calc(var(--mast) + 28px);
+  align-self: start;
+}
+.terms nav a {
+  display: block;
+  padding: 7px 0;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.terms nav a:hover {
+  color: #6a3fff;
+}
+.terms section {
+  display: grid;
+  grid-template-columns: clamp(76px, 9vw, 150px) minmax(0, 660px);
+  align-items: baseline;
+}
+.terms section + section {
+  margin-top: clamp(38px, 4.2vw, 66px);
+}
+.terms section > span {
+  font: 400 clamp(34px, 3.9vw, 62px) / 1 var(--display);
+  color: #6a3fff;
+}
+.terms h2 {
+  scroll-margin-top: calc(var(--mast) + 28px);
+  font-size: clamp(24px, 2.1vw, 32px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+.terms h2:focus {
+  outline: none;
+}
+.terms section ol,
+.terms section p {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.terms section ol {
+  padding-left: 1.35em;
+  list-style: decimal;
+}
+.terms section li + li {
+  margin-top: 10px;
+}
+.terms section li::marker {
+  font-weight: 750;
+}
+.terms section a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.terms section a:hover {
+  color: #6a3fff;
+}
+.terms-date {
+  margin: clamp(38px, 4.2vw, 66px) 0 0 clamp(76px, 9vw, 150px);
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .terms-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .terms nav {
+    position: static;
+  }
+  .terms nav ol {
+    columns: 2;
+    column-gap: 24px;
+  }
+  .terms section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .terms-date {
+    margin-left: 0;
+  }
+}

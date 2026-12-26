@@ -14,20 +14,20 @@ type LeaderboardCardProps = {
   onPick: (player: Player) => void
 }
 
-const waiting = ['czeka na lidera', 'czeka na wicelidera', 'czeka na trzecią osobę']
+const free = ['pierwsze', 'drugie', 'trzecie']
 export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProps) {
   const [all, setAll] = useState(false)
   const { stage, month } = useSeason()
-  // Dopóki nie ma wyników, wszyscy mają zero i podium stoi puste.
+  // Bez wyników wszyscy mają zero i podium stoi puste.
   if (!month)
     return (
       <section className="leaders" aria-label={title}>
         <div className="leaders-title">
           <h3>{title}</h3>
-          <span>4 sty – 31 gru 2027</span>
+          <span>bez wyników</span>
         </div>
         <div className="podium">
-          {waiting.map((what, i) => (
+          {free.map((what, i) => (
             <div className="podium-card free" key={what} data-rank={i + 1}>
               <span className="podium-place">
                 {!i && <Crown size={18} />}0{i + 1}

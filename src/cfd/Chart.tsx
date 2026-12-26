@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { ChevronsRight, Minus, Plus, Trash2, X } from 'lucide-react'
 import { calm } from '../glide'
+import { Signature } from '../Powered'
 import { startOf, WEEK } from './calendar'
 import { history, livePrice, stampOf } from './feed'
 import { quote } from './format'
@@ -695,6 +696,11 @@ export function Chart({
         draw.current()
       }}
     >
+      <div className="desk-sign" aria-hidden="true">
+        <span>
+          <Signature />
+        </span>
+      </div>
       <canvas
         ref={canvas}
         className="desk-canvas"

@@ -39,7 +39,7 @@ export function Crowd({
   // Wynik gracza, który ogląda stronę.
   mine?: number
 }) {
-  // Przed startem nikt jeszcze nie ma wyniku. Zera stoją na swoich miejscach i czekają na pierwszych graczy.
+  // Bez wyników zera stoją na swoich miejscach.
   const n = values.length
   const above = values.filter((v) => v > reference).length
   // Sto postaci pokazuje udział. Pojedynczy zwycięzca nie znika, a pojedynczy przegrany nie daje pełnej setki.
@@ -67,8 +67,7 @@ export function Crowd({
         ))}
       </div>
       <p>
-        {n ? `Dokładnie ${above} z ${n}.` : 'Porównanie ruszy z pierwszymi wynikami.'} Indeks:{' '}
-        {percent(reference)}.
+        {n ? `Dokładnie ${above} z ${n}.` : 'Bez sezonu nie ma kogo policzyć.'} Indeks: {percent(reference)}.
       </p>
       <h5>Kto ile zarobił</h5>
       <ul>

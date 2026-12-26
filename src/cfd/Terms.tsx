@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { fireworks } from '../components/ui/fireworks'
 import { dollars } from './format'
 import { START } from './ledger'
+import { TERMS } from '../terms'
 
 const clauses = [
   'Gram za fake money. Nic nie wpłacam i nic nie wypłacam.',
@@ -10,7 +11,7 @@ const clauses = [
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
   'Wyzerowany rachunek to koniec. Wracam dopiero w następnej rundzie.',
-  'Mój nick, moje ruchy i mój wynik zobaczą wszyscy gracze.',
+  'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.',
   'Po przegranej nie dzwonię do brokera o trzeciej w nocy.',
 ]
@@ -36,7 +37,11 @@ export function Terms({ accept }: { accept: (from: Element) => void }) {
           <h1>Warunki gry</h1>
           <p>
             Zaznacz osiem zdań, a na Twój rachunek trafi {dollars(START)} na niby. Każdy zaczyna z tą samą
-            kwotą.
+            kwotą. Resztę opisuje{' '}
+            <a href={TERMS} target="_blank">
+              regulamin
+            </a>
+            .
           </p>
           <div>
             <button className="pill lime" ref={button} disabled={!!missing}>

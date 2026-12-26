@@ -243,7 +243,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
       <p className="desk-note">
         {sample
           ? 'Rywale są wymyśleni, a ich ruchy liczy program.'
-          : 'Wspólny ranking włączymy razem z logowaniem przez platformy. Na razie widzisz tu swój wynik.'}
+          : 'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.'}
       </p>
     </section>
   )

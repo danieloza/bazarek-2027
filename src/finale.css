@@ -1,0 +1,58 @@
+/* Kropka stoi tam, gdzie było odliczanie. Jest przyciskiem, bo z niej zaczyna się gra CFD. */
+.finale-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  width: clamp(250px, 27vw, 430px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  transition:
+    scale 0.45s cubic-bezier(0.2, 1.4, 0.4, 1),
+    color 0.22s;
+}
+.finale-dot svg {
+  width: 56%;
+  overflow: visible;
+}
+.finale-dot path {
+  stroke: var(--acid);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.finale-dot rect {
+  fill: var(--acid);
+}
+.finale-dot g:nth-child(3) :is(path, rect),
+.finale-dot g:nth-child(5) :is(path, rect) {
+  fill: var(--pink);
+  stroke: var(--pink);
+  stroke-width: 0;
+}
+.finale-dot g:nth-child(3) path,
+.finale-dot g:nth-child(5) path {
+  stroke-width: 2.6;
+}
+.finale-dot g {
+  transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--i) * 35ms);
+}
+.finale-dot b {
+  font: 400 clamp(25px, 2.5vw, 40px) / 1.1 var(--display);
+  letter-spacing: 0.01em;
+}
+.finale-dot:hover {
+  scale: 1.04;
+  color: var(--acid);
+}
+.finale-dot:hover g {
+  transform: translateY(calc(var(--i) * -1.6px));
+}
+@media (max-width: 900px) {
+  .finale-dot {
+    justify-self: center;
+    margin-top: 26px;
+  }
+}
