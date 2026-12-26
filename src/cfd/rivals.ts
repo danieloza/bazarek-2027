@@ -261,16 +261,6 @@ export function crowd(round: Round, hours: Hours) {
       return habits.length
     },
     traders: () => habits.map((h) => h.trader),
-    // Ilu graczy stawia teraz na wzrost i na spadek, i ile pozycji otworzyli przez ostatnią dobę.
-    pulse(now: number) {
-      const found = new Map<string, Pulse>(assets.map((a) => [a.id, { long: 0, short: 0, trades: 0 }]))
-      for (const { trader } of habits) {
-        for (const p of trader.open) found.get(p.asset)![p.long ? 'long' : 'short']++
-        for (const p of [...trader.open, ...trader.closed.slice(0, 40)])
-          if (p.at > now - 24 * HOUR) found.get(p.asset)!.trades++
-      }
-      return found
-    },
     // Najnowsze pasujące ruchy, od ostatniego.
     latest(count: number, wanted: (move: Move) => boolean) {
       moves.sort((a, b) => a.t - b.t)
@@ -283,6 +273,15 @@ export function crowd(round: Round, hours: Hours) {
 }
 export type Crowd = ReturnType<typeof crowd>
 export type Pulse = { long: number; short: number; trades: number }
+// Ilu graczy stawia teraz na wzrost i na spadek, i ile pozycji otworzyli przez ostatnią dobę.
+export function pulseOf(accounts: Account[], now: number) {
+  const found = new Map<string, Pulse>(assets.map((a) => [a.id, { long: 0, short: 0, trades: 0 }]))
+  for (const { open, closed } of accounts) {
+    for (const p of open) found.get(p.asset)![p.long ? 'long' : 'short']++
+    for (const p of [...open, ...closed]) if (p.at > now - 24 * HOUR) found.get(p.asset)!.trades++
+  }
+  return found
+}
 
 export type Row = {
   nick: string

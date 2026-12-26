@@ -19,7 +19,7 @@ import {
   type Ticker,
 } from '../../simulation'
 import { delta, fold, percent, type Entry } from '../../model'
-import { useSeason } from '../../stage'
+import { sample, useSeason, useSignupOpen } from '../../stage'
 import { Sample, SeasonLine, StageSwitch } from '../../Stages'
 import { fold as folded, FoldButton } from '../../Fold'
 import { rankPlayers } from '../../rank'
@@ -48,21 +48,24 @@ const colors = [
   ['#a8cdff', '#7ff7ea'],
   ['#d7ff70', '#86ee91'],
 ]
-function Chart({ player }: { player: Player }) {
+const zero = [0]
+// Bez gracza, czyli gdy nikt nie zatwierdził jeszcze składu, wykres stoi na starcie i czeka na linię.
+function Chart({ player }: { player?: Player }) {
+  const { phase } = useSeason()
+  const series = player?.series ?? zero
   const [index, choose] = useState<IndexName>('S&P 500'),
-    [cursor, setCursor] = useState(player.series.length - 1)
-  const { series } = player,
-    ref = indices[index]
+    [cursor, setCursor] = useState(series.length - 1)
+  const ref = indices[index]
   const value = useCountUp(last(series), !useReducedMotion(), 700)
   const gap = series[cursor] - ref[cursor]
   return (
     <section className="tile graph">
       <h3>
         <span className="crew">
-          {player.streamer && <TeamFace team={player.team} />}
+          {player?.streamer && <TeamFace team={player.team} />}
           <span>
-            {player.nick}
-            {player.self ? ' · Ty' : ''}
+            {player?.nick ?? 'Twój skład'}
+            {player?.self ? ' · Ty' : ''}
           </span>
         </span>
         <IndexPicker label="Indeks porównawczy" value={index} choose={choose} />
@@ -74,17 +77,21 @@ function Chart({ player }: { player: Player }) {
         <span>
           {index} <b>{percent(ref[cursor])}</b>
           <small>
-            {checkpoints[cursor]} 2027 · {delta(gap)} względem indeksu
+            {series.length > 1
+              ? `${checkpoints[cursor]} 2027 · ${delta(gap)} względem indeksu`
+              : phase
+                ? 'Linie ruszą z pierwszymi wynikami'
+                : 'Obie linie ruszą 4\u00a0stycznia'}
           </small>
         </span>
       </div>
       <Plot
-        key={player.nick}
+        key={player?.nick}
         label="Miesiąc na wykresie"
         cursor={cursor}
         seek={setCursor}
         lines={[
-          { series, name: player.nick },
+          { series, name: player?.nick ?? 'Twój skład' },
           { series: ref, name: index, color: 'var(--lilac)', dashed: true },
         ]}
       />
@@ -93,24 +100,32 @@ function Chart({ player }: { player: Player }) {
 }
 
 const views = ['Gracze', 'Streamerzy', 'Dzikie karty'] as const
+const nobody: Record<(typeof views)[number], string> = {
+  Gracze: 'Tu staną gracze z zatwierdzonym składem. Na razie lista jest pusta.',
+  Streamerzy: 'Tu staną streamerzy, gdy zatwierdzą swoje składy.',
+  'Dzikie karty': 'Tu staną gracze, którzy dobiorą do składu dziką kartę.',
+}
 function Standings({
   comparison,
   players,
   select,
   focus,
   play,
+  label,
   only,
   clearOnly,
 }: {
   players: Player[]
   comparison: ReturnType<typeof useComparison>
   select: (p: Player) => void
-  focus: Player
+  focus?: Player
   play: () => void
+  label: string
   // Tylko gracze z tą spółką w składzie.
   only: Ticker | null
   clearOnly: () => void
 }) {
+  const signups = useSignupOpen()
   const [view, setView] = useState<(typeof views)[number]>('Gracze'),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(0)
@@ -174,17 +189,13 @@ function Standings({
     link.href = URL.createObjectURL(
       new Blob(
         [
-          `\ufeffMiejsce;Gracz;${streamers ? 'Średnia ekipy (%)' : 'Społeczność'};Typ;Wynik symulacji (%)\r\n`,
+          `\ufeffMiejsce;Gracz;${streamers ? 'Średnia ekipy (%)' : 'Społeczność'};Typ;Wynik (%)\r\n`,
           values.join('\r\n'),
         ],
         { type: 'text/csv;charset=utf-8' },
       ),
     )
-    link.download = bonus
-      ? 'dzika-karta-demo.csv'
-      : streamers
-        ? 'streamerzy-demo.csv'
-        : 'bazarek-2027-demo.csv'
+    link.download = `bazarek-2027${bonus ? '-dzika-karta' : streamers ? '-streamerzy' : ''}.csv`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
   }
@@ -239,9 +250,11 @@ function Standings({
             }}
           />
         </label>
-        <button className="csv" aria-label="Pobierz ranking jako CSV" onClick={csv}>
-          <ArrowDownToLine size={17} /> CSV
-        </button>
+        {!!ranking.length && (
+          <button className="csv" aria-label="Pobierz ranking jako CSV" onClick={csv}>
+            <ArrowDownToLine size={17} /> CSV
+          </button>
+        )}
       </div>
       {!search.trim() && !only && (
         <LeaderboardCard
@@ -271,13 +284,15 @@ function Standings({
           </button>
         </div>
       )}
-      <div className="rank-row head">
-        <span>#</span>
-        <span>Gracz</span>
-        <span>{streamers ? 'Wynik ekipy' : 'Społeczność'}</span>
-        <span>{bonus ? 'Dzika karta' : 'Skład'}</span>
-        <span>Wynik</span>
-      </div>
+      {!!ranking.length && (
+        <div className="rank-row head">
+          <span>#</span>
+          <span>Gracz</span>
+          <span>{streamers ? 'Wynik ekipy' : 'Społeczność'}</span>
+          <span>{bonus ? 'Dzika karta' : 'Skład'}</span>
+          <span>Wynik</span>
+        </div>
+      )}
       <div className={folded(full)}>
         {rows.slice(here * size, (here + 1) * size).map(({ player: p, rank, score, tied }) => (
           <div
@@ -394,21 +409,35 @@ function Standings({
           Pokaż całą dziesiątkę
         </FoldButton>
       )}
-      {!rows.length && <p className="py-8">Brak wyników dla tej frazy.</p>}
-      <div className="paging">
-        <span>
-          {rows.length} {streamers ? 'streamerów' : 'graczy'} · symulacja
-        </span>
-        <div>
-          <button aria-label="Poprzednia strona" onClick={() => setPage(here - 1)} disabled={!here}>
-            <ChevronLeft size={17} />
-          </button>
-          {here + 1} / {end + 1}
-          <button aria-label="Następna strona" disabled={here === end} onClick={() => setPage(here + 1)}>
-            <ChevronRight size={17} />
-          </button>
+      {!ranking.length ? (
+        <div className="rank-empty">
+          <p>{nobody[view]}</p>
+          {signups && (
+            <button className="pill lime" onClick={play}>
+              {label} <ArrowUpRight />
+            </button>
+          )}
         </div>
-      </div>
+      ) : (
+        <>
+          {!rows.length && <p className="py-8">Brak wyników dla tej frazy.</p>}
+          <div className="paging">
+            <span>
+              {streamers ? `${rows.length} streamerów` : playerCount(rows.length)}
+              {sample && ' · symulacja'}
+            </span>
+            <div>
+              <button aria-label="Poprzednia strona" onClick={() => setPage(here - 1)} disabled={!here}>
+                <ChevronLeft size={17} />
+              </button>
+              {here + 1} / {end + 1}
+              <button aria-label="Następna strona" disabled={here === end} onClick={() => setPage(here + 1)}>
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -434,6 +463,7 @@ export function Dashboard({
   provider,
   nick,
   mine,
+  join,
 }: {
   players: Player[]
   comparison: ReturnType<typeof useComparison>
@@ -442,10 +472,12 @@ export function Dashboard({
   provider: string
   nick: string
   mine?: () => void
+  // Otwiera kreator z wybranym teamem. Brakuje jej, gdy team jest już ustalony.
+  join?: (team: string) => void
 }) {
   const [picked, setPicked] = useState<Player | null>(null)
   const self = players.find((p) => p.self)
-  const focus = picked && players.includes(picked) ? picked : self || players[0]
+  const focus: Player | undefined = picked && players.includes(picked) ? picked : self || players[0]
   const [only, filter] = useState<Ticker | null>(null)
   const popular = useMemo(() => {
     const counts = new Map<string, number>()
@@ -459,6 +491,7 @@ export function Dashboard({
   }, [players])
   const select = (player: Player | null) => setPicked(player)
   const { stage } = useSeason()
+  const signups = useSignupOpen()
   const reduced = useReducedMotion()
   const goTo = (id: string) =>
     requestAnimationFrame(() =>
@@ -473,7 +506,7 @@ export function Dashboard({
             <div>
               <h2>Ranking</h2>
               <Sample />
-              {stage !== 'before' && <p className="rank-data-note">Wyniki symulacji sezonu 2027</p>}
+              {sample && stage !== 'before' && <p className="rank-data-note">Wyniki symulacji sezonu 2027</p>}
             </div>
             <div className="rank-quick">
               <QuickLink to="gracze" land=".tools .lookup" focus>
@@ -488,7 +521,7 @@ export function Dashboard({
           {provider && (
             <div className="member-line">
               <div>
-                <small>{provider === EMAIL ? 'Streamer' : provider} / konto demo</small>
+                <small>{provider === EMAIL ? 'Streamer' : provider}</small>
                 <strong>{nick}</strong>
               </div>
               {self ? (
@@ -543,6 +576,7 @@ export function Dashboard({
             select={select}
             focus={focus}
             play={play}
+            label={label}
             only={only}
             clearOnly={() => filter(null)}
           />
@@ -553,7 +587,8 @@ export function Dashboard({
         players={players}
         select={select}
         play={play}
-        label={self || stage !== 'before' ? label : 'Zagraj dla ekipy'}
+        join={join}
+        label={self || !signups ? label : 'Zagraj dla ekipy'}
       />
     </>
   )

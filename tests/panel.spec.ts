@@ -1,5 +1,8 @@
-import { test, expect } from './base'
+import { expect, pokaz, test } from './base'
 import { unfold, country } from './kreator'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'))

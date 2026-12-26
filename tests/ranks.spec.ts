@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { rankPlayers } from '../src/rank'
 import { simulate, type Player } from '../src/simulation'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 async function enter(page: Page, stocks: Player['stocks']) {
   const entry = {
@@ -20,8 +23,8 @@ async function enter(page: Page, stocks: Player['stocks']) {
     accepted: true,
   }
   await page.addInitScript((entry) => {
-    localStorage.setItem('bazarek.27.provider', JSON.stringify(entry.provider))
-    localStorage.setItem('bazarek.27.entry', JSON.stringify(entry))
+    localStorage.setItem('bazarek.2027.provider', JSON.stringify(entry.provider))
+    localStorage.setItem('bazarek.2027.entry', JSON.stringify(entry))
   }, entry)
   await page.goto('/?etap=final#gracze')
 }

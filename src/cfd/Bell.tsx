@@ -72,7 +72,7 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
   return (
     <>
       <header>
-        <h2>CFD demo</h2>
+        <h2>Gra CFD</h2>
         <button
           type="button"
           aria-label="Ustawienia powiadomień"

@@ -1,5 +1,6 @@
-import { load, percent, store } from '../model'
+import { load, percent, store, STORE } from '../model'
 import { plural } from '../season'
+import { sample } from '../stage'
 import {
   dayStats,
   feedDelay,
@@ -49,7 +50,18 @@ import { assetOf, assets, type Asset, type Candle, type Span } from './market'
 import { clamp } from './math'
 import { noticesOf } from './notices'
 import { passKey } from './pass'
-import { crowd, CROWD, rank, rowOf, type Crowd, type Move, type Pulse, type Row, type Trader } from './rivals'
+import {
+  crowd,
+  CROWD,
+  pulseOf,
+  rank,
+  rowOf,
+  type Crowd,
+  type Move,
+  type Pulse,
+  type Row,
+  type Trader,
+} from './rivals'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -59,23 +71,12 @@ const DAY = 24 * HOUR
 export type Past = { round: string; value: number; trades: number; out?: number }
 type Saved = {
   accepted?: string
-  account?: Omit<Account, 'orders'> & Partial<Account>
+  account?: Account
   past?: Past
   alerts?: Alert[]
   // Najwyższy próg rankingu, o którym gracz już wie w tej rundzie.
   best?: { round: string; place: number }
-  // Rachunek z samych prawdziwych kursów. Starsze miały też wymyślone.
-  real?: boolean
 }
-const onCrypto = ({ asset }: { asset: string }) => !!assetOf(asset).pair
-// Pozycji po wymyślonej cenie nie da się uczciwie dokończyć, więc znika, a wkład wraca.
-const withoutMade = (account: Account): Account => ({
-  ...account,
-  cash:
-    Math.round(account.open.reduce((sum, p) => sum + (onCrypto(p) ? 0 : p.stake), account.cash) * 100) / 100,
-  open: account.open.filter(onCrypto),
-  orders: account.orders.filter(onCrypto),
-})
 export type Quote = {
   price?: number
   // Zmiana od zamknięcia poprzedniej sesji, a na krypto w ciągu doby.
@@ -102,9 +103,11 @@ export type View = {
   delay?: number
   alerts: Alert[]
   quotes: Map<string, Quote>
-  // Ilu graczy jest już policzonych. Ranking pojawia się, gdy są wszyscy.
-  counted: number
+  // Czy wszyscy gracze są już policzeni. Dopiero wtedy pojawia się ranking.
+  ready: boolean
   rows: Row[]
+  // Czy jest co pokazać z poprzedniej rundy.
+  earlier: boolean
   // Rośnie z każdym przeliczeniem graczy.
   turn: number
   // Ilu graczy stawia na wzrost i spadek każdego instrumentu.
@@ -146,15 +149,8 @@ const pause = () => new Promise<void>((done) => setTimeout(done))
 function createDesk(nick: string) {
   const key = passKey(nick)
   const read = () => {
-    const { accepted, account, past, alerts = [], best, real } = load<Saved>(key, {})
-    const full = account && { ...account, orders: account.orders ?? [] }
-    if (real || !full) return { accepted, past, alerts, best, account: full, dropped: false }
-    return {
-      ...{ accepted, past, best },
-      account: withoutMade(full),
-      alerts: alerts.filter(onCrypto),
-      dropped: ![...full.open, ...full.orders, ...alerts].every(onCrypto),
-    }
+    const saved = load<Saved>(key, {})
+    return { ...saved, alerts: saved.alerts ?? [] }
   }
   const saved = read()
   let { accepted, past, alerts, best } = saved
@@ -163,8 +159,8 @@ function createDesk(nick: string) {
   const notices = noticesOf(nick)
   // Kursy z początku kolejnych godzin, wspólne dla tej i poprzedniej rundy.
   const hours = keptHours()
+  // Wymyśleni rywale, tylko w trybie pokazowym. Prawdziwych poda serwer, a do tego czasu gracz widzi sam siebie.
   let people: Crowd | undefined,
-    counted = 0,
     recounted = 0,
     rows: Row[] = [],
     pulse = new Map<string, Pulse>(),
@@ -194,7 +190,7 @@ function createDesk(nick: string) {
   function save() {
     if (!accepted) return
     savedAt = Date.now()
-    store(key, { accepted, account, past, alerts, best, real: true } satisfies Saved)
+    store(key, { accepted, account, past, alerts, best } satisfies Saved)
   }
   // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
   function tell(event: Event) {
@@ -398,16 +394,16 @@ function createDesk(nick: string) {
     rows = []
     finishing = false
     save()
-    if (whole) void gather()
+    if (sample && whole) void gather()
     publish()
   }
 
   // Liczenie trzystu graczy trwa ułamek sekundy, na telefonie dłużej. Idzie po kawałku, żeby strona nie stawała.
-  async function play(of: Round, known: Hours, to: () => number, tell: (count: number) => boolean) {
+  async function play(of: Round, known: Hours, to: () => number, wanted: () => boolean) {
     const made = crowd(of, known)
     for (let i = 0; i < CROWD;) {
       i = made.advance(to(), i, 8)
-      if (!tell(i)) return undefined
+      if (!wanted()) return undefined
       await pause()
     }
     return made
@@ -426,33 +422,41 @@ function createDesk(nick: string) {
       : Date.now() + 15_000 * 2 ** Math.min(misses, 6)
     // Nowy instrument zmienia ruchy graczy od początku rundy. Nowe godziny tylko je przedłużają.
     if (people && known.size === played) return
-    const made = await play(round, known, Date.now, (count) => {
-      counted = count
-      return own === generation
-    })
+    const made = await play(round, known, Date.now, () => own === generation)
     if (!made || own !== generation) return
     people = made
     played = known.size
     recount(Date.now())
     publish()
   }
+  async function rivalsOf(old: Round) {
+    const { known, full } = await learnHours(hours, old.from)
+    // Bez kompletu kursów wynik wyszedłby inny, więc następnym razem liczy się od nowa.
+    if (!full) before = undefined
+    const made = await play(
+      old,
+      known,
+      () => old.to,
+      () => true,
+    )
+    return made!.traders().map((t) => rowOf(t, () => undefined))
+  }
   function recount(now: number) {
-    if (!people) return
+    if (sample && !people) return
     recounted = now
-    people.advance(now)
-    pulse = people.pulse(now)
-    rows = rank([
-      ...people.traders().map((t) => rowOf(t, livePrice)),
-      rowOf({ ...account, nick }, livePrice, true),
-    ])
+    people?.advance(now)
+    const rivals = people?.traders() ?? []
+    pulse = pulseOf([...rivals, account], now)
+    rows = rank([...rivals.map((t) => rowOf(t, livePrice)), rowOf({ ...account, nick }, livePrice, true)])
     turn++
     climb()
   }
   // Ranking przelicza się co dwie sekundy, więc o każdym progu mówimy raz na rundę.
   function climb() {
     if (!accepted || (!account.open.length && !account.closed.length)) return
+    // Próg coś znaczy dopiero wtedy, gdy ktoś jest za nim.
     const place = rows.findIndex((row) => row.self) + 1,
-      step = steps.find(([least]) => place <= least)
+      step = steps.find(([least]) => place <= least && least < rows.length)
     if (!step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0])) return
     best = { round: round.id, place: step[0] }
     notices.push({
@@ -548,8 +552,9 @@ function createDesk(nick: string) {
       delay: feedDelay(),
       alerts,
       quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
-      counted,
+      ready: !sample || !!people,
       rows,
+      earlier: sample || past?.round === roundAt(round.from - DAY).id,
       turn,
       pulse,
       waiting: new Set(waiting),
@@ -562,7 +567,7 @@ function createDesk(nick: string) {
     settle(now)
     doors(now)
     link(now)
-    if (whole && now > ask) void gather()
+    if (sample && whole && now > ask) void gather()
     if (whole && now - recounted > 1900) recount(now)
     if (now - savedAt > 15_000 && watched().size) save()
     publish()
@@ -587,26 +592,13 @@ function createDesk(nick: string) {
   // gracz mógł otworzyć pierwszą pozycję.
   if (typeof addEventListener === 'function')
     addEventListener('storage', (e) => {
-      if (e.key !== 'bazarek.27.' + key || !e.newValue) return
+      if (e.key !== STORE + key || !e.newValue) return
       const other = read()
       if (!other.account) return
       ;({ accepted, past, alerts, best } = other)
       account = other.account
       publish()
     })
-  if (saved.dropped) {
-    save()
-    // Gra powstaje w trakcie rysowania strony, a wtedy nie wolno zmieniać innych jej części.
-    queueMicrotask(() =>
-      notices.push({
-        id: 'prawdziwe-kursy',
-        topic: 'market',
-        tone: 'plain',
-        title: 'Od teraz wszystkie kursy są prawdziwe',
-        text: 'Pozycje, zlecenia i alarmy po wymyślonych cenach zniknęły, a wkład wrócił na rachunek.',
-      }),
-    )
-  }
   publish()
 
   return {
@@ -774,16 +766,7 @@ function createDesk(nick: string) {
     previous: () =>
       (before ??= (async () => {
         const old = roundAt(round.from - DAY)
-        const { known, full } = await learnHours(hours, old.from)
-        // Bez kompletu kursów wynik wyszedłby inny, więc następnym razem liczy się od nowa.
-        if (!full) before = undefined
-        const made = await play(
-          old,
-          known,
-          () => old.to,
-          () => true,
-        )
-        const list = made!.traders().map((t) => rowOf(t, () => undefined))
+        const list = sample ? await rivalsOf(old) : []
         if (past?.round === old.id)
           list.push({
             nick,

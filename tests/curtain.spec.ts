@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 
 const nav = async (page: Page, name: string) => {
   const menu = page.locator('.hamburger')
@@ -58,7 +58,7 @@ test.describe('z ruchem', () => {
 
 test('nazwa spółki nad notowaniami jest czytelna przy każdej szerokości okna', async ({ page, isMobile }) => {
   test.skip(isMobile, 'szerokości zmienia test na komputerze')
-  await page.goto('/#wykresy')
+  await page.goto(pokaz + '/#wykresy')
   await page.locator('.stock-results [data-stock="US:META"]').first().click()
   const name = page.locator('.hold-name h4, .hold-name h3').first()
   await expect(name).toHaveText('Meta Platforms')

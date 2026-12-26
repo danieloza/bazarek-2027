@@ -12,8 +12,12 @@ const doors = {
   '/api/market-prices': createMarketPricesHandler(),
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
+  // `npm run pokaz` dokłada wymyślony sezon: 300 graczy z wynikami i podgląd etapów. Zwykła strona go nie ma.
+  define: { __POKAZ__: mode === 'pokaz' },
+  // Oba serwery mogą działać naraz, a wspólna pamięć podręczna psułaby się przy każdym starcie drugiego.
+  cacheDir: mode === 'pokaz' ? 'node_modules/.vite-pokaz' : undefined,
   build: { modulePreload: false, cssCodeSplit: false },
   // Skrypt pakujący zapisuje tu paczki ZIP. Próba obserwowania zablokowanego pliku wyłączała serwer.
   server: { watch: { ignored: ['**/qa/**', '**/*.zip', '**/tests/.results/**'] } },
@@ -26,4 +30,4 @@ export default defineConfig({
       for (const [path, door] of Object.entries(doors)) server.middlewares.use(path, door)
     },
   }],
-})
+}))

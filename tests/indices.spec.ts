@@ -1,7 +1,10 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { benchmarks, regions } from '../src/indices'
 import { indices, last, listingPath } from '../src/simulation'
 import { unfold } from './kreator'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 const painted = (page: Page, selector: string) =>
@@ -84,7 +87,7 @@ test('wybór indeksu na wykresie: klawiatura, kraj i powrót', async ({ page }) 
   const button = page.locator('.bento .index-picker > button')
   await button.click()
   const list = page.locator('.bento .index-pop')
-  await expect(list).toContainText('Indeks odniesienia w symulacji')
+  await expect(list).toContainText('Indeks odniesienia')
   await expect(list.getByRole('option')).toHaveCount(38)
   await expect(list.getByRole('option', { name: /WIG20/ })).not.toContainText('%')
   const search = list.getByRole('combobox')

@@ -1,4 +1,6 @@
-// Indeksy w symulacji sezonu 2027. Wartości są zmyślone tak samo jak wyniki graczy.
+import { sample } from './stage'
+
+// Indeksy, z którymi porównujemy graczy. Czwarta kolumna to wynik z wymyślonego sezonu, tylko dla trybu pokazowego.
 // „tv” to symbol, który TradingView pozwala osadzić na stronie. Część indeksów jest tam zablokowana,
 // więc wskazujemy kontrakt CFD albo fundusz ETF na ten sam rynek (sprawdzone 14 grudnia 2026 r.).
 const table = [
@@ -83,7 +85,7 @@ export const benchmarks: Benchmark[] = table.map(([name, country, region, result
   region,
   tv,
   proxy,
-  series: fixed[name] ?? bridge(name, result),
+  series: sample ? (fixed[name] ?? bridge(name, result)) : [0],
 }))
 export const indices = Object.fromEntries(benchmarks.map((b) => [b.name, b.series])) as Record<
   IndexName,

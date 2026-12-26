@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { fourStocks, join } from './kreator'
 
 test.beforeEach(async ({ page }) => {
@@ -96,6 +96,8 @@ test('konto przed składem i pominięcie dzikiej karty', async ({ page }) => {
 })
 
 test('menu, zmiana miesiąca i podgląd lidera', async ({ page, isMobile }) => {
+  // Miesiące i liderzy są dopiero wtedy, gdy są wyniki.
+  await page.goto(pokaz + '/')
   if (isMobile) await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await page.locator('.mast').getByRole('link', { name: 'Społeczności' }).click()
   await expect(page).toHaveURL(/#spolecznosci$/)

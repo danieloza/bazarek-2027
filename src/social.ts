@@ -1,5 +1,6 @@
 import type { CardData } from './cardImage'
 import { percent } from './model'
+import { sample } from './stage'
 
 // Żadna z tych stron nie przyjmuje obrazka z linku. Karta trafia więc do schowka albo do pobranych,
 // a gracz dodaje ją w nowym poście. X potrafi dostać z linku gotowy tekst.
@@ -37,6 +38,6 @@ export function postText({ entry, result }: CardData) {
   const picks = entry.picks.map((p) => p.symbol).filter(Boolean)
   const team = entry.team && !entry.streamer ? ` Gram dla: ${entry.team}.` : ''
   if (result)
-    return `Mój wynik w Bazarku 2027 (symulacja): ${percent(result.value)}, miejsce #${result.rank}.${team}`
+    return `Mój wynik w Bazarku 2027${sample ? ' (symulacja)' : ''}: ${percent(result.value)}, miejsce #${result.rank}.${team}`
   return `Mój skład na Bazarek 2027${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
 }

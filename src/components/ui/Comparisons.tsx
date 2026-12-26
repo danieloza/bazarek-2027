@@ -12,6 +12,7 @@ import { fold as folded, FoldButton } from '../../Fold'
 import { IndexPicker } from './IndexPicker'
 import { Mark } from '../../Mark'
 import { Crowd } from './Crowd'
+import { players as playerCount } from './StockSearch'
 import { WildMark } from '../../WildMark'
 import { curve } from './plot'
 import './comparisons.css'
@@ -128,7 +129,13 @@ function PlayerPicker({
               <Plus size={16} />
             </button>
           ))}
-          {!results.length && <p role="status">Brak nowych graczy z takim nickiem.</p>}
+          {!results.length && (
+            <p role="status">
+              {standings.length
+                ? 'Brak nowych graczy z takim nickiem.'
+                : 'Nikt jeszcze nie zatwierdził składu.'}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -137,24 +144,28 @@ function PlayerPicker({
 
 function Trend({
   rows,
+  some,
   index,
   change,
   remove,
 }: {
   rows: Row[]
+  // Czy jest już kogo porównywać.
+  some: boolean
   index: IndexName
   change: (index: IndexName) => void
   remove: (id: string) => void
 }) {
   // Oś obejmuje cały rok, a linie kończą się na ostatnim miesiącu z wynikami.
-  const { month: now } = useSeason()
+  const { month: now, phase } = useSeason()
   const [month, seek] = useState(now)
   const [hover, highlight] = useState('')
   const lines = [
     ...rows.map((row) => ({ ...row, series: row.player.series })),
     { id: '@index', color: '#faf9ff', series: indices[index].slice(0, now + 1) },
   ]
-  const values = lines.flatMap((line) => line.series)
+  // Na starcie wszystkie linie są jednym punktem, więc zero stoi pośrodku z miejscem w obie strony.
+  const values = now ? lines.flatMap((line) => line.series) : [-10, 10]
   const lo = Math.floor(Math.min(...values) / 5) * 5
   const hi = Math.ceil(Math.max(...values) / 5) * 5
   const tick = hi - lo <= 25 ? 5 : hi - lo <= 50 ? 10 : 20
@@ -251,7 +262,15 @@ function Trend({
             </button>
           </div>
         ))}
-        {!rows.length && <p>Wpisz nick lub wybierz liderów, żeby zestawić wyniki z indeksem.</p>}
+        {!rows.length && (
+          <p>
+            {some
+              ? 'Wpisz nick lub wybierz liderów, żeby zestawić wyniki z indeksem.'
+              : phase
+                ? 'Linie graczy ruszą z pierwszymi wynikami.'
+                : 'Gracze pojawią się tutaj, gdy zatwierdzą składy. Linie ruszą 4\u00a0stycznia.'}
+          </p>
+        )}
       </div>
     </div>
   )
@@ -263,7 +282,9 @@ function Picks({ rows, index }: { rows: Row[]; index: IndexName }) {
   return (
     <div className={'cmp-picks ' + folded(open)}>
       <div className="cmp-heading">
-        <h3>{stage === 'during' ? 'Składy na dziś' : 'Składy na koniec roku'}</h3>
+        <h3>
+          {!month ? 'Składy na start' : stage === 'during' ? 'Składy na dziś' : 'Składy na koniec roku'}
+        </h3>
         <span>4 × 25%</span>
         <FoldButton {...{ open, toggle }}>Pokaż</FoldButton>
       </div>
@@ -363,13 +384,15 @@ function Distribution({ players }: { players: Player[] }) {
         <FoldButton {...{ open, toggle }}>Pokaż</FoldButton>
       </div>
       <div className="cmp-dist-grid">
-        {!n ? (
+        {!n && month ? (
           <p>Brak wyników w tej kategorii.</p>
         ) : (
           <>
             <div className="cmp-stats">
               <div>
-                <small>Średni wynik · {n} graczy</small>
+                <small>
+                  Średni wynik · {month ? `${n} graczy` : n ? playerCount(n) : 'start 4\u00a0stycznia'}
+                </small>
                 <strong>{percent(mean(values))}</strong>
               </div>
               <div className="cmp-regions" role="group" aria-label="Region indeksów">
@@ -406,7 +429,7 @@ function Distribution({ players }: { players: Player[] }) {
                           </b>
                           <span>{above}</span>
                           <span>{below}</span>
-                          <i style={{ '--part': above / n } as CSSProperties} />
+                          <i style={{ '--part': n ? above / n : 0 } as CSSProperties} />
                         </button>
                       )
                     })}
@@ -478,6 +501,7 @@ export function Comparisons({
 }) {
   const [index, change] = useState<IndexName>('S&P 500')
   const { chosen, rows, add, setManual, self, standings } = comparison
+  const { month } = useSeason()
   return (
     <section id="porownania" className="comparisons">
       <div className="wrap">
@@ -498,25 +522,30 @@ export function Comparisons({
               Dodaj mnie
             </button>
           )}
-          <button
-            type="button"
-            onClick={() =>
-              setManual(
-                standings
-                  .filter(({ rank }) => rank <= 3)
-                  .slice(0, palette.length)
-                  .map(({ player }, i) => ({ id: idFor(player), color: palette[i] })),
-              )
-            }
-          >
-            Top 3
-          </button>
-          <button type="button" disabled={!rows.length} onClick={() => setManual([])}>
-            Wyczyść
-          </button>
+          {!!month && (
+            <button
+              type="button"
+              onClick={() =>
+                setManual(
+                  standings
+                    .filter(({ rank }) => rank <= 3)
+                    .slice(0, palette.length)
+                    .map(({ player }, i) => ({ id: idFor(player), color: palette[i] })),
+                )
+              }
+            >
+              Top 3
+            </button>
+          )}
+          {!!standings.length && (
+            <button type="button" disabled={!rows.length} onClick={() => setManual([])}>
+              Wyczyść
+            </button>
+          )}
         </div>
         <Trend
           rows={rows}
+          some={!!standings.length}
           index={index}
           change={change}
           remove={(id) => setManual(chosen.filter((c) => c.id !== id))}

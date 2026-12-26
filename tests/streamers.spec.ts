@@ -1,15 +1,18 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { cash, crews, empty, percent, type Entry } from '../src/model'
 import { holdersOf } from '../src/season'
 import { growth, months, simulate, teams, type Player } from '../src/simulation'
 import { demoAddress, EMAIL, reserved, streamerFor } from '../src/streamers'
 import { button, fourStocks, modal } from './kreator'
 
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
+
 const panel = (page: Page) => page.locator('#panel')
 const pill = (page: Page) => page.locator('.mast .login').first()
 const slider = (page: Page) => panel(page).getByRole('slider', { name: 'Miesiąc sezonu' })
 const savedEntry = (page: Page): Promise<Entry> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.27.entry')!))
+  page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.entry')!))
 
 async function signIn(page: Page, address: string) {
   const toggle = modal(page).getByRole('button', { name: /Jesteś streamerem/ })
@@ -26,7 +29,7 @@ async function openTeam(page: Page, team: string, entry?: Entry) {
   await page.addInitScript(
     (saved) => {
       for (const [key, value] of Object.entries(saved))
-        localStorage.setItem('bazarek.27.' + key, JSON.stringify(value))
+        localStorage.setItem('bazarek.2027.' + key, JSON.stringify(value))
     },
     { provider: EMAIL, streamer: team, ...(entry && { entry }) },
   )
@@ -245,7 +248,7 @@ test('streamer wchodzi e-mailem do panelu i zatwierdza własny skład bez ujawni
   await modal(page).getByRole('button', { name: 'Wejdź jako Patiro' }).click()
   await expect(panel(page).locator('.me-squad')).toBeVisible()
   await expect(panel(page).locator('.me-back')).toContainText('zatwierdzony 20 grudnia 2026')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.27.provider')!))).toBe(EMAIL)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.provider')!))).toBe(EMAIL)
   expect(await savedEntry(page)).toEqual(entry)
   await privateAddress(page, logs)
 })
@@ -275,7 +278,7 @@ test('panel streamera wraca po odświeżeniu, wstecz, dalej i kliknięciu nicka,
   await expect(back).toContainText('Mystek')
   await expect(back).toContainText('jeszcze nie zatwierdzony')
   await expect(back).not.toContainText('@')
-  await back.getByRole('button', { name: 'Wyloguj z demo' }).click()
+  await back.getByRole('button', { name: 'Wyloguj', exact: true }).click()
   await expect(panel(page)).toHaveCount(0)
   await expect(pill(page)).toContainText('Zaloguj się')
   await page.goto('/#panel')
@@ -349,8 +352,8 @@ test('obcy adres i obcy skład nie wpuszczają na konto streamera', async ({ pag
 
   // Dopisanie nazwy streamera w pamięci przeglądarki do zwykłego konta nic nie daje.
   await page.evaluate(() => {
-    localStorage.setItem('bazarek.27.provider', '"Discord"')
-    localStorage.setItem('bazarek.27.streamer', '"Patiro"')
+    localStorage.setItem('bazarek.2027.provider', '"Discord"')
+    localStorage.setItem('bazarek.2027.streamer', '"Patiro"')
   })
   await page.reload()
   await expect(page.locator('.mast .login').first()).toContainText('Gracz_Discord')

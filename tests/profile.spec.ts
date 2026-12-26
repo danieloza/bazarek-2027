@@ -1,7 +1,10 @@
-import { test, expect, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { simulate } from '../src/simulation'
 import { cash, empty, percent } from '../src/model'
 import { rankPlayers } from '../src/rank'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 const players = simulate(null)
 const nick = 'Karol Kowalczyk'
 const route = (name: string) => '/#gracz/' + encodeURIComponent(name)
@@ -22,7 +25,7 @@ async function account(p: Page, streamer = false, locked = true) {
   }
   await p.addInitScript(
     (saved) => {
-      for (const [k, v] of Object.entries(saved)) localStorage.setItem('bazarek.27.' + k, JSON.stringify(v))
+      for (const [k, v] of Object.entries(saved)) localStorage.setItem('bazarek.2027.' + k, JSON.stringify(v))
     },
     { provider, ...(streamer ? { streamer: team } : {}), ...(locked ? { entry } : {}) },
   )

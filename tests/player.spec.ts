@@ -1,9 +1,12 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { cash, crews, percent, type Entry, type Stock } from '../src/model'
 import { rankPlayers } from '../src/rank'
 import { badgeIds, badgesOf, seasonOf } from '../src/season'
 import { simulate } from '../src/simulation'
 import { button, fourStocks, join, modal } from './kreator'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const stock = (symbol: string, name: string, country: string, market: string): Stock =>
   ({ symbol, name, country, market }) as Stock
@@ -30,7 +33,7 @@ const panel = (page: Page) => page.locator('#panel')
 async function enter(page: Page, saved: Record<string, unknown>, stage = 'final') {
   await page.goto('/')
   await page.evaluate((all) => {
-    for (const key in all) localStorage.setItem('bazarek.27.' + key, JSON.stringify(all[key]))
+    for (const key in all) localStorage.setItem('bazarek.2027.' + key, JSON.stringify(all[key]))
   }, saved)
   await page.goto(`/?gracz&etap=${stage}#panel`)
 }
@@ -101,12 +104,12 @@ test('konto, karta i wylogowanie', async ({ page }) => {
   await panel(page).getByRole('button', { name: 'Pokaż kartę' }).click()
   await expect(back).toHaveAttribute('inert', '')
   await panel(page).getByRole('button', { name: 'Dane konta' }).click()
-  await back.getByRole('button', { name: 'Wyloguj z demo' }).click()
+  await back.getByRole('button', { name: 'Wyloguj', exact: true }).click()
   await expect(panel(page)).toHaveCount(0)
   await expect(page.locator('.hero-caption .pill')).toBeVisible()
   await expect(page.locator('.mast .login').first()).toContainText('Zaloguj się')
   // Skład zostaje przypisany do konta.
-  expect(await page.evaluate(() => localStorage.getItem('bazarek.27.entry'))).toContain('CDR')
+  expect(await page.evaluate(() => localStorage.getItem('bazarek.2027.entry'))).toContain('CDR')
 })
 
 test('logowanie otwiera panel, a menu, cofanie i logo z niego wychodzą', async ({ page, isMobile }) => {
@@ -179,7 +182,7 @@ test('po terminie gracz bez składu ogląda sezon z trybun', async ({ page }) =>
   await expect(panel(page).getByRole('button', { name: /skład|zatwierdź/i })).toHaveCount(0)
   await expect(panel(page).locator('.me-card')).toContainText('Na trybunach')
   await panel(page).getByRole('button', { name: 'Dane konta' }).click()
-  await expect(panel(page).getByRole('button', { name: 'Wyloguj z demo' })).toBeVisible()
+  await expect(panel(page).getByRole('button', { name: 'Wyloguj', exact: true })).toBeVisible()
   await panel(page).getByRole('link', { name: 'Zobacz ranking' }).click()
   await expect(page.locator('#ranking h2').first()).toBeInViewport()
 })
@@ -219,9 +222,9 @@ test('wylogowanie przy nicku lub w menu telefonu nie zmienia konta ani składu',
   await expect(panel(page).locator('h1')).toHaveText(entry.nick)
   await expect(panel(page).locator('.me-squad')).toBeVisible()
   const saved = await page.evaluate(() => ({
-    provider: JSON.parse(localStorage.getItem('bazarek.27.provider')!),
-    account: JSON.parse(localStorage.getItem('bazarek.27.account')!),
-    entry: JSON.parse(localStorage.getItem('bazarek.27.entry')!),
+    provider: JSON.parse(localStorage.getItem('bazarek.2027.provider')!),
+    account: JSON.parse(localStorage.getItem('bazarek.2027.account')!),
+    entry: JSON.parse(localStorage.getItem('bazarek.2027.entry')!),
   }))
   expect(saved).toEqual({ ...account, entry })
 })

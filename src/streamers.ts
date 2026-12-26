@@ -1,11 +1,12 @@
 import { channel, crews, fold } from './model'
+import { sample } from './stage'
 
 // Streamer wchodzi przez link wysłany na swój adres, a nie przez platformę.
 export const EMAIL = 'E-mail'
-// Tylko w pokazie: zmyślone adresy w domenie .test, która nigdy nie istnieje w sieci.
+// Tylko w trybie pokazowym: zmyślone adresy w domenie .test, która nigdy nie istnieje w sieci.
 // W prawdziwym konkursie lista adresów leży na serwerze organizatora i nie trafia do przeglądarki.
-const demoBox = new Map(crews.map((team) => [fold(team).replaceAll(' ', '') + '@streamer.test', team]))
 export const demoAddress = (team: string) => fold(team).replaceAll(' ', '') + '@streamer.test'
+const demoBox = new Map(sample ? crews.map((team) => [demoAddress(team), team]) : [])
 export const streamerFor = (address: string) => demoBox.get(address.trim().toLowerCase()) ?? ''
 
 // Znaki, którymi da się podrobić litery. „l” i „i” traktujemy jak jedną literę.

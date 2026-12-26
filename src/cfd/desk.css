@@ -1302,7 +1302,8 @@ button.desk-nick:hover {
   color: var(--quiet);
   text-align: center;
 }
-.desk-rank li:first-child > i {
+/* Własny wiersz ma limonkowe tło, więc jego cyfra zostaje ciemna. */
+.desk-rank li:first-child:not(.self) > i {
   color: var(--acid);
 }
 .desk-rank li .desk-nick {

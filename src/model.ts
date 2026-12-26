@@ -69,26 +69,22 @@ export const cash = (polish: boolean): Stock => ({
 })
 export const isCash = (s: { symbol: string }) => !s.symbol
 export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
-// Nick pochodzi z konta na platformie. Bez prawdziwego logowania demo pokazuje przykładowy.
+// Nick pochodzi z konta na platformie. Dopóki strona nie łączy się z platformami, stoi w jego miejscu taki.
 export const platformNick = (platform: string) => 'Gracz_' + platform
 export const info =
   'To darmowa gra edukacyjna. Nie wpłacam pieniędzy ani nie kupuję akcji. Składy graczy i twórców nie są rekomendacjami inwestycyjnymi. Historyczne wyniki nie gwarantują przyszłych zysków.'
+// Wersja pokazowa zapisywała się pod „bazarek.27.”. Nowa nazwa sprawia, że próbne konta i składy nie wracają.
+export const STORE = 'bazarek.2027.'
 export function load<T>(key: string, fallback: T): T {
   try {
-    // Starsze składy mają literówkę w nazwie teamu, kanał Karola Kowalczyka jako osobny team i inną nazwę pustego pola.
-    const saved = localStorage
-      .getItem('bazarek.27.' + key)
-      ?.replace('"team":"Lewu"', '"team":"Lewus"')
-      .replaceAll(`"${channel}"`, '"Karol Kowalczyk"')
-      .replaceAll('"name":"Gotówka"', `"name":"${CASH}"`)
-    return JSON.parse(saved ?? 'null') ?? fallback
+    return JSON.parse(localStorage.getItem(STORE + key) ?? 'null') ?? fallback
   } catch {
     return fallback
   }
 }
 export function store(key: string, value: unknown) {
   try {
-    localStorage.setItem('bazarek.27.' + key, JSON.stringify(value))
+    localStorage.setItem(STORE + key, JSON.stringify(value))
     return true
   } catch {
     return false
@@ -114,7 +110,7 @@ export async function lockEntry(draft: Entry, change = false): Promise<Entry | n
     return store('entry', entry) ? entry : null
   }
   try {
-    return navigator.locks ? await navigator.locks.request('bazarek.27.entry', commit) : commit()
+    return navigator.locks ? await navigator.locks.request(STORE + 'entry', commit) : commit()
   } catch {
     return null
   }

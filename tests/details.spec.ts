@@ -1,9 +1,12 @@
-import { expect, fakeQuotes, test, type Locator, type Page } from './base'
+import { expect, fakeQuotes, pokaz, test, type Locator, type Page } from './base'
 import { aboutCompany } from '../src/about'
 import { cash, crews, empty, percent, type Entry, type Stock } from '../src/model'
 import { last, simulate } from '../src/simulation'
 import { reserved } from '../src/streamers'
 import { button, fourStocks, join, modal, pick } from './kreator'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const noon = '2026-12-16T12:00:00+01:00' // środa
 const globe = (page: Page) => modal(page).locator('.listing-globe')
@@ -146,22 +149,6 @@ test('pole można zostawić puste i wrócić do niego później', async ({ page 
   await expect(modal(page).locator('.count')).toContainText('2/4')
 })
 
-test('szkic ze starszej wersji też ma puste pole, a nie gotówkę', async ({ page }) => {
-  const picks = [
-    { symbol: '', name: 'Gotówka', country: 'PL', market: '' },
-    { symbol: 'XTB', name: 'XTB', country: 'PL', market: 'GPW' },
-  ]
-  await page.addInitScript((draft) => localStorage.setItem('bazarek.27.draft', JSON.stringify(draft)), {
-    ...empty,
-    picks,
-  })
-  await page.goto('/')
-  await page.locator('.hero-caption .pill').click()
-  await expect(modal(page).locator('.slot').nth(0)).toContainText('Puste pole')
-  await expect(modal(page).locator('.slot').nth(1)).toContainText('XTB')
-  await expect(modal(page)).not.toContainText(/gotów[kc]/i)
-})
-
 test('spółkę odznacza krzyżyk na karcie i drugie kliknięcie na liście', async ({ page }) => {
   await page.goto('/')
   await page.locator('.hero-caption .pill').click()
@@ -260,7 +247,7 @@ test('puste pole liczy się jako zero w wyniku, rankingu i porównaniach', async
   await button(page, 'Zatwierdź skład').click()
   await modal(page).getByRole('link', { name: 'Zobacz ranking' }).click()
 
-  const entry = JSON.parse((await page.evaluate(() => localStorage.getItem('bazarek.27.entry')))!) as Entry
+  const entry = JSON.parse((await page.evaluate(() => localStorage.getItem('bazarek.2027.entry')))!) as Entry
   expect(entry.picks.map((p) => p.symbol)).toEqual(['CDR', '', 'NVDA', ''])
   const self = simulate(entry).find((p) => p.self)!
   const moves = self.stocks.map((s) => last(s.series))
@@ -394,33 +381,7 @@ test('Karol Kowalczyk i Droga do Wall Street to jeden team ze zdjęciem', async 
   for (const file of ['team-karol-kowalczyk.webp', 'team-karol-kowalczyk-mini.webp'])
     expect((await request.get('/' + file)).headers()['content-type']).toBe('image/webp')
 
-  // Skład zatwierdzony dla starego teamu przechodzi na Karola.
-  const picks = ['CDR', 'XTB', 'NVDA', 'AAPL'].map((symbol, i) => ({
-    symbol,
-    name: symbol,
-    country: i < 2 ? 'PL' : 'US',
-    market: 'X',
-  }))
-  // Skład widać tylko zalogowanemu właścicielowi.
-  await page.addInitScript(
-    (entry) => {
-      localStorage.setItem('bazarek.27.entry', JSON.stringify(entry))
-      localStorage.setItem('bazarek.27.provider', JSON.stringify('Discord'))
-    },
-    {
-      picks,
-      wild: '',
-      category: '',
-      nick: 'Dawny27',
-      team: 'Droga do Wall Street',
-      reason: '',
-      accepted: true,
-    },
-  )
   await page.goto('/')
-  await page.locator('.hero-caption .pill').click()
-  await expect(modal(page).locator('.ticket')).toContainText('Karol Kowalczyk')
-  await button(page, 'Zamknij').click()
   await expect(page.locator('.groups details')).toHaveCount(12)
   await expect(page.locator('body')).not.toContainText('Droga do Wall Street')
 })

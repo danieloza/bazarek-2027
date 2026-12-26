@@ -4,7 +4,7 @@ import { button, fourStocks, join, modal } from './kreator'
 const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
 const pill = (page: Page) => page.locator('.mast .login').first()
 const owner = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.27.account') ?? 'null')?.provider)
+  page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.account') ?? 'null')?.provider)
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'))
@@ -23,7 +23,7 @@ test('konto zakłada się raz, tylko przez jedną z czterech platform', async ({
   expect(await owner(page)).toBe('Discord')
 
   await page.getByRole('button', { name: 'Dane konta' }).click()
-  await page.getByRole('button', { name: 'Wyloguj z demo' }).click()
+  await page.getByRole('button', { name: 'Wyloguj', exact: true }).click()
   await pill(page).click()
   await expect(modal(page)).toContainText('Masz już konto przez Discord')
   for (const name of platforms.slice(1)) await expect(button(page, name)).toBeDisabled()
@@ -71,11 +71,11 @@ test('druga karta nie założy drugiego konta', async ({ page, context }) => {
   await button(second, 'Załóż konto').click()
   expect(await owner(second)).toBe('Discord')
   await expect(second.locator('.mast .login').first()).not.toContainText('Gracz_Kick')
-  expect(await second.evaluate(() => localStorage.getItem('bazarek.27.provider'))).not.toContain('Kick')
+  expect(await second.evaluate(() => localStorage.getItem('bazarek.2027.provider'))).not.toContain('Kick')
 })
 
 test('konto z poprzedniej wersji zostaje przy swojej platformie', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('bazarek.27.provider', '"YouTube"'))
+  await page.addInitScript(() => localStorage.setItem('bazarek.2027.provider', '"YouTube"'))
   await page.goto('/')
   await expect(pill(page)).toContainText('Gracz_YouTube')
   await pill(page).click()

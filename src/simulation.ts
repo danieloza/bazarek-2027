@@ -1,5 +1,6 @@
 import { indices, type IndexName } from './indices'
 import { CASH, crews, isCash, type Entry } from './model'
+import { sample } from './stage'
 import { reserved } from './streamers'
 
 export { indices, type IndexName }
@@ -103,7 +104,7 @@ function pathFor(key: string, vol = 1) {
     )
   return out
 }
-export const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
+export const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / (values.length || 1)
 export type Ticker = { symbol: string; country: string }
 const abroad: Record<string, string> = { ASML: 'NL', RHM: 'DE' }
 const gpw = (symbol: string): Ticker => ({ symbol, country: 'PL' })
@@ -111,9 +112,10 @@ const world = (symbol: string): Ticker => ({ symbol, country: abroad[symbol] || 
 export const listingId = ({ country, symbol }: Ticker) => country + ':' + symbol
 // Zachowaj wyniki stałych spółek demo. Inne notowania tego samego symbolu mają własny przebieg.
 const demoListings = new Set([...pl.map(gpw), ...other.map(world)].map(listingId))
+const flat = (month: number) => checkpoints.slice(0, month + 1).map(() => 0)
 // month: ostatni miesiąc, dla którego są wyniki. W trakcie sezonu reszta roku jeszcze nie istnieje.
 export function listingPath(ticker: Ticker, month = 12) {
-  if (isCash(ticker)) return checkpoints.slice(0, month + 1).map(() => 0)
+  if (!sample || isCash(ticker)) return flat(month)
   const id = listingId(ticker)
   return pathFor(demoListings.has(id) ? ticker.symbol : id).slice(0, month + 1)
 }
@@ -143,15 +145,16 @@ function stats(
     streamer: !!kind.streamer,
     wild,
     wildId,
-    bonus: pathFor(wild, 1.8).slice(0, month + 1),
+    bonus: sample ? pathFor(wild, 1.8).slice(0, month + 1) : flat(month),
     series: checkpoints.slice(0, month + 1).map((_, i) => mean(stocks.map((s) => s.series[i]))),
   }
 }
 export type Player = ReturnType<typeof stats>
 export const last = (a: number[]) => a[a.length - 1]
-export function simulate(entry: Entry | null, month = 12) {
+// Dwunastu streamerów i 288 wymyślonych graczy.
+function invent(entry: Entry | null, month: number) {
   const perTeam = 25
-  const players = crews.flatMap((team, i) =>
+  return crews.flatMap((team, i) =>
     Array.from({ length: perTeam }, (_, j) => j).flatMap((j) => {
       const a = (i * 7 + j) % pl.length,
         b = (i * 3 + j * 5) % other.length
@@ -175,6 +178,10 @@ export function simulate(entry: Entry | null, month = 12) {
       )
     }),
   )
+}
+// Gracze w rankingu. Poza trybem pokazowym jest nim tylko właściciel zatwierdzonego składu.
+export function simulate(entry: Entry | null, month = 12) {
+  const players: Player[] = sample ? invent(entry, month) : []
   if (entry)
     players.push(
       stats(
@@ -190,26 +197,7 @@ export function simulate(entry: Entry | null, month = 12) {
   players.sort((a, b) => last(b.series) - last(a.series))
   return players
 }
-export type Quote = { name: string; value: number; country?: string }
-// The same paths as in every lineup, so the tapes always agree with the ranking.
-export function quotes(entry: Entry | null, month = 12): Record<'gpw' | 'world', Quote[]> {
-  const list = (base: string[], polish: boolean) => {
-    const own = (entry?.picks ?? []).filter((s) => !isCash(s) && (s.country === 'PL') === polish)
-    const all = new Map<string, Ticker>()
-    for (const ticker of [...own, ...base.map(polish ? gpw : world)]) all.set(listingId(ticker), ticker)
-    return [...all.values()].map((ticker) => ({
-      name: ticker.symbol,
-      country: ticker.country,
-      value: last(listingPath(ticker, month)),
-    }))
-  }
-  // Pasek pokazuje dwa indeksy. Resztę świata gracz znajdzie w rankingu i porównaniach.
-  const benchmarks = (['S&P 500', 'Nasdaq-100'] as const).map((name) => ({
-    name,
-    value: indices[name][month],
-  }))
-  return { gpw: list(pl, true), world: [...benchmarks, ...list(other, false)] }
-}
+
 // Zmiana w samym miesiącu, liczona od stanu z końca poprzedniego.
 export const growth = (series: number[], month: number) =>
   100 * ((100 + series[month]) / (100 + series[month - 1]) - 1)
@@ -218,17 +206,20 @@ export function teams(players: Player[], month: number) {
   return crews
     .map((team, i) => {
       const group = players.filter((p) => p.team === team).sort((a, b) => score(b) - score(a))
-      const streamer = group.find((p) => p.streamer)!
+      // Przed startem w teamie może nie być jeszcze nikogo, nawet jego streamera.
+      const leader: Player | undefined = group[0]
+      const streamer = group.find((p) => p.streamer)
+      const own = streamer ? score(streamer) : 0
       return {
         i,
         team,
         top: group.slice(0, 13),
-        leader: group[0],
+        leader,
         streamer,
-        streamerValue: score(streamer),
-        streamerPlace: 1 + group.filter((p) => +score(p).toFixed(2) > +score(streamer).toFixed(2)).length,
+        streamerValue: own,
+        streamerPlace: 1 + group.filter((p) => +score(p).toFixed(2) > +own.toFixed(2)).length,
         value: mean(group.slice(0, 10).map(score)),
-        personal: score(group[0]),
+        personal: leader ? score(leader) : 0,
         total: group.length,
       }
     })

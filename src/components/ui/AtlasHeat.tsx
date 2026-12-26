@@ -40,7 +40,16 @@ function treemap(cells: Cell[], frame: Rect) {
   return tiles
 }
 
-export function AtlasHeat({ rows, onPick }: { rows: Cell[]; onPick: (stock: Stock) => void }) {
+export function AtlasHeat({
+  rows,
+  early,
+  onPick,
+}: {
+  rows: Cell[]
+  // Nikt jeszcze nie grał, więc brak pól nie jest winą filtra.
+  early: boolean
+  onPick: (stock: Stock) => void
+}) {
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -62,8 +71,12 @@ export function AtlasHeat({ rows, onPick }: { rows: Cell[]; onPick: (stock: Stoc
         {!cells.length ? (
           <div className="atlas-heat-empty">
             <LayoutGrid aria-hidden size={30} />
-            <strong>Brak typów graczy</strong>
-            <span>Zmień filtr, żeby zobaczyć inne spółki.</span>
+            <strong>{early ? 'Heatmapa czeka na pierwsze składy' : 'Brak typów graczy'}</strong>
+            <span>
+              {early
+                ? 'Im więcej osób wybierze spółkę, tym większe będzie jej pole.'
+                : 'Zmień filtr, żeby zobaczyć inne spółki.'}
+            </span>
           </div>
         ) : (
           <div className="atlas-heat-grid" style={{ height }} role="group" aria-label="Popularność spółek">

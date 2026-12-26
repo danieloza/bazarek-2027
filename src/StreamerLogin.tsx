@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Check, Mail, MailOpen } from 'lucide-react'
 import { Mark } from './Mark'
 import { TeamFace } from './Teams'
+import { sample } from './stage'
 import { demoAddress, EMAIL, streamerFor } from './streamers'
 
 export const AccountMark = ({ provider }: { provider: string }) =>
@@ -37,7 +38,13 @@ export function StreamerLogin({
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Mail size={18} /> Jesteś streamerem? Wejdź przez e-mail
       </button>
-      {open && !sent && (
+      {open && !sample && (
+        <p>
+          Nicki streamerów są zastrzeżone. Link do logowania wyślemy na adres, który masz podany u
+          organizatora.
+        </p>
+      )}
+      {open && sample && !sent && (
         <form
           onSubmit={(e) => {
             e.preventDefault()

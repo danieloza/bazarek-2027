@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { assets } from '../src/cfd/market'
-import { expect, test } from './base'
+import { expect, pokaz, test } from './base'
 import { choose, exchange, join, list, mine, quick, ticket } from './cfd.base'
 
 // Kryptowaluty w grze CFD: katalog, lista, wyszukiwarka i kurs na żywo.
@@ -105,39 +105,44 @@ test('kryptowalutę spoza krótkiej listy znajdziesz, kupisz i dalej masz ją po
   await expect(rows.filter({ hasText: 'Pepe' })).toHaveCount(1)
 })
 
-test('giełda dostaje pytania tylko o te kryptowaluty, których historia jest potrzebna', async ({
-  page,
-  context,
-}) => {
-  await exchange(context)
-  const asked = { hours: new Set<string>(), days: new Set<string>() }
-  page.on('request', (request) => {
-    const { host, searchParams } = new URL(request.url())
-    if (host !== 'api.kraken.com') return
-    const pair = searchParams.get('pair')!
-    if (searchParams.get('interval') === '60') asked.hours.add(pair)
-    if (searchParams.get('interval') === '1440') asked.days.add(pair)
+// Tu potrzeba wielu graczy, więc te testy biorą stronę z wymyślonymi rywalami.
+test.describe('z rywalami', () => {
+  test.use({ baseURL: pokaz })
+
+  test('giełda dostaje pytania tylko o te kryptowaluty, których historia jest potrzebna', async ({
+    page,
+    context,
+  }) => {
+    await exchange(context)
+    const asked = { hours: new Set<string>(), days: new Set<string>() }
+    page.on('request', (request) => {
+      const { host, searchParams } = new URL(request.url())
+      if (host !== 'api.kraken.com') return
+      const pair = searchParams.get('pair')!
+      if (searchParams.get('interval') === '60') asked.hours.add(pair)
+      if (searchParams.get('interval') === '1440') asked.days.add(pair)
+    })
+    await join(page)
+    // Godziny: tylko te, na których grają rywale.
+    const rivals = ['XBTUSD', 'ETHUSD', 'SOLUSD', 'XRPUSD', 'XDGUSD', 'ADAUSD']
+    await expect.poll(() => [...asked.hours].sort()).toEqual([...rivals].sort())
+    expect(asked.days.size).toBe(0)
+    // Zmiana z tygodnia: najpierw osiem z krótkiej listy, a po rozwinięciu wszystkie.
+    await list(page).getByRole('button', { name: 'Personalizuj Market Watch' }).click()
+    const box = page.getByRole('dialog', { name: 'Personalizuj Market Watch' })
+    await box.getByRole('button', { name: '1W' }).click()
+    await box.getByRole('button', { name: 'Potwierdź' }).click()
+    await expect.poll(() => asked.days.size).toBe(8)
+    const rows = list(page).locator('.desk-asset')
+    await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
+    await list(page)
+      .getByRole('button', { name: /^Pokaż wszystkie krypto/ })
+      .click()
+    await expect(rows).toHaveCount(coins.length)
+    await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
+    expect(asked.days.size).toBe(coins.length)
+    expect(asked.hours.size).toBe(rivals.length)
   })
-  await join(page)
-  // Godziny: tylko te, na których grają rywale.
-  const rivals = ['XBTUSD', 'ETHUSD', 'SOLUSD', 'XRPUSD', 'XDGUSD', 'ADAUSD']
-  await expect.poll(() => [...asked.hours].sort()).toEqual([...rivals].sort())
-  expect(asked.days.size).toBe(0)
-  // Zmiana z tygodnia: najpierw osiem z krótkiej listy, a po rozwinięciu wszystkie.
-  await list(page).getByRole('button', { name: 'Personalizuj Market Watch' }).click()
-  const box = page.getByRole('dialog', { name: 'Personalizuj Market Watch' })
-  await box.getByRole('button', { name: '1W' }).click()
-  await box.getByRole('button', { name: 'Potwierdź' }).click()
-  await expect.poll(() => asked.days.size).toBe(8)
-  const rows = list(page).locator('.desk-asset')
-  await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
-  await list(page)
-    .getByRole('button', { name: /^Pokaż wszystkie krypto/ })
-    .click()
-  await expect(rows).toHaveCount(coins.length)
-  await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
-  expect(asked.days.size).toBe(coins.length)
-  expect(asked.hours.size).toBe(rivals.length)
 })
 
 test('najdłuższy kurs mieści się na przyciskach, a wkład i dźwignia dalej są obok', async ({

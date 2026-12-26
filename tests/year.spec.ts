@@ -1,7 +1,10 @@
-import { test, expect, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { cash, empty, percent, delta, type Entry } from '../src/model'
 import { growth, months, simulate } from '../src/simulation'
 import { rankPlayers } from '../src/rank'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 const date = new Date('2026-12-22T12:00:00+01:00')
 const season = simulate(null)
 function example(type: 'stocks' | 'loss' | 'cash', captain = false): Entry {
@@ -31,7 +34,7 @@ async function setup(page: Page, entry: Entry) {
   await page.clock.install({ time: date })
   await page.addInitScript(
     (saved) => {
-      for (const [k, v] of Object.entries(saved)) localStorage.setItem('bazarek.27.' + k, JSON.stringify(v))
+      for (const [k, v] of Object.entries(saved)) localStorage.setItem('bazarek.2027.' + k, JSON.stringify(v))
     },
     { entry, provider: entry.provider, streamer: entry.streamer ? entry.nick : '' },
   )

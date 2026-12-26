@@ -3,6 +3,9 @@ import { test as base, type Page } from '@playwright/test'
 export { expect } from '@playwright/test'
 export type { Locator, Page } from '@playwright/test'
 
+// Strona z wymyślonym sezonem. Biorą ją testy, które potrzebują wielu graczy i wyników: test.use({ baseURL: pokaz }).
+export const pokaz = process.env.POKAZ_URL
+
 // WebKit z Playwright 1.66 na Windows potrafi na kilkanaście sekund przestać rysować stronę z WebGL.
 // Stają wtedy przewijanie i klikanie, choć skrypty strony działają. Błąd jest w WebKicie, a nie u nas:
 // https://github.com/microsoft/playwright/issues/43989 i https://github.com/WebKit/WebKit/pull/80415.

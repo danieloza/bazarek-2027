@@ -2,6 +2,7 @@ import { getCatalog } from './catalog'
 import { sheetUrl } from './Mark'
 import { type Entry, percent } from './model'
 import { months } from './simulation'
+import { sample } from './stage'
 import { teamPhoto, teamTone, mysteryPath } from './Teams'
 
 // Zmień na false, jeśli fotografie nie mogą trafić na udostępniane karty.
@@ -183,10 +184,10 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
     60,
     h - 78,
     34,
-    result ? 650 : 956,
+    result && sample ? 650 : 956,
     color,
   )
-  if (result) {
+  if (result && sample) {
     box(756, h - 116, 264, 75, 37, color)
     text('Symulacja', 888, h - 79, 39, 236, ink, false, true)
   }

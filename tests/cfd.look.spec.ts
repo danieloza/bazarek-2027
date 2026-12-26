@@ -154,7 +154,7 @@ test('wygląd zmienia się od razu i zostaje po odświeżeniu', async ({ page })
   await expect.poll(() => css('backgroundColor')).toBe('rgb(16, 16, 21)')
   await expect.poll(() => painted(page, '#d0ff63')).toBeGreaterThan(50)
   // Kliknięcie obok zamyka panel.
-  await page.getByRole('heading', { name: 'CFD demo' }).click()
+  await page.getByRole('heading', { name: 'Gra CFD' }).click()
   await expect(looks(page)).toHaveCount(0)
 })
 
@@ -203,7 +203,7 @@ test('żadna wielkość interfejsu nie wychodzi poza ekran', async ({ page, isMo
   await quick(page).getByRole('button', { name: /^Kup/ }).click()
   for (const size of [0.88, 1, 1.15, 1.3]) {
     await page.evaluate((size) => {
-      const key = 'bazarek.27.cfd-wyglad'
+      const key = 'bazarek.2027.cfd-wyglad'
       localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), size }))
     }, size)
     await page.reload()

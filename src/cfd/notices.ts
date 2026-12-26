@@ -1,4 +1,4 @@
-import { load, store } from '../model'
+import { load, store, STORE } from '../model'
 
 // Powiadomienia zalogowanego gracza. Dymek pokazuje się na chwilę, a lista trzyma ostatnie pięćdziesiąt.
 export const topics = {
@@ -56,7 +56,7 @@ function create(nick: string) {
   }
   if (typeof addEventListener === 'function')
     addEventListener('storage', (e) => {
-      if (e.key !== 'bazarek.27.' + key) return
+      if (e.key !== STORE + key) return
       box = { ...box, ...read() }
       listeners.forEach((notify) => notify())
     })

@@ -1,5 +1,5 @@
 import { assets } from '../src/cfd/market'
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import {
   chart,
   choose,
@@ -250,7 +250,7 @@ test('powiadomienie dociera na stronę główną i prowadzi do gry, a po wylogow
   await notes(page)
     .getByRole('button', { name: /margin call/i })
     .click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('.desk-top')).toContainText('9 000,00 $')
   await page.getByRole('button', { name: 'Rozłącz się' }).click()
 
@@ -412,42 +412,47 @@ test('każdy układ strony mieści się w oknie', async ({ page, context, isMobi
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false)
 })
 
-test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ page, context }) => {
-  await exchange(context)
-  await join(page)
-  const rows = list(page).locator('.desk-asset'),
-    find = list(page).getByRole('searchbox', { name: 'Szukaj instrumentu' }),
-    sort = (name: string) =>
-      list(page).getByRole('group', { name: 'Sortowanie i filtry' }).getByRole('button', { name })
-  // Krypto jest dużo, więc na wspólnej liście stoi osiem.
-  await expect(rows).toHaveCount(22)
-  await find.fill('zloto')
-  await expect(rows).toHaveCount(1)
-  await find.press('Enter')
-  await expect(page.locator('#desk-asset')).toHaveText('Złoto')
-  await find.fill('nie ma takiego')
-  await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
-  await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
-  await expect(rows).toHaveCount(22)
+// Tu potrzeba wielu graczy, więc te testy biorą stronę z wymyślonymi rywalami.
+test.describe('z rywalami', () => {
+  test.use({ baseURL: pokaz })
 
-  await sort('Indeksy').click()
-  await expect(rows).toHaveCount(3)
-  await list(page).getByRole('button', { name: 'Ulubione: WIG20' }).click()
-  await sort('Ulubione').click()
-  await expect(rows).toHaveCount(1)
-  await expect(rows).toContainText('WIG20')
-  await sort('Hot').click()
-  const rates = (await rows.locator('em').allTextContents()).map((text) =>
-    Math.abs(Number(text.replace('%', '').replace(',', '.'))),
-  )
-  expect(rates).toHaveLength(assets.length)
-  expect(rates).toEqual([...rates].sort((a, b) => b - a))
-  await sort('Sentyment').click()
-  await expect(rows.first()).toContainText(/\d+% na wzrost, \d+% na spadek/)
-  await sort('Popularne').click()
-  await expect(rows.first()).toContainText(/Transakcje w tej rundzie: \d+/)
-  await page.reload()
-  await expect(sort('Popularne')).toHaveAttribute('aria-pressed', 'true')
+  test('instrumenty znajdziesz, przefiltrujesz i oznaczysz gwiazdką', async ({ page, context }) => {
+    await exchange(context)
+    await join(page)
+    const rows = list(page).locator('.desk-asset'),
+      find = list(page).getByRole('searchbox', { name: 'Szukaj instrumentu' }),
+      sort = (name: string) =>
+        list(page).getByRole('group', { name: 'Sortowanie i filtry' }).getByRole('button', { name })
+    // Krypto jest dużo, więc na wspólnej liście stoi osiem.
+    await expect(rows).toHaveCount(22)
+    await find.fill('zloto')
+    await expect(rows).toHaveCount(1)
+    await find.press('Enter')
+    await expect(page.locator('#desk-asset')).toHaveText('Złoto')
+    await find.fill('nie ma takiego')
+    await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
+    await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
+    await expect(rows).toHaveCount(22)
+
+    await sort('Indeksy').click()
+    await expect(rows).toHaveCount(3)
+    await list(page).getByRole('button', { name: 'Ulubione: WIG20' }).click()
+    await sort('Ulubione').click()
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('WIG20')
+    await sort('Hot').click()
+    const rates = (await rows.locator('em').allTextContents()).map((text) =>
+      Math.abs(Number(text.replace('%', '').replace(',', '.'))),
+    )
+    expect(rates).toHaveLength(assets.length)
+    expect(rates).toEqual([...rates].sort((a, b) => b - a))
+    await sort('Sentyment').click()
+    await expect(rows.first()).toContainText(/\d+% na wzrost, \d+% na spadek/)
+    await sort('Popularne').click()
+    await expect(rows.first()).toContainText(/Transakcje przez dobę: \d+/)
+    await page.reload()
+    await expect(sort('Popularne')).toHaveAttribute('aria-pressed', 'true')
+  })
 })
 
 test('na wąskim ekranie pasek filtrów zdradza, że jest ich więcej, i dosuwa wybrany', async ({

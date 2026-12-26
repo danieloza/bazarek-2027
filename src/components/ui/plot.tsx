@@ -60,7 +60,8 @@ export function Plot({
   const [inspecting, inspect] = useState(false)
   const now = all[0].series.length - 1
   const lines = all.map((l) => ({ ...l, series: l.series.slice(0, now + 1) }))
-  const { min, max, ticks } = scale(lines.flatMap((l) => l.series))
+  // Na starcie wszystkie linie są jednym punktem, więc zero stoi pośrodku z miejscem w obie strony.
+  const { min, max, ticks } = scale(now ? lines.flatMap((l) => l.series) : [-10, 10])
   const y = (v: number) => ((max - v) / (max - min)) * 100
   const path = (series: number[]) => curve(series.map((v, i) => [(i * W) / end, (y(v) * H) / 100]))
   const zero = y(0) / 100

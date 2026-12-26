@@ -49,7 +49,7 @@ function Far({ notices, box }: { notices: Notices; box: Box }) {
     // Pierwsze przychodzi od razu, żeby było widać, że działa. Chrome na Androidzie mimo zgody go nie pokaże.
     const works = announce({
       id: 'próba',
-      title: 'CFD demo',
+      title: 'Gra CFD',
       text: 'Tak dam znać, gdy karta będzie schowana.',
     })
     if (works) notices.reach(true)

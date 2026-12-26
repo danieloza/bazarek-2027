@@ -77,12 +77,9 @@ try {
   await painted('.me-slots .company-logo img')
   await p.reload()
   await p.waitForSelector('#panel h1:text-is("Gracz_Kick")')
-  // Wyniki, podsumowanie roku i ranking są w podglądzie finału.
-  await p.goto(pathToFileURL('Bazarek-2027.html').href + '?etap=final#panel')
-  await painted('.me-squad .company-logo img')
+  // Karta ze składem powstaje bez internetu. Wyników przed startem nie ma, więc nie ma też karty z wynikiem.
   await p.locator('.me-share').click()
   await painted('.share-preview')
-  await click('Wynik')
   await click('9:16')
   await p.waitForFunction(() => document.querySelector('.share-preview')?.naturalHeight === 1920)
   const download = p.waitForEvent('download')
@@ -91,15 +88,12 @@ try {
   assert.equal(file.suggestedFilename(), 'bazarek-2027-Gracz_Kick.png')
   assert.equal(await file.failure(), null)
   await p.keyboard.press('Escape')
-  await p.locator('.me-year').click()
-  await p.waitForSelector('dialog.year[open]')
-  for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight')
-  await painted('.year .share-preview')
-  await p.keyboard.press('Escape')
-  await p.locator('.me-title a').click()
-  await p.waitForSelector('.graph:has-text("Gracz_Kick")')
-  await p.reload()
-  assert((await p.locator('.graph h3').innerText()).includes('Gracz_Kick'))
+  // Ranking zaczyna od zera: jedyny skład to ten zatwierdzony przed chwilą, a podgląd innych etapów nie działa.
+  await p.goto(pathToFileURL('Bazarek-2027.html').href + '?etap=final#gracze')
+  await p.waitForSelector('.my-row .rank-row:has-text("Gracz_Kick")')
+  assert.equal(await p.locator('.rank-row:not(.head)').count(), 1)
+  assert.match(await p.locator('.my-row .rank-row').innerText(), /0,00%/)
+  assert.equal(await p.locator('.podium-card.free').count(), 3)
   // Zatwierdzony skład zostaje po odświeżeniu i nie ma drogi do edycji.
   await p.locator('.mast .extra').click()
   await p.waitForSelector('dialog[open] .lineup-head:has-text("Gracz_Kick")')
@@ -145,7 +139,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'OK: offline WebGL, fonts, company icons, wild card prices and pictures, team photo, player panel, season story and PNG, CFD game, no remote requests except TradingView quotes, lineup locked after reload, 7 responsive widths.',
+    'OK: offline WebGL, fonts, company icons, wild card prices and pictures, team photo, player panel, line-up card PNG, empty ranking, CFD game, no remote requests except TradingView quotes, lineup locked after reload, 7 responsive widths.',
   )
 } finally {
   await app.close()

@@ -1,4 +1,4 @@
-// Wejście wykresu TradingView. Linia z symulacji rozpada się na świece, świece falują jak ekran
+// Wejście wykresu TradingView. Linia wyników rozpada się na świece, świece falują jak ekran
 // ładowania, a na koniec promień przecina panel i zostawia za sobą prawdziwy wykres.
 const UP = '#d0ff63'
 const DOWN = '#ffa1d6'
@@ -10,7 +10,11 @@ const backOut = (p: number) => 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2
 type Candle = { x: number; open: number; close: number; high: number; low: number; burst: boolean }
 type Spark = { x: number; y: number; vx: number; vy: number; size: number; life: number; color: string }
 
-export function candleShow(canvas: HTMLCanvasElement, series: number[], still = false) {
+// Bez wyników świece układają się w zwykłą falę. To ekran ładowania, a nie dane, więc nie ma przy nim liczb.
+const wave = Array.from({ length: 13 }, (_, i) => i + 4 * Math.sin(i * 0.9))
+
+export function candleShow(canvas: HTMLCanvasElement, known: number[], still = false) {
+  const series = known.length > 1 ? known : wave
   const ctx = canvas.getContext('2d')!
   const box = canvas.getBoundingClientRect()
   const ratio = Math.min(2, devicePixelRatio || 1)

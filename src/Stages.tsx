@@ -6,7 +6,7 @@ import { percent } from './model'
 import { profileLink } from './profile'
 import type { Standing } from './rank'
 import { months } from './simulation'
-import { show, useSeason, type Stage } from './stage'
+import { sample, show, useSeason, type Stage } from './stage'
 import './stages.css'
 
 const stages: Record<Stage, Omit<Route, 'go'>> = {
@@ -15,8 +15,9 @@ const stages: Record<Stage, Omit<Route, 'go'>> = {
   final: { word: 'Finał', tone: '#ffa1d6', from: 'edges' },
 }
 
-// Przełącznik etapów istnieje tylko w wersji pokazowej. Prawdziwa strona zmienia się sama, według daty.
-export function StageSwitch() {
+// Przełącznik etapów istnieje tylko w trybie pokazowym. Prawdziwa strona zmienia się sama, według daty.
+export const StageSwitch = () => sample && <Switch />
+function Switch() {
   const { stage } = useSeason()
   const turn = (next: Stage) => {
     const go = () => {
@@ -50,14 +51,24 @@ export function StageSwitch() {
   )
 }
 
-// Przed startem wszystkie wyniki są przykładem. Pieczątka stoi przy każdym nagłówku, który je pokazuje.
+// Przed startem wszystkie wyniki w trybie pokazowym są przykładem. Pieczątka stoi przy każdym nagłówku,
+// który je pokazuje.
 export function Sample() {
-  return useSeason().stage === 'before' ? <span className="sample">Przykładowy sezon</span> : null
+  const { stage } = useSeason()
+  return sample && stage === 'before' ? <span className="sample">Przykładowy sezon</span> : null
 }
 
 // Dwanaście świec: zamknięte miesiące, bieżący i te, które dopiero przyjdą.
 export function SeasonLine({ leader }: { leader: Standing }) {
-  const { stage, month } = useSeason()
+  const { phase, stage, month } = useSeason()
+  if (!sample)
+    return (
+      <p className="season-line">
+        {phase
+          ? 'Gra trwa od 4\u00a0stycznia. Pierwsze wyniki pojawią się tutaj, gdy je policzymy.'
+          : 'Gra rusza 4\u00a0stycznia o 9:00, razem z giełdami. Na starcie wszyscy mają zero.'}
+      </p>
+    )
   if (stage === 'before')
     return (
       <p className="season-line">

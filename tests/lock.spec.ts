@@ -5,7 +5,7 @@ import { button, fourStocks, join, modal, pick } from './kreator'
 // Zapisy i zmiany trwają do końca 30 grudnia 2026 czasu polskiego.
 const before = '2026-12-30T23:58:00+01:00'
 const after = '2026-12-31T00:00:00+01:00'
-const saved = (page: Page) => page.evaluate(() => localStorage.getItem('bazarek.27.entry'))
+const saved = (page: Page) => page.evaluate(() => localStorage.getItem('bazarek.2027.entry'))
 const parsed = async (page: Page) => JSON.parse((await saved(page)) ?? 'null') as Entry | null
 
 async function start(page: Page, time = before) {
@@ -61,7 +61,7 @@ async function editInPanel(page: Page) {
 async function logout(page: Page) {
   await page.locator('.mast .login').first().click()
   await page.getByRole('button', { name: 'Dane konta' }).click()
-  await page.getByRole('button', { name: 'Wyloguj z demo' }).click()
+  await page.getByRole('button', { name: 'Wyloguj', exact: true }).click()
   await expect(page.locator('.mast').getByRole('button', { name: 'Zaloguj się' })).toBeVisible()
 }
 
@@ -329,9 +329,9 @@ test('skład ze starszej wersji wraca po zalogowaniu, a stary szkic nie', async 
   await page.addInitScript((entry) => {
     if (sessionStorage.getItem('seeded')) return
     sessionStorage.setItem('seeded', '1')
-    localStorage.setItem('bazarek.27.entry', JSON.stringify(entry))
+    localStorage.setItem('bazarek.2027.entry', JSON.stringify(entry))
     // Niedokończona edycja z poprzedniej wersji nie może wrócić.
-    localStorage.setItem('bazarek.27.draft', JSON.stringify({ ...entry, nick: 'Inny27', wild: 'Srebro' }))
+    localStorage.setItem('bazarek.2027.draft', JSON.stringify({ ...entry, nick: 'Inny27', wild: 'Srebro' }))
   }, old)
   await start(page)
   await expect(page.locator('.wild-promo')).not.toContainText('Srebro')
@@ -374,7 +374,7 @@ test('zatwierdzenie czekające na drugą kartę nie zapisze składu po terminie'
     () =>
       new Promise<void>((ready) => {
         void navigator.locks.request(
-          'bazarek.27.entry',
+          'bazarek.2027.entry',
           () =>
             new Promise<void>((release) => {
               window.addEventListener('release-entry', () => release(), { once: true })
@@ -389,7 +389,7 @@ test('zatwierdzenie czekające na drugą kartę nie zapisze składu po terminie'
   await page.clock.setFixedTime(new Date(after))
   await page.evaluate(async () => {
     window.dispatchEvent(new Event('release-entry'))
-    await navigator.locks.request('bazarek.27.entry', () => undefined)
+    await navigator.locks.request('bazarek.2027.entry', () => undefined)
   })
   expect(await saved(page)).toBeNull()
   await expect(modal(page).getByRole('heading', { name: 'Zapisy zamknięte' })).toBeVisible()
@@ -436,7 +436,7 @@ test('nick pochodzi z platformy i nigdzie się go nie wpisuje', async ({ page })
   }
   await join(page, 'YouTube')
   await expect(modal(page).locator('.nick')).toContainText('Grasz jako Gracz_YouTube')
-  await expect(modal(page).locator('.nick')).toContainText('przykładowy nick')
+  await expect(modal(page).locator('.nick')).toContainText('Nick weźmiemy z Twojego konta YouTube')
   await confirm(page)
   await expectLocked(page, 'Gracz_YouTube')
   await expect(page.locator('.mast .login').first()).toContainText('Gracz_YouTube')

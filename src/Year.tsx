@@ -5,6 +5,7 @@ import { delta, percent } from './model'
 import type { YearProps } from './Panel'
 import { months } from './simulation'
 import { yearOf } from './season'
+import { sample } from './stage'
 import { ShareBody } from './Share'
 import './year.css'
 
@@ -131,7 +132,7 @@ export default function Year({ entry, self, moments, close }: YearProps & { clos
           <button aria-label="Poprzednia plansza" disabled={!step} onClick={() => move(step - 1)}>
             <ArrowLeft />
           </button>
-          <span>{step === 0 || last ? 'Symulacja' : entry.team}</span>
+          <span>{step === 0 || last ? (sample ? 'Symulacja' : 'Sezon 2027') : entry.team}</span>
           {last ? (
             <button onClick={close}>Koniec</button>
           ) : (

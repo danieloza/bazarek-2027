@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, GripVertical, MoonStar, RotateCcw, Search, Settings, Star, X } from 'lucide-react'
 import { percent } from '../model'
+import { sample } from '../stage'
 import { coins } from './coins'
 import { changeOver, learnDays, type View } from './engine'
 import { amount, quote } from './format'
@@ -75,9 +76,10 @@ const pace: Record<Group, string> = {
 const hints: Partial<Record<Sort, string>> = {
   stars: 'Gwiazdka przy instrumencie dodaje go tutaj.',
   hot: 'Największe ruchy na początku.',
-  mood: 'Ilu graczy stawia na wzrost, a ilu na spadek. Rywale są wymyśleni.',
-  popular: 'Na czym gracze zawarli najwięcej transakcji. Rywale są wymyśleni.',
+  mood: 'Ilu graczy stawia na wzrost, a ilu na spadek.',
+  popular: 'Na czym gracze zawarli najwięcej transakcji przez ostatnią dobę.',
 }
+if (sample) for (const sort of ['mood', 'popular'] as const) hints[sort] += ' Rywale są wymyśleni.'
 // „Personalizuj Market Watch”: które wartości widać na liście i w jakiej kolejności.
 function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) => void; close: () => void }) {
   const [draft, setDraft] = useState(watch)
@@ -224,7 +226,7 @@ export function Watch({
       ? assets.filter((asset) => asset.group === sort)
       : sort === 'stars'
         ? assets.filter((asset) => stars.includes(asset.id))
-        : sort === 'mood' || sort === 'popular'
+        : sample && (sort === 'mood' || sort === 'popular')
           ? played
           : sort === 'hot'
             ? assets
@@ -300,9 +302,7 @@ export function Watch({
                 : `${Math.round(up * 100)}% na wzrost, ${100 - Math.round(up * 100)}% na spadek`}
             </small>
           )}
-          {sort === 'popular' && !text && (
-            <small>{`Transakcje w tej rundzie: ${amount(pulse.trades)}`}</small>
-          )}
+          {sort === 'popular' && !text && <small>{`Transakcje przez dobę: ${amount(pulse.trades)}`}</small>}
         </button>
         <button
           type="button"

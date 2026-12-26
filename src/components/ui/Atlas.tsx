@@ -20,7 +20,7 @@ import { INDEX, kinds } from '../../kinds'
 import { Mark, useCatalog } from '../../Mark'
 import { fold, percent, stockId, type Stock } from '../../model'
 import { checkpoints, type Player } from '../../simulation'
-import { useSeason } from '../../stage'
+import { sample, useSeason } from '../../stage'
 import { AssetChart, companyAsset } from './Holdings'
 import { AtlasMap } from './AtlasMap'
 import { AtlasHeat } from './AtlasHeat'
@@ -31,6 +31,7 @@ type Markets = ReturnType<typeof atlasCountries>
 function Browser({
   markets,
   rows,
+  early,
   results,
   month,
   country,
@@ -41,6 +42,7 @@ function Browser({
 }: {
   markets: Markets
   rows: AtlasRow[]
+  early: boolean
   results: boolean
   month: number
   country: string
@@ -120,7 +122,7 @@ function Browser({
             Rynki <small>{markets.length}</small>
           </h4>
         )}
-        <span>{results ? 'Wynik od startu' : 'Liczba typów'}</span>
+        <span>{early ? 'Spółki do wyboru' : results ? 'Wynik od startu' : 'Liczba typów'}</span>
       </div>
       {chosen && (
         <div className="atlas-chosen">
@@ -165,10 +167,12 @@ function Browser({
               <Flag code={m.code} />
               <span>
                 <strong>{countryName(m.code)}</strong>
-                <small>
-                  {digits(m.size)}{' '}
-                  {m.size === 1 ? 'spółka' : /(^|[^1])[2-4]$/.test(String(m.size)) ? 'spółki' : 'spółek'}
-                </small>
+                {!early && (
+                  <small>
+                    {digits(m.size)}{' '}
+                    {m.size === 1 ? 'spółka' : /(^|[^1])[2-4]$/.test(String(m.size)) ? 'spółki' : 'spółek'}
+                  </small>
+                )}
               </span>
               {!results && (
                 <i>
@@ -190,9 +194,11 @@ function Browser({
                   {s.symbol} · {s.market}
                 </small>
               </span>
-              <output className={!count ? '' : results && series[month] < 0 ? 'negative' : 'positive'}>
-                {results ? (series[month] === undefined ? '—' : percent(series[month])) : digits(count)}
-              </output>
+              {!early && (
+                <output className={!count ? '' : results && series[month] < 0 ? 'negative' : 'positive'}>
+                  {results ? (series[month] === undefined ? '—' : percent(series[month])) : digits(count)}
+                </output>
+              )}
               <ArrowUpRight size={14} />
             </button>
           ))}
@@ -233,7 +239,12 @@ export default function Atlas({
     () => atlasRows(catalog?.stocks ?? [], players, { team, kind, mine }),
     [catalog, players, team, kind, mine],
   )
-  const markets = useMemo(() => atlasCountries(rows, month), [rows, month])
+  // Przed startem nie ma jeszcze typów, więc mapa pokazuje, ile spółek czeka na każdym rynku.
+  const early = !now
+  const markets = useMemo(() => {
+    const list = atlasCountries(rows, month)
+    return early ? list.map((m) => ({ ...m, count: m.size })).sort((a, b) => b.count - a.count) : list
+  }, [rows, month, early])
   const subset = useMemo(
     () => (country ? rows.filter((r) => r.stock.country === country) : rows),
     [country, rows],
@@ -299,7 +310,7 @@ export default function Atlas({
             <h3>
               <Earth strokeWidth={1.5} /> Bazarek <em>Atlas</em>
             </h3>
-            <span>Symulacja 2027</span>
+            <span>{sample ? 'Symulacja' : 'Sezon'} 2027</span>
           </div>
           <div className="atlas-switch">
             <button aria-pressed={!heat} onClick={() => switchView(false)}>
@@ -316,7 +327,7 @@ export default function Atlas({
           </button>
         </div>
         <div className="atlas-tools">
-          {!heat && (
+          {!heat && !early && (
             <div className="atlas-mode">
               <button
                 aria-pressed={!results}
@@ -338,32 +349,34 @@ export default function Atlas({
               </button>
             </div>
           )}
-          <label className={team ? 'on' : ''}>
-            <Users size={15} />
-            <span>
-              {team || (
-                <>
-                  <span className="atlas-long">Społeczności</span>
-                  <span className="atlas-short">Ekipy</span>
-                </>
-              )}
-            </span>
-            <ChevronDown size={14} />
-            <select
-              value={team}
-              aria-label="Społeczność"
-              onChange={(e) => {
-                setMine(false)
-                setTeam(e.target.value)
-                select('')
-              }}
-            >
-              <option value="">Wszystkie społeczności</option>
-              {teams.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
+          {!early && (
+            <label className={team ? 'on' : ''}>
+              <Users size={15} />
+              <span>
+                {team || (
+                  <>
+                    <span className="atlas-long">Społeczności</span>
+                    <span className="atlas-short">Ekipy</span>
+                  </>
+                )}
+              </span>
+              <ChevronDown size={14} />
+              <select
+                value={team}
+                aria-label="Społeczność"
+                onChange={(e) => {
+                  setMine(false)
+                  setTeam(e.target.value)
+                  select('')
+                }}
+              >
+                <option value="">Wszystkie społeczności</option>
+                {teams.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className={kind ? 'on' : ''}>
             <Layers3 size={15} />
             <span>{kinds.find((k) => k.id === kind)?.name || 'Branże'}</span>
@@ -418,18 +431,20 @@ export default function Atlas({
                 <button onClick={reset}>Wszystkie rynki</button>
               </div>
             ) : heat ? (
-              <AtlasHeat rows={subset} onPick={open} />
+              <AtlasHeat rows={subset} early={early} onPick={open} />
             ) : (
               <>
                 <AtlasMap markets={markets} selected={country} pick={select} results={results} />
                 {!results && (
                   <div className="atlas-number">
                     <strong>{digits(markets.reduce((total, m) => total + m.count, 0))}</strong>
-                    <span>Liczba typów</span>
+                    <span>{early ? 'Spółki do wyboru' : 'Liczba typów'}</span>
                   </div>
                 )}
                 <div className="atlas-caption">
-                  {results ? (
+                  {early ? (
+                    <span>Typy graczy pojawią się na mapie razem ze składami</span>
+                  ) : results ? (
                     <>
                       <span>Średnia od startu ważona liczbą typów</span>
                       <b>Wzrost</b>
@@ -468,7 +483,7 @@ export default function Atlas({
                     </button>
                     <strong>{checkpoints[month]}</strong>
                     <input
-                      aria-label="Miesiąc symulacji"
+                      aria-label="Miesiąc sezonu"
                       aria-valuetext={checkpoints[month]}
                       type="range"
                       min={0}
@@ -490,6 +505,7 @@ export default function Atlas({
               key={[country, mine, kind, team].join(':')}
               rows={subset}
               markets={markets}
+              early={early}
               results={results}
               month={month}
               country={country}

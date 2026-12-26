@@ -276,7 +276,7 @@ function Floor({
         >
           <MenuIcon />
         </button>
-        <h1>CFD demo</h1>
+        <h1>Gra CFD</h1>
         <dl>
           <div className={toned(view.result)}>
             <dt>Twój rachunek</dt>
@@ -291,7 +291,13 @@ function Floor({
           <div>
             <dt>Miejsce</dt>
             <dd>{place ? place + '.' : '…'}</dd>
-            <dd>{place ? `na ${view.rows.length} graczy` : 'liczę wyniki graczy'}</dd>
+            <dd>
+              {!place
+                ? 'liczę wyniki graczy'
+                : view.rows.length > 1
+                  ? `na ${view.rows.length} graczy`
+                  : 'na razie bez rywali'}
+            </dd>
           </div>
           <div>
             <dt>Do końca rundy</dt>

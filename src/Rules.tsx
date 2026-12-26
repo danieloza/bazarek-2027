@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Hourglass, House, Layers, LockKeyhole, Plus } from 'lucide-react'
+import { local } from './account'
 import { bitcoin, counterStrike } from './glyphs'
 import { Mark } from './Mark'
 import { info } from './model'
@@ -12,7 +13,7 @@ import './rules.css'
 const faq = [
   [
     'Jak zagrać w edycji 2027?',
-    'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia. W tej wersji pokazowej skład zapisuje się tylko w tej przeglądarce.',
+    'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.',
   ],
   [
     'Czy mogę zmienić skład po zatwierdzeniu?',
@@ -48,7 +49,8 @@ const faq = [
   ],
   [
     'Jak działa konto na Bazarku?',
-    'Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. W tym pokazie logowanie jest symulowane: nick jest przykładowy, nie ma haseł, niczego nie wysyłamy, a dane zostają w tej przeglądarce. To nie jest zgłoszenie do prawdziwego konkursu.',
+    'Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. ' +
+      local,
   ],
   ['Czy udział w grze wiąże się z kosztami?', info],
 ]

@@ -18,7 +18,8 @@ export function Gauge({ players }: { players: Player[] }) {
   const close = useRef<HTMLButtonElement>(null)
   const above = (name: IndexName) => players.filter((p) => last(p.series) > indices[name][month]).length
   const count = above(index)
-  const t = useCountUp(count / players.length, !useReducedMotion())
+  const share = (part: number) => part / (players.length || 1)
+  const t = useCountUp(share(count), !useReducedMotion())
   const back = () => {
     turn(false)
     requestAnimationFrame(() => front.current?.focus({ preventScroll: true }))
@@ -37,7 +38,7 @@ export function Gauge({ players }: { players: Player[] }) {
           className="gauge-side gauge-front"
           inert={open}
           aria-expanded={open}
-          aria-label={`${Math.round((100 * count) / players.length)}% graczy powyżej ${index}. Zmień indeks`}
+          aria-label={`${Math.round(100 * share(count))}% graczy powyżej ${index}. Zmień indeks`}
           onClick={() => {
             use(true)
             turn(true)
@@ -65,7 +66,8 @@ export function Gauge({ players }: { players: Player[] }) {
           </svg>
           <strong>{Math.round(t * 100)}%</strong>
           <span className="gauge-count">
-            {count} z {players.length} graczy · {countryName(benchmark(index).country)}
+            {month ? `${count} z ${players.length} graczy` : 'Od 4 stycznia'} ·{' '}
+            {countryName(benchmark(index).country)}
           </span>
           <span className="gauge-more">
             <RefreshCw size={15} /> {benchmarks.length} indeksów
@@ -96,7 +98,7 @@ export function Gauge({ players }: { players: Player[] }) {
                 choose(name)
                 back()
               }}
-              detail={(b) => <strong>{Math.round((100 * above(b.name)) / players.length)}%</strong>}
+              detail={(b) => <strong>{Math.round(100 * share(above(b.name)))}%</strong>}
             />
           )}
         </div>

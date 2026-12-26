@@ -122,7 +122,7 @@ export function MarketChart({
           <div className="market-message">
             <p role="status">
               {state === 'failed'
-                ? 'Nie udało się wczytać wykresu. Sprawdź symbol w TradingView lub wróć do symulacji.'
+                ? 'Nie udało się wczytać wykresu. Otwórz ten symbol w TradingView.'
                 : `TradingView pokazuje notowania z tej giełdy (${market}) tylko w swoim serwisie.`}
             </p>
             {link}

@@ -12,7 +12,7 @@ import { topics } from './topics'
 import { whirl, type Whirl } from './whirl'
 import './intro.css'
 
-const lead = 'CFD w wersji demo. Dostajesz 10 000 $ na niby i dźwignię do ×100.'
+const lead = 'Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.'
 const steps = [
   ['Logujesz się i akceptujesz warunki', 'Osiem krótkich zdań. Bez nich gra się nie zacznie.'],
   [

@@ -174,7 +174,7 @@ export function IndexPicker({
       </button>
       {open && (
         <div className="index-pop">
-          <p className="index-purpose">Indeks odniesienia w symulacji</p>
+          <p className="index-purpose">Indeks odniesienia</p>
           <IndexList
             focused
             value={value}

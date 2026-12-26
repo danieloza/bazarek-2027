@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import type { Entry, Stock } from '../src/model'
 import { EMAIL } from '../src/streamers'
 import { DAY, exchange, join, kept, mine, MINUTE, notes, title, visit } from './cfd.base'
@@ -22,7 +22,7 @@ const long = (id: string, lever: number, more: object = {}) => ({
   ...{ at: DAY - 10 * MINUTE, seen: DAY - 1000 },
   ...more,
 })
-const door = (page: Page) => page.locator('#panel').getByRole('button', { name: /CFD demo/ })
+const door = (page: Page) => page.locator('#panel').getByRole('button', { name: /gr[ęy] CFD/ })
 const bell = (page: Page) => page.locator('.mast').getByRole('button', { name: /^Powiadomienia z CFD/ })
 const box = (page: Page) => page.getByRole('dialog', { name: 'Powiadomienia z CFD' })
 
@@ -44,9 +44,9 @@ test('z panelu konta jest droga do gry, na każdym etapie sezonu i na koncie str
       const context = await browser.newContext()
       await exchange(context)
       const page = await context.newPage()
-      await visit(page, `/?etap=${stage}#panel`, { cash: 10_500 }, more as Record<string, unknown>)
+      await visit(page, `${pokaz}/?etap=${stage}#panel`, { cash: 10_500 }, more as Record<string, unknown>)
       await expect(door(page), name).toHaveCount(1)
-      await expect(door(page), name).toContainText('Wróć do CFD demo')
+      await expect(door(page), name).toContainText('Wróć do gry CFD')
       await expect(door(page), name).toContainText('+5,00%')
       const spill = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       expect(await spill(), name).toBeLessThanOrEqual(0)
@@ -64,7 +64,7 @@ test('przycisk w panelu pokazuje rachunek na żywo i wraca do gry', async ({ pag
   market.trade(49_500)
   await expect(door(page)).toContainText('-3,09%')
   await door(page).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(page).toHaveURL(/#cfd-gra$/)
 })
 
@@ -94,7 +94,7 @@ test('kto jeszcze nie grał, trafia z panelu na stronę o CFD', async ({ page, c
   await exchange(context)
   await visit(page, '/#panel', null)
   await expect(bell(page)).toHaveCount(0)
-  await expect(door(page)).toContainText('Poznaj CFD demo')
+  await expect(door(page)).toContainText('Poznaj grę CFD')
   await door(page).click()
   await expect(page).toHaveURL(/#cfd$/)
   await expect(page.locator('.cfd')).toBeVisible()
@@ -112,7 +112,7 @@ test('dzwonek z gry stoi w nagłówku każdej strony, tylko dla gracza z rachunk
   }
   // W grze jest własny dzwonek, na jej pasku.
   await page.goto('/#cfd-gra')
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(bell(page)).toHaveCount(0)
 })
 
@@ -141,7 +141,7 @@ test('dzwonek trzyma powiadomienia, które zniknęły z ekranu, i prowadzi z nic
   await box(page)
     .getByRole('button', { name: /^Złoto: alarm/ })
     .click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('#desk-asset')).toHaveText('Złoto')
 })
 
@@ -156,7 +156,7 @@ test('zdarzenie, które nie dotyczy instrumentu, też prowadzi z dzwonka do gry'
   await box(page)
     .getByRole('button', { name: /^Nowa runda/ })
     .click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
 })
 
 test('dzwonek pokazuje rachunek i pozycje na żywo', async ({ page, context, isMobile }) => {
@@ -178,7 +178,7 @@ test('dzwonek pokazuje rachunek i pozycje na żywo', async ({ page, context, isM
   market.trade(49_500)
   await expect(box(page)).toContainText('-4,12%')
   await box(page).getByRole('button', { name: 'Wróć do gry' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
 })
 
 test('gra ostrzega przed margin call i daje znać o dużym zysku, raz i razem dla podobnych pozycji', async ({
@@ -218,7 +218,7 @@ test('powiadomienie z gry widać też nad otwartym oknem i da się w nie klikną
   await expect(page.getByRole('dialog', { name: 'Twój skład' })).toBeVisible()
   market.trade(49_600)
   await notes(page).getByRole('button', { name: 'Bitcoin: blisko margin call' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.getByRole('dialog', { name: 'Twój skład' })).toHaveCount(0)
 })
 

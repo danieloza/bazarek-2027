@@ -37,6 +37,7 @@ export function Signup({
   // Do końca zapisów licznik pokazuje czas na zmiany, potem czas do otwarcia giełd.
   const open = useSignupOpen()
   const left = useSecondsTo(open ? close : start)
+  const started = !open && !left
   const parts = clockParts(left)
   return (
     <section id="zapisy" className="signup">
@@ -44,31 +45,35 @@ export function Signup({
         <StageSwitch />
         <div className="signup-top">
           <div>
-            <h2>Startujemy 4 stycznia</h2>
+            <h2>{started ? 'Gramy od 4 stycznia' : 'Startujemy 4 stycznia'}</h2>
             <p>
-              {!open
-                ? 'Składy są zamknięte. Gra rusza z otwarciem giełd, każda spółka od ceny otwarcia, takiej samej dla wszystkich.'
-                : entry
-                  ? 'Twój skład jest zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
-                  : 'Zapisy i zmiany do 30 grudnia. Kto wybierze tę samą spółkę, startuje od tej samej ceny otwarcia.'}
+              {started
+                ? 'Składy są zamknięte do końca roku. Każda spółka ruszyła od ceny otwarcia, takiej samej dla wszystkich.'
+                : !open
+                  ? 'Składy są zamknięte. Gra rusza z otwarciem giełd, każda spółka od ceny otwarcia, takiej samej dla wszystkich.'
+                  : entry
+                    ? 'Twój skład jest zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
+                    : 'Zapisy i zmiany do 30 grudnia. Kto wybierze tę samą spółkę, startuje od tej samej ceny otwarcia.'}
             </p>
             <button className="pill solid" onClick={play}>
               {label}
               <ArrowUpRight />
             </button>
           </div>
-          <div
-            className="signup-clock"
-            role="timer"
-            aria-label={`${open ? 'Do końca zapisów' : 'Do startu gry'}: ${parts[0].value} dni i ${parts[1].value} godz.`}
-          >
-            {parts.map(({ value, unit, level }) => (
-              <span key={unit} aria-hidden="true" style={{ '--level': level.toFixed(3) } as CSSProperties}>
-                <b>{two(value)}</b>
-                <small>{unit}</small>
-              </span>
-            ))}
-          </div>
+          {!started && (
+            <div
+              className="signup-clock"
+              role="timer"
+              aria-label={`${open ? 'Do końca zapisów' : 'Do startu gry'}: ${parts[0].value} dni i ${parts[1].value} godz.`}
+            >
+              {parts.map(({ value, unit, level }) => (
+                <span key={unit} aria-hidden="true" style={{ '--level': level.toFixed(3) } as CSSProperties}>
+                  <b>{two(value)}</b>
+                  <small>{unit}</small>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <div className="signup-teams">
           <h3>{team ? 'Grasz dla: ' + team : 'Dla kogo grasz?'}</h3>

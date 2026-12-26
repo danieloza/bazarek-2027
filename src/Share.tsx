@@ -4,6 +4,7 @@ import { cardImage, type CardData } from './cardImage'
 import { months } from './simulation'
 import { percent } from './model'
 import { Mark } from './Mark'
+import { sample } from './stage'
 import { networks, pageLink, postText, type Network } from './social'
 import './share.css'
 
@@ -93,7 +94,8 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
               ...entry.picks.map((p) => p.symbol || p.name),
               entry.wild,
               result &&
-                `${months[result.month - 1]} ${percent(result.value)}, miejsce ${result.rank}, symulacja`,
+                `${months[result.month - 1]} ${percent(result.value)}, miejsce ${result.rank}` +
+                  (sample ? ', symulacja' : ''),
             ]
               .filter(Boolean)
               .join(', ')}

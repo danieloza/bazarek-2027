@@ -484,6 +484,30 @@
 .groups details p {
   overflow-wrap: anywhere;
 }
+.groups details > div button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-weight: 750;
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+/* Przed startem nie ma między czym przełączać. */
+.first-month {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+  font-size: 15px;
+  color: #4b455f;
+}
+.first-month b {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
 .groups-note {
   margin-top: 16px;
   font: 12px var(--mono);

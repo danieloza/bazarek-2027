@@ -15,7 +15,7 @@ import {
   type Event,
 } from '../src/cfd/ledger'
 import { assetOf, type Span } from '../src/cfd/market'
-import { crowd } from '../src/cfd/rivals'
+import { crowd, pulseOf } from '../src/cfd/rivals'
 import { ema, rsi, sma, strategies, tryOut, type StrategyKind } from '../src/cfd/studies'
 import { candlesAt, hoursOf } from './cfd.prices'
 
@@ -175,7 +175,7 @@ test('wymyśleni gracze trzymają się godzin handlu', () => {
   expect(trades.filter((p) => !isOpen(assetOf(p.asset), p.at))).toEqual([])
   const late = trades.filter((p) => 'end' in p && !isOpen(assetOf(p.asset), p.end as number))
   expect(late).toEqual([])
-  const pulse = people.pulse(at('2026-12-23T12:00:00+01:00'))
+  const pulse = pulseOf(people.traders(), at('2026-12-23T12:00:00+01:00'))
   expect([...pulse.values()].some((p) => p.long && p.short)).toBe(true)
 })
 

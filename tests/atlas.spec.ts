@@ -1,6 +1,9 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { cash, empty, percent, type Entry } from '../src/model'
 import { mean, simulate } from '../src/simulation'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const atlas = (page: Page) => page.getByRole('dialog', { name: 'Bazarek Atlas' })
 const rows = (page: Page) => atlas(page).locator('.atlas-rows button')
@@ -109,8 +112,8 @@ test('Mój portfel pokazuje tylko zatwierdzone spółki, bez gotówki i dzikiej 
     ],
   }
   await page.addInitScript((entry) => {
-    localStorage.setItem('bazarek.27.provider', JSON.stringify(entry.provider))
-    localStorage.setItem('bazarek.27.entry', JSON.stringify(entry))
+    localStorage.setItem('bazarek.2027.provider', JSON.stringify(entry.provider))
+    localStorage.setItem('bazarek.2027.entry', JSON.stringify(entry))
   }, saved)
   await page.goto('/#atlas')
   const modal = atlas(page)

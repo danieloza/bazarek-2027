@@ -1,5 +1,8 @@
-import { test, expect, type Locator, type Page } from './base'
+import { expect, pokaz, test, type Locator, type Page } from './base'
 import { cash, empty } from '../src/model'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 async function panel(page: Page) {
   const entry = {
@@ -12,8 +15,8 @@ async function panel(page: Page) {
     picks: [cash(true), cash(true), cash(false), cash(false)],
   }
   await page.addInitScript((saved) => {
-    localStorage.setItem('bazarek.27.provider', JSON.stringify(saved.provider))
-    localStorage.setItem('bazarek.27.entry', JSON.stringify(saved))
+    localStorage.setItem('bazarek.2027.provider', JSON.stringify(saved.provider))
+    localStorage.setItem('bazarek.2027.entry', JSON.stringify(saved))
   }, entry)
   await page.clock.setFixedTime(new Date('2026-12-25T13:00:00Z'))
   await page.goto('/?etap=final#panel')
@@ -40,7 +43,7 @@ test('320 px: odstęp od 2.0, nick, dostęp do wylogowania', async ({ page }) =>
   await page.locator('.hamburger').click()
   await page.locator('.mast nav').getByRole('button', { name: 'Wyloguj się' }).click()
   await expect(page.locator('.mast .login').first()).toContainText('Zaloguj się')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.27.entry')!).nick)).toBe(
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.entry')!).nick)).toBe(
     'Gracz_Discord',
   )
 })
@@ -53,7 +56,7 @@ test('karta gracza i kafelek indeksów pokazują tylko jedną stronę', async ({
   await expect(front).toBeVisible()
   await expect(back).toBeHidden()
   await page.getByRole('button', { name: 'Dane konta' }).click()
-  await expect(back.getByRole('button', { name: 'Wyloguj z demo' })).toBeVisible()
+  await expect(back.getByRole('button', { name: 'Wyloguj', exact: true })).toBeVisible()
   await expect(front).toBeHidden()
   await page.getByRole('button', { name: 'Pokaż kartę' }).click()
   await expect(front).toBeVisible()

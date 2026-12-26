@@ -85,7 +85,7 @@ test('wybrana dzika karta jest na karcie, a zatwierdzona już się nie zmienia',
     reason: '',
     accepted: false,
   }
-  await page.addInitScript((d) => localStorage.setItem('bazarek.27.draft', JSON.stringify(d)), draft)
+  await page.addInitScript((d) => localStorage.setItem('bazarek.2027.draft', JSON.stringify(d)), draft)
   await show(page)
   await expect(card(page)).toHaveAttribute('data-face', 'Twoja karta')
   await card(page).press('Enter')
@@ -97,14 +97,13 @@ test('wybrana dzika karta jest na karcie, a zatwierdzona już się nie zmienia',
     picks: [stock('CDR', 'PL'), stock('XTB', 'PL'), stock('NVDA', 'US'), stock('AAPL', 'US')],
     nick: 'Gracz_Kick',
     provider: 'Kick',
-    // Literówka z poprzedniej wersji, w zapisanych składach zamieniana na Lewus.
-    team: 'Lewu',
+    team: 'Lewus',
     lockedAt: '2026-12-13T12:00:00.000Z',
   }
   // Skład widać tylko zalogowanemu właścicielowi.
   await page.evaluate((e) => {
-    localStorage.setItem('bazarek.27.entry', JSON.stringify(e))
-    localStorage.setItem('bazarek.27.provider', JSON.stringify('Kick'))
+    localStorage.setItem('bazarek.2027.entry', JSON.stringify(e))
+    localStorage.setItem('bazarek.2027.provider', JSON.stringify('Kick'))
   }, entry)
   await show(page)
   for (let i = 0; i < 3; i++) {

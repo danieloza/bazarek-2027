@@ -1,8 +1,11 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { crews, percent, type Entry } from '../src/model'
 import { rankPlayers } from '../src/rank'
 import { simulate, teams } from '../src/simulation'
 import { button, fourStocks, join, modal } from './kreator'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const entry: Entry = {
   picks: [
@@ -22,8 +25,8 @@ const entry: Entry = {
 }
 const signIn = (page: Page, saved: Entry | null) =>
   page.addInitScript((e) => {
-    localStorage.setItem('bazarek.27.provider', '"Discord"')
-    if (e) localStorage.setItem('bazarek.27.entry', JSON.stringify(e))
+    localStorage.setItem('bazarek.2027.provider', '"Discord"')
+    if (e) localStorage.setItem('bazarek.2027.entry', JSON.stringify(e))
   }, saved)
 const fits = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)

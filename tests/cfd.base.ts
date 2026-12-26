@@ -145,7 +145,7 @@ export const notes = (page: Page) => page.locator('.watch-stack')
 // Nazwa od początku, bo obok stoi gwiazdka „Ulubione: …”.
 export const choose = (page: Page, name: RegExp) => list(page).getByRole('button', { name }).click()
 export const kept = (page: Page, key: string) =>
-  page.evaluate((key) => JSON.parse(localStorage.getItem('bazarek.27.' + key) ?? 'null'), key)
+  page.evaluate((key) => JSON.parse(localStorage.getItem('bazarek.2027.' + key) ?? 'null'), key)
 
 export async function createAccount(page: Page) {
   const dialog = page.getByRole('dialog')
@@ -185,7 +185,7 @@ export async function join(page: Page) {
   await createAccount(page)
   await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
   await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
 }
 // Zalogowany gracz, który otwiera dowolną stronę Bazarka. account to jego rachunek z gry, a null znaczy, że
 // jeszcze w nią nie wszedł. more dokłada resztę pamięci przeglądarki.
@@ -208,16 +208,16 @@ export async function visit(
           closed: [],
           ...account,
         },
-        ...{ alerts, real: true },
+        alerts,
       },
     }),
     ...{ provider: 'Discord', account: { provider: 'Discord', since: '2026-12-14T07:00:00.000Z' }, ...more },
   }
   await page.addInitScript((saved) => {
     // Tylko przed pierwszą stroną. Potem w pamięci jest już to, co zapisała gra.
-    if (localStorage.getItem('bazarek.27.provider')) return
+    if (localStorage.getItem('bazarek.2027.provider')) return
     for (const [key, value] of Object.entries(saved))
-      localStorage.setItem('bazarek.27.' + key, JSON.stringify(value))
+      localStorage.setItem('bazarek.2027.' + key, JSON.stringify(value))
   }, saved)
   await page.goto(url)
 }
@@ -226,9 +226,9 @@ export async function comeBack(page: Page, account: object, more: object = {}) {
   await page.goto('/#cfd-gra')
   await createAccount(page)
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-    'bazarek.27.' + SAVE,
-    JSON.stringify({ accepted: '2026-01-01T00:00:00.000Z', account, ...more }),
+    'bazarek.2027.' + SAVE,
+    JSON.stringify({ accepted: '2026-01-01T00:00:00.000Z', account: { orders: [], ...account }, ...more }),
   ] as const)
   await page.reload()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
 }

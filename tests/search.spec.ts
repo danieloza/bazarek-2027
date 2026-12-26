@@ -1,9 +1,12 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
 import { button, country, fourStocks, kind, modal } from './kreator'
 import { countryName } from '../src/countries'
 import { fold, type Stock } from '../src/model'
 import { searchStocks } from '../src/search'
 import { quoteFor } from '../src/tradingview'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 const tile = (page: Page) => page.locator('.stock-search')
 const results = (page: Page) => tile(page).locator('.stock-results > button')
@@ -49,7 +52,7 @@ test('szukanie po kraju i branży otwiera wykres i pokazuje, kto ma spółkę', 
   const n = Number((await holders.innerText()).match(/\d+/)![0])
   expect(n).toBeGreaterThan(0)
   await holders.click()
-  await expect(page.locator('.paging')).toContainText(n + ' graczy')
+  await expect(page.locator('.paging')).toContainText(n + ' gracz')
   for (const row of await page.locator('.person .row-picks').all()) await expect(row).toContainText('CDR')
   await page.getByRole('button', { name: 'Wyczyść filtr' }).click()
   await expect(page.locator('.paging')).toContainText('300 graczy')

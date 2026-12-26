@@ -39,18 +39,19 @@ export function Crowd({
   // Wynik gracza, który ogląda stronę.
   mine?: number
 }) {
+  // Przed startem nikt jeszcze nie ma wyniku. Zera stoją na swoich miejscach i czekają na pierwszych graczy.
   const n = values.length
   const above = values.filter((v) => v > reference).length
   // Sto postaci pokazuje udział. Pojedynczy zwycięzca nie znika, a pojedynczy przegrany nie daje pełnej setki.
   const lit = above === 0 ? 0 : above === n ? 100 : Math.min(99, Math.max(1, Math.round((100 * above) / n)))
-  const rows = steps(Math.max(...values) - Math.min(...values) > 60).map(([name, from, to]) => {
+  const rows = steps(n > 0 && Math.max(...values) - Math.min(...values) > 60).map(([name, from, to]) => {
     const inside = (v: number) => {
       const shown = Math.round(v * 100) / 100
       return shown >= from && shown < to
     }
     return { name, size: values.filter(inside).length, inside, loss: to <= 0 }
   })
-  const most = Math.max(...rows.map((r) => r.size))
+  const most = Math.max(1, ...rows.map((r) => r.size))
   return (
     <div className="cmp-crowd">
       <h4>
@@ -66,7 +67,8 @@ export function Crowd({
         ))}
       </div>
       <p>
-        Dokładnie {above} z {n}. Indeks: {percent(reference)}.
+        {n ? `Dokładnie ${above} z ${n}.` : 'Porównanie ruszy z pierwszymi wynikami.'} Indeks:{' '}
+        {percent(reference)}.
       </p>
       <h5>Kto ile zarobił</h5>
       <ul>

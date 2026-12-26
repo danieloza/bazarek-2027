@@ -1,4 +1,4 @@
-import { expect, test } from './base'
+import { expect, pokaz, test } from './base'
 import {
   choose,
   comeBack,
@@ -22,7 +22,7 @@ test('przycisk na stronie głównej prowadzi przez animację i konto do warunkó
 }) => {
   const market = await exchange(context)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Poznaj CFD demo' }).click()
+  await page.getByRole('button', { name: 'Poznaj grę CFD' }).click()
   await expect(page).toHaveURL(/#cfd$/)
   await expect(title(page)).toHaveText('Daj się wkręcić.')
   // Strona dla gościa niczego nie pobiera z giełdy.
@@ -47,11 +47,11 @@ test('gra zaczyna się dopiero po ośmiu zgodach i pamięta je po odświeżeniu'
   await expect(page.getByRole('button', { name: 'Zostało jedno zdanie' })).toBeDisabled()
   await clauses.nth(7).click()
   await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
   await page.goto('/')
   await page.getByRole('button', { name: 'Graj w CFD' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
 })
 
 test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamknięta do historii', async ({
@@ -164,19 +164,6 @@ test('margin call z czasu, gdy karta była zamknięta, odczytujemy z historii gi
   await expect(mine(page).getByRole('listitem')).toContainText('margin call')
 })
 
-test('nowa runda zaczyna się od 10 000 $, a stary wynik zostaje w poprzednim rankingu', async ({
-  page,
-  context,
-}) => {
-  await exchange(context)
-  await comeBack(page, { round: '2026-11', since: 0, cash: 14_000, open: [], closed: [] })
-  await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
-  await expect(notes(page)).toContainText(/Nowa runda.+\+40,00%/)
-  await ranking(page).getByRole('group').getByRole('button').nth(2).click()
-  await expect(ranking(page)).toContainText('Zwycięzca')
-  await expect(ranking(page).locator('.self')).toContainText('+40,00%')
-})
-
 test('bez giełdy stoi tylko krypto', async ({ page, context }) => {
   const market = await exchange(context, { works: false })
   await join(page)
@@ -209,41 +196,59 @@ test('gdy łącze z giełdą milknie, gra łączy się od nowa', async ({ page, 
   await expect(chart).toContainText('Prawdziwy kurs z giełdy Kraken')
 })
 
-test('ranking i ruchy pokazują wszystkich graczy', async ({ page, context }) => {
-  // Stała data, bo pierwszego dnia miesiąca nikt nie jest jeszcze wyzerowany.
-  const now = Date.parse('2026-12-20T12:00:00+01:00')
-  await exchange(context, { now, still: true })
-  await join(page)
-  await ranking(page).getByRole('button', { name: 'Pokaż wszystkich (301)' }).click()
-  await expect(ranking(page).getByRole('listitem')).toHaveCount(301)
-  await ranking(page).getByRole('button', { name: /_\d+$/ }).first().click()
-  const card = page.getByRole('dialog')
-  await expect(card).toContainText('1. miejsce')
-  await expect(card.getByRole('listitem').first()).toBeVisible()
-  await card.getByRole('button', { name: 'Zamknij' }).click()
-  await expect(card).toHaveCount(0)
-  await moves(page).getByRole('button', { name: 'Margin call', exact: true }).click()
-  await expect(moves(page).getByRole('listitem').first()).toBeVisible()
-  await expect(moves(page).locator('li:not(.burn, .out)')).toHaveCount(0)
-})
+// Tu potrzeba wielu graczy, więc te testy biorą stronę z wymyślonymi rywalami.
+test.describe('z rywalami', () => {
+  test.use({ baseURL: pokaz })
 
-test('długa karta gracza przewija się w swoim oknie', async ({ page, context }) => {
-  const now = Date.parse('2026-12-20T12:00:00+01:00')
-  await exchange(context, { now, still: true })
-  await join(page)
-  await ranking(page).getByRole('button', { name: /_\d+$/ }).first().click()
-  const card = page.getByRole('dialog')
-  const last = card.getByRole('listitem').last()
-  await expect(last).toBeVisible()
-  const frame = (await card.boundingBox())!
-  expect(frame.y).toBeGreaterThanOrEqual(0)
-  expect(frame.y + frame.height).toBeLessThanOrEqual(page.viewportSize()!.height)
-  await last.scrollIntoViewIfNeeded()
-  const line = (await last.boundingBox())!
-  expect(line.y).toBeGreaterThan(frame.y)
-  expect(line.y + line.height).toBeLessThanOrEqual(frame.y + frame.height)
-  await card.getByRole('button', { name: 'Zamknij' }).click()
-  await expect(card).toHaveCount(0)
+  test('nowa runda zaczyna się od 10 000 $, a stary wynik zostaje w poprzednim rankingu', async ({
+    page,
+    context,
+  }) => {
+    await exchange(context)
+    await comeBack(page, { round: '2026-11', since: 0, cash: 14_000, open: [], closed: [] })
+    await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
+    await expect(notes(page)).toContainText(/Nowa runda.+\+40,00%/)
+    await ranking(page).getByRole('group').getByRole('button').nth(2).click()
+    await expect(ranking(page)).toContainText('Zwycięzca')
+    await expect(ranking(page).locator('.self')).toContainText('+40,00%')
+  })
+
+  test('ranking i ruchy pokazują wszystkich graczy', async ({ page, context }) => {
+    // Stała data, bo pierwszego dnia miesiąca nikt nie jest jeszcze wyzerowany.
+    const now = Date.parse('2026-12-20T12:00:00+01:00')
+    await exchange(context, { now, still: true })
+    await join(page)
+    await ranking(page).getByRole('button', { name: 'Pokaż wszystkich (301)' }).click()
+    await expect(ranking(page).getByRole('listitem')).toHaveCount(301)
+    await ranking(page).getByRole('button', { name: /_\d+$/ }).first().click()
+    const card = page.getByRole('dialog')
+    await expect(card).toContainText('1. miejsce')
+    await expect(card.getByRole('listitem').first()).toBeVisible()
+    await card.getByRole('button', { name: 'Zamknij' }).click()
+    await expect(card).toHaveCount(0)
+    await moves(page).getByRole('button', { name: 'Margin call', exact: true }).click()
+    await expect(moves(page).getByRole('listitem').first()).toBeVisible()
+    await expect(moves(page).locator('li:not(.burn, .out)')).toHaveCount(0)
+  })
+
+  test('długa karta gracza przewija się w swoim oknie', async ({ page, context }) => {
+    const now = Date.parse('2026-12-20T12:00:00+01:00')
+    await exchange(context, { now, still: true })
+    await join(page)
+    await ranking(page).getByRole('button', { name: /_\d+$/ }).first().click()
+    const card = page.getByRole('dialog')
+    const last = card.getByRole('listitem').last()
+    await expect(last).toBeVisible()
+    const frame = (await card.boundingBox())!
+    expect(frame.y).toBeGreaterThanOrEqual(0)
+    expect(frame.y + frame.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+    await last.scrollIntoViewIfNeeded()
+    const line = (await last.boundingBox())!
+    expect(line.y).toBeGreaterThan(frame.y)
+    expect(line.y + line.height).toBeLessThanOrEqual(frame.y + frame.height)
+    await card.getByRole('button', { name: 'Zamknij' }).click()
+    await expect(card).toHaveCount(0)
+  })
 })
 
 test('druga karta widzi tę samą pozycję', async ({ page, context }) => {
@@ -251,7 +256,7 @@ test('druga karta widzi tę samą pozycję', async ({ page, context }) => {
   await join(page)
   const other = await context.newPage()
   await other.goto('/#cfd-gra')
-  await expect(title(other)).toHaveText('CFD demo')
+  await expect(title(other)).toHaveText('Gra CFD')
   await choose(page, /^Złoto/)
   await ticket(page)
     .getByRole('button', { name: /^Kup ×/ })
@@ -415,7 +420,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/')
-    const button = page.getByRole('button', { name: 'Poznaj CFD demo' })
+    const button = page.getByRole('button', { name: 'Poznaj grę CFD' })
     await expect(button).toBeVisible()
     // Pod znikającym kołem musi już leżeć ciemny początek strony CFD, inaczej ekran by mignął.
     const seen = await watchCircle(page, '.hero-cfd', '.cfd-splash, .cfd-wait')
@@ -444,7 +449,7 @@ for (const motion of ['no-preference', 'reduce'] as const)
     await accept.scrollIntoViewIfNeeded()
     const seen = await watchCircle(page, '.desk-terms .pill', '.desk-canvas')
     await accept.click()
-    await expect(title(page)).toHaveText('CFD demo')
+    await expect(title(page)).toHaveText('Gra CFD')
     await expect.poll(seen).toEqual(motion === 'reduce' ? [] : ['rusza z przycisku', 'gotowe'])
     await expect(page.locator('.dip')).toHaveCount(0)
     await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
@@ -689,7 +694,7 @@ test('gra ma całą stronę dla siebie, bez stopki Bazarka', async ({ page, cont
   await expect(footer).toHaveCount(0)
   await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
   await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
-  await expect(title(page)).toHaveText('CFD demo')
+  await expect(title(page)).toHaveText('Gra CFD')
   await expect(footer).toHaveCount(0)
   // Na komputerze cała gra stoi w oknie, więc nie ma już czego przewijać.
   if (!isMobile) await expect.poll(below).toBe(0)
@@ -724,7 +729,7 @@ test('gdy plik strony CFD zniknął po nowym wdrożeniu, gracz wie, co zrobić',
   const file = /\/Intro[^/]*\.(tsx|js)/
   await page.route(file, (route) => route.abort())
   await page.goto('/')
-  await page.getByRole('button', { name: 'Poznaj CFD demo' }).click()
+  await page.getByRole('button', { name: 'Poznaj grę CFD' }).click()
   const again = page.getByRole('button', { name: 'Odśwież stronę' })
   await expect(again).toBeVisible()
   await page.unroute(file)

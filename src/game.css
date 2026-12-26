@@ -153,6 +153,9 @@ dialog::backdrop {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.sheet .streamer-login > p {
+  margin: 10px 6px 0;
+}
 .streamer-login form > div {
   display: flex;
   gap: 7px;

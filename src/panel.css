@@ -1706,6 +1706,10 @@ button.me-stock[aria-expanded='true'] {
     margin-left: auto;
   }
 }
+/* Sam jeden stoi od lewej, pod tekstem. */
+.me-go > .me-cfd:only-child {
+  margin-left: 0;
+}
 .me-tell {
   display: flex;
   align-items: center;

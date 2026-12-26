@@ -14,9 +14,34 @@ type LeaderboardCardProps = {
   onPick: (player: Player) => void
 }
 
+const waiting = ['czeka na lidera', 'czeka na wicelidera', 'czeka na trzecią osobę']
 export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProps) {
   const [all, setAll] = useState(false)
-  const { stage } = useSeason()
+  const { stage, month } = useSeason()
+  // Dopóki nie ma wyników, wszyscy mają zero i podium stoi puste.
+  if (!month)
+    return (
+      <section className="leaders" aria-label={title}>
+        <div className="leaders-title">
+          <h3>{title}</h3>
+          <span>4 sty – 31 gru 2027</span>
+        </div>
+        <div className="podium">
+          {waiting.map((what, i) => (
+            <div className="podium-card free" key={what} data-rank={i + 1}>
+              <span className="podium-place">
+                {!i && <Crown size={18} />}0{i + 1}
+              </span>
+              <span className="podium-user">
+                <b>Wolne miejsce</b>
+                <small>{what}</small>
+              </span>
+              <strong>{percent(0)}</strong>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
   const leaders = rankings.filter(({ rank }) => rank <= 3)
   const visible = all ? leaders : leaders.slice(0, 3)
   return (

@@ -5,7 +5,7 @@ import { benchmark, homeIndex, type IndexName } from '../../indices'
 import { Mark, useCatalog } from '../../Mark'
 import { stockId, type Stock } from '../../model'
 import { listingPath, type Player } from '../../simulation'
-import { useSeason } from '../../stage'
+import { sample, useSeason } from '../../stage'
 import { cryptoQuote, quoteFor, type Quote } from '../../tradingview'
 import { CompanyChart } from './CompanyChart'
 import { CryptoMarketQuote } from './CryptoMarketQuote'
@@ -62,7 +62,8 @@ function indexAsset(name: IndexName, month: number): Asset {
   }
 }
 
-// Rozwinięty wykres: symulacja sezonu albo notowania z TradingView. Ten sam w rankingu i w kokpicie.
+// Rozwinięty wykres: notowania z TradingView, a w trybie pokazowym też symulacja sezonu. Ten sam w rankingu
+// i w kokpicie.
 export function AssetChart({
   asset,
   at,
@@ -83,7 +84,7 @@ export function AssetChart({
   startChart?: boolean
 }) {
   const [view, setView] = useState<'simulation' | 'quote' | 'chart'>(
-    startChart ? 'chart' : preferQuote ? 'quote' : 'simulation',
+    startChart ? 'chart' : preferQuote ? 'quote' : sample ? 'simulation' : 'chart',
   )
   return (
     <div className={'hold-expanded' + (view !== 'simulation' ? ' live' : '')}>
@@ -107,9 +108,11 @@ export function AssetChart({
               <ChartCandlestick size={17} /> Notowania
             </button>
           )}
-          <button type="button" aria-pressed={view === 'simulation'} onClick={() => setView('simulation')}>
-            <ChartSpline size={17} /> Symulacja
-          </button>
+          {sample && (
+            <button type="button" aria-pressed={view === 'simulation'} onClick={() => setView('simulation')}>
+              <ChartSpline size={17} /> Symulacja
+            </button>
+          )}
           <button
             type="button"
             aria-label="TradingView"
@@ -130,7 +133,7 @@ export function AssetChart({
           {asset.note && <p className="hold-quote-note">{asset.note}</p>}
           <MarketQuote quote={asset.quote} name={asset.name} />
         </>
-      ) : view === 'chart' ? (
+      ) : view === 'chart' || !sample ? (
         <MarketChart
           key={asset.id}
           quote={asset.quote}

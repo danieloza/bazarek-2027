@@ -590,6 +590,29 @@
   border-color: var(--tone);
   transform: translateY(-2px);
 }
+/* Wolne miejsce czeka na gracza, więc niczego nie otwiera i nie reaguje na mysz. */
+.podium-card.free {
+  background: none;
+  border: 1px dashed color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.podium-card.free:hover {
+  transform: none;
+}
+.podium-card.free :is(.podium-place, strong) {
+  opacity: 0.72;
+}
+.rank-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+  flex-wrap: wrap;
+  padding: 26px 0 8px;
+  color: #d0ccdb;
+}
+.rank-empty p {
+  max-width: 44ch;
+}
 .podium-ties {
   display: flex;
   justify-content: space-between;

@@ -50,7 +50,7 @@ import { PlayerCard } from './PlayerCard'
 import { rankPlayers } from './rank'
 import { Countdown, seal } from './Rules'
 import { Sample, StageSwitch } from './Stages'
-import { start, useSeason, useSignupOpen } from './stage'
+import { sample, start, useSeason, useSignupOpen } from './stage'
 import { badgeIds, badgesOf, holdersOf, plural, seasonOf, type BadgeId, type Moment } from './season'
 import { growth, last, listingId, listingPath, months, simulate, type Player } from './simulation'
 import { Mystery, TeamBust, TeamFace, teamPhoto, teamTone } from './Teams'
@@ -98,7 +98,7 @@ export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
         ))}
       </svg>
       <span>
-        <b>{back ? 'Wróć do CFD demo' : 'Poznaj CFD demo'}</b>
+        <b>{back ? 'Wróć do gry CFD' : 'Poznaj grę CFD'}</b>
         <small>
           {back ? (
             <Suspense fallback={'\u00a0'}>
@@ -117,12 +117,15 @@ export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
 // Przed startem: do końca zapisów skład można zmienić, potem czeka na otwarcie giełd.
 export function Ready({ edit, children }: { edit?: () => void; children?: ReactNode }) {
   const open = useSignupOpen()
+  const { phase } = useSeason()
   return (
     <>
       <p className="me-story">
         {open
           ? 'Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
-          : 'Skład zamknięty na cały rok. Liczymy go od ceny otwarcia giełd 4 stycznia.'}
+          : phase
+            ? 'Gra trwa. Skład jest zamknięty na cały rok i liczy się od ceny otwarcia giełd 4\u00a0stycznia.'
+            : 'Skład zamknięty na cały rok. Liczymy go od ceny otwarcia giełd 4 stycznia.'}
       </p>
       <div className="me-go">
         {open && edit && (
@@ -130,7 +133,11 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
             Zmień skład <ArrowRight />
           </button>
         )}
-        {open ? <Countdown title="Na zmiany zostało" /> : <Countdown title="Do startu gry" to={start} />}
+        {open ? (
+          <Countdown title="Na zmiany zostało" />
+        ) : (
+          !phase && <Countdown title="Do startu gry" to={start} />
+        )}
         {children}
       </div>
     </>
@@ -139,7 +146,7 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
 
 // Przestrzeń zwykłego gracza. Przed zatwierdzeniem prowadzi do gotowego składu, potem opowiada jego sezon.
 export function Panel({ entry, ...rest }: Props) {
-  const captain = rest.provider === EMAIL
+  const captain = sample && rest.provider === EMAIL
   const { stage } = useSeason()
   return (
     <main className="me" id="panel" style={toned(captain ? rest.nick : (entry ?? rest.draft).team)}>
@@ -184,15 +191,16 @@ function Season({ entry, nick, provider, account, logout, cfd }: Omit<Props, 'en
   return <Results players={players} self={self} owner={{ nick, provider, account, logout, cfd, entry }} />
 }
 
-// Skład zatwierdzony, gra jeszcze nie ruszyła. Wyników nie ma, jest karta do pokazania i podgląd sezonu.
+// Skład zatwierdzony, gra jeszcze nie ruszyła. Wyników nie ma, jest karta do pokazania. Tryb pokazowy dokłada
+// podgląd sezonu.
 function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
-  const [sample, peek] = useState(false)
+  const [peeking, peek] = useState(false)
   const { nick, provider, account, logout, cfd } = rest
   const turn = (on: boolean) => {
     peek(on)
     scrollTo({ top: 0, behavior: 'instant' })
   }
-  if (sample)
+  if (sample && peeking)
     return (
       <>
         <div className="me-sample">
@@ -213,14 +221,16 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
           <Ready edit={rest.edit}>
             <CfdDoor {...{ nick, cfd }} />
           </Ready>
-          <button type="button" className="me-peek" onClick={() => turn(true)}>
-            <ChartNoAxesCombined size={22} />
-            <span>
-              <b>Zobacz przykładowy sezon</b>
-              <small>Tak będzie wyglądał Twój panel w trakcie gry</small>
-            </span>
-            <ArrowRight size={19} />
-          </button>
+          {sample && (
+            <button type="button" className="me-peek" onClick={() => turn(true)}>
+              <ChartNoAxesCombined size={22} />
+              <span>
+                <b>Zobacz przykładowy sezon</b>
+                <small>Tak będzie wyglądał Twój panel w trakcie gry</small>
+              </span>
+              <ArrowRight size={19} />
+            </button>
+          )}
         </div>
         <PlayerCard
           {...{ nick, provider, account, logout }}
@@ -517,7 +527,7 @@ export function YearButton(props: YearProps) {
 export function ClockHeader({ playing, play, setMonth }: ReturnType<typeof useSeasonClock>) {
   return (
     <div className="me-season-head">
-      <span>Sezon 2027, symulacja</span>
+      <span>Sezon 2027{sample && ', symulacja'}</span>
       <button
         type="button"
         onClick={() => {
@@ -1012,8 +1022,9 @@ function Start({ draft, nick, provider, account, open, logout, cfd }: Omit<Props
   )
 }
 
-// Najczęstsze wybory w symulacji, osobno dla dwóch rynków.
-function Popular() {
+// Najczęstsze wybory, osobno dla dwóch rynków. Dopóki nie znamy składów innych graczy, ma je tylko tryb pokazowy.
+const Popular = () => sample && <Favourites />
+function Favourites() {
   const { month, stage } = useSeason()
   // Przed startem zamiast wykresu i wyniku jest nazwa spółki. Wyniki pojawią się, gdy gra ruszy.
   const early = stage === 'before'

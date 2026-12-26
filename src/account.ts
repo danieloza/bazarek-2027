@@ -1,5 +1,9 @@
 import { load, platforms, store, type Entry } from './model'
 
+// Do usunięcia, gdy serwer zacznie logować przez platformy i zapisywać składy.
+export const local =
+  'Logowanie przez platformy włączymy przed startem. Do tego czasu konto i skład zapisują się tylko w tej przeglądarce.'
+
 // Konto na Bazarku. Zakłada je pierwsze wejście przez platformę i zostaje z nią na stałe.
 export type Account = { provider: string; since: string }
 

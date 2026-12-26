@@ -13,6 +13,22 @@ const picture = (page: Page, i = 0) =>
   chart(page)
     .nth(i)
     .evaluate((node) => (node as HTMLCanvasElement).toDataURL())
+// Obraz, który już stoi. Zaraz po wejściu kurs jeszcze dojeżdża na miejsce, a taki wzorzec nigdy by nie wrócił.
+async function settled(page: Page) {
+  let last = ''
+  await expect
+    .poll(
+      async () => {
+        const now = await picture(page),
+          same = now === last
+        last = now
+        return same
+      },
+      { intervals: [400], timeout: 10_000 },
+    )
+    .toBe(true)
+  return last
+}
 // Przeciągnięcie palcem albo myszą, w częściach szerokości i wysokości wykresu.
 async function drag(page: Page, from: [number, number], to: [number, number], i = 0) {
   const box = (await chart(page).nth(i).boundingBox())!,
@@ -37,7 +53,7 @@ test('zaplątany wykres wraca jednym kliknięciem do tego, co było na początku
   await expect(chart(page)).toHaveAccessibleName(/^Wykres: Złoto/)
   await expect(axis(page, 'Skala automatyczna')).toHaveAttribute('aria-pressed', 'true')
   await page.mouse.move(1, 1)
-  const before = await picture(page)
+  const before = await settled(page)
 
   for (let i = 0; i < 4; i++) await axis(page, 'Szersze świece').click()
   await axis(page, 'Skala logarytmiczna').click()
@@ -71,7 +87,7 @@ test('reset tuż po kółku myszy też wraca do zwykłego powiększenia', async 
   await join(page)
   await expect(chart(page)).toBeVisible()
   await page.mouse.move(1, 1)
-  const before = await picture(page)
+  const before = await settled(page)
   const box = (await chart(page).boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8)
   await page.mouse.wheel(0, -900)
@@ -144,23 +160,38 @@ test('wykres wraca płynnie, a złapany w drodze od razu słucha gracza', async 
   await exchange(context, { still: true })
   await join(page)
   await expect(chart(page)).toBeVisible()
+  // Po wejściu do gry wykres rysuje się od lewej, a tam, gdzie go jeszcze nie ma, nie da się go złapać.
+  await expect(page.locator('#cfd-gra')).not.toHaveClass(/landing/)
   await page.mouse.move(1, 1)
-  await page.waitForTimeout(500)
-  const before = await picture(page)
+  const before = await settled(page)
   await drag(page, [0.2, 0.7], [0.8, 0.7])
   const far = await picture(page)
-  // Klatki w drodze: żadna nie jest ani początkiem, ani końcem.
-  const seen = await reset(page).evaluate(async (button) => {
-    const canvas = document.querySelector<HTMLCanvasElement>('.desk-canvas')!,
-      shots = new Set<string>()
-    ;(button as HTMLElement).click()
-    for (const end = performance.now() + 500; performance.now() < end;) {
-      await new Promise(requestAnimationFrame)
-      shots.add(canvas.toDataURL())
-    }
-    return [...shots]
-  })
-  expect(seen.filter((shot) => shot !== far && shot !== before).length).toBeGreaterThan(2)
+  expect(far === before, 'przeciągnięcie przesuwa wykres').toBe(false)
+  // Klatki w drodze: żadna nie jest ani początkiem, ani końcem. Czas strony płynie przy tym dziesięć razy wolniej,
+  // bo zajęty komputer potrafi przeskoczyć półsekundową drogę jedną klatką.
+  const between = await reset(page).evaluate(
+    async (button, ends) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.desk-canvas')!,
+        shots = new Set<string>(),
+        now = performance.now.bind(performance),
+        frame = requestAnimationFrame,
+        began = now(),
+        slow = (t: number) => began + (t - began) / 10
+      performance.now = () => slow(now())
+      window.requestAnimationFrame = (run) => frame((t) => run(slow(t)))
+      ;(button as HTMLElement).click()
+      while (shots.size < 3 && now() < began + 5000) {
+        await new Promise<number>((done) => frame(done))
+        const shot = canvas.toDataURL()
+        if (!ends.includes(shot)) shots.add(shot)
+      }
+      performance.now = now
+      window.requestAnimationFrame = frame
+      return shots.size
+    },
+    [far, before],
+  )
+  expect(between).toBe(3)
   await expect.poll(async () => (await picture(page)) === before).toBe(true)
 
   await drag(page, [0.2, 0.7], [0.8, 0.7])

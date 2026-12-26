@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Crown, PhoneCall, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
+import { sample } from '../stage'
 import type { Desk, Filter, View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
 import type { Closed, Position } from './ledger'
 import { assetOf } from './market'
-import { CROWD, type Move, type Row } from './rivals'
+import type { Move, Row } from './rivals'
 import { useStrip } from './strip'
 
 export const side = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
@@ -134,9 +135,11 @@ export function Moves({
           </ul>
         ) : (
           <p className="desk-empty">
-            {view.counted < CROWD
+            {!view.ready
               ? 'Zbieram ruchy z całego miesiąca.'
-              : 'Nikt jeszcze nie wykonał takiego ruchu.'}
+              : filter === 'all'
+                ? 'Tu pojawi się każde otwarcie i zamknięcie pozycji.'
+                : 'Nikt jeszcze nie wykonał takiego ruchu.'}
           </p>
         )}
       </div>
@@ -197,7 +200,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
           list={[
             ['now', monthName(round.from)],
             ['out', `Wyzerowani${dead.length ? ` (${dead.length})` : ''}`],
-            ['before', last],
+            ...(view.earlier ? [['before', last] as ['before', string]] : []),
           ]}
           value={tab}
           pick={(next) => {
@@ -207,7 +210,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
         />
       </header>
       <div className="desk-scroll">
-        {tab === 'before' && old && (
+        {tab === 'before' && old && old.length > 1 && (
           <p className="desk-winner">
             <Crown /> Zwycięzca {monthOf(round.from - 864e5)}: {old[0].nick}
           </p>
@@ -228,9 +231,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
           </ol>
         ) : (
           <p className="desk-empty">
-            {tab === 'out' && view.counted === CROWD
-              ? 'Wszyscy jeszcze są w grze.'
-              : `Liczę wyniki ${CROWD} graczy.`}
+            {tab === 'out' && view.ready ? 'Nikt jeszcze nie wyzerował rachunku.' : 'Liczę wyniki graczy.'}
           </p>
         )}
         {!!rowsOf && rowsOf.length > SHORT && (
@@ -239,7 +240,11 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
           </button>
         )}
       </div>
-      <p className="desk-note">Rywale są wymyśleni, a ich ruchy liczy program.</p>
+      <p className="desk-note">
+        {sample
+          ? 'Rywale są wymyśleni, a ich ruchy liczy program.'
+          : 'Wspólny ranking włączymy razem z logowaniem przez platformy. Na razie widzisz tu swój wynik.'}
+      </p>
     </section>
   )
 }
@@ -291,7 +296,7 @@ export function TraderCard({
         <p>
           {trader.out
             ? `Rachunek wyzerowany ${date(trader.out)} o ${clock(trader.out)}.`
-            : `${place + 1}. miejsce, na rachunku ${dollars(row.value)}.`}{' '}
+            : `${view.rows.length > 1 ? `${place + 1}. miejsce, na` : 'Na'} rachunku ${dollars(row.value)}.`}{' '}
           {trader.closed.length
             ? `Zamkniętych pozycji: ${trader.closed.length}, z zyskiem: ${wins}.`
             : 'Nie ma jeszcze zamkniętych pozycji.'}

@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
+declare const __POKAZ__: boolean
+// Tryb pokazowy (`npm run pokaz`) ma wymyślony sezon i podgląd etapów. Służy do oglądania i testowania widoków,
+// które czekają na prawdziwe wyniki. Strona dla graczy startuje od zera, a budowanie wycina z niej cały ten kod.
+export const sample = typeof __POKAZ__ === 'undefined' || __POKAZ__
+
 // Etap sezonu wynika z daty: najpierw zapisy, potem dwanaście miesięcy gry i wynik końcowy.
-// W wersji pokazowej każdy etap można podejrzeć adresem ?etap=przed, ?etap=trwa albo ?etap=final.
+// W trybie pokazowym każdy etap można podejrzeć adresem ?etap=przed, ?etap=trwa albo ?etap=final.
 export type Stage = 'before' | 'during' | 'final'
 
 // Północ pierwszego dnia miesiąca w Polsce. Od kwietnia do października obowiązuje czas letni.
@@ -32,7 +37,7 @@ function preview(stage?: Stage) {
   const real = Date.now()
   shift = !stage || stage === stageOf(phaseAt(real)) ? 0 : previews[stage].time - real
 }
-if (typeof location !== 'undefined') {
+if (sample && typeof location !== 'undefined') {
   const wanted = new URLSearchParams(location.search).get('etap')
   preview((Object.keys(previews) as Stage[]).find((stage) => previews[stage].name === wanted))
 }
@@ -70,8 +75,10 @@ export function show(stage: Stage) {
 
 const phase = () => phaseAt(now())
 // month: ostatni miesiąc, dla którego są wyniki. Przed startem pokazujemy cały przykładowy sezon.
-export function useSeason() {
+// Prawdziwych wyników jeszcze nie ma, więc strona dla graczy stoi na starcie, a o dacie mówi samo phase.
+export function useSeason(): { phase: number; stage: Stage; month: number } {
   const at = useSyncExternalStore(subscribe, phase)
+  if (!sample) return { phase: at, stage: 'before', month: 0 }
   const stage = stageOf(at)
   return { phase: at, stage, month: stage === 'during' ? at : 12 }
 }

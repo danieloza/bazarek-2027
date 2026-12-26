@@ -1,4 +1,7 @@
-import { expect, test, type Page } from './base'
+import { expect, pokaz, test, type Page } from './base'
+
+// Te widoki potrzebują wielu graczy i wyników, więc sprawdza je strona z wymyślonym sezonem.
+test.use({ baseURL: pokaz })
 
 async function checkTapes(page: Page, visible: boolean) {
   for (const market of ['gpw', 'world']) {

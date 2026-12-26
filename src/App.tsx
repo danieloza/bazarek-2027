@@ -14,7 +14,7 @@ import { CompanyBubble } from './components/ui/CompanyBubble'
 import { Rules } from './Rules'
 import { Signup } from './Signup'
 import { simulate } from './simulation'
-import { useSeason, useSignupOpen } from './stage'
+import { sample, useSeason, useSignupOpen } from './stage'
 import { useComparison } from './components/ui/Comparisons'
 import { Panel, Profile } from './Panel'
 import { profileLink } from './profile'
@@ -23,7 +23,7 @@ import { dip } from './dip'
 import { flyHome } from './flight'
 import { prepareVoice } from './voice'
 import { Film, type Spot } from './Film'
-import { crews, empty, load, platformNick, platforms, store, type Entry } from './model'
+import { crews, empty, load, platformNick, platforms, store, STORE, type Entry } from './model'
 import { EMAIL } from './streamers'
 import { deskTitle, joined } from './cfd/pass'
 
@@ -130,7 +130,8 @@ export default function App() {
   const provider = (via && saved?.provider) || via
   // Strona główna i panel gracza to dwa widoki pod jednym adresem. O wyborze decyduje końcówka adresu.
   const [view, setView] = useState(location.hash)
-  const player = platforms.includes(provider) || (provider === EMAIL && !!streamer)
+  // Link do logowania dla streamerów wyśle dopiero serwer, więc na razie ma go tylko tryb pokazowy.
+  const player = platforms.includes(provider) || (sample && provider === EMAIL && !!streamer)
   // Po wylogowaniu strona wygląda jak dla gościa. Skład zostaje w pamięci i wraca po zalogowaniu.
   const entry = player ? saved : null
   const nick = entry?.nick || streamer || platformNick(provider)
@@ -322,14 +323,14 @@ export default function App() {
   }, [draft, editing])
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (!e.key || e.key === 'bazarek.27.entry') setEntry(load('entry', null))
-      if (!e.key || e.key === 'bazarek.27.account') setAccount(savedAccount())
+      if (!e.key || e.key === STORE + 'entry') setEntry(load('entry', null))
+      if (!e.key || e.key === STORE + 'account') setAccount(savedAccount())
     }
     window.addEventListener('storage', sync)
     const restore = () => setEntry(load('entry', null))
     // WebKit po odświeżeniu potrafi zostać na górze. Przy pagehide rozmiar strony
     // może być już inny, więc zapamiętujemy ostatnią pozycję z przewijania.
-    const key = 'bazarek.27.scrollY'
+    const key = STORE + 'scrollY'
     let position = scrollY
     const track = () => {
       position = scrollY
@@ -533,7 +534,7 @@ export default function App() {
               film={setFilm}
               label={label}
               cfd={{
-                label: plays ? 'Graj w CFD' : 'Poznaj CFD demo',
+                label: plays ? 'Graj w CFD' : 'Poznaj grę CFD',
                 go: toCfd,
                 warm: () => void Promise.all([cfdIntro(), cfdPrime()]).catch(() => {}),
               }}
@@ -554,6 +555,7 @@ export default function App() {
               key={phase}
               {...{ players, comparison, play, label, provider, nick }}
               mine={player ? () => enter() : undefined}
+              join={entry || streamer || !registrationOpen ? undefined : join}
             />
             <section className="wild-promo">
               <MatrixRain />
@@ -612,8 +614,8 @@ export default function App() {
             </div>
             <div className="wrap">
               <p>
-                Wersja pokazowa. Bezpłatna gra edukacyjna. Wyniki są symulacją. Składy nie są rekomendacjami
-                inwestycyjnymi. Wyniki historyczne nie gwarantują przyszłych zysków.
+                Bezpłatna gra edukacyjna. Składy nie są rekomendacjami inwestycyjnymi. Wyniki historyczne nie
+                gwarantują przyszłych zysków.
               </p>
               <span className="mono">#bajka #zabawa #gra</span>
             </div>

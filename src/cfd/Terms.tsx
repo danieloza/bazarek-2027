@@ -10,7 +10,7 @@ const clauses = [
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
   'Wyzerowany rachunek to koniec. Wracam dopiero w następnej rundzie.',
-  'Mój nick, moje ruchy i mój wynik widzą wszyscy gracze.',
+  'Mój nick, moje ruchy i mój wynik zobaczą wszyscy gracze.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.',
   'Po przegranej nie dzwonię do brokera o trzeciej w nocy.',
 ]

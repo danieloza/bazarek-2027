@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 import { existsSync } from 'node:fs'
 
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+// Pierwszy serwer to strona dla graczy, a drugi tryb pokazowy z wymyślonym sezonem (npm run pokaz).
 const baseURL = process.env.BASE_URL || 'http://127.0.0.1:5277'
+process.env.POKAZ_URL ||= 'http://127.0.0.1:5276'
 
 const chromium = {
   browserName: 'chromium' as const,
@@ -20,11 +22,10 @@ export default defineConfig({
   outputDir: './tests/.results',
   webServer: process.env.BASE_URL
     ? undefined
-    : {
-        command: 'npm run dev',
-        url: baseURL,
-        reuseExistingServer: true,
-      },
+    : [
+        { command: 'npm run dev', url: baseURL, reuseExistingServer: true },
+        { command: 'npm run pokaz', url: process.env.POKAZ_URL, reuseExistingServer: true },
+      ],
   use: {
     baseURL,
     reducedMotion: 'reduce',

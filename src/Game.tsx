@@ -11,7 +11,7 @@ import {
   type Stock,
   type Entry,
 } from './model'
-import type { Account } from './account'
+import { local, type Account } from './account'
 import { getCatalog, type Catalog } from './catalog'
 import { Closed, Locked, Review } from './Lineup'
 import { Market, WildPicker } from './Picker'
@@ -46,7 +46,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
           <Mark name={asked} />
           <span>
             <b>{platformNick(asked)}</b>
-            <small>Przykładowy nick z konta {asked}</small>
+            <small>Nick weźmiemy z Twojego konta {asked}</small>
           </span>
         </span>
         <p>Konto na Bazarku zakładasz raz. Potem nie zmienisz platformy ani nie założysz drugiego.</p>
@@ -95,7 +95,7 @@ export function Accounts({
   return (
     <div className="account-body">
       <small className="kicker">
-        <UserRound size={15} /> Konto pokazowe
+        <UserRound size={15} /> Twoje konto
       </small>
       <h2>{entry?.provider || account ? 'Zaloguj się' : 'Załóż konto'}</h2>
       <p>
@@ -113,7 +113,7 @@ export function Accounts({
           {entriesOpen() ? 'Ułóż skład bez logowania' : 'Zapisy zamknięte'} <ArrowRight />
         </button>
       )}
-      <small>Demo: bez hasła i bez łączenia z platformą. Wszystko zostaje w tej przeglądarce.</small>
+      <small>{local}</small>
     </div>
   )
 }
@@ -459,7 +459,7 @@ function Builder({
                           <small>
                             {streamer
                               ? 'Zastrzeżony nick streamera. Nikt inny go nie użyje.'
-                              : `Demo: przykładowy nick, bez łączenia z kontem ${provider}.`}
+                              : `Nick weźmiemy z Twojego konta ${provider}.`}
                           </small>
                         </>
                       )}

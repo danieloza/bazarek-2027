@@ -1,7 +1,7 @@
 import { amount } from '../src/cfd/format'
 import { assetOf } from '../src/cfd/market'
 import { expect, test } from './base'
-import { choose, comeBack, exchange, join, kept, list, mine, notes, SAVE, ticket } from './cfd.base'
+import { choose, comeBack, exchange, join, kept, list, mine, SAVE, ticket } from './cfd.base'
 import { lateOf, priceAt, quoteAt, shares } from './cfd.prices'
 
 // Prawdziwe kursy wszystkich instrumentów. Źródło jest podstawione, a jego odpowiedzi zna test.
@@ -76,19 +76,15 @@ test('stop loss przeskoczony przez noc wykonuje się po cenie otwarcia', async (
   const entry = priceAt('DAX', bought - lateOf('DAX')),
     level = (evening + morning) / 2,
     lever = 100
-  await comeBack(
-    page,
-    {
-      ...{ round: '2026-12', since: bought, cash: 9000, closed: [] },
-      open: [
-        {
-          ...{ id: 'a', asset: 'DAX', long, stake: 1000, lever, entry, at: bought, seen: bought },
-          sl: lever * (long ? 1 : -1) * (level / entry - 1),
-        },
-      ],
-    },
-    { real: true },
-  )
+  await comeBack(page, {
+    ...{ round: '2026-12', since: bought, cash: 9000, closed: [] },
+    open: [
+      {
+        ...{ id: 'a', asset: 'DAX', long, stake: 1000, lever, entry, at: bought, seen: bought },
+        sl: lever * (long ? 1 : -1) * (level / entry - 1),
+      },
+    ],
+  })
   await mine(page).getByRole('button', { name: 'Historia (1)' }).click()
   await expect(mine(page).getByRole('listitem')).toContainText(/stop loss/i)
   const { exit, end } = (await kept(page, SAVE)).account.closed[0]
@@ -96,36 +92,6 @@ test('stop loss przeskoczony przez noc wykonuje się po cenie otwarcia', async (
   expect(Math.abs(exit / level - 1)).toBeGreaterThan(0.0005)
   expect(new Date(end).toISOString()).toBe('2026-12-22T08:15:00.000Z')
   expect(end).toBeLessThan(now)
-})
-
-test('pozycje sprzed prawdziwych kursów znikają, a wkład wraca na rachunek', async ({ page, context }) => {
-  await exchange(context)
-  const seen = at('2026-12-22T15:59:30+01:00')
-  const position = { long: true, stake: 1000, lever: 20, at: seen, seen }
-  await comeBack(
-    page,
-    {
-      ...{ round: '2026-12', since: seen, cash: 7000, closed: [] },
-      open: [
-        { ...position, id: 'a', asset: 'CDR', entry: 271.79 },
-        { ...position, id: 'b', asset: 'BTC', entry: 50_000 },
-        { ...position, id: 'c', asset: 'XAU', entry: 4150 },
-      ],
-      orders: [{ ...position, id: 'd', asset: 'W20', price: 3100, above: false }],
-    },
-    { alerts: [{ id: 'e', asset: 'DAX', price: 24_000, above: true, at: seen, seen }] },
-  )
-  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
-  await expect(mine(page).getByRole('listitem')).toContainText('Bitcoin')
-  await expect(notes(page)).toContainText('Od teraz wszystkie kursy są prawdziwe')
-  await expect(page.locator('.desk-top')).toContainText('Wolne środki9 000 $')
-  const saved = await kept(page, SAVE)
-  expect(saved.account).toMatchObject({ cash: 9000, orders: [], closed: [] })
-  expect(saved.alerts).toEqual([])
-  // Drugi raz nic się już nie zwraca.
-  await page.reload()
-  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
-  await expect(page.locator('.desk-top')).toContainText('Wolne środki9 000 $')
 })
 
 test('gdy źródło akcji milczy, gra o tym mówi i nie zmyśla, a krypto działa dalej', async ({
