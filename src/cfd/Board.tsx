@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Crown, PhoneCall, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { Check, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
 import { sample } from '../stage'
 import type { Desk, Filter, View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
 import type { Closed, Position } from './ledger'
+import { Icon } from './Icon'
 import { assetOf } from './market'
 import type { Move, Row } from './rivals'
 import { useStrip } from './strip'
+import './journal.css'
 
 export const side = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
 export const reasons: Record<Closed['why'], string> = {
@@ -69,6 +71,17 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
         <b>0&nbsp;$</b>
       </li>
     )
+  if (move.kind === 'again')
+    return (
+      <li className={self ? 'self' : undefined}>
+        {when}
+        <RotateCcw />
+        <p>
+          {who} <span>{self ? 'zaczynasz' : 'zaczyna'} {move.count}. podejście</span>
+        </p>
+        <em>10&nbsp;000&nbsp;$</em>
+      </li>
+    )
   const { trade } = move,
     { name } = assetOf(trade.asset)
   const burned = move.kind === 'close' && move.trade.why === 'burn'
@@ -78,11 +91,11 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
     : move.kind === 'open'
       ? ['otwierasz', 'otwiera', 'Otwarcie:']
       : ['zamykasz', 'zamyka', 'Zamknięcie:']
-  const Icon = burned ? PhoneCall : trade.long ? TrendingUp : TrendingDown
+  const Sign = burned ? PhoneCall : trade.long ? TrendingUp : TrendingDown
   return (
     <li className={(burned ? 'burn' : trade.long ? 'up' : 'down') + (self ? ' self' : '')}>
       {when}
-      <Icon />
+      <Sign />
       <p>
         {who}{' '}
         <span>
@@ -104,7 +117,7 @@ const filters: [Filter, string][] = [
   ['burn', 'Margin call'],
 ]
 // Jedna cena potrafi ruszyć kilka pozycji w tej samej chwili, więc ruch poznajemy po pozycji, a nie po czasie.
-const keyOf = (move: Move) => move.nick + move.kind + ('trade' in move ? move.trade.id : '')
+const keyOf = (move: Move) => move.nick + move.kind + ('trade' in move ? move.trade.id : move.t)
 
 // Wspólna lista: każde otwarcie, zamknięcie i wyzerowanie, od najnowszego.
 export function Moves({
@@ -170,6 +183,34 @@ function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick:
       )}
       <b className={row.result < 0 ? 'minus' : 'plus'}>{percent(row.result)}</b>
     </li>
+  )
+}
+// Rywale z rynku. Nie zajmują miejsc w rankingu, bo to nie ludzie, tylko punkty odniesienia.
+function Marks({ view: { marks, result } }: { view: View }) {
+  const beaten = marks.filter((mark) => result > mark.result).length
+  return (
+    <div className="desk-marks">
+      <h3>
+        Rywale z rynku{' '}
+        <small>
+          wyprzedzasz {beaten} z {marks.length}
+        </small>
+      </h3>
+      <dl>
+        {[...marks]
+          .sort((a, b) => b.result - a.result)
+          .map((mark) => (
+            <div key={mark.id} className={result > mark.result ? 'beaten' : undefined} title={mark.note}>
+              <Icon asset={assetOf(mark.asset)} />
+              <dt>
+                {mark.name}
+                {result > mark.result && <Check aria-label="wyprzedzony" />}
+              </dt>
+              <dd className={mark.result < 0 ? 'minus' : 'plus'}>{percent(mark.result)}</dd>
+            </div>
+          ))}
+      </dl>
+    </div>
   )
 }
 const SHORT = 8
@@ -242,6 +283,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
             {whole ? 'Zwiń listę' : `Pokaż wszystkich (${rowsOf.length})`}
           </button>
         )}
+        {tab === 'now' && view.marks.length > 0 && <Marks view={view} />}
       </div>
       <p className="desk-note">
         {sample

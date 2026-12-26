@@ -27,7 +27,10 @@ test('ranking, ruchy i sentyment mają tylko to, co zrobił gracz', async ({ pag
   await expect(rows).toContainText('0,00%')
   await expect(ranking(page)).toContainText('Wspólnego rankingu jeszcze nie ma')
   await expect(ranking(page).getByRole('button', { name: /Listopad/ })).toHaveCount(0)
-  await expect(page.locator('.desk-top')).toContainText('bez rywali')
+  // Kursy w teście stoją w miejscu, więc rywali z rynku ciągnie w dół sam spread, a robota jeszcze zmiany stron.
+  await expect(page.locator('.desk-top')).toContainText(/wyprzedzasz \d z 4 rywali/)
+  await expect(ranking(page).locator('.desk-marks')).toContainText('Kup i trzymaj Bitcoina')
+  await expect(ranking(page).locator('.desk-marks')).toContainText('Robot od średnich')
   await expect(moves(page)).toContainText('Tu pojawi się każde otwarcie i zamknięcie pozycji.')
   await clean(page)
 

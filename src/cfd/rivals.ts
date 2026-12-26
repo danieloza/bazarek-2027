@@ -75,6 +75,8 @@ export type Move =
   | { kind: 'open'; nick: string; t: number; trade: Position }
   | { kind: 'close'; nick: string; t: number; trade: Closed }
   | { kind: 'out'; nick: string; t: number }
+  // Kolejne podejście po wyzerowaniu rachunku.
+  | { kind: 'again'; nick: string; t: number; count: number }
 
 export function crowd(round: Round, hours: Hours) {
   const knownOf = (asset: Asset) => hours.get(asset.pair ?? asset.id)

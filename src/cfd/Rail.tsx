@@ -8,6 +8,7 @@ import {
   Clock3,
   House,
   LogOut,
+  NotebookPen,
   Pin,
   PinOff,
   Settings,
@@ -45,7 +46,8 @@ export function useLink({ feed, shares, delay }: Pick<View, 'feed' | 'shares' | 
 export type Link = ReturnType<typeof useLink>
 export const Signal = ({ link }: { link: Link }) => (link.tone === 'bad' ? <WifiOff /> : <Wifi />)
 
-export type Drawer = 'alarms' | 'news' | 'hours'
+export type Drawer = 'journal' | 'alarms' | 'news' | 'hours'
+const drawers = new Set<Goal>(['journal', 'alarms', 'news', 'hours'])
 export type Goal = 'start' | 'mine' | 'rank' | 'about' | 'look' | 'account' | 'logout' | Drawer
 
 // Boczny pasek. Na komputerze zwija się do ikon, a na mniejszym ekranie otwiera się z przycisku „Menu gry”.
@@ -76,7 +78,7 @@ export function Rail({
       type="button"
       key={goal}
       aria-label={count ? `${text}: ${count}` : text}
-      aria-expanded={goal === 'alarms' || goal === 'news' || goal === 'hours' ? drawer === goal : undefined}
+      aria-expanded={drawers.has(goal) ? drawer === goal : undefined}
       data-goal={goal}
       onClick={() => {
         // Po wyborze pasek zwija się od razu, a nie dopiero, gdy kursor z niego zjedzie.
@@ -104,6 +106,7 @@ export function Rail({
         {item('start', <House />, 'Start')}
         {item('mine', <Briefcase />, 'Moje pozycje')}
         {item('rank', <Trophy />, 'Ranking')}
+        {item('journal', <NotebookPen />, 'Dziennik')}
         <hr />
         {item('alarms', <BellRing />, 'Alarmy cenowe', alarms)}
         {item('news', <Bell />, 'Powiadomienia', news)}

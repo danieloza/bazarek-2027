@@ -5,13 +5,18 @@ import { ema } from './studies'
 // Rywale z rynku. To punkty odniesienia, a nie ludzie: każdy zaczyna rundę z tym samym rachunkiem co gracze i płaci
 // ten sam spread i te same noce, a jego wynik liczy się z prawdziwych kursów.
 export type MarkId = 'BTC' | 'W20' | 'XAU' | 'robot'
-export const marks: { id: MarkId; asset: string; name: string; note: string }[] = [
-  { id: 'BTC', asset: 'BTC', name: 'Kup i trzymaj Bitcoina', note: 'cały rachunek, bez dźwigni' },
-  { id: 'W20', asset: 'W20', name: 'Kup i trzymaj WIG20', note: 'cały rachunek, bez dźwigni' },
-  { id: 'XAU', asset: 'XAU', name: 'Kup i trzymaj złoto', note: 'cały rachunek, bez dźwigni' },
-  { id: 'robot', asset: 'BTC', name: 'Robot od średnich', note: 'przecięcie średnich na Bitcoinie' },
+type Rival = { id: MarkId; asset: string; name: string; note: string; short: string }
+const hold = 'Cały rachunek od początku rundy, bez dźwigni'
+export const marks: Rival[] = [
+  { id: 'BTC', asset: 'BTC', name: 'Kup i trzymaj Bitcoina', note: hold, short: 'trzymanie Bitcoina' },
+  { id: 'W20', asset: 'W20', name: 'Kup i trzymaj WIG20', note: hold, short: 'trzymanie WIG20' },
+  { id: 'XAU', asset: 'XAU', name: 'Kup i trzymaj złoto', note: hold, short: 'trzymanie złota' },
+  {
+    ...{ id: 'robot', asset: 'BTC', name: 'Robot od średnich', short: 'robot od średnich' },
+    note: 'Gra na Bitcoinie przecięcie średnich z 9 i 21 świec po 4 godziny, bez dźwigni',
+  },
 ]
-export type Mark = { id: MarkId; asset: string; name: string; note: string; value: number; result: number }
+export type Mark = Rival & { value: number; result: number }
 
 const all = (account: Account, asset: string, long: boolean, price: number, t: number) =>
   openPosition(account, { asset, long, stake: account.cash, lever: 1 }, price, t)

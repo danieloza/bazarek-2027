@@ -1,0 +1,216 @@
+/* Dziennik rundy */
+.desk-journal {
+  display: grid;
+  gap: calc(10 * var(--u));
+}
+.desk-journal h3 {
+  margin-top: calc(6 * var(--u));
+}
+.desk-journal-now b {
+  display: block;
+  font: 400 calc(46 * var(--u)) / 1.12 var(--display);
+}
+.desk-journal-now.plus b {
+  color: var(--up);
+}
+.desk-journal-now.minus b {
+  color: var(--down);
+}
+.desk-journal-now span {
+  color: #c9c6d6;
+}
+.desk-curve svg {
+  display: block;
+  width: 100%;
+  height: calc(112 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #1b1a23;
+}
+.desk-curve path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.desk-curve .area {
+  fill: color-mix(in oklab, var(--lilac) 16%, transparent);
+}
+.desk-curve .line {
+  stroke: var(--lilac);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.desk-curve .start {
+  stroke: #8d8a9c;
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+.desk-curve figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding-top: calc(4 * var(--u));
+  font-size: calc(11.5 * var(--u));
+  color: #c9c6d6;
+}
+.desk-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(6 * var(--u));
+}
+.desk-tiles > div {
+  padding: calc(9 * var(--u)) calc(11 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #1b1a23;
+}
+.desk-tiles :is(dt, dd) {
+  font-size: calc(11.5 * var(--u));
+  color: #c9c6d6;
+}
+.desk-tiles dt + dd {
+  font-size: calc(20 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.desk-tiles dt + dd.plus {
+  color: var(--up);
+}
+.desk-tiles dt + dd.minus {
+  color: var(--down);
+}
+.desk-costs > div {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(4 * var(--u)) 0;
+  font-variant-numeric: tabular-nums;
+}
+.desk-costs dt {
+  color: #c9c6d6;
+}
+.desk-costs dd {
+  font-weight: 700;
+}
+.desk-shares li {
+  position: relative;
+  gap: calc(9 * var(--u));
+  padding: calc(5 * var(--u)) 0 calc(9 * var(--u));
+}
+/* Długość paska to wynik na tle najmocniejszego instrumentu. */
+.desk-shares .desk-bar {
+  position: absolute;
+  inset: auto 0 calc(2 * var(--u));
+}
+.desk-bar > span {
+  display: block;
+  height: calc(3 * var(--u));
+  min-width: calc(3 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: var(--up);
+}
+.desk-bar.minus > span {
+  background: var(--down);
+}
+.desk-shares li > b {
+  font-variant-numeric: tabular-nums;
+}
+.desk-notes {
+  display: grid;
+  gap: calc(6 * var(--u));
+}
+.desk-notes label {
+  display: grid;
+  flex: 1;
+  gap: calc(5 * var(--u));
+  min-width: 0;
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #1b1a23;
+}
+.desk-notes b.plus {
+  color: var(--up);
+}
+.desk-notes b.minus {
+  color: var(--down);
+}
+.desk-notes label b {
+  display: inline;
+}
+.desk-notes input {
+  min-width: 0;
+  height: calc(28 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: #34323f;
+  /* Mniejsza litera powiększa stronę na iPhonie przy każdym wejściu w pole. */
+  font-size: max(16px, calc(12.5 * var(--u)));
+  color: white;
+}
+.desk-notes input::placeholder {
+  color: #a9a6b8;
+}
+.desk-save {
+  display: flex;
+  gap: calc(6 * var(--u));
+}
+.desk-save button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+}
+.desk-save svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+/* Rywale z rynku pod rankingiem */
+.desk-marks {
+  margin-top: calc(8 * var(--u));
+  padding: calc(6 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)) calc(2 * var(--u));
+  border-top: 1px dashed #55525f;
+}
+.desk-marks > h3 {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0 calc(3 * var(--u)) calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+}
+.desk-marks > h3 small {
+  font-weight: 500;
+  color: var(--quiet);
+}
+.desk-marks dl > div {
+  --icon: calc(17 * var(--u));
+  display: grid;
+  grid-template-columns: calc(26 * var(--u)) minmax(0, 1fr) calc(68 * var(--u));
+  align-items: center;
+  gap: calc(6 * var(--u));
+  min-height: calc(24.5 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+.desk-marks dl > div > :first-child {
+  justify-self: center;
+}
+.desk-marks dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-marks dd {
+  text-align: right;
+  font-weight: 700;
+}
+/* Wyprzedzony rywal gaśnie i dostaje ptaszek. */
+.desk-marks .beaten :is(dt, .company-logo, .stamp) {
+  opacity: 0.62;
+}
+.desk-marks dt svg {
+  display: inline;
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+  margin-left: calc(5 * var(--u));
+  stroke-width: 3;
+  color: var(--acid);
+}

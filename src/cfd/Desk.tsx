@@ -30,6 +30,7 @@ import { date, dollars, quote, remaining } from './format'
 import { Grip } from './Grip'
 import { Icon, toned } from './Icon'
 import { returnOf, START, triesOf } from './ledger'
+import { Journal } from './Journal'
 import { Leftovers } from './Leftovers'
 import {
   counts,
@@ -83,6 +84,7 @@ export type Doors = {
   logout: () => void
 }
 const drawers: Record<Drawer, string> = {
+  journal: 'Dziennik rundy',
   alarms: 'Alarmy cenowe',
   news: 'Powiadomienia',
   hours: 'Godziny rynków',
@@ -303,7 +305,9 @@ function Floor({
                 ? 'liczę wyniki graczy'
                 : view.rows.length > 1
                   ? `na ${view.rows.length} graczy`
-                  : 'bez rywali'}
+                  : view.marks.length
+                    ? `wyprzedzasz ${view.marks.filter((mark) => view.result > mark.result).length} z ${view.marks.length} rywali`
+                    : 'bez rywali'}
             </dd>
           </div>
           <div>
@@ -561,7 +565,9 @@ function Floor({
         )}
         {drawer && (
           <Sheet key={drawer} name={drawers[drawer]} goal={drawer} close={() => setDrawer('')}>
-            {drawer === 'alarms' ? (
+            {drawer === 'journal' ? (
+              <Journal {...{ desk, view, nick }} />
+            ) : drawer === 'alarms' ? (
               <Alarms {...{ desk, view, asset, look }} change={dress} pick={choose} />
             ) : drawer === 'news' ? (
               <News {...{ notices, box, now }} pick={choose} />

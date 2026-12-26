@@ -9,6 +9,7 @@ import {
   hurry,
   insist,
   keptHours,
+  offline,
   learnHours,
   listen,
   livePrice,
@@ -50,6 +51,7 @@ import {
   type Round,
 } from './ledger'
 import { assetOf, assets, type Asset, type Candle, type Span } from './market'
+import { holdOf, marks, markValue, robotOf, ROBOT_STEP, type Mark, type MarkId } from './marks'
 import { clamp } from './math'
 import { noticesOf } from './notices'
 import { passKey } from './pass'
@@ -80,6 +82,8 @@ type Saved = {
   account?: Account
   past?: Past
   alerts?: Alert[]
+  // Notatki gracza do zamkniętych pozycji z tej rundy.
+  notes?: Record<string, string>
   // Najwyższy próg rankingu, o którym gracz już wie w tej rundzie.
   best?: { round: string; place: number }
 }
@@ -112,6 +116,9 @@ export type View = {
   // Czy wszyscy gracze są już policzeni. Dopiero wtedy pojawia się ranking.
   ready: boolean
   rows: Row[]
+  // Rywale z rynku: ile dałoby trzymanie Bitcoina, WIG20 albo złota i co zrobił robot.
+  marks: Mark[]
+  notes: Record<string, string>
   // Czy jest co pokazać z poprzedniej rundy.
   earlier: boolean
   // Rośnie z każdym przeliczeniem graczy.
@@ -156,10 +163,10 @@ function createDesk(nick: string) {
   const key = passKey(nick)
   const read = () => {
     const saved = load<Saved>(key, {})
-    return { ...saved, alerts: saved.alerts ?? [] }
+    return { ...saved, alerts: saved.alerts ?? [], notes: saved.notes ?? {} }
   }
   const saved = read()
-  let { accepted, rules, past, alerts, best } = saved
+  let { accepted, rules, past, alerts, best, notes } = saved
   const agreed = () => !!accepted && rules === RULES
   let round = roundAt(Date.now()),
     account: Account = saved.account ?? fresh(round, Date.now())
@@ -178,6 +185,9 @@ function createDesk(nick: string) {
     misses = 0,
     // Na ilu instrumentach policzyliśmy graczy.
     played = 0
+  // Rachunki rywali z rynku i chwila, w której znowu zapytamy o ich świece.
+  const pacers = new Map<MarkId, Account>()
+  let pace = 0
   // Ile widoków używa gry i ile z nich potrzebuje rankingu.
   let runs = 0,
     whole = 0,
@@ -197,7 +207,7 @@ function createDesk(nick: string) {
   function save() {
     if (!accepted) return
     savedAt = Date.now()
-    store(key, { accepted, rules, account, past, alerts, best } satisfies Saved)
+    store(key, { accepted, rules, account, past, alerts, best, notes } satisfies Saved)
   }
   // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
   function tell(event: Event) {
@@ -415,6 +425,9 @@ function createDesk(nick: string) {
     before = undefined
     people = undefined
     rows = []
+    notes = {}
+    pacers.clear()
+    pace = 0
     finishing = false
     save()
     if (sample && whole) void gather()
@@ -463,6 +476,29 @@ function createDesk(nick: string) {
       () => true,
     )
     return made!.traders().map((t) => rowOf(t, () => undefined))
+  }
+  // Kto trzyma, wchodzi raz, więc świece przychodzą po niego raz na rundę. Robota doliczamy co kwadrans.
+  async function learnMarks() {
+    const of = round
+    pace = Infinity
+    const found = await Promise.all(
+      marks.map(async ({ id, asset }) => {
+        if (id !== 'robot' && pacers.has(id)) return true
+        const own = assetOf(asset)
+        try {
+          // Średnie potrzebują rozbiegu, więc świece Bitcoina zaczynają się miesiąc przed rundą. Zawsze od tej samej
+          // chwili, żeby każdy gracz widział te same ruchy robota.
+          const list = await history(own, own.pair ? ROBOT_STEP : 3600, of.from - 30 * DAY),
+            made = id === 'robot' ? robotOf(list, of) : holdOf(own, list, of)
+          if (made && of === round) pacers.set(id, made)
+          return !!made
+        } catch {
+          return false
+        }
+      }),
+    )
+    pace = Date.now() + (found.every(Boolean) ? 15 : 2) * MINUTE
+    publish()
   }
   function recount(now: number) {
     if (sample && !people) return
@@ -580,6 +616,11 @@ function createDesk(nick: string) {
       earlier: sample || past?.round === roundAt(round.from - DAY).id,
       turn,
       pulse,
+      marks: marks.flatMap((mark) => {
+        const own = pacers.get(mark.id)
+        return own ? [{ ...mark, ...markValue(own, livePrice, now) }] : []
+      }),
+      notes,
       waiting: catching(now),
       burn,
     }
@@ -591,6 +632,7 @@ function createDesk(nick: string) {
     doors(now)
     link(now)
     if (sample && whole && now > ask) void gather()
+    if (whole && accepted && !offline && now > pace) void learnMarks()
     if (whole && now - recounted > 1900) recount(now)
     if (now - savedAt > 15_000 && watched().size) save()
     publish()
@@ -618,7 +660,7 @@ function createDesk(nick: string) {
       if (e.key !== STORE + key || !e.newValue) return
       const other = read()
       if (!other.account) return
-      ;({ accepted, rules, past, alerts, best } = other)
+      ;({ accepted, rules, past, alerts, best, notes } = other)
       account = other.account
       publish()
     })
@@ -779,6 +821,13 @@ function createDesk(nick: string) {
       save()
       publish()
     },
+    note(id: string, text: string) {
+      const { [id]: _, ...rest } = notes,
+        said = text.trim().slice(0, 140)
+      notes = said ? { ...rest, [id]: said } : rest
+      save()
+      publish()
+    },
     hush() {
       burn = undefined
       publish()
@@ -794,6 +843,8 @@ function createDesk(nick: string) {
         ]),
       ]
       if (account.out) mine.push({ kind: 'out', nick, t: account.out + 1 })
+      if (filter === 'all')
+        account.again?.forEach((t, i) => mine.push({ kind: 'again', nick, t, count: i + 2 }))
       return [...mine.filter(wanted[filter]), ...(people?.latest(count, wanted[filter]) ?? [])]
         .sort((a, b) => b.t - a.t)
         .slice(0, count)

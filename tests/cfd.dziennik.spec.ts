@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { summaryOf } from '../src/cfd/journal'
+import { summaryOf } from '../src/cfd/summary'
 import { again, closePosition, fresh, openPosition, roundAt, START, type Account } from '../src/cfd/ledger'
 import { holdOf, robotOf } from '../src/cfd/marks'
 import { assetOf } from '../src/cfd/market'
