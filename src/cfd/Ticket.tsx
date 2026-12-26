@@ -1,7 +1,8 @@
-import { TrendingDown, TrendingUp } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ChevronsUp, TrendingDown, TrendingUp } from 'lucide-react'
 import { atPart, entryOf, kindOf, nudge, part, whole, type Deal } from './deal'
 import { amount, dollars, lever as times, quote, share } from './format'
-import { handy, LEAST, LEVERS } from './ledger'
+import { handy, LEAST, LEVERS, nightOf } from './ledger'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
 
@@ -23,6 +24,7 @@ function Pick<T>({
   text,
   pick,
   row,
+  children,
 }: {
   title: string
   list: T[]
@@ -31,6 +33,7 @@ function Pick<T>({
   pick: (item: T) => void
   // Podpis w jednej linii z przyciskami.
   row?: boolean
+  children?: ReactNode
 }) {
   return (
     <div className={'desk-field' + (row ? ' row' : '')} role="group" aria-label={title}>
@@ -41,6 +44,7 @@ function Pick<T>({
             {text(item)}
           </button>
         ))}
+        {children}
       </div>
     </div>
   )
@@ -66,7 +70,8 @@ export function Ticket({ deal }: { deal: Deal }) {
       }`
     if (!live) return closed + (asleep ? ' Teraz możesz złożyć zlecenie po własnej cenie.' : '')
     const cost = stake * lever * asset.spread
-    const fee = `Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu.`
+    const night = stake * lever * nightOf(asset)
+    const fee = `Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? ' Stop loss idzie za ceną.' : ''}`
     return long && lever === 1
       ? `Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
       : `Obracasz kwotą ${dollars(stake * lever)}. Margin call przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}. ${fee}`
@@ -128,7 +133,19 @@ export function Ticket({ deal }: { deal: Deal }) {
           value={draft.sl}
           text={part}
           pick={(sl) => change({ sl })}
-        />
+        >
+          <button
+            type="button"
+            className="desk-trail"
+            aria-label="Kroczący stop loss"
+            title="Kroczący stop loss: idzie za ceną i nigdy się nie cofa"
+            aria-pressed={!!draft.trail}
+            disabled={draft.sl === undefined || draft.sl >= 0}
+            onClick={() => change({ trail: draft.trail ? undefined : -draft.sl! })}
+          >
+            <ChevronsUp />
+          </button>
+        </Pick>
         <Pick
           row
           title="Take profit"

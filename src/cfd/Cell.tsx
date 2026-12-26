@@ -155,7 +155,7 @@ export function Cell({
         if (levelFor(p, -1) > 0)
           all.push({ id: p.id + 'b', price: levelFor(p, -1), tone: 'burn', label: 'Margin call' })
         for (const [key, tone, name] of [
-          ['sl', 'stop', 'SL'],
+          ['sl', 'stop', p.trail ? 'SL kroczący' : 'SL'],
           ['tp', 'take', 'TP'],
         ] as const) {
           const share = p[key]

@@ -9,6 +9,7 @@ import {
   LEVERS,
   returnOf,
   START,
+  triesOf,
   worth,
   type Account,
   type Closed,
@@ -289,22 +290,26 @@ export type Row = {
   value: number
   result: number
   out?: number
+  // Które to podejście w tej rundzie.
+  tries: number
   trades: number
   busy: boolean
 }
 // Ranking po zwrocie. Wyzerowani są na końcu, a kto odpadł później, stoi wyżej.
 export const rank = (rows: Row[]) =>
   rows.sort((a, b) =>
-    a.out || b.out ? (b.out ?? Infinity) - (a.out ?? Infinity) || b.value - a.value : b.value - a.value,
+    a.out || b.out ? (b.out ?? Infinity) - (a.out ?? Infinity) || b.result - a.result : b.result - a.result,
   )
 export function rowOf(trader: Trader, mid: (asset: Asset) => number | undefined, self = false): Row {
-  const value = worth(trader, mid)
+  const value = worth(trader, mid),
+    tries = triesOf(trader)
   return {
     nick: trader.nick,
     self,
     value,
-    result: returnOf(value),
+    result: returnOf(value, tries),
     out: trader.out,
+    tries,
     trades: trader.closed.length + trader.open.length,
     busy: !!trader.open.length,
   }

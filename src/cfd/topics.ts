@@ -35,6 +35,6 @@ export const topics = [
     name: 'Ranking',
     hint: 'jeden zwycięzca',
     title: 'Wygrywa najlepszy zwrot',
-    text: 'Liczy się stan rachunku na koniec miesiąca. Kto wyzeruje konto, odpada do następnej rundy.',
+    text: 'Liczy się stan rachunku na koniec miesiąca, dzielony przez pieniądze ze wszystkich podejść.',
   },
 ]

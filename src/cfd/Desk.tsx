@@ -29,7 +29,7 @@ import { deskOf, type Desk as Store, type View } from './engine'
 import { date, dollars, quote, remaining } from './format'
 import { Grip } from './Grip'
 import { Icon, toned } from './Icon'
-import { START } from './ledger'
+import { returnOf, START, triesOf } from './ledger'
 import { Leftovers } from './Leftovers'
 import {
   counts,
@@ -190,7 +190,12 @@ function Floor({
       live: !closed && !view.waiting.has(id),
       cash: account.cash,
       out: !!account.out,
-      change: (part) => setDraft((old) => ({ ...old, ...part })),
+      // Kroczący stop loss trzyma odstęp taki, jak wybrana strata.
+      change: (part) =>
+        setDraft((old) => {
+          const next = { ...old, ...part }
+          return next.trail ? { ...next, trail: next.sl! < 0 ? -next.sl! : undefined } : next
+        }),
       aim: aim?.asset === id ? aim.price : null,
       target: (price) => setAim(price === null ? null : { asset: id, price }),
       open: (long) => desk.open({ ...draft, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
@@ -281,7 +286,9 @@ function Floor({
           <div className={toned(view.result)}>
             <dt>Twój rachunek</dt>
             <dd>{dollars(total, 2)}</dd>
-            <dd>{percent(view.result)} w tej rundzie</dd>
+            <dd>
+              {percent(view.result)} {triesOf(account) > 1 ? `w ${triesOf(account)}. podejściu` : 'w tej rundzie'}
+            </dd>
           </div>
           <div>
             <dt>Wolne środki</dt>
@@ -535,11 +542,16 @@ function Floor({
               <section className="desk-out">
                 <h2>Rachunek wyzerowany</h2>
                 <p>
-                  Odpadasz z tej rundy. Wracasz {date(round.to)} razem ze wszystkimi i znowu dostajesz{' '}
-                  {dollars(START)}.
+                  Możesz zacząć od nowa i dostać kolejne {dollars(START)}. Wynik liczy się jednak od pieniędzy
+                  ze wszystkich podejść, więc następne zaczniesz od{' '}
+                  {percent(returnOf(START, triesOf(account) + 1))}.
                 </p>
-                <p>Do tego czasu możesz oglądać wykresy, ruchy graczy i ranking.</p>
-                <strong>{remaining(round.to - now)}</strong>
+                <button type="button" className="desk-open" onClick={desk.again}>
+                  Zacznij podejście nr {triesOf(account) + 1}
+                </button>
+                <p>
+                  Albo poczekaj na nową rundę, {date(round.to)}. Zostało {remaining(round.to - now)}.
+                </p>
               </section>
             ) : (
               on('ticket') && <Ticket deal={deal} />

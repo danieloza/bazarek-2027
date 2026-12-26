@@ -34,18 +34,18 @@ test('przycisk na stronie głównej prowadzi przez animację i konto do warunkó
   await expect(page).toHaveURL(/#cfd-gra$/)
 })
 
-test('gra zaczyna się dopiero po ośmiu zgodach i pamięta je po odświeżeniu', async ({ page, context }) => {
+test('gra zaczyna się dopiero po dziewięciu zgodach i pamięta je po odświeżeniu', async ({ page, context }) => {
   await exchange(context)
   // Gość pod adresem gry widzi stronę, która ją tłumaczy, i okno konta.
   await page.goto('/#cfd-gra')
   await expect(title(page)).toHaveText('Daj się wkręcić.')
   await createAccount(page)
   const clauses = page.locator('.desk-terms label')
-  await expect(clauses).toHaveCount(8)
-  await expect(page.getByRole('button', { name: 'Zostało 8 zdań' })).toBeDisabled()
-  for (let i = 0; i < 7; i++) await clauses.nth(i).click()
+  await expect(clauses).toHaveCount(9)
+  await expect(page.getByRole('button', { name: 'Zostało 9 zdań' })).toBeDisabled()
+  for (let i = 0; i < 8; i++) await clauses.nth(i).click()
   await expect(page.getByRole('button', { name: 'Zostało jedno zdanie' })).toBeDisabled()
-  await clauses.nth(7).click()
+  await clauses.nth(8).click()
   await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
   await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
@@ -121,7 +121,7 @@ test('margin call na prawdziwym kursie zabiera wkład, a reszta rachunku zostaje
   await expect(ticket(page)).toBeVisible()
 })
 
-test('kto wyzeruje rachunek, odpada do końca rundy', async ({ page, context }) => {
+test('kto wyzeruje rachunek, może zacząć drugie podejście, ale ze stratą pierwszego', async ({ page, context }) => {
   const market = await exchange(context)
   await join(page)
   await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
@@ -143,6 +143,17 @@ test('kto wyzeruje rachunek, odpada do końca rundy', async ({ page, context }) 
   await page.reload()
   await expect(out).toBeVisible()
   await expect(ticket(page)).toHaveCount(0)
+  await expect(page.locator('.desk-out')).toContainText('następne zaczniesz od -50,00%')
+  await page.getByRole('button', { name: 'Zacznij podejście nr 2' }).click()
+  await expect(ticket(page)).toBeVisible()
+  await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
+  await expect(page.locator('.desk-top')).toContainText('-50,00% w 2. podejściu')
+  await ranking(page).getByRole('button', { name: 'Grudzień' }).click()
+  await expect(ranking(page).locator('.self')).toContainText('2. podejście')
+  // Odświeżenie nie cofa podejścia ani historii.
+  await page.reload()
+  await expect(page.locator('.desk-top')).toContainText('-50,00% w 2. podejściu')
+  await expect(mine(page).getByRole('button', { name: 'Historia (1)' })).toBeVisible()
 })
 
 test('margin call z czasu, gdy karta była zamknięta, odczytujemy z historii giełdy', async ({

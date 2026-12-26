@@ -163,7 +163,10 @@ function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick:
           {day(row.out)}, {clock(row.out)}
         </small>
       ) : (
-        <small>{dollars(row.value)}</small>
+        <small>
+          {row.tries > 1 && `${row.tries}. podejście, `}
+          {dollars(row.value)}
+        </small>
       )}
       <b className={row.result < 0 ? 'minus' : 'plus'}>{percent(row.result)}</b>
     </li>

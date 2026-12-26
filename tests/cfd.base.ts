@@ -199,6 +199,7 @@ export async function visit(
     ...(account && {
       ['cfd.' + nick]: {
         accepted: '2026-12-01T00:00:00.000Z',
+        rules: 2,
         account: {
           round: '2026-12',
           since: DAY - 864e5,
@@ -227,7 +228,7 @@ export async function comeBack(page: Page, account: object, more: object = {}) {
   await createAccount(page)
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     'bazarek.2027.' + SAVE,
-    JSON.stringify({ accepted: '2026-01-01T00:00:00.000Z', account: { orders: [], ...account }, ...more }),
+    JSON.stringify({ accepted: '2026-01-01T00:00:00.000Z', rules: 2, account: { orders: [], ...account }, ...more }),
   ] as const)
   await page.reload()
   await expect(title(page)).toHaveText('Gra CFD')

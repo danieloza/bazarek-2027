@@ -14,10 +14,10 @@ import './intro.css'
 
 const lead = 'Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.'
 const steps = [
-  ['Logujesz się i akceptujesz warunki', 'Osiem krótkich zdań. Bez nich gra się nie zacznie.'],
+  ['Logujesz się i akceptujesz warunki', 'Dziewięć krótkich zdań. Bez nich gra się nie zacznie.'],
   [
     'Dostajesz 10 000 $ na niby',
-    'Każdy startuje z tą samą kwotą. W trakcie miesiąca nie ma dopłat ani drugiej szansy.',
+    'Każdy startuje z tą samą kwotą. Kto ją straci, może zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.',
   ],
   [
     'Wybierasz rynek',
@@ -29,7 +29,7 @@ const steps = [
   ],
   [
     'Otwierasz pozycje',
-    'Kupujesz i sprzedajesz prosto z wykresu albo stawiasz zlecenie na swojej cenie. Stop loss i take profit zamkną pozycję za Ciebie.',
+    'Kupujesz i sprzedajesz prosto z wykresu albo stawiasz zlecenie na swojej cenie. Stop loss i take profit zamkną pozycję za Ciebie, a stop loss umie też iść za ceną. Za trzymanie pozycji przez noc płacisz.',
   ],
   [
     'Wszyscy patrzą',
@@ -37,7 +37,7 @@ const steps = [
   ],
   [
     'Miesiąc się kończy',
-    'Wygrywa najlepszy zwrot. Kto wyzeruje rachunek, przegrywa i wraca dopiero w następnej rundzie.',
+    'Wygrywa najlepszy zwrot, a w nowej rundzie wszyscy znowu startują od 10 000 $.',
   ],
 ]
 

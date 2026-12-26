@@ -24,6 +24,8 @@ import { dollars, gain, lever, monthName, quote, when } from './format'
 import { isOpen, markets, nextOpen, stretch, type Market } from './hours'
 import {
   advance,
+  again,
+  bill,
   closePosition,
   entryFor,
   firstTouch,
@@ -36,6 +38,7 @@ import {
   returnOf,
   roundAt,
   shareAt,
+  triesOf,
   worth,
   type Account,
   type Alert,
@@ -68,9 +71,12 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 // Wynik gracza z poprzedniej rundy.
-export type Past = { round: string; value: number; trades: number; out?: number }
+export type Past = { round: string; value: number; trades: number; out?: number; tries?: number }
+// Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
+const RULES = 2
 type Saved = {
   accepted?: string
+  rules?: number
   account?: Account
   past?: Past
   alerts?: Alert[]
@@ -153,7 +159,8 @@ function createDesk(nick: string) {
     return { ...saved, alerts: saved.alerts ?? [] }
   }
   const saved = read()
-  let { accepted, past, alerts, best } = saved
+  let { accepted, rules, past, alerts, best } = saved
+  const agreed = () => !!accepted && rules === RULES
   let round = roundAt(Date.now()),
     account: Account = saved.account ?? fresh(round, Date.now())
   const notices = noticesOf(nick)
@@ -190,7 +197,7 @@ function createDesk(nick: string) {
   function save() {
     if (!accepted) return
     savedAt = Date.now()
-    store(key, { accepted, account, past, alerts, best } satisfies Saved)
+    store(key, { accepted, rules, account, past, alerts, best } satisfies Saved)
   }
   // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
   function tell(event: Event) {
@@ -230,9 +237,9 @@ function createDesk(nick: string) {
         `Zabrakło wolnych środków na wkład ${dollars(event.order.stake)}.`,
       )
   }
-  function shut(id: string, price: number, at: number) {
+  function shut(id: string, price: number, at: number, part?: number) {
     const old = account
-    account = closePosition(account, id, price, at, 'hand')
+    account = closePosition(account, id, price, at, 'hand', part)
     if (account !== old) tell({ kind: 'close', trade: account.closed[0] })
   }
   // Instrumenty, na których gracz ma pozycję, zlecenie albo alarm, i chwila, do której są sprawdzone.
@@ -267,7 +274,8 @@ function createDesk(nick: string) {
         return false
       }),
     )
-    account = { ...account, open: see(account.open), orders: see(account.orders) }
+    const open = see(account.open).map((p) => bill(p, p.seen))
+    account = { ...account, open, orders: see(account.orders) }
     if (changed) save()
   }
 
@@ -333,6 +341,19 @@ function createDesk(nick: string) {
     waiting.delete(id)
     publish()
   }
+  // Po przerwie sam bieżący kurs nie wystarczy, bo po drodze cena mogła zajść dalej.
+  function behind(asset: Asset, seen: number, now: number) {
+    if (asset.pair) return broken >= seen || now - seen > 90_000
+    return (priceTime(asset, now) ?? 0) - seen > 3 * MINUTE
+  }
+  // Instrumenty, które czekają na historię, także te, po które silnik dopiero sięgnie. Inaczej przycisk obok
+  // pozycji byłby przez chwilę włączony, a kliknięcie by przepadło.
+  function catching(now: number) {
+    const all = new Set(waiting)
+    if (now > retry)
+      for (const [id, seen] of watched()) if (behind(assetOf(id), seen, now)) all.add(id)
+    return all
+  }
   // Sprawdza, co cena zrobiła z pozycjami, zleceniami i alarmami od ostatniego razu.
   function settle(now: number) {
     const ranges = takeRanges(),
@@ -348,8 +369,7 @@ function createDesk(nick: string) {
         to = priceTime(asset, now)
       // Nie ma jeszcze kursu albo jest ten sam co ostatnio.
       if (waiting.has(id) || to === undefined || (asset.pair ? !online : to <= seen)) continue
-      // Po przerwie sam bieżący kurs nie wystarczy, bo po drodze cena mogła zajść dalej.
-      if (asset.pair ? broken >= seen || now - seen > 90_000 : to - seen > 3 * MINUTE) {
+      if (behind(asset, seen, now)) {
         if (now > retry) void backfill(asset, seen)
         continue
       }
@@ -378,13 +398,16 @@ function createDesk(nick: string) {
     for (const p of done.open)
       done = closePosition(done, p.id, lasts.get(p.asset) ?? levelFor(p, 0), old.to, 'round')
     if (accepted) {
-      past = { round: old.id, value: done.cash, trades: done.closed.length, out: done.out }
+      past = {
+        ...{ round: old.id, value: done.cash, trades: done.closed.length, out: done.out },
+        tries: triesOf(done),
+      }
       notices.push({
         id: 'runda-' + current.id,
         topic: 'rank',
         tone: 'plain',
         title: 'Nowa runda',
-        text: `${monthName(old.from)} kończysz z wynikiem ${percent(returnOf(done.cash))}. Znowu masz 10 000 $.`,
+        text: `${monthName(old.from)} kończysz z wynikiem ${percent(returnOf(done.cash, triesOf(done)))}. Znowu masz 10 000 $.`,
       })
     }
     round = current
@@ -541,12 +564,12 @@ function createDesk(nick: string) {
     const now = Date.now()
     const value = worth(account, livePrice)
     view = {
-      accepted: !!accepted,
+      accepted: agreed(),
       now,
       round,
       account,
       value,
-      result: returnOf(value),
+      result: returnOf(value, triesOf(account)),
       feed: sources.krypto(),
       shares: sources.reszta(),
       delay: feedDelay(),
@@ -557,7 +580,7 @@ function createDesk(nick: string) {
       earlier: sample || past?.round === roundAt(round.from - DAY).id,
       turn,
       pulse,
-      waiting: new Set(waiting),
+      waiting: catching(now),
       burn,
     }
     listeners.forEach((notify) => notify())
@@ -595,7 +618,7 @@ function createDesk(nick: string) {
       if (e.key !== STORE + key || !e.newValue) return
       const other = read()
       if (!other.account) return
-      ;({ accepted, past, alerts, best } = other)
+      ;({ accepted, rules, past, alerts, best } = other)
       account = other.account
       publish()
     })
@@ -621,9 +644,11 @@ function createDesk(nick: string) {
     },
     // Czy jest czego pilnować poza stroną gry. Stara runda też czeka, aż ktoś ją rozliczy.
     busy: () => !!accepted && (!!watched().size || account.round !== roundAt(Date.now()).id),
+    // Kto przyjmuje nowe warunki, gra dalej na swoim rachunku.
     accept() {
+      if (!accepted) account = fresh(round, Date.now())
       accepted = new Date().toISOString()
-      account = fresh(round, Date.now())
+      rules = RULES
       save()
       recount(Date.now())
       publish()
@@ -650,7 +675,15 @@ function createDesk(nick: string) {
       recount(now)
       publish()
     },
-    close(id: string) {
+    // Nowe podejście po wyzerowaniu rachunku.
+    again() {
+      account = again(account, Date.now())
+      burn = undefined
+      save()
+      recount(Date.now())
+      publish()
+    },
+    close(id: string, part?: number) {
       const now = Date.now()
       settle(now)
       const position = account.open.find((p) => p.id === id)
@@ -658,7 +691,7 @@ function createDesk(nick: string) {
         const asset = assetOf(position.asset),
           price = livePrice(asset)
         if (price && tradable(asset, now)) {
-          shut(id, price, now)
+          shut(id, price, now, part)
           save()
         }
       }
@@ -666,7 +699,8 @@ function createDesk(nick: string) {
       publish()
     },
     // Stop loss i take profit jako część wkładu. Nie dają się ustawić tak, żeby zadziałały od razu.
-    guard(id: string, change: Pick<Position, 'sl' | 'tp'>) {
+    // Kroczący stop loss dostaje odstęp od obecnego wyniku, a ręcznie ustawiony poziom znowu stoi w miejscu.
+    guard(id: string, change: Pick<Position, 'sl' | 'tp' | 'trail'>) {
       const now = Date.now()
       settle(now)
       const p = account.open.find((p) => p.id === id),
@@ -674,7 +708,9 @@ function createDesk(nick: string) {
       if (!p || !price || waiting.has(p.asset)) return
       const at = shareAt(p, price),
         round = (n: number) => Math.round(n * 1e4) / 1e4,
-        next = { ...p, ...change }
+        next: Position = { ...p, ...change }
+      if (change.trail) next.sl = at - change.trail
+      else if ('sl' in change) next.trail = undefined
       if (next.sl !== undefined) next.sl = round(clamp(next.sl, -0.99, Math.max(-0.99, at - 0.01)))
       if (next.tp !== undefined)
         next.tp = round(clamp(next.tp, at + 0.01, p.long ? 1000 : Math.max(at + 0.01, p.lever * 0.95)))
@@ -772,7 +808,8 @@ function createDesk(nick: string) {
             nick,
             self: true,
             value: past.value,
-            result: returnOf(past.value),
+            result: returnOf(past.value, past.tries),
+            tries: past.tries ?? 1,
             out: past.out,
             trades: past.trades,
             busy: false,

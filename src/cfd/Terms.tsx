@@ -10,7 +10,8 @@ const clauses = [
   'Wszystkie kursy są prawdziwe, a część z nich jest opóźniona o 15 albo 30 minut.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
-  'Wyzerowany rachunek to koniec. Wracam dopiero w następnej rundzie.',
+  'Za każdą noc z otwartą pozycją płacę: na krypto 0,05% kwoty, którą obracam, a na reszcie 0,02%.',
+  'Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.',
   'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.',
   'Po przegranej nie dzwonię do brokera o trzeciej w nocy.',
@@ -36,7 +37,7 @@ export function Terms({ accept }: { accept: (from: Element) => void }) {
         <div className="desk-terms-top">
           <h1>Warunki gry</h1>
           <p>
-            Zaznacz osiem zdań, a na Twój rachunek trafi {dollars(START)} na niby. Każdy zaczyna z tą samą
+            Zaznacz dziewięć zdań, a na Twój rachunek trafi {dollars(START)} na niby. Każdy zaczyna z tą samą
             kwotą. Resztę opisuje{' '}
             <a href={TERMS} target="_blank">
               regulamin

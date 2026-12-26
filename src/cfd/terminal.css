@@ -1221,9 +1221,25 @@
   background: var(--rise);
   color: white;
 }
+.desk-guard:disabled {
+  opacity: 0.45;
+}
 .desk-guard[data-on] {
   background: white;
   color: var(--ink);
+}
+/* Przełącznik kroczącego stop lossa w zleceniu */
+.desk-pick .desk-trail {
+  display: grid;
+  flex: 0 0 calc(30 * var(--u));
+  place-items: center;
+}
+.desk-trail svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+.desk-pick .desk-trail:disabled {
+  opacity: 0.4;
 }
 .desk-ticket .desk-step {
   flex: 1.6;

@@ -58,6 +58,12 @@ const america = (day: number) => {
   return day >= sunday(year, 3, 2) && day < sunday(year, 11, 1) ? -4 : -5
 }
 const at = (day: number, hour: number, zone: (day: number) => number) => day + (hour - zone(day)) * HOUR
+// Ile razy między dwiema chwilami minęła 23:00 w Polsce. Wtedy gra nalicza koszt trzymania pozycji przez noc.
+const nightsBy = (t: number) => {
+  const day = Math.floor(t / DAY)
+  return day + (t >= at(day * DAY, 23, europe) ? 1 : 0)
+}
+export const nights = (from: number, to: number) => Math.max(0, nightsBy(to) - nightsBy(from))
 
 // Wielkanoc według wzoru Gaussa, dobrego do 2048 roku.
 const easter = (year: number) => {

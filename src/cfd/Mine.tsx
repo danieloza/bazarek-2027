@@ -4,15 +4,61 @@ import { part, whole } from './deal'
 import { orderName, type Desk, type View } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
 import { Icon, toned } from './Icon'
-import { levelFor, profit, shareAt, type Position } from './ledger'
+import { LEAST, levelFor, profit, shareAt, type Position } from './ledger'
 import { assetOf } from './market'
 import { Item, Menu } from './Pop'
 import { percent } from '../model'
 import { Step } from './Step'
 
 const lists = { sl: [-0.25, -0.5, -0.75], tp: [0.5, 1, 2] }
+const trails = [0.1, 0.25, 0.5]
+// Zamyka część pozycji po bieżącym kursie. Reszta gra dalej na tych samych warunkach.
+function Slice({ desk, p, pnl, frozen }: { desk: Desk; p: Position; pnl: number; frozen: boolean }) {
+  const { name } = assetOf(p.asset)
+  return (
+    <Menu
+      name={`Część pozycji, ${name}`}
+      className="desk-guard"
+      icon="½"
+      pop="guard"
+      disabled={frozen || p.stake < 2 * LEAST}
+    >
+      {(close) => (
+        <>
+          <h3>Zamknij część</h3>
+          {[0.25, 0.5, 0.75].map((n) => (
+            <Item
+              key={n}
+              text={`${n * 100}% pozycji`}
+              note={gain(pnl * n, 2)}
+              disabled={p.stake * Math.min(n, 1 - n) < LEAST}
+              run={() => {
+                desk.close(p.id, n)
+                close()
+              }}
+            />
+          ))}
+          <p>Reszta gra dalej z tą samą ceną wejścia i dźwignią.</p>
+        </>
+      )}
+    </Menu>
+  )
+}
 // Stop loss albo take profit otwartej pozycji. Krok to 5% wkładu.
-function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | 'tp'; now?: number }) {
+function Guard({
+  desk,
+  p,
+  kind,
+  now,
+  off,
+}: {
+  desk: Desk
+  p: Position
+  kind: 'sl' | 'tp'
+  now?: number
+  // Zanim silnik sprawdzi, co cena zrobiła z pozycją podczas przerwy, poziomów nie da się ruszyć.
+  off: boolean
+}) {
   const value = p[kind],
     asset = assetOf(p.asset),
     name = kind === 'sl' ? 'Stop loss' : 'Take profit',
@@ -28,6 +74,7 @@ function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | '
       icon={kind.toUpperCase()}
       text={value !== undefined && <b>{part(value)}</b>}
       pop="guard"
+      disabled={off}
     >
       {(close) => (
         <>
@@ -43,6 +90,7 @@ function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | '
               <p>
                 Pozycja zamknie się przy {quote(levelFor(p, value), asset)}, z wynikiem{' '}
                 {gain(value * p.stake, (value * p.stake) % 1 ? 2 : 0)}.
+                {kind === 'sl' && p.trail && ` Poziom idzie za ceną w odstępie ${part(p.trail).slice(1)} wkładu.`}
               </p>
             </>
           )}
@@ -51,7 +99,7 @@ function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | '
               <button
                 type="button"
                 key={n}
-                aria-pressed={n === value}
+                aria-pressed={n === value && !(kind === 'sl' && p.trail)}
                 disabled={n < least || n > most}
                 onClick={() => put(n)}
               >
@@ -59,6 +107,24 @@ function Guard({ desk, p, kind, now }: { desk: Desk; p: Position; kind: 'sl' | '
               </button>
             ))}
           </div>
+          {kind === 'sl' && (
+            <>
+              <h3>Kroczący, odstęp od najlepszego wyniku</h3>
+              <div className="desk-pick" role="group" aria-label="Kroczący stop loss">
+                {trails.map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    aria-pressed={n === p.trail}
+                    disabled={now === undefined || now - n < -0.95}
+                    onClick={() => desk.guard(p.id, { trail: n })}
+                  >
+                    {part(n).slice(1)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           {value !== undefined && (
             <Item
               text={kind === 'sl' ? 'Usuń stop loss' : 'Usuń take profit'}
@@ -100,7 +166,8 @@ export function Mine({
       { price, open: trading, feed } = view.quotes.get(p.asset)!,
       pnl = now(p),
       burn = levelFor(p, -1),
-      lost = view.waiting.has(p.asset) || feed !== 'on',
+      off = view.waiting.has(p.asset),
+      lost = off || feed !== 'on',
       frozen = lost || !trading
     return (
       <li key={p.id} className={frozen ? 'frozen' : undefined}>
@@ -133,9 +200,11 @@ export function Mine({
                 : burn > 0 && price
                   ? `Wejście ${quote(p.entry, asset)}. Do margin call brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
                   : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
+            {!!p.paid && ` Noce: ${gain(-p.paid * p.stake, 2)}.`}
           </span>
-          <Guard {...{ desk, p }} kind="sl" now={price && shareAt(p, price)} />
-          <Guard {...{ desk, p }} kind="tp" now={price && shareAt(p, price)} />
+          <Slice {...{ desk, p, pnl, frozen }} />
+          <Guard {...{ desk, p, off }} kind="sl" now={price && shareAt(p, price)} />
+          <Guard {...{ desk, p, off }} kind="tp" now={price && shareAt(p, price)} />
         </small>
       </li>
     )
