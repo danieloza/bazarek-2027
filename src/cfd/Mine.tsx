@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { reasons, side, Tabs } from './Board'
-import { part, whole } from './deal'
-import { orderName, type Desk, type View } from './engine'
+import { part, whole, type Acts, type Scene } from './deal'
+import { orderName } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
 import { Icon, toned } from './Icon'
 import { LEAST, levelFor, profit, shareAt, type Position } from './ledger'
@@ -13,7 +13,7 @@ import { Step } from './Step'
 const lists = { sl: [-0.25, -0.5, -0.75], tp: [0.5, 1, 2] }
 const trails = [0.1, 0.25, 0.5]
 // Zamyka część pozycji po bieżącym kursie. Reszta gra dalej na tych samych warunkach.
-function Slice({ desk, p, pnl, frozen }: { desk: Desk; p: Position; pnl: number; frozen: boolean }) {
+function Slice({ desk, p, pnl, frozen }: { desk: Acts; p: Position; pnl: number; frozen: boolean }) {
   const { name } = assetOf(p.asset)
   return (
     <Menu
@@ -52,7 +52,7 @@ function Guard({
   now,
   off,
 }: {
-  desk: Desk
+  desk: Acts
   p: Position
   kind: 'sl' | 'tp'
   now?: number
@@ -147,12 +147,15 @@ export function Mine({
   pick,
   tab,
   setTab,
+  stamp = (t) => `${day(t)}, ${clock(t)}`,
 }: {
-  desk: Desk
-  view: View
+  desk: Acts
+  view: Scene
   pick: (id: string) => void
   tab: Shelf
   setTab: (tab: Shelf) => void
+  // Podpis chwili zamknięcia. W treningu data jest zasłonięta.
+  stamp?: (t: number) => string
 }) {
   const { open, closed, orders } = view.account
   const [all, setAll] = useState(false)
@@ -302,15 +305,16 @@ export function Mine({
                     <span>
                       <b>{asset.name}</b>
                       <small>
-                        {side(p)}, {reasons[p.why]}
+                        {side(p)},{' '}
+                        {view.account.round === 'trening' && p.why === 'round'
+                          ? 'koniec treningu'
+                          : reasons[p.why]}
                       </small>
                     </span>
                   </button>
                   <p className={toned(p.pnl)}>
                     <b>{gain(p.pnl, 2)}</b>
-                    <small>
-                      {day(p.end)}, {clock(p.end)}
-                    </small>
+                    <small>{stamp(p.end)}</small>
                   </p>
                 </li>
               )

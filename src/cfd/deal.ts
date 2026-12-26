@@ -1,10 +1,16 @@
-import type { View } from './engine'
-import { orderName } from './engine'
+import { useState } from 'react'
+import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
 import { lagOf, markets, nextOpen } from './hours'
 import { entryFor, levelFor, type Order } from './ledger'
-import type { Asset } from './market'
+import { assetOf, type Asset } from './market'
+
+// To, czego wykres, zlecenie i lista pozycji potrzebują od gry. Trening na historii daje im to samo, tylko bez
+// alarmów cenowych.
+export type Scene = Pick<View, 'account' | 'quotes' | 'waiting' | 'alerts' | 'now'>
+export type Acts = Pick<Desk, 'open' | 'place' | 'close' | 'guard' | 'shift' | 'cancel'> &
+  Partial<Pick<Desk, 'ring' | 'unring'>>
 
 // Zlecenie w przygotowaniu. Formularz, przyciski na wykresie i przeciągane linie zmieniają to samo.
 export type Draft = Omit<Order, 'asset'>
@@ -30,7 +36,7 @@ export const part = (n?: number) =>
 // Kwota wkładu bez groszy, gdy jest okrągła.
 export const whole = (n: number) => dollars(n, n % 1 ? 2 : 0)
 
-const opening = ({ market }: Asset, { now }: View) => when(nextOpen(market!, now), now)
+const opening = ({ market }: Asset, { now }: Scene) => when(nextOpen(market!, now), now)
 // Co jest nie tak ze źródłem kursu. Krypto idzie z innego miejsca niż reszta.
 const trouble = ({ pair }: Asset, off: boolean) =>
   offline
@@ -43,7 +49,7 @@ const trouble = ({ pair }: Asset, off: boolean) =>
         ? 'Yahoo Finance nie odpowiada'
         : 'Czekam na świeży kurs z giełdy'
 // Jednym zdaniem, dlaczego nie da się teraz kupić ani sprzedać.
-export function whyClosed(asset: Asset, view: View) {
+export function whyClosed(asset: Asset, view: Scene) {
   const { open, feed } = view.quotes.get(asset.id)!
   if (!open && !offline) return `${markets[asset.market!].shut}. Otwarcie ${opening(asset, view)}.`
   return feed === 'on' ? '' : trouble(asset, feed === 'off') + '.'
@@ -78,3 +84,39 @@ export const nudge = (asset: Asset, price: number, way: number) => {
   return Number(((Math.round(price / tick) + way) * tick).toFixed(asset.digits))
 }
 export const at = (asset: Asset, price: number) => quote(price, asset)
+
+// Zlecenie w przygotowaniu na każdym instrumencie. placed: gracz właśnie złożył zlecenie stop albo limit.
+export function useDeals(view: Scene, desk: Acts, placed: () => void) {
+  const [draft, setDraft] = useState<Draft>({ long: true, stake: 1000, lever: 20 })
+  // Zlecenie stop albo limit, które gracz właśnie ustawia na wykresie.
+  const [aim, setAim] = useState<{ asset: string; price: number } | null>(null)
+  const dealOf = (id: string): Deal => {
+    const asset = assetOf(id),
+      { account } = view,
+      { price, open } = view.quotes.get(id)!,
+      closed = whyClosed(asset, view)
+    return {
+      ...{ asset, price, closed, draft },
+      asleep: !open,
+      live: !closed && !view.waiting.has(id),
+      cash: account.cash,
+      out: !!account.out,
+      // Kroczący stop loss trzyma odstęp taki, jak wybrana strata.
+      change: (part) =>
+        setDraft((old) => {
+          const next = { ...old, ...part }
+          return next.trail ? { ...next, trail: next.sl! < 0 ? -next.sl! : undefined } : next
+        }),
+      aim: aim?.asset === id ? aim.price : null,
+      target: (price) => setAim(price === null ? null : { asset: id, price }),
+      open: (long) => desk.open({ ...draft, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
+      place: () => {
+        if (!aim) return
+        desk.place({ ...draft, asset: id, stake: Math.min(draft.stake, account.cash) }, aim.price)
+        setAim(null)
+        placed()
+      },
+    }
+  }
+  return { dealOf, drop: () => setAim(null) }
+}

@@ -28,9 +28,9 @@ import {
   again,
   bill,
   closePosition,
-  entryFor,
   firstTouch,
   fresh,
+  guardPosition,
   isStop,
   levelFor,
   openPosition,
@@ -39,11 +39,13 @@ import {
   returnOf,
   roundAt,
   shareAt,
+  shiftOrder,
   triesOf,
   worth,
   type Account,
   type Alert,
   type Event,
+  type Guard,
   type Order,
   type Pending,
   type Position,
@@ -740,23 +742,12 @@ function createDesk(nick: string) {
       recount(now)
       publish()
     },
-    // Stop loss i take profit jako część wkładu. Nie dają się ustawić tak, żeby zadziałały od razu.
-    // Kroczący stop loss dostaje odstęp od obecnego wyniku, a ręcznie ustawiony poziom znowu stoi w miejscu.
-    guard(id: string, change: Pick<Position, 'sl' | 'tp' | 'trail'>) {
-      const now = Date.now()
-      settle(now)
+    guard(id: string, change: Guard) {
+      settle(Date.now())
       const p = account.open.find((p) => p.id === id),
         price = p && livePrice(assetOf(p.asset))
       if (!p || !price || waiting.has(p.asset)) return
-      const at = shareAt(p, price),
-        round = (n: number) => Math.round(n * 1e4) / 1e4,
-        next: Position = { ...p, ...change }
-      if (change.trail) next.sl = at - change.trail
-      else if ('sl' in change) next.trail = undefined
-      if (next.sl !== undefined) next.sl = round(clamp(next.sl, -0.99, Math.max(-0.99, at - 0.01)))
-      if (next.tp !== undefined)
-        next.tp = round(clamp(next.tp, at + 0.01, p.long ? 1000 : Math.max(at + 0.01, p.lever * 0.95)))
-      account = { ...account, open: account.open.map((other) => (other === p ? next : other)) }
+      account = guardPosition(account, id, change, price)
       save()
       publish()
     },
@@ -782,20 +773,13 @@ function createDesk(nick: string) {
       save()
       publish()
     },
-    // Przesunięte zlecenie może zmienić się z limitu w stop i odwrotnie.
     shift(id: string, price: number) {
       const now = Date.now()
       settle(now)
-      account = {
-        ...account,
-        orders: account.orders.map((order) => {
-          const asset = assetOf(order.asset),
-            rate = livePrice(asset)
-          return order.id === id && rate && price > 0
-            ? { ...order, price, above: price > entryFor(order, rate), at: now, seen: priceTime(asset, now)! }
-            : order
-        }),
-      }
+      const order = account.orders.find((order) => order.id === id),
+        asset = order && assetOf(order.asset),
+        rate = asset && livePrice(asset)
+      if (rate) account = shiftOrder(account, id, price, rate, now, priceTime(asset, now)!)
       save()
       publish()
     },

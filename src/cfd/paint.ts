@@ -42,6 +42,8 @@ export type Scene = {
   shade: { w: number; h: number }
   // Jeden z kilku wykresów naraz: opis świecy pokazuje się dopiero pod kursorem.
   small: boolean
+  // Początek historii w treningu. Zamiast dat stoją wtedy numery dni, liczone od tej chwili.
+  origin?: number
   // Czy rynek jest otwarty.
   open: boolean
   // Linia, którą gracz właśnie przesuwa.
@@ -68,8 +70,10 @@ const part = (t: number, pace: number) => {
   return Math.floor((day.getUTCFullYear() * 12 + day.getUTCMonth()) / (pace / MONTH))
 }
 const year = (t: number) => String(new Date(t).getUTCFullYear())
+export const nthDay = (t: number, origin: number) => `dzień ${Math.floor((t - origin) / DAY) + 1}`
 // Która to świeca, słowami. Świece od dnia wzwyż zaczynają się o północy czasu uniwersalnego.
-const named = (t: number, step: number) => {
+const named = (t: number, step: number, origin?: number) => {
+  if (origin !== undefined) return nthDay(t, origin) + (step < DAY ? `, ${clock(t)}` : '')
   if (step < DAY) return `${day(t)}, ${clock(t)}`
   if (step < MONTH) return `${step === WEEK ? 'tydzień od ' : ''}${day(t)} ${year(t)}`
   return step < YEAR ? `${month(t)} ${year(t)}` : year(t)
@@ -377,7 +381,14 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     if (part(before, tempo) === part(own, tempo) || px < free || px > shore) continue
     const fresh = bigger > 0 && part(before, bigger) !== part(own, bigger),
       small = tempo < DAY ? clock : tempo < MONTH ? day : shortMonth,
-      text = tempo >= YEAR || (fresh && bigger === YEAR) ? year(own) : fresh ? day(t) : small(t),
+      text =
+        scene.origin !== undefined && (fresh || tempo >= DAY)
+          ? nthDay(t, scene.origin)
+          : tempo >= YEAR || (fresh && bigger === YEAR)
+            ? year(own)
+            : fresh
+              ? day(t)
+              : small(t),
       half = g.measureText(text).width / 2
     if (px - half < 2 * u || (scene.foot && px + half > shore)) continue
     free = px + half + 26 * u
@@ -711,7 +722,7 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     tag(pointer!.y, words(value(pointer!.y)), '#ffffff')
   }
   font(700, 11.5)
-  const moment = named(c.t, step),
+  const moment = named(c.t, step, scene.origin),
     size = wide(moment) + 14 * u,
     start = clamp(x(aimed) - size / 2, 0, Math.min(right, w - scene.foot - 4 * u) - size)
   g.fillStyle = 'white'

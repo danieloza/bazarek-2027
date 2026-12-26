@@ -1,0 +1,304 @@
+/* Trening na historii. Układ, zlecenie i lista pozycji są te same co w grze (desk.css). */
+.drill-back {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(32 * var(--u));
+  padding: 0 calc(13 * var(--u)) 0 calc(9 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: var(--well);
+  font-size: calc(13 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.drill-back:hover {
+  background: var(--rise);
+}
+.drill-back svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+/* Wybór instrumentu i chwili */
+.drill-set {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 560px) minmax(0, 400px);
+  position: relative;
+  align-content: center;
+  justify-content: center;
+  gap: calc(28 * var(--u)) calc(64 * var(--u));
+  min-height: 0;
+  padding: calc(16 * var(--u));
+  overflow-y: auto;
+}
+/* Linia rysuje się od lewej i zatrzymuje w miejscu, w którym zacznie grać gracz. */
+.drill-ghost {
+  position: absolute;
+  z-index: 0;
+  inset: auto 44% 3% 0;
+  height: 52%;
+  color: #cfc5ff;
+  opacity: 0.32;
+  pointer-events: none;
+}
+.drill-ghost svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.drill-ghost path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.drill-ghost i {
+  position: absolute;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(50%, -50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drill-ghost {
+    clip-path: inset(-20px 100% -20px 0);
+    animation: drill-ghost 1.4s cubic-bezier(0.3, 0, 0.2, 1) 0.15s forwards;
+  }
+  @keyframes drill-ghost {
+    to {
+      clip-path: inset(-20px -20px -20px 0);
+    }
+  }
+}
+.drill-set > :not(.drill-ghost) {
+  position: relative;
+  z-index: 1;
+}
+.drill-lead {
+  align-self: center;
+  font-size: calc(16 * var(--u));
+  line-height: 1.5;
+  color: #dddbe6;
+}
+.drill-lead h2 {
+  margin-bottom: calc(18 * var(--u));
+  font: 400 calc(68 * var(--u)) / 1.12 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: white;
+}
+.drill-lead p + p {
+  margin-top: calc(8 * var(--u));
+}
+.drill-lead h3 {
+  margin: calc(26 * var(--u)) 0 calc(6 * var(--u));
+  font-size: calc(14 * var(--u));
+  font-weight: 750;
+  color: white;
+}
+.drill-lead li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(5 * var(--u)) 0;
+  font-size: calc(14 * var(--u));
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.drill-lead li span {
+  flex: 1;
+  min-width: 0;
+}
+.drill-lead li small {
+  display: block;
+}
+.drill-set .desk-ticket {
+  --u: calc(1.12 * var(--size));
+  align-self: center;
+  gap: calc(16 * var(--u));
+  padding: calc(16 * var(--u));
+  border-radius: calc(20 * var(--u));
+}
+.drill-set .desk-field {
+  gap: calc(6 * var(--u));
+}
+.drill-set .desk-pick button,
+.drill-box {
+  height: calc(36 * var(--u));
+}
+.drill-set .desk-open {
+  height: calc(46 * var(--u));
+}
+.drill-box {
+  width: 100%;
+  padding: 0 calc(12 * var(--u));
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  background: white;
+  color: var(--ink);
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+}
+
+/* Odtwarzacz pod wykresem */
+.drill-reel {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u));
+}
+.drill-track {
+  position: absolute;
+  inset: 0 calc(8 * var(--u)) auto;
+  height: calc(4 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: var(--well);
+  overflow: hidden;
+}
+.drill-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #cfc5ff;
+}
+.drill-reel > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(32 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--well);
+  font-size: calc(13 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.drill-reel > button:not(:disabled):hover {
+  background: var(--rise);
+}
+.drill-reel > button:disabled {
+  opacity: 0.45;
+}
+.drill-reel > .drill-next {
+  background: #cfc5ff;
+  color: var(--ink);
+}
+.drill-reel > .drill-next:not(:disabled):hover {
+  background: white;
+}
+.drill-reel svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+.drill-reel p {
+  flex: 1;
+  min-width: 0;
+  padding: 0 calc(8 * var(--u));
+  font-size: calc(13 * var(--u));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.drill-reel p span {
+  display: block;
+}
+
+/* Podsumowanie zajmuje miejsce zlecenia. */
+.drill-end {
+  outline: none;
+  overflow-y: auto;
+}
+.drill-end.won {
+  background: var(--acid);
+}
+.drill-end h2 {
+  font-size: calc(58 * var(--u));
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.drill-end dl {
+  display: grid;
+  gap: calc(3 * var(--u));
+  margin: calc(4 * var(--u)) 0 calc(6 * var(--u));
+}
+.drill-end dl > div {
+  display: flex;
+  justify-content: space-between;
+}
+.drill-end dd {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.drill-end button:not(.desk-open) {
+  height: calc(36 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #10101518;
+  font-size: calc(13.5 * var(--u));
+  font-weight: 700;
+}
+.drill-end button:not(.desk-open):hover {
+  background: #1010152e;
+}
+
+@media (min-width: 1140px) {
+  .desk.drill {
+    padding-left: calc(10 * var(--u));
+  }
+}
+@media (max-width: 1139px) {
+  .drill .desk-top h1 {
+    text-align: right;
+  }
+  .drill-set {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: calc(10 * var(--u)) 0;
+  }
+  .drill-ghost {
+    inset: calc(6 * var(--u)) 0 auto;
+    height: calc(300 * var(--u));
+    opacity: 0.16;
+  }
+  .drill-lead h2 {
+    font-size: calc(46 * var(--u));
+  }
+  .drill-set .desk-ticket {
+    --u: var(--size);
+  }
+  .drill-set .desk-pick button,
+  .drill-box {
+    height: calc(44 * var(--u));
+  }
+  /* Safari powiększa stronę przy polu z mniejszym pismem. */
+  .drill-box {
+    font-size: 16px;
+  }
+}
+@media (max-width: 819px) {
+  .drill-reel {
+    flex-wrap: wrap;
+    padding-top: calc(14 * var(--u));
+  }
+  .drill-reel > button {
+    height: calc(42 * var(--u));
+  }
+  .drill-reel > :is(.drill-next, .drill-next + button) {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .drill-reel .desk-tabs {
+    flex: 1 1 auto;
+  }
+  .drill-reel p {
+    order: 1;
+    flex-basis: 100%;
+    padding: calc(2 * var(--u)) calc(4 * var(--u));
+  }
+}

@@ -3,17 +3,17 @@ import { Bell, ChevronDown, Minus, MoonStar, ShoppingCart } from 'lucide-react'
 import { percent } from '../model'
 import { side } from './Board'
 import { Chart, useCandles, type Level } from './Chart'
-import { atPart, entryOf, kindOf, nudge, part, whole, type Deal } from './deal'
-import { orderName, type Desk, type View } from './engine'
+import { atPart, entryOf, kindOf, nudge, part, whole, type Acts, type Deal, type Scene } from './deal'
+import { orderName } from './engine'
 import { offline } from './feed'
 import { amount, gain, lever, quote } from './format'
 import { Icon, toned } from './Icon'
 import { levelFor, profit, shareAt } from './ledger'
 import { intervals, type Cell as Place, type Look } from './look'
-import { assetOf } from './market'
+import { assetOf, type Candle } from './market'
 import { clamp } from './math'
 import { Item, Menu } from './Pop'
-import { boardOf, inksOf, shapeId } from './shapes'
+import { boardOf, DRILL, inksOf, shapeId } from './shapes'
 import { compute, tryOut, type Trial } from './studies'
 import type { Hand } from './Tools'
 import { Aim, Trade } from './Trade'
@@ -59,9 +59,11 @@ export function Cell({
   peek,
   setPeek,
   report,
+  tape,
+  over = false,
 }: {
-  desk: Desk
-  view: View
+  desk: Acts
+  view: Scene
   look: Look
   change: (part: Partial<Look>) => void
   place: Place
@@ -79,12 +81,16 @@ export function Cell({
   setPeek: (long: boolean | null) => void
   // Wynik wybranej strategii na tych świecach.
   report: (trial?: Trial & { bars: number; span: number }) => void
+  // Odsłonięte świece z treningu na historii. Bez nich wykres bierze świece z giełdy.
+  tape?: Candle[]
+  // Trening się skończył, więc daty na osi są już prawdziwe.
+  over?: boolean
 }) {
   const asset = assetOf(place.asset),
     id = asset.id,
     { price, day, open: trading, feed } = view.quotes.get(id)!
   const { account, alerts } = view
-  const { list, failed } = useCandles(asset, +place.step, view.now)
+  const { list, failed } = useCandles(asset, +place.step, view.now, tape)
   const end = list?.[list.length - 1]
   const shows = !look.hide.includes('studies')
   const studies = useMemo(
@@ -222,8 +228,11 @@ export function Cell({
           side: 'right',
           pin: {
             text: () => <Bell />,
-            move: (level) => desk.ring(id, level, alert.id),
-            shut: { name: `Usuń alarm przy ${quote(alert.price, asset)}`, run: () => desk.unring(alert.id) },
+            move: (level) => desk.ring?.(id, level, alert.id),
+            shut: {
+              name: `Usuń alarm przy ${quote(alert.price, asset)}`,
+              run: () => desk.unring?.(alert.id),
+            },
           },
         })
       }
@@ -328,17 +337,19 @@ export function Cell({
     )
     return (
       <>
-        <Item
-          icon={<Bell />}
-          text="Ustaw alarm"
-          note={quote(at, asset)}
-          run={() => {
-            desk.ring(id, at)
-            if (look.hide.includes('alerts'))
-              change({ hide: look.hide.filter((layer) => layer !== 'alerts') })
-            close()
-          }}
-        />
+        {desk.ring && (
+          <Item
+            icon={<Bell />}
+            text="Ustaw alarm"
+            note={quote(at, asset)}
+            run={() => {
+              desk.ring!(id, at)
+              if (look.hide.includes('alerts'))
+                change({ hide: look.hide.filter((layer) => layer !== 'alerts') })
+              close()
+            }}
+          />
+        )}
         {order(true)}
         {order(false)}
         <Item
@@ -346,7 +357,7 @@ export function Cell({
           text="Narysuj linię"
           note={quote(at, asset)}
           run={() => {
-            const board = boardOf(id)
+            const board = boardOf(tape ? DRILL : id)
             board.set([
               ...board.view(),
               { id: shapeId(), kind: 'level', color: inksOf[0], dots: [{ t: view.now, p: at }] },
@@ -406,9 +417,10 @@ export function Cell({
         <Chart
           {...{ asset, list, look, change, levels, studies, hand, take, active, fresh, offer }}
           step={+place.step}
-          open={trading && feed === 'on'}
+          open={trading && feed === 'on' && !over}
           signals={shows ? (trial?.signals ?? []) : []}
           small={many}
+          drill={!!tape}
         >
           {quick && <Trade {...{ deal, aimed }} small={many} peek={setPeek} />}
           {active && <Aim deal={deal} />}

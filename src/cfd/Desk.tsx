@@ -23,7 +23,7 @@ import { percent } from '../model'
 import { Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
 import { primeCandles } from './Chart'
-import { originOf, sourceOf, whyClosed, type Deal, type Draft } from './deal'
+import { originOf, sourceOf, useDeals } from './deal'
 import { Alarms, Hours, News, Sheet } from './Drawers'
 import { deskOf, type Desk as Store, type View } from './engine'
 import { date, dollars, quote, remaining } from './format'
@@ -48,6 +48,7 @@ import {
 import { Looks } from './Looks'
 import { assetOf } from './market'
 import { Mine, type Shelf } from './Mine'
+import { Practice } from './Practice'
 import { noticesOf, unread } from './notices'
 import { Item, Menu, useLeave } from './Pop'
 import { Rail, Signal, useLink, type Drawer, type Goal } from './Rail'
@@ -116,12 +117,15 @@ function Floor({
   nick,
   doors,
   fresh,
+  practise,
 }: {
   desk: Store
   view: View
   nick: string
   doors: Doors
   fresh: boolean
+  // Otwiera trening na historii, od instrumentu z wykresu.
+  practise: (asset: string, from?: Element) => void
 }) {
   const { account, round, now, burn } = view
   const notices = noticesOf(nick),
@@ -134,9 +138,6 @@ function Floor({
     setLook(latest.current)
     saveLook(latest.current)
   }
-  const [draft, setDraft] = useState<Draft>({ long: true, stake: 1000, lever: 20 })
-  // Zlecenie stop albo limit, które gracz właśnie ustawia na wykresie.
-  const [aim, setAim] = useState<{ asset: string; price: number } | null>(null)
   const [peek, setPeek] = useState<boolean | null>(null)
   const [who, setWho] = useState('')
   const [dressing, setDressing] = useState(false)
@@ -149,6 +150,7 @@ function Floor({
   const [drawer, setDrawer] = useState<Drawer | ''>('')
   const [pocket, setPocket] = useState(false)
   const [shelf, setShelf] = useState<Shelf>('open')
+  const { dealOf, drop } = useDeals(view, desk, () => setShelf('orders'))
   const [trial, setTrial] = useState<Report>()
   const on = (panel: Panel) => !look.off.includes(panel)
   const below = on('mine') || on('rank')
@@ -168,7 +170,7 @@ function Floor({
     dress({ cells: latest.current.cells.map((c, j) => (j === i ? { ...c, ...part } : c)) })
   const choose = (id: string) => {
     setCell(active, { asset: id })
-    setAim(null)
+    drop()
   }
   // Wykres znowu wygląda jak na początku. Rysunki, wskaźniki, pozycje, instrument i czas świecy zostają.
   const untangle = () => {
@@ -182,33 +184,6 @@ function Floor({
   useEffect(() => {
     if (asked) choose(asked.asset)
   }, [asked])
-  const dealOf = (id: string): Deal => {
-    const asset = assetOf(id),
-      { price, open } = view.quotes.get(id)!,
-      closed = whyClosed(asset, view)
-    return {
-      ...{ asset, price, closed, draft },
-      asleep: !open,
-      live: !closed && !view.waiting.has(id),
-      cash: account.cash,
-      out: !!account.out,
-      // Kroczący stop loss trzyma odstęp taki, jak wybrana strata.
-      change: (part) =>
-        setDraft((old) => {
-          const next = { ...old, ...part }
-          return next.trail ? { ...next, trail: next.sl! < 0 ? -next.sl! : undefined } : next
-        }),
-      aim: aim?.asset === id ? aim.price : null,
-      target: (price) => setAim(price === null ? null : { asset: id, price }),
-      open: (long) => desk.open({ ...draft, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
-      place: () => {
-        if (!aim) return
-        desk.place({ ...draft, asset: id, stake: Math.min(draft.stake, account.cash) }, aim.price)
-        setAim(null)
-        setShelf('orders')
-      },
-    }
-  }
   const deal = dealOf(asset.id)
 
   const reveal = (panel: 'mine' | 'rank') => {
@@ -227,6 +202,8 @@ function Floor({
     else if (goal === 'about') doors.about()
     else if (goal === 'account') doors.account()
     else if (goal === 'logout') doors.logout()
+    else if (goal === 'drill')
+      practise(asset.id, document.querySelector(`.desk-rail:not(.pocket) [data-goal='drill']`) ?? undefined)
     else if (goal === 'mine' || goal === 'rank') {
       if (goal === 'mine') setShelf('open')
       reveal(goal)
@@ -553,6 +530,13 @@ function Floor({
                 <button type="button" className="desk-open" onClick={desk.again}>
                   Zacznij podejście nr {triesOf(account) + 1}
                 </button>
+                <button
+                  type="button"
+                  className="desk-link"
+                  onClick={(e) => practise(asset.id, e.currentTarget)}
+                >
+                  Poćwicz najpierw na historii
+                </button>
                 <p>
                   Albo poczekaj na nową rundę, {date(round.to)}. Zostało {remaining(round.to - now)}.
                 </p>
@@ -602,6 +586,18 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
   const [desk] = useState(() => deskOf(nick))
   const view = useSyncExternalStore(desk.subscribe, desk.view)
   const [fresh, setFresh] = useState(false)
+  // Instrument, od którego zaczyna się trening na historii. Bez niego widać grę.
+  const [drill, setDrill] = useState('')
+  const swap = (asset: string, from?: Element) =>
+    void dip(
+      () => {
+        setDrill(asset)
+        setFresh(false)
+        scrollTo({ top: 0, behavior: 'instant' })
+      },
+      () => {},
+      from,
+    )
   useEffect(() => desk.run(), [desk])
   if (!view.accepted)
     return (
@@ -622,5 +618,6 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
         }}
       />
     )
-  return <Floor {...{ desk, view, nick, doors, fresh }} />
+  if (drill) return <Practice first={drill} leave={(from) => swap('', from)} />
+  return <Floor {...{ desk, view, nick, doors, fresh }} practise={swap} />
 }

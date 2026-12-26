@@ -1,6 +1,7 @@
 import { midnight } from '../stage'
 import { nights } from './hours'
 import { assetOf, entryPrice, exitPrice, type Asset, type Span } from './market'
+import { clamp } from './math'
 
 // Zasady rachunku. Każda pozycja ma osobny wkład, więc strata nigdy nie przekracza wkładu.
 export const START = 10_000
@@ -195,6 +196,39 @@ export function placeOrder(
   const above = price > entryFor(order, mid)
   const pending: Pending = { ...order, stake, price, above, id: named(account, now), at: now, seen }
   return { ...account, orders: [pending, ...account.orders] }
+}
+
+// Przesunięte zlecenie może zmienić się z limitu w stop i odwrotnie.
+export const shiftOrder = (
+  account: Account,
+  id: string,
+  price: number,
+  mid: number,
+  now: number,
+  seen = now,
+) => ({
+  ...account,
+  orders: account.orders.map((order) =>
+    order.id === id && mid > 0 && price > 0
+      ? { ...order, price, above: price > entryFor(order, mid), at: now, seen }
+      : order,
+  ),
+})
+export type Guard = Pick<Position, 'sl' | 'tp' | 'trail'>
+// Stop loss i take profit jako część wkładu. Nie dają się ustawić tak, żeby zadziałały od razu.
+// Kroczący stop loss dostaje odstęp od obecnego wyniku, a ręcznie ustawiony poziom znowu stoi w miejscu.
+export function guardPosition(account: Account, id: string, change: Guard, mid: number): Account {
+  const p = account.open.find((p) => p.id === id)
+  if (!p || !(mid > 0)) return account
+  const at = shareAt(p, mid),
+    round = (n: number) => Math.round(n * 1e4) / 1e4,
+    next: Position = { ...p, ...change }
+  if (change.trail) next.sl = at - change.trail
+  else if ('sl' in change) next.trail = undefined
+  if (next.sl !== undefined) next.sl = round(clamp(next.sl, -0.99, Math.max(-0.99, at - 0.01)))
+  if (next.tp !== undefined)
+    next.tp = round(clamp(next.tp, at + 0.01, p.long ? 1000 : Math.max(at + 0.01, p.lever * 0.95)))
+  return { ...account, open: account.open.map((other) => (other === p ? next : other)) }
 }
 
 // Cena wykonania poziomu, do którego kurs idzie w górę albo w dół. Gdy po przerwie cena otworzyła się

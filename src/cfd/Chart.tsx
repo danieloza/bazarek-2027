@@ -21,6 +21,7 @@ import { paint, type Line, type Painted } from './paint'
 import { Floating } from './Pop'
 import {
   boardOf,
+  DRILL,
   dotAt,
   drawings,
   forecast,
@@ -50,14 +51,16 @@ export const primeCandles = (asset: Asset, step: number) =>
 
 // Świece wybranego instrumentu. Przychodzą z giełdy i od tej chwili rosną z każdym nowym kursem. Na osi stoi
 // czas giełdy, także tam, gdzie kurs dociera później.
-export function useCandles(asset: Asset, step: number, now: number) {
+export function useCandles(asset: Asset, step: number, now: number, tape?: Candle[]) {
   const key = keyOf(asset, step)
   const [real, setReal] = useState(() => {
     const list = primed.get(key)
     return list && { key, list }
   })
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useState(''),
+    taped = !!tape
   useEffect(() => {
+    if (taped) return
     let gone = false,
       misses = 0,
       timer: ReturnType<typeof setTimeout>
@@ -87,8 +90,9 @@ export function useCandles(asset: Asset, step: number, now: number) {
       gone = true
       clearTimeout(timer)
     }
-  }, [asset, step, key])
+  }, [asset, step, key, taped])
   return useMemo(() => {
+    if (tape) return { list: tape, failed: false }
     if (real?.key !== key) return { list: undefined, failed: failed === key }
     const { list } = real,
       last = list[list.length - 1],
@@ -107,7 +111,7 @@ export function useCandles(asset: Asset, step: number, now: number) {
       last.c = price
     }
     return { list, failed: false }
-  }, [asset, step, now, real, key, failed])
+  }, [asset, step, now, real, key, failed, tape])
 }
 
 // Etykieta linii: opis zmienia się razem z ceną, gdy gracz ją przeciąga.
@@ -143,6 +147,7 @@ export function Chart({
   hand,
   take,
   small = false,
+  drill = false,
   active = true,
   fresh = 0,
   offer,
@@ -161,6 +166,8 @@ export function Chart({
   hand: Hand
   take: (hand: Hand) => void
   small?: boolean
+  // Trening na historii: własna tablica rysunków, a zamiast dat numery dni.
+  drill?: boolean
   active?: boolean
   // Ile razy gracz zresetował ten wykres.
   fresh?: number
@@ -191,7 +198,7 @@ export function Chart({
   const [away, setAway] = useState(false)
   const [chosen, setChosen] = useState('')
   const [asked, setAsked] = useState<number | null>(null)
-  const board = boardOf(asset.id)
+  const board = boardOf(drill ? DRILL : asset.id)
   const shapes = useSyncExternalStore(board.subscribe, board.view)
   const price = list[list.length - 1].c
   const lines = levels.map(({ side, pin, ...line }): Line => ({
@@ -221,6 +228,7 @@ export function Chart({
       canvas.current,
       {
         ...{ asset, step, list, open, look, slot, pan, range, lines, studies, signals, chosen, shade, small },
+        origin: drill && open ? list[0].t : undefined,
         price: eased.current.price,
         shapes: sketch.current ? [...visible, sketch.current.shape] : visible,
         held: held?.id ?? '',

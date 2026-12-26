@@ -6,6 +6,7 @@ import {
   CircleHelp,
   CircleUserRound,
   Clock3,
+  GraduationCap,
   House,
   LogOut,
   NotebookPen,
@@ -48,7 +49,7 @@ export const Signal = ({ link }: { link: Link }) => (link.tone === 'bad' ? <Wifi
 
 export type Drawer = 'journal' | 'alarms' | 'news' | 'hours'
 const drawers = new Set<Goal>(['journal', 'alarms', 'news', 'hours'])
-export type Goal = 'start' | 'mine' | 'rank' | 'about' | 'look' | 'account' | 'logout' | Drawer
+export type Goal = 'start' | 'mine' | 'rank' | 'drill' | 'about' | 'look' | 'account' | 'logout' | Drawer
 
 // Boczny pasek. Na komputerze zwija się do ikon, a na mniejszym ekranie otwiera się z przycisku „Menu gry”.
 export function Rail({
@@ -107,6 +108,7 @@ export function Rail({
         {item('mine', <Briefcase />, 'Moje pozycje')}
         {item('rank', <Trophy />, 'Ranking')}
         {item('journal', <NotebookPen />, 'Dziennik')}
+        {item('drill', <GraduationCap />, 'Trening na historii')}
         <hr />
         {item('alarms', <BellRing />, 'Alarmy cenowe', alarms)}
         {item('news', <Bell />, 'Powiadomienia', news)}

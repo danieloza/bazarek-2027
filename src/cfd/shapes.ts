@@ -428,6 +428,8 @@ function createBoard(asset: string) {
   }
 }
 const boards = new Map<string, ReturnType<typeof createBoard>>()
+// Rysunki z treningu mają własną tablicę, bo na dzisiejszym wykresie nic by nie znaczyły.
+export const DRILL = 'trening'
 export function boardOf(asset: string) {
   let board = boards.get(asset)
   if (!board) boards.set(asset, (board = createBoard(asset)))
