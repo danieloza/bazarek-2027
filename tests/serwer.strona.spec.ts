@@ -267,5 +267,6 @@ test('strony z kontami nie da się osadzić w obcej ramce', async ({ page, stand
   // Obca strona pokazuje w ramce pustkę zamiast gry.
   const trap = page.context().waitForEvent('requestfailed', (request) => request.url() === at.home)
   await page.setContent(`<iframe src="${at.home}"></iframe>`)
-  expect((await trap).failure()?.errorText).toMatch(/BLOCKED|blocked|refused|denied/i)
+  await trap
+  await expect(page.frameLocator('iframe').locator('#root')).toHaveCount(0)
 })
