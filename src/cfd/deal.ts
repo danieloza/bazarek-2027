@@ -3,7 +3,7 @@ import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
 import { lagOf, markets, nextOpen } from './hours'
-import { entryFor, levelFor, leversOf, type Order } from './ledger'
+import { burnOf, entryFor, freeOf, levelFor, leversOf, type Mid, type Order } from './ledger'
 import { assetOf, type Asset } from './market'
 
 // To, czego wykres, zlecenie i lista pozycji potrzebują od gry. Trening na historii daje im to samo, tylko bez
@@ -24,7 +24,11 @@ export type Deal = {
   asleep: boolean
   // Kiedy serwer wykona zlecenie, jeśli nie od razu.
   later: string
+  // Wolne środki razem z zyskiem na papierze i to, co z nich jest naprawdę poza pozycjami.
   cash: number
+  own: number
+  // Poziom margin call po wejściu tym zleceniem. shared: zamknie cały rachunek, a nie tylko tę pozycję.
+  burnAt: (entry: number, long?: boolean) => { level: number; shared: boolean }
   out: boolean
   draft: Draft
   change: (part: Partial<Draft>) => void
@@ -33,6 +37,16 @@ export type Deal = {
   target: (price: number | null) => void
   open: (long: boolean) => void
   place: () => void
+}
+export const midIn =
+  ({ quotes }: Pick<Scene, 'quotes'>): Mid =>
+  ({ id }) =>
+    quotes.get(id)?.price
+// Wolne środki do pokazania. Zysk na papierze zmienia się co chwilę, więc liczy się w pełnych dolarach.
+export function moneyOf(view: Pick<Scene, 'account' | 'quotes'>) {
+  const own = Math.max(0, view.account.cash),
+    free = freeOf(view.account, midIn(view))
+  return { own, free: free > own ? Math.max(own, Math.floor(free)) : free }
 }
 export const part = (n?: number) =>
   n === undefined ? 'Brak' : (n > 0 ? '+' : '') + String(Math.round(n * 1000) / 10).replace('.', ',') + '%'
@@ -105,6 +119,7 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
       // Wybrana dźwignia zostaje w pamięci, a tu działa najwyższa dozwolona na tym instrumencie.
       own = { ...draft, lever: Math.min(draft.lever, Math.max(...leversOf(asset))) },
       { account } = view,
+      { free, own: cash } = moneyOf(view),
       { price, open } = view.quotes.get(id)!,
       closed = whyClosed(asset, view)
     return {
@@ -112,8 +127,17 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
       asleep: !open,
       later: view.server && asset.market ? laterOf(asset) : '',
       live: !closed && !view.waiting.has(id),
-      cash: account.cash,
+      cash: free,
+      own: cash,
       out: !!account.out,
+      burnAt: (entry, long = own.long) => {
+        const stake = Math.min(draft.stake, free),
+          mid = midIn(view),
+          next = { ...own, long, stake, entry, asset: id, id: '', at: 0, seen: 0 }
+        return burnOf({ cash: account.cash - stake, open: [next, ...account.open] }, next, (other) =>
+          other.id === id && aim?.asset === id ? aim.price : mid(other),
+        )
+      },
       // Kroczący stop loss trzyma odstęp taki, jak wybrana strata.
       change: (part) =>
         setDraft((old) => {
@@ -122,10 +146,10 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
         }),
       aim: aim?.asset === id ? aim.price : null,
       target: (price) => setAim(price === null ? null : { asset: id, price }),
-      open: (long) => desk.open({ ...own, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
+      open: (long) => desk.open({ ...own, long, asset: id, stake: Math.min(draft.stake, free) }),
       place: () => {
         if (!aim) return
-        desk.place({ ...own, asset: id, stake: Math.min(draft.stake, account.cash) }, aim.price)
+        desk.place({ ...own, asset: id, stake: Math.min(draft.stake, free) }, aim.price)
         setAim(null)
         placed()
       },

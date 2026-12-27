@@ -10,6 +10,7 @@ const clausesOf = (shared: boolean) => [
   'Wszystkie kursy są prawdziwe, a część z nich jest opóźniona o 15 albo 30 minut.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
+  'Zysk z otwartych pozycji mogę od razu włożyć w następne. Gdy zniknie, margin call zamknie cały rachunek.',
   'Za każdą noc z otwartą pozycją płacę: na krypto 0,05% kwoty, którą obracam, a na reszcie 0,02%.',
   'Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.',
   shared
@@ -51,7 +52,7 @@ export function Terms({
         <div className="desk-terms-top">
           <h1>Warunki gry</h1>
           <p>
-            Zaznacz dziewięć zdań, a na Twój rachunek trafi {dollars(START)} na niby. Każdy zaczyna z tą samą
+            Zaznacz dziesięć zdań, a na Twój rachunek trafi {dollars(START)} na niby. Każdy zaczyna z tą samą
             kwotą. Resztę opisuje{' '}
             <a href={TERMS} target="_blank">
               regulamin

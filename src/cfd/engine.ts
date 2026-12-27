@@ -40,13 +40,16 @@ import {
   profit,
   returnOf,
   roundAt,
+  roundOf,
   shareAt,
   shiftOrder,
   triesOf,
   worth,
   type Account,
   type Alert,
+  type Closed,
   type Guard,
+  type Mid,
   type Order,
   type Pending,
   type Position,
@@ -140,33 +143,36 @@ export type View = {
   // Rywale z rynku: ile dałoby trzymanie Bitcoina, WIG20 albo złota i co zrobił robot.
   marks: Mark[]
   notes: Record<string, string>
-  // Czy jest co pokazać z poprzedniej rundy.
-  earlier: boolean
+  // Dawne rundy, które można obejrzeć, od najnowszej.
+  rounds: string[]
   // Rośnie z każdym przeliczeniem graczy.
   turn: number
   // Ilu graczy stawia na wzrost i spadek każdego instrumentu.
   pulse: Map<string, Pulse>
   // Instrumenty, dla których dopiero sprawdzamy, co działo się z ceną.
   waiting: ReadonlySet<string>
-  // Ostatni margin call gracza.
-  burn?: { id: number; name: string; loss: number }
+  // Ostatni margin call gracza. count: ile pozycji zamknął ten, który objął cały rachunek.
+  burn?: { id: number; name: string; loss: number; count?: number }
   // Połączenie z serwerem gry. Gość i strona bez serwera go nie mają.
   server?: Status
   // Czy znamy już rachunek. Na odpowiedź serwera trzeba chwilę poczekać.
   synced: boolean
   line: Queued[]
 }
+// Czy pozycję zamknął margin call, jej własny albo całego rachunku.
+export const called = ({ why }: Pick<Closed, 'why'>) => why === 'burn' || why === 'sunk'
 export type Filter = 'all' | 'close' | 'burn'
 const wanted: Record<Filter, (move: Move) => boolean> = {
   all: () => true,
   close: (move) => move.kind === 'close',
-  burn: (move) => move.kind === 'out' || (move.kind === 'close' && move.trade.why === 'burn'),
+  burn: (move) => move.kind === 'out' || (move.kind === 'close' && called(move.trade)),
 }
 const ended: Record<Reason, string> = {
   hand: 'pozycja zamknięta',
   sl: 'zadziałał stop loss',
   tp: 'zadziałał take profit',
   burn: 'margin call',
+  sunk: 'margin call całego rachunku',
   round: 'koniec rundy',
 }
 export const wayOf = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
@@ -271,7 +277,8 @@ function createDesk(nick: string, me?: Me) {
     savedAt = 0,
     serial = 0
   const waiting = new Set<string>()
-  let burn: View['burn'], before: Promise<Row[]> | undefined
+  let burn: View['burn'],
+    before = new Map<string, Promise<Row[]>>()
   const listeners = new Set<() => void>()
 
   const tradable = (asset: Asset, now: number) =>
@@ -296,16 +303,20 @@ function createDesk(nick: string, me?: Me) {
   function tell(event: News, quiet = false) {
     const { asset: id } = event.kind === 'reject' ? event.order : event.kind === 'lost' ? event : event.trade
     const asset = assetOf(id),
+      { long } = event.kind === 'reject' ? event.order : event.kind === 'lost' ? {} : event.trade,
       say = (name: string, t: number, tone: 'good' | 'bad' | 'plain', title: string, text: string) =>
         notices.push(
-          { id: name, t, topic: 'trade', tone, asset: id, title: `${asset.name}: ${title}`, text },
+          { id: name, t, topic: 'trade', tone, asset: id, long, title: `${asset.name}: ${title}`, text },
           // W grze margin call ma własny, duży komunikat. Na innych stronach mówi o nim powiadomienie.
-          quiet || (whole > 0 && event.kind === 'close' && event.trade.why === 'burn'),
+          quiet || (whole > 0 && event.kind === 'close' && called(event.trade)),
         ),
       name = newsId(event)
     if (event.kind === 'close') {
       const { trade } = event
       if (trade.why === 'burn' && !quiet) burn = { id: ++serial, name: asset.name, loss: trade.stake }
+      // Wspólny margin call to jeden komunikat, choć zamyka kilka pozycji.
+      if (trade.why === 'sunk' && !quiet)
+        burn = { id: burn?.count ? burn.id : ++serial, name: '', loss: 0, count: (burn?.count ?? 0) + 1 }
       say(
         name,
         trade.end,
@@ -346,7 +357,7 @@ function createDesk(nick: string, me?: Me) {
       id: 'o' + order.id,
       topic: 'trade',
       tone: 'plain',
-      asset: order.asset,
+      ...{ asset: order.asset, long: order.long },
       title: `${assetOf(order.asset).name}: zlecenie złożone`,
       text: `${orderName(order)} po ${quote(order.price, assetOf(order.asset))}, wkład ${dollars(order.stake)}`,
     })
@@ -358,7 +369,7 @@ function createDesk(nick: string, me?: Me) {
       now = Date.now()
     if (!first && !same) {
       last = old.round
-      before = undefined
+      before.clear()
       pacers.clear()
       pace = 0
     }
@@ -456,8 +467,10 @@ function createDesk(nick: string, me?: Me) {
   const checked = new Map<string, number>()
   function cross(now: number) {
     const mid = (id: string) => (tradable(assetOf(id), now) ? livePrice(assetOf(id)) : undefined)
+    const sunk = account.cash < 0 && worth(account, livePrice) <= 0
     const hit = [
       ...account.open.filter((p) => {
+        if (sunk) return true
         const price = mid(p.asset),
           at = price && shareAt(p, price)
         return at !== undefined && (at <= (p.sl ?? -1) || (p.tp !== undefined && at >= p.tp))
@@ -491,10 +504,14 @@ function createDesk(nick: string, me?: Me) {
   }
   // To, czego pilnuje sama strona. Pozycji i zleceń z serwera pilnuje serwer, więc zostają jej alarmy.
   const guarded = () => watched(true, !remote)
+  // Kursy z końca poprzedniej drogi cen. Od nich zaczyna się następna.
+  const settled = new Map<string, number | undefined>()
+  const earlier: Mid = (asset) => settled.get(asset.id) ?? livePrice(asset)
   // Prowadzi rachunek i alarmy przez drogę cen. reached to chwila, do której każda z nich sięga.
   function apply(paths: Map<string, Span[]>, reached: Map<string, number>) {
     const old = account
-    if (!remote) account = advance(account, paths, tell)
+    if (!remote) account = advance(account, paths, tell, earlier)
+    for (const id of paths.keys()) settled.set(id, livePrice(assetOf(id)))
     let changed = account !== old
     const see = <T extends { asset: string; seen: number }>(list: T[]) =>
       list.map((item) => ({ ...item, seen: reached.get(item.asset) ?? item.seen }))
@@ -526,7 +543,20 @@ function createDesk(nick: string, me?: Me) {
   // Ostrzega przed margin call i daje znać o dużym zysku, o każdym progu raz na pozycję. Podobne pozycje
   // przechodzą próg razem albo tuż po sobie, więc mówi o nich jedno powiadomienie.
   const spoken = new Map<string, number>()
+  let shaken = 0
   function warn(now: number) {
+    // Kto gra zyskiem, ma wspólny margin call. Próg jest taki sam jak dla pozycji: została czwarta część wkładów.
+    if (account.cash < 0 && now - shaken > 10 * MINUTE) {
+      const left = worth(account, livePrice)
+      if (left > 0 && left < (1 + danger) * account.open.reduce((sum, p) => sum + p.stake, 0)) {
+        shaken = now
+        notices.push({
+          ...{ id: 'rachunek-' + now, topic: 'risk', tone: 'bad' },
+          title: 'Cały rachunek blisko margin call',
+          text: `Zostało ${dollars(left)}. Zamknij część pozycji, zanim gra zamknie wszystkie.`,
+        })
+      }
+    }
     const due = new Map<string, { asset: Asset; step: number; price: number; list: Position[] }>()
     const open = account.open.map((p) => {
       const asset = assetOf(p.asset),
@@ -623,7 +653,7 @@ function createDesk(nick: string, me?: Me) {
       }
       const price = livePrice(asset)!,
         range = asset.pair ? ranges.get(asset.pair) : { high: price, low: price }
-      paths.set(id, range ? [{ t: now, ...range }] : [])
+      paths.set(id, range ? [{ t: now, ...range, close: price }] : [])
       reached.set(id, to)
     }
     if (paths.size) apply(paths, reached)
@@ -633,7 +663,7 @@ function createDesk(nick: string, me?: Me) {
   // a rachunek wraca do 10 000 $.
   async function finish(current: Round) {
     finishing = true
-    const old = roundAt(Date.parse(account.round + '-15T12:00:00Z'))
+    const old = roundOf(account.round)
     const paths = new Map<string, Span[]>(),
       lasts = new Map<string, number | undefined>()
     for (const [id, seen] of watched(false)) {
@@ -641,7 +671,7 @@ function createDesk(nick: string, me?: Me) {
       paths.set(id, found?.spans ?? [])
       lasts.set(id, found?.last)
     }
-    let done = advance(account, paths, () => {})
+    let done = advance(account, paths, () => {}, earlier)
     // Bez kursu z giełdy pozycja kończy się bez zysku i straty.
     for (const p of done.open)
       done = closePosition(done, p.id, lasts.get(p.asset) ?? levelFor(p, 0), old.to, 'round')
@@ -660,7 +690,7 @@ function createDesk(nick: string, me?: Me) {
     }
     round = current
     account = fresh(round, Date.now())
-    before = undefined
+    before.clear()
     people = undefined
     rows = []
     notes = {}
@@ -706,7 +736,7 @@ function createDesk(nick: string, me?: Me) {
   async function rivalsOf(old: Round) {
     const { known, full } = await learnHours(hours, old.from)
     // Bez kompletu kursów wynik wyszedłby inny, więc następnym razem liczy się od nowa.
-    if (!full) before = undefined
+    if (!full) before.clear()
     const made = await play(
       old,
       known,
@@ -720,7 +750,7 @@ function createDesk(nick: string, me?: Me) {
       const { status, data } = await askServer<Table>('cfd/ranking?runda=' + id)
       return status === 200 ? data.rows.map((row) => ({ ...row, self: row.id === me!.id })) : []
     } catch {
-      before = undefined
+      before.delete(id)
       return []
     }
   }
@@ -893,7 +923,7 @@ function createDesk(nick: string, me?: Me) {
       quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
       ready: remote ? !!table : !sample || !!people,
       rows,
-      earlier: sample || !!table?.earlier || past?.round === roundAt(round.from - DAY).id,
+      rounds: roundsNow(),
       turn,
       pulse,
       marks: marks.flatMap((mark) => {
@@ -963,6 +993,12 @@ function createDesk(nick: string, me?: Me) {
   publish()
   // Wynik w nagłówku strony głównej potrzebuje rachunku, zanim ktoś wejdzie do gry.
   if (accepted) void remote?.wake()
+  // Poza serwerem znamy tylko własny wynik z poprzedniej rundy.
+  function roundsNow() {
+    const last = roundAt(round.from - DAY).id
+    const own = sample || past?.round === last ? [last] : []
+    return [...new Set([...own, ...(table?.rounds ?? [])])]
+  }
   // Karta innego gracza. Świeża wystarcza na pół minuty, a w tym czasie widać poprzednią.
   function cardOf(id: number): Trader | undefined {
     const found = cards.get(id)
@@ -1043,7 +1079,7 @@ function createDesk(nick: string, me?: Me) {
         old = account
       if (!price || !tradable(asset, now) || finishing) return
       if (remote) return remote.send({ kind: 'open', order })
-      account = openPosition(account, order, price, now, priceTime(asset, now))
+      account = openPosition(account, order, price, now, priceTime(asset, now), livePrice)
       if (account === old) return
       tell({ kind: 'open', trade: account.open[0] })
       save()
@@ -1103,7 +1139,7 @@ function createDesk(nick: string, me?: Me) {
         old = account
       if (!rate || finishing) return
       if (remote) return remote.send({ kind: 'place', order, price })
-      account = placeOrder(account, order, price, rate, now, priceTime(asset, now))
+      account = placeOrder(account, order, price, rate, now, priceTime(asset, now), livePrice)
       if (account === old) return
       placed(account.orders[0])
       save()
@@ -1182,10 +1218,12 @@ function createDesk(nick: string, me?: Me) {
         : (people?.latest(count, wanted[filter]) ?? [])
       return [...mine.filter(wanted[filter]), ...others].sort((a, b) => b.t - a.t).slice(0, count)
     },
-    // Końcowy ranking poprzedniego miesiąca. Liczy się dopiero, gdy ktoś go otworzy.
-    previous: () =>
-      (before ??= (async () => {
-        const old = roundAt(round.from - DAY)
+    // Końcowy ranking dawnego miesiąca. Liczy się dopiero, gdy ktoś go otworzy.
+    previous(id: string) {
+      const ready = before.get(id)
+      if (ready) return ready
+      const made = (async () => {
+        const old = roundOf(id)
         const list = sample ? await rivalsOf(old) : remote ? await pastTable(old) : []
         if (past?.round === old.id && !list.some(({ self }) => self) && !konto.view().me?.hidden)
           list.push({
@@ -1199,7 +1237,10 @@ function createDesk(nick: string, me?: Me) {
             busy: false,
           })
         return rank(list)
-      })()),
+      })()
+      before.set(id, made)
+      return made
+    },
   }
 }
 export type Desk = ReturnType<typeof createDesk>

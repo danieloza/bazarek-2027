@@ -1,5 +1,16 @@
 import { isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
-import { again, closePosition, fresh, returnOf, roundAt, triesOf, type Closed } from '../src/cfd/ledger'
+import {
+  again,
+  closePosition,
+  freeOf,
+  fresh,
+  returnOf,
+  roundAt,
+  roundOf,
+  triesOf,
+  type Closed,
+  type Mid,
+} from '../src/cfd/ledger'
 import { assetOf, type Asset } from '../src/cfd/market'
 import {
   GUEST,
@@ -17,7 +28,7 @@ import { fold } from '../src/names'
 import { reserved } from '../src/reserved'
 import { billed, linesOf, seen, seenClosed, writer, type Book, type Line, type State } from './book'
 import { awake, pathOf, type Bar, type Middle, type Path, type Price, type Source } from './prices'
-import { assetIn, fairPrice } from './steps'
+import { assetIn, fairPrice, fitted } from './steps'
 import { tables, type Sql } from './tables'
 
 const MINUTE = 60_000
@@ -26,7 +37,8 @@ const DAY = 1440 * MINUTE
 const LIMITS = { items: 60, wait: 20, pace: 40 }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
-export const roundOf = (id: string) => roundAt(Date.parse(id + '-15T12:00:00Z'))
+// Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
+const FIRST = '2026-12'
 
 // Nick bez niewidocznych znaków i podwójnych spacji. Zwraca undefined, gdy nic z niego nie zostaje.
 export function nickOf(text: unknown) {
@@ -206,7 +218,13 @@ export class Arena {
     this.save(book)
     return book
   }
-  private save(book: Book, { shouts }: Pick<ReturnType<typeof writer>, 'shouts'> = { shouts: [] }) {
+  // Ostatni rozliczony kurs instrumentu.
+  private rate: Mid = ({ id }) => this.known.get(id)?.price
+  private save(
+    book: Book,
+    { shouts }: Pick<ReturnType<typeof writer>, 'shouts'> = { shouts: [] },
+    mids = this.rate,
+  ) {
     const { player, round, state } = book,
       { account } = state
     for (const trade of [...account.closed].reverse())
@@ -230,7 +248,7 @@ export class Arena {
         )
         .map((line) => [line.id, line]),
     )
-    for (const line of linesOf(state)) {
+    for (const line of linesOf(state, mids)) {
       const before = old.get(line.id)
       old.delete(line.id)
       if (before && (Object.keys(line) as (keyof Line)[]).every((key) => before[key] === line[key])) continue
@@ -320,7 +338,7 @@ export class Arena {
       if (step.kind === 'again') {
         const next = again(book.state.account, now)
         if (next === book.state.account) return 'brak'
-        const pen = writer(book)
+        const pen = writer(book, this.rate)
         pen.set(next)
         pen.shouts.push({ kind: 'again', t: now, count: triesOf(next) })
         book.state.wait = []
@@ -330,9 +348,13 @@ export class Arena {
       if (!id) return 'brak'
       const asset = assetOf(id)
       // Kurs bierzemy dopiero po otrzymaniu polecenia, więc nikt nie zagra po cenie, która już minęła.
+      // Kto chce grać zyskiem, tego pozostałe pozycje też potrzebują świeżego kursu.
+      const { open, cash } = book.state.account,
+        bold = 'order' in step && step.order.stake > cash,
+        held = bold ? open.map((p) => assetOf(p.asset)).filter((other) => awake(other, now)) : []
       const trade = !asset.market && (step.kind === 'open' || step.kind === 'close') && step,
         [done, middle] = await Promise.all([
-          this.roll([asset]),
+          this.roll([...new Set([asset, ...held])].slice(0, 12)),
           trade ? this.middle(asset).catch(() => undefined) : undefined,
         ])
       if (!done.has(id) || (trade && !middle)) return 'gielda'
@@ -346,7 +368,7 @@ export class Arena {
       if (fresh && account.open.length + account.orders.length + state.wait.length >= LIMITS.items)
         return 'limit'
       const { price, at } = this.known.get(id)!,
-        pen = writer(book)
+        pen = writer(book, this.rate)
       if (!asset.market) {
         const fair = trade && middle ? fairPrice(trade, account, price, middle) : price
         // Pozycję wycenia ostatnia transakcja. Przy dużej różnicy nowa pozycja od razu straciłaby sporą część wkładu.
@@ -359,7 +381,8 @@ export class Arena {
         time = this.clock()
       if (isOpen(asset, due)) {
         if (state.wait.length >= LIMITS.wait) return 'limit'
-        if (fresh && step.order.stake > account.cash) return 'srodki'
+        if (fresh && fitted(account, step.order, this.rate).stake > freeOf(account, this.rate))
+          return 'srodki'
         state.wait = [...state.wait, { n, step, asset: id, at: now, due }]
         return finish(pen)
       }
@@ -413,9 +436,11 @@ export class Arena {
       for (const { player } of touched) {
         const book = this.book(player, round.id)!,
           { account, wait } = book.state,
-          pen = writer(book)
+          pen = writer(book, this.rate)
         pen.play(asset, part)
-        if (book.state.account !== account || book.state.wait !== wait) this.save(book, pen)
+        // Rachunek grający zyskiem dostaje po każdym takim ruchu nowe poziomy, przy których trzeba do niego zajrzeć.
+        if (book.state.account !== account || book.state.wait !== wait || account.cash < 0)
+          this.save(book, pen, (other) => (other.id === id ? close : this.rate(other)))
       }
       part = []
     }
@@ -490,7 +515,7 @@ export class Arena {
         continue
       }
       const { state } = book,
-        pen = writer(book),
+        pen = writer(book, this.rate),
         finals = new Map(
           this.sql
             .all<{ asset: string; price: number }>('SELECT asset, price FROM finals WHERE round = ?', round)
@@ -567,7 +592,7 @@ export class Arena {
     )
     if (old && !list.length) return
     const rows: Standing[] = list.map(({ out, worth, busy, cash, ...row }) => {
-      const value = Math.round((cash + (worth ?? 0)) * 100) / 100
+      const value = Math.max(0, Math.round((cash + (worth ?? 0)) * 100) / 100)
       return { ...row, value, result: returnOf(value, row.tries), out: out ?? undefined, busy: !!busy }
     })
     // Tak samo jak w przeglądarce: kto wyzerował rachunek, jest na dole, a im wcześniej, tym niżej.
@@ -588,10 +613,13 @@ export class Arena {
       }
       for (const { trade } of this.moves(300, now - DAY)) (pulse[trade.asset] ??= [0, 0, 0])[2]++
     }
-    const before = roundAt(roundOf(round).from - DAY).id,
-      earlier =
-        this.sql.all('SELECT 1 FROM accounts WHERE round = ? AND trades > 0 LIMIT 1', before).length > 0
-    const table: Table = { round, at: now, rows, pulse, moves: old ? [] : this.shown(60), earlier }
+    const rounds: string[] = []
+    for (let { id, from } = roundOf(round); id > FIRST;) {
+      ;({ id, from } = roundAt(from - DAY))
+      if (this.sql.all('SELECT 1 FROM accounts WHERE round = ? AND trades > 0 LIMIT 1', id).length)
+        rounds.push(id)
+    }
+    const table: Table = { round, at: now, rows, pulse, moves: old ? [] : this.shown(60), rounds }
     const body = JSON.stringify(table),
       still = old && !this.sql.all('SELECT 1 FROM positions WHERE round = ? LIMIT 1', round).length
     // Mniej więcej 3 mln odczytów na dobę przy ciągłym oglądaniu.

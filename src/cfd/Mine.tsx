@@ -1,10 +1,10 @@
 import { useState, type CSSProperties } from 'react'
 import { reasons, side, Tabs } from './Board'
-import { part, whole, type Acts, type Scene } from './deal'
+import { midIn, part, whole, type Acts, type Scene } from './deal'
 import { orderName, type Queued } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
 import { Icon, toned } from './Icon'
-import { LEAST, levelFor, profit, shareAt, type Position } from './ledger'
+import { LEAST, burnOf, levelFor, profit, shareAt, type Position } from './ledger'
 import { assetOf } from './market'
 import { Item, Menu } from './Pop'
 import { percent } from '../model'
@@ -90,7 +90,9 @@ function Guard({
               <p>
                 Pozycja zamknie się przy {quote(levelFor(p, value), asset)}, z wynikiem{' '}
                 {gain(value * p.stake, (value * p.stake) % 1 ? 2 : 0)}.
-                {kind === 'sl' && p.trail && ` Poziom idzie za ceną w odstępie ${part(p.trail).slice(1)} wkładu.`}
+                {kind === 'sl' &&
+                  p.trail &&
+                  ` Poziom idzie za ceną w odstępie ${part(p.trail).slice(1)} wkładu.`}
               </p>
             </>
           )}
@@ -168,7 +170,7 @@ export function Mine({
     const asset = assetOf(p.asset),
       { price, open: trading, feed } = view.quotes.get(p.asset)!,
       pnl = now(p),
-      burn = levelFor(p, -1),
+      { level: burn, shared } = burnOf(view.account, p, midIn(view)),
       off = view.waiting.has(p.asset),
       lost = off || feed !== 'on',
       leaving = closing.has(p.id),
@@ -200,12 +202,12 @@ export function Mine({
             {leaving && asset.market
               ? 'Serwer zamknie pozycję po pierwszym kursie po kliknięciu.'
               : !trading
-              ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
-              : lost
-                ? 'Czekam na kurs z giełdy.'
-                : burn > 0 && price
-                  ? `Wejście ${quote(p.entry, asset)}. Do margin call brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
-                  : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
+                ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
+                : lost
+                  ? 'Czekam na kurs z giełdy.'
+                  : burn > 0 && price
+                    ? `Wejście ${quote(p.entry, asset)}. Do margin call${shared ? ' całego rachunku' : ''} brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
+                    : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
             {!!p.paid && ` Noce: ${gain(-p.paid * p.stake, 2)}.`}
           </span>
           <Slice {...{ desk, p, pnl, frozen }} />

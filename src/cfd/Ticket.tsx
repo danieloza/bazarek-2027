@@ -63,20 +63,23 @@ function Pick<T extends number | undefined>({
 }
 
 // Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko da się wyklikać, a wkład też wpisać.
-export function Ticket({ deal }: { deal: Deal }) {
-  const { asset, price, live, closed, asleep, later, cash, draft, change, aim, target, open, place } = deal
+export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
+  const { asset, price, live, closed, asleep, later, cash, own, draft, change, aim, target, open, place } =
+    deal
   const { long, lever } = draft,
     levers = leversOf(asset)
   const money = useStake(deal),
     { stake, wrong } = money
   const entry = entryOf(deal),
-    burn = entry && atPart(deal, entry, -1)
-  const poor = cash < LEAST
+    { level: burn, shared } = (entry && deal.burnAt(entry)) || { level: 0, shared: false }
+  const poor = cash < LEAST,
+    // Wkład jest większy niż pieniądze poza pozycjami, więc część to zysk, którego jeszcze nie ma w kieszeni.
+    bold = !poor && !wrong && live && aim === null && stake > own
   // Jednym zdaniem: czym gracz obraca, kiedy straci wkład i ile kosztuje samo wejście.
   const risk = () => {
-    if (poor) return 'Nie masz wolnych środków. Zamknij pozycję, żeby otworzyć nową.'
+    if (poor) return 'Nie masz wolnych środków. Zamknij pozycję albo poczekaj, aż otwarte zarobią.'
     if (wrong) return wrong
-    if (!price || !entry || !burn) return 'Czekam na kurs z giełdy.'
+    if (!price || !entry) return 'Czekam na kurs z giełdy.'
     if (aim !== null)
       return `Zlecenie czeka, aż cena dojdzie do ${quote(aim, asset)}. ${
         burn > 0 ? `Potem margin call przy ${quote(burn, asset)}.` : 'Bez dźwigni margin call Ci nie grozi.'
@@ -84,6 +87,14 @@ export function Ticket({ deal }: { deal: Deal }) {
     if (!live) return closed + (asleep ? ' Teraz możesz złożyć zlecenie po własnej cenie.' : '')
     const cost = stake * lever * asset.spread
     const night = stake * lever * nightOf(asset)
+    if (bold) {
+      const what = shared ? 'cały rachunek' : 'tę pozycję, a gdy zysk zniknie, cały rachunek'
+      return `Grasz zyskiem, którego jeszcze nie masz w kieszeni. ${
+        burn > 0
+          ? `Przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}, margin call zamknie ${what}.`
+          : 'Gdy zniknie, margin call zamknie cały rachunek.'
+      }`
+    }
     const fee = `${later && later + ' '}Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? ' Stop loss idzie za ceną.' : ''}`
     return long && lever === 1
       ? `Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
@@ -204,14 +215,17 @@ export function Ticket({ deal }: { deal: Deal }) {
             </div>
           )}
         </div>
-        <p className="desk-risk" id="desk-risk">
+        <p className={'desk-risk' + (bold ? ' bold' : '')} id="desk-risk">
           {risk()}
         </p>
-        <button className="desk-open" disabled={poor || !!wrong || !price || (aim === null && !live)}>
-          {aim === null || !price
-            ? `${long ? 'Kup' : 'Sprzedaj'} ${times(lever)}${wrong ? '' : ` za ${whole(stake)}`}`
-            : `Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
-        </button>
+        <div className="desk-go">
+          <button className="desk-open" disabled={poor || !!wrong || !price || (aim === null && !live)}>
+            {aim === null || !price
+              ? `${long ? 'Kup' : 'Sprzedaj'} ${times(lever)}${wrong ? '' : ` za ${whole(stake)}`}`
+              : `Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
+          </button>
+          {extra}
+        </div>
       </div>
     </form>
   )

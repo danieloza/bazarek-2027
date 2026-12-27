@@ -22,8 +22,22 @@ export async function exchange(
     quiet?: boolean
     now?: number
     still?: boolean
+    pin?: boolean
+    tour?: boolean
   } = {},
 ) {
+  // Samouczek zasłania grę, więc większość testów ma go już za sobą.
+  if (!start.tour)
+    await context.addInitScript(() => {
+      const key = 'bazarek.2027.cfd-samouczek'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, '"koniec"')
+    })
+  // Zlecenie jest w testach przypięte, bo zwykle wysuwa się dopiero przy transakcji.
+  if (start.pin !== false)
+    await context.addInitScript(() => {
+      const key = 'bazarek.2027.cfd-wyglad'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, '{"pin":true}')
+    })
   const state = {
     ...{ price: 50_000, low: 0, works: true, shares: true, quiet: false },
     ...{ now: DAY, asked: 0, lines: 0, mute: false },

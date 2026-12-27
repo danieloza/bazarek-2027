@@ -37,14 +37,16 @@ export function summaryOf(account: Account, value: number, now: number): Summary
   let cash = START,
     peak = START,
     drop = 0
+  // Kto grał zyskiem, u tego suma zamkniętych pozycji bywa przez chwilę poniżej zera. Na wykresie to zero.
   const mark = (t: number, to: number) => {
     cash = to
-    peak = Math.max(peak, cash)
-    drop = Math.max(drop, (1 - cash / peak) * 100)
-    curve.push({ t, value: cash })
+    const shown = Math.max(0, cash)
+    peak = Math.max(peak, shown)
+    drop = Math.max(drop, (1 - shown / peak) * 100)
+    curve.push({ t, value: shown })
   }
   const events = [
-    ...closed.map(({ end, pnl }) => ({ t: end, run: () => mark(end, Math.max(0, cash + pnl)) })),
+    ...closed.map(({ end, pnl }) => ({ t: end, run: () => mark(end, cash + pnl) })),
     ...(account.again ?? []).map((t) => ({
       t,
       run: () => {

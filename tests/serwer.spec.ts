@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { entryPrice, exitPrice, assetOf } from '../src/cfd/market'
-import { worth } from '../src/cfd/ledger'
+import { freeOf, worth } from '../src/cfd/ledger'
 import { dice } from '../src/cfd/math'
 import { stepOf } from '../worker/steps'
 import { nickOf } from '../worker/arena'
@@ -214,6 +214,65 @@ test('ranking liczy to samo co rachunek, także po nocy, i nie zdradza stop loss
   expect(arena.card(bob)).toBeUndefined()
 })
 
+test('za zysk z otwartej pozycji serwer otwiera następną, a gdy zysk zniknie, zamyka cały rachunek', async () => {
+  const { market, price, run, player, open, account, table, arena } = world(),
+    [ada, bob] = [player('Ada'), player('Bob')]
+  for (const id of [ada, bob]) await open(id, { stake: 10_000, lever: 20 })
+  // Bez zysku nie ma już za co grać.
+  expect(await open(ada, { stake: 10 })).toBe('srodki')
+  price('BTC', 105)
+  market.now += 5000
+  // Kurs ruszył się między kliknięciem a serwerem, więc odrobina za dużo oznacza po prostu wszystko.
+  expect(await open(ada, { asset: 'ETH', stake: 9999, lever: 20 })).toBeUndefined()
+  const { cash, open: held } = account(ada)
+  expect(held).toHaveLength(2)
+  expect(held[0].stake).toBeLessThan(9999)
+  expect(cash).toBe(-held[0].stake)
+  expect(await open(ada, { stake: 10 })).toBe('srodki')
+  expect(await open(bob, { asset: 'ETH', stake: 12_000 })).toBe('srodki')
+  // Żadna pozycja z osobna nie straciła wkładu, ale razem nie pokrywają już zysku, za który gra Ada.
+  price('ETH', 97)
+  await run(3 * MINUTE)
+  expect(account(ada).open).toHaveLength(2)
+  price('BTC', 97.9)
+  await run(2 * MINUTE)
+  expect(account(ada)).toMatchObject({ cash: 0, open: [] })
+  expect(account(ada).out).toBeGreaterThan(0)
+  expect(account(ada).closed.map(({ why }) => why)).toEqual(['sunk', 'sunk'])
+  expect(account(ada).closed.reduce((sum, { pnl }) => sum + pnl, 0)).toBeCloseTo(-10_000, 2)
+  // Bob grał tym samym kursem bez piramidy i wciąż ma swoją pozycję.
+  expect(account(bob).open).toHaveLength(1)
+  expect(table().rows).toMatchObject([{ nick: 'Bob' }, { nick: 'Ada', value: 0, result: -100 }])
+  expect(arena.mine(ada)!.news.filter(({ kind }) => kind === 'close')).toHaveLength(2)
+})
+
+test('wspólny margin call łapie też powolny spadek kilku instrumentów naraz', async () => {
+  const { price, wait, run, player, open, account, sql } = world(),
+    ada = player('Ada')
+  await open(ada, { stake: 10_000, lever: 20 })
+  price('BTC', 105)
+  wait(5000)
+  for (const asset of ['ETH', 'SOL'])
+    expect(await open(ada, { asset, stake: 4500, lever: 20 })).toBeUndefined()
+  expect(account(ada).cash).toBe(-9000)
+  // Baza budzi rachunek już przy części spadku, a nie dopiero przy margin call którejś z pozycji.
+  const [{ low }] = sql.all<{ low: number }>("SELECT low FROM positions WHERE asset = 'BTC'")
+  expect(low).toBeGreaterThan(100)
+  let step = 0
+  while (account(ada).open.length && ++step < 60) {
+    price('BTC', 105 - step * 0.12)
+    price('ETH', 100 - step * 0.08)
+    price('SOL', 100 - step * 0.08)
+    await run(MINUTE)
+  }
+  await run(MINUTE)
+  const { closed, cash, out } = account(ada)
+  expect(closed.map(({ why }) => why)).toEqual(['sunk', 'sunk', 'sunk'])
+  expect([cash, !!out]).toEqual([0, true])
+  // Zamknięcie przyszło na czas: BTC jest jeszcze nad swoim margin call, a reszta przed utratą wkładu.
+  for (const { pnl, stake } of closed) expect(pnl).toBeGreaterThan(-stake)
+})
+
 test('koniec miesiąca zamyka pozycje po ostatnim kursie rundy i zaczyna nową', async () => {
   const { market, price, run, player, open, account, table, arena } = world({
       now: Date.parse('2026-12-31T23:50:00+01:00'),
@@ -234,6 +293,28 @@ test('koniec miesiąca zamyka pozycje po ostatnim kursie rundy i zaczyna nową',
   expect(table('2026-12').rows).toMatchObject([{ nick: 'Ada', value: past!.value }])
   expect(table().rows).toEqual([])
   expect(arena.table('2026-11')).toBeUndefined()
+})
+
+test('tabela zna wszystkie dawne rundy, w których ktoś grał', async () => {
+  const { market, run, player, open, table } = world(),
+    ada = player('Ada')
+  expect(table().rounds).toEqual([])
+  // W grudniu i w lutym Ada gra, a w styczniu tylko zagląda.
+  await open(ada)
+  await run(2 * MINUTE)
+  for (const [day, played] of [
+    ['2027-01-12', false],
+    ['2027-02-09', true],
+    ['2027-03-09', false],
+  ] as const) {
+    market.now = Date.parse(day + 'T16:00:00+01:00')
+    await run(2 * MINUTE)
+    if (played) await open(ada)
+    await run(2 * MINUTE)
+  }
+  expect(table().round).toBe('2027-03')
+  expect(table().rounds).toEqual(['2027-02', '2026-12'])
+  expect(table('2026-12').rows).toMatchObject([{ nick: 'Ada' }])
 })
 
 test('nowe podejście liczy się od wszystkich pieniędzy', async () => {
@@ -362,8 +443,15 @@ test('para kont grających przeciwnie trafia do przeglądu', async () => {
 
 // Serwer zagląda tylko do rachunków, których mogła dotknąć cena. Drugi świat zagląda zawsze do wszystkich.
 // Po tych samych losowych ruchach oba muszą mieć to samo.
-for (const seed of [11, 27, 58, 104])
-  test(`wybieranie rachunków niczego nie gubi (${seed})`, async () => {
+// W połowie światów gracze wkładają wszystko, co mają, razem z zyskiem na papierze.
+for (const [seed, bold] of [
+  [11, false],
+  [27, false],
+  [58, true],
+  [104, true],
+  [131, true],
+] as const)
+  test(`wybieranie rachunków niczego nie gubi (${seed}${bold ? ', piramidy' : ''})`, async () => {
     const plain = memory()
     const curious = {
       ...plain,
@@ -383,10 +471,14 @@ for (const seed of [11, 27, 58, 104])
       assets = ['BTC', 'ETH', 'EURPLN', 'XAU'],
       prices = new Map(assets.map((id) => [id, 100]))
     const players = ['Ada', 'Bob', 'Cyd', 'Dan'].map((nick) => (a.player(nick), b.player(nick)))
-    let hits = 0
+    // Przy piramidach kursy idą po 30 ruchów w jedną stronę, a gracze za nimi. Zwrot kończy zabawę.
+    const trend = (i: number) => (bold ? (Math.floor(i / 30) % 2 ? -0.007 : 0.007) : 0)
+    let hits = 0,
+      borrowed = 0,
+      sunk = 0
     for (let i = 0; i < 260; i++) {
       for (const id of assets) {
-        const price = prices.get(id)! * (1 + (next() - 0.5) * (id === 'EURPLN' ? 0.004 : 0.02))
+        const price = prices.get(id)! * (1 + (next() - 0.5) * (id === 'EURPLN' ? 0.004 : 0.02) + trend(i))
         prices.set(id, price)
         for (const w of [a, b]) w.price(id, price)
       }
@@ -397,24 +489,32 @@ for (const seed of [11, 27, 58, 104])
         asset = pick(assets)
       const order = {
         ...{ asset, long: next() > 0.5, stake: 50 + Math.floor(next() * 900), lever: pick(LEVERS) },
+        ...(bold && {
+          stake: Math.max(10, freeOf(mine.account, ({ id }) => prices.get(id)) * pick([0.5, 1])),
+        }),
+        ...(bold && { long: trend(i) > 0, lever: pick([10, 20, 50]), sl: undefined, tp: undefined }),
         ...{
           sl: pick([undefined, -0.3, -0.8]),
           tp: pick([undefined, 0.4, 2]),
           trail: pick([undefined, undefined, 0.25]),
         },
+        ...(bold && { trail: undefined }),
       }
-      const step =
-        roll < 0.35
+      const step = mine.account.out
+        ? { kind: 'again' as const }
+        : roll < 0.35
           ? { kind: 'open' as const, order }
           : roll < 0.45
             ? { kind: 'place' as const, order, price: prices.get(asset)! * (1 + (next() - 0.5) * 0.03) }
-            : p && roll < 0.55
+            : p && roll < (bold ? 0.48 : 0.55)
               ? { kind: 'close' as const, id: p.id, part: pick([0.25, 0.5, 1]) }
               : p && roll < 0.65
                 ? {
                     kind: 'guard' as const,
                     id: p.id,
-                    change: pick([{ sl: -0.2 }, { trail: 0.4 }, { tp: 0.3 }, { sl: null }]),
+                    change: pick(
+                      bold ? [{ sl: null }] : [{ sl: -0.2 }, { trail: 0.4 }, { tp: 0.3 }, { sl: null }],
+                    ),
                   }
                 : undefined
       if (step) expect(await a.act(who, step, 'k' + i)).toBe(await b.act(who, step, 'k' + i))
@@ -437,6 +537,8 @@ for (const seed of [11, 27, 58, 104])
           ]),
         })
         expect(short(mineA), `ruch ${i}`).toEqual(short(mineB))
+        borrowed += +(mineA.account.cash < 0)
+        sunk = Math.max(sunk, mineA.account.closed.filter(({ why }) => why === 'sunk').length)
         hits += mineA.account.closed.filter(({ why }) => why !== 'hand').length ? 1 : 0
         const row = table.rows.find((row) => row.id === id)
         if (row && table.at === a.market.now) {
@@ -450,6 +552,10 @@ for (const seed of [11, 27, 58, 104])
       }
     }
     expect(hits).toBeGreaterThan(50)
+    if (bold) {
+      expect(borrowed).toBeGreaterThan(40)
+      expect(sunk).toBeGreaterThan(1)
+    }
   })
 
 test('konto nieużywane przez rok znika razem z nickiem w starych rankingach', async () => {

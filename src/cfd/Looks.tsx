@@ -1,19 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Check, RotateCcw } from 'lucide-react'
 import { Tabs } from './Board'
-import {
-  backs,
-  inks,
-  kinds,
-  panels,
-  plain,
-  scales,
-  sizes,
-  type Kind,
-  type Look,
-  type Panel,
-  type Scale,
-} from './look'
+import { backs, inks, kinds, plain, scales, sizes, type Kind, type Look, type Scale } from './look'
 import { calm } from '../glide'
 
 // Panel „Wygląd”. Każda zmiana działa od razu, więc widać ją na wykresie obok.
@@ -60,8 +48,6 @@ export function Looks({
     )
     return () => listen.abort()
   }, [])
-  const flip = (panel: Panel) =>
-    change({ off: look.off.includes(panel) ? look.off.filter((p) => p !== panel) : [...look.off, panel] })
   return (
     <section className="desk-looks" role="dialog" aria-label="Wygląd" tabIndex={-1} ref={box}>
       <fieldset>
@@ -142,22 +128,6 @@ export function Looks({
           value={String(look.size)}
           pick={(n) => change({ size: +n })}
         />
-      </fieldset>
-      <fieldset>
-        <legend>Panele na ekranie</legend>
-        <div className="desk-checks">
-          {(Object.entries(panels) as [Panel, string][]).map(([panel, name]) => (
-            <button
-              type="button"
-              key={panel}
-              className="desk-check"
-              aria-pressed={!look.off.includes(panel)}
-              onClick={() => flip(panel)}
-            >
-              <Check /> {name}
-            </button>
-          ))}
-        </div>
       </fieldset>
       <button type="button" className="desk-link" onClick={() => change(plain)}>
         <RotateCcw /> Przywróć domyślne

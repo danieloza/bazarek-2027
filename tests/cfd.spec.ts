@@ -34,18 +34,21 @@ test('przycisk na stronie głównej prowadzi przez animację i konto do warunkó
   await expect(page).toHaveURL(/#cfd-gra$/)
 })
 
-test('gra zaczyna się dopiero po dziewięciu zgodach i pamięta je po odświeżeniu', async ({ page, context }) => {
+test('gra zaczyna się dopiero po dziewięciu zgodach i pamięta je po odświeżeniu', async ({
+  page,
+  context,
+}) => {
   await exchange(context)
   // Gość pod adresem gry widzi stronę, która ją tłumaczy, i okno konta.
   await page.goto('/#cfd-gra')
   await expect(title(page)).toHaveText('Daj się wkręcić.')
   await createAccount(page)
   const clauses = page.locator('.desk-terms label')
-  await expect(clauses).toHaveCount(9)
-  await expect(page.getByRole('button', { name: 'Zostało 9 zdań' })).toBeDisabled()
-  for (let i = 0; i < 8; i++) await clauses.nth(i).click()
+  await expect(clauses).toHaveCount(10)
+  await expect(page.getByRole('button', { name: 'Zostało 10 zdań' })).toBeDisabled()
+  for (let i = 0; i < 9; i++) await clauses.nth(i).click()
   await expect(page.getByRole('button', { name: 'Zostało jedno zdanie' })).toBeDisabled()
-  await clauses.nth(8).click()
+  await clauses.nth(9).click()
   await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
   await expect(title(page)).toHaveText('Gra CFD')
   await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
@@ -121,7 +124,10 @@ test('margin call na prawdziwym kursie zabiera wkład, a reszta rachunku zostaje
   await expect(ticket(page)).toBeVisible()
 })
 
-test('kto wyzeruje rachunek, może zacząć drugie podejście, ale ze stratą pierwszego', async ({ page, context }) => {
+test('kto wyzeruje rachunek, może zacząć drugie podejście, ale ze stratą pierwszego', async ({
+  page,
+  context,
+}) => {
   const market = await exchange(context)
   await join(page)
   await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
@@ -219,7 +225,8 @@ test.describe('z rywalami', () => {
     await comeBack(page, { round: '2026-11', since: 0, cash: 14_000, open: [], closed: [] })
     await expect(page.locator('.desk-top')).toContainText('10 000,00 $')
     await expect(notes(page)).toContainText(/Nowa runda.+\+40,00%/)
-    await ranking(page).getByRole('group').getByRole('button').nth(2).click()
+    await ranking(page).getByRole('group').getByRole('button').first().click()
+    await page.getByRole('dialog', { name: 'Miesiące rankingu' }).getByRole('button').nth(1).click()
     await expect(ranking(page)).toContainText('Zwycięzca')
     await expect(ranking(page).locator('.self')).toContainText('+40,00%')
   })
@@ -328,7 +335,10 @@ async function colors(page: Page, areas: Area[]) {
   return page.evaluate(
     async ({ shot, areas }) => {
       const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + shot)).blob())
-      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+      const canvas = Object.assign(document.createElement('canvas'), {
+        width: image.width,
+        height: image.height,
+      })
       const g = canvas.getContext('2d')!
       g.drawImage(image, 0, 0)
       const k = image.width / innerWidth
@@ -538,9 +548,7 @@ test('przycisk powrotu niczego nie zasłania na żadnym ekranie', async ({ page,
     for (const place of ['.cfd-headline', '.cfd-ring']) {
       await page
         .locator(place)
-        .evaluate((el) =>
-          scrollTo(0, el.matches('.cfd-ring') ? el.getBoundingClientRect().top + scrollY : 0),
-        )
+        .evaluate((el) => scrollTo(0, el.matches('.cfd-ring') ? el.getBoundingClientRect().top + scrollY : 0))
       // Zwijanie i rozwijanie trwa chwilę, a okrąg mierzy się po zmianie rozmiaru.
       await page.waitForTimeout(350)
       const names = await page.evaluate(() => {
@@ -572,11 +580,19 @@ test('przycisk powrotu niczego nie zasłania na żadnym ekranie', async ({ page,
           })
         }
         return [
-          ...(back.left < 0 || back.right > innerWidth || back.height < 44 || back.width < 44 ? ['rozmiar'] : []),
-          ...near('nagłówek', all('.mast .brand, .mast-actions button').map((el) => el.getBoundingClientRect())),
+          ...(back.left < 0 || back.right > innerWidth || back.height < 44 || back.width < 44
+            ? ['rozmiar']
+            : []),
+          ...near(
+            'nagłówek',
+            all('.mast .brand, .mast-actions button').map((el) => el.getBoundingClientRect()),
+          ),
           ...near('hasło', all('.cfd-headline p').flatMap(text)),
           ...near('podpisy okręgu', all('.cfd-labels text').flatMap(letters)),
-          ...near('opis pojęcia', all('.cfd-copy .on, .cfd-pager, .cfd-cta').map((el) => el.getBoundingClientRect())),
+          ...near(
+            'opis pojęcia',
+            all('.cfd-copy .on, .cfd-pager, .cfd-cta').map((el) => el.getBoundingClientRect()),
+          ),
         ]
       })
       for (const name of names) met.push(`${width}×${height}, ${place}: ${name}`)

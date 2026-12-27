@@ -21,6 +21,8 @@ export type Notice = {
   title: string
   text: string
   asset?: string
+  // Kierunek pozycji albo zlecenia, którego dotyczy.
+  long?: boolean
 }
 // far: czy gracz chce też powiadomień od systemu, gdy karta z Bazarkiem jest schowana.
 type Kept = { on: boolean; off: Topic[]; list: Notice[]; read: number; far?: boolean }

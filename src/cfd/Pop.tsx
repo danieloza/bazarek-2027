@@ -130,11 +130,14 @@ export function Menu({
   name,
   icon,
   text,
+  after,
   label = name,
   side,
   className,
   pop,
   pressed,
+  chosen,
+  instead,
   disabled,
   children,
 }: {
@@ -142,11 +145,16 @@ export function Menu({
   name: string
   icon: ReactNode
   text?: ReactNode
+  // Znak za napisem.
+  after?: ReactNode
   label?: string
   side?: Side
   className?: string
   pop?: string
   pressed?: boolean
+  // Przycisk jest też zakładką: wybraną albo nie. Klik w niewybraną robi instead, a okienka nie otwiera.
+  chosen?: boolean
+  instead?: () => void
   disabled?: boolean
   children: (close: () => void) => ReactNode
 }) {
@@ -163,12 +171,14 @@ export function Menu({
         title={name}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-pressed={chosen}
         data-on={pressed || undefined}
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={instead ?? (() => setOpen(!open))}
       >
         {icon}
         {text}
+        {after}
       </button>
       {open && (
         <Floating {...{ label, side, close }} anchor={button} className={pop}>

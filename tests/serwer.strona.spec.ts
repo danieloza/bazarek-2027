@@ -246,15 +246,39 @@ test('z nowym miesiącem serwer zakłada nowy rachunek, a poprzedni ranking zost
   await buy(page).click()
   await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
   await at.pass(page, 14 * MINUTE)
-  await expect(ranking(page).getByRole('button', { name: 'Styczeń' })).toBeVisible()
+  const chip = (name: string) => ranking(page).getByRole('button', { name, exact: true }),
+    months = page.getByRole('dialog', { name: 'Miesiące rankingu' })
+  await expect(chip('Styczeń')).toBeVisible()
   await expect(mine(page).getByRole('listitem')).toHaveCount(0)
   await expect(page.getByText('10 000 $').first()).toBeVisible()
   // Dymek dawno zniknął, ale wiadomość jest na liście, i to raz.
   const told = JSON.stringify(await kept(page, 'powiadomienia.ada'))
   expect(told.match(/Nowa runda/g)).toHaveLength(1)
-  await ranking(page).getByRole('button', { name: 'Grudzień' }).click()
+  // Lista ma trwający miesiąc, wszystkie poprzednie i zapowiedź następnego.
+  await chip('Styczeń').click()
+  await expect(months.getByRole('button')).toHaveText([
+    /^Styczeń 2027\s*trwa$/,
+    /^Grudzień 2026\s*zakończony$/,
+    /^Luty 2027\s*od 1 lutego$/,
+  ])
+  await expect(months.getByRole('button', { name: /^Luty/ })).toBeDisabled()
+  await months.getByRole('button', { name: /^Grudzień/ }).click()
+  await expect(months).toHaveCount(0)
+  // Z zeszłego roku nazwa ma też rok.
+  await expect(chip('Grudzień 2026')).toHaveAttribute('aria-pressed', 'true')
+  await expect(ranking(page)).toContainText('Zwycięzca grudnia')
   await expect(ranking(page)).toContainText('Rywal')
   await expect(ranking(page)).toContainText('ada (Ty)')
+  await expect(ranking(page).locator('.desk-marks')).toHaveCount(0)
+  // Wyzerowani są z tego samego miesiąca, a klik w miesiąc wraca do jego rankingu.
+  await chip('Wyzerowani').click()
+  await expect(ranking(page)).toContainText('Nikt nie wyzerował wtedy rachunku.')
+  await chip('Grudzień 2026').click()
+  await expect(months).toHaveCount(0)
+  await expect(ranking(page)).toContainText('Rywal')
+  await chip('Grudzień 2026').click()
+  await months.getByRole('button', { name: /^Styczeń/ }).click()
+  await expect(ranking(page)).not.toContainText('Rywal')
 })
 
 test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przeglądarce', async ({

@@ -21,7 +21,7 @@
 .desk-news > li > button:disabled {
   opacity: 1;
 }
-.desk-news li button > span:not(.company-logo, .stamp, .desk-flags) {
+.desk-news li button > span:not(.news-sign) {
   flex: 1;
   min-width: 0;
 }

@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
 import { live } from '../konto'
 import { Mark } from '../Mark'
 import { sample } from '../stage'
-import type { Desk, Filter, View } from './engine'
-import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
-import type { Closed, Position } from './ledger'
+import { called, type Desk, type Filter, type View } from './engine'
+import { clock, date, day, dollars, gain, lever, monthName, monthOf, monthYear, quote } from './format'
+import { roundOf, type Closed, type Position } from './ledger'
 import { Icon } from './Icon'
 import { assetOf } from './market'
+import { Item, Menu } from './Pop'
 import type { Move, Row } from './rivals'
 import { useStrip } from './strip'
 import './journal.css'
@@ -19,6 +20,7 @@ export const reasons: Record<Closed['why'], string> = {
   sl: 'stop loss',
   tp: 'take profit',
   burn: 'margin call',
+  sunk: 'margin call rachunku',
   round: 'koniec rundy',
 }
 
@@ -27,16 +29,23 @@ export function Tabs<T extends string>({
   list,
   value,
   pick,
+  mark = value,
+  children,
 }: {
   label: string
   // Wartość, napis i, przy skrótach, pełna nazwa.
   list: [T, string, string?][]
   value: T
   pick: (value: T) => void
+  // Zakładka, która ma być w kadrze, gdy pasek się przewija.
+  mark?: string
+  // Zakładki przed listą.
+  children?: ReactNode
 }) {
-  const strip = useStrip(value)
+  const strip = useStrip(mark)
   return (
     <div className="desk-tabs" role="group" aria-label={label} ref={strip}>
+      {children}
       {list.map(([id, text, name]) => (
         <button
           type="button"
@@ -98,7 +107,7 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
     )
   const { trade } = move,
     { name } = assetOf(trade.asset)
-  const burned = move.kind === 'close' && move.trade.why === 'burn'
+  const burned = move.kind === 'close' && called(move.trade)
   // Na wspólnej liście czasownik stoi po nicku, a w historii gracza zdanie zaczyna nazwa ruchu.
   const words = burned
     ? ['dostajesz margin call:', 'dostaje margin call:', 'Margin call:']
@@ -234,73 +243,121 @@ function Marks({ view: { marks, result } }: { view: View }) {
   )
 }
 const SHORT = 8
-// Ranking miesiąca, lista wyzerowanych i końcowy wynik poprzedniej rundy.
+// Ranking wybranego miesiąca i lista wyzerowanych. Miesiąc zmienia się na liście, która rośnie z każdą rundą.
 export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (nick: string) => void }) {
-  const [tab, setTab] = useState<'now' | 'out' | 'before'>('now')
+  const [tab, setTab] = useState<'all' | 'out'>('all')
   const [whole, setWhole] = useState(false)
+  // Dawny miesiąc. Bez niego widać trwającą rundę, więc z nowym miesiącem ranking sam przechodzi na nowy.
+  const [past, setPast] = useState<{ id: string }>()
   const [old, setOld] = useState<Row[]>()
   useEffect(() => {
-    if (tab !== 'before') return
+    if (!past) return
     let gone = false
-    void desk.previous().then((rows) => !gone && setOld(rows))
+    setOld(undefined)
+    void desk.previous(past.id).then((rows) => !gone && setOld(rows))
     return () => {
       gone = true
     }
-  }, [tab, desk, view.round.id])
-  const { rows, round } = view
-  const dead = rows.filter((row) => row.out)
-  const rowsOf = tab === 'before' ? old : tab === 'out' ? dead : rows
-  const places = new Map((tab === 'before' ? old : rows)?.map((row, i) => [row, i + 1]))
+  }, [past, desk])
+  const { round } = view,
+    shown = past ? roundOf(past.id) : round,
+    rows = past ? old : view.rows,
+    ready = past ? !!old : view.ready
+  const dead = rows?.filter((row) => row.out) ?? []
+  const rowsOf = tab === 'out' ? dead : rows
+  const places = new Map(rows?.map((row, i) => [row, i + 1]))
   const list = whole ? rowsOf : rowsOf?.slice(0, SHORT)
   // Własny wiersz jest widoczny zawsze, nawet z dalekiego miejsca.
   const self = tab !== 'out' && rowsOf?.find((row) => row.self)
-  const last = monthName(round.from - 864e5)
+  // Miesiąc z innego roku ma też rok, bo grudniów będzie więcej niż jeden.
+  const name = shown.id.slice(0, 4) === round.id.slice(0, 4) ? monthName(shown.from) : monthYear(shown.from)
+  const choose = (id?: string) => {
+    setPast(id ? { id } : undefined)
+    setTab('all')
+    setWhole(false)
+  }
   return (
     <section className="desk-rank desk-pane" aria-labelledby="desk-rank" tabIndex={-1}>
       <header>
         <h2 id="desk-rank">Ranking</h2>
         <Tabs
           label="Który ranking"
-          list={[
-            ['now', monthName(round.from)],
-            ['out', `Wyzerowani${dead.length ? ` (${dead.length})` : ''}`],
-            ...(view.earlier ? [['before', last] as ['before', string]] : []),
-          ]}
+          list={[['out', `Wyzerowani${dead.length ? ` (${dead.length})` : ''}`]]}
           value={tab}
+          mark={tab + shown.id}
           pick={(next) => {
             setTab(next)
             setWhole(false)
           }}
-        />
+        >
+          <Menu
+            name={name}
+            text={name}
+            icon={null}
+            label="Miesiące rankingu"
+            className="desk-month"
+            pop="months"
+            chosen={tab === 'all'}
+            instead={tab === 'all' ? undefined : () => choose(past?.id)}
+            after={<ChevronDown />}
+          >
+            {(close) => (
+              <>
+                <Item
+                  text={monthYear(round.from)}
+                  note="trwa"
+                  pressed={!past}
+                  run={() => {
+                    choose()
+                    close()
+                  }}
+                />
+                {view.rounds.map((id) => (
+                  <Item
+                    key={id}
+                    text={monthYear(roundOf(id).from)}
+                    note="zakończony"
+                    pressed={past?.id === id}
+                    run={() => {
+                      choose(id)
+                      close()
+                    }}
+                  />
+                ))}
+                <hr />
+                <Item text={monthYear(round.to)} note={`od ${date(round.to)}`} disabled run={() => {}} />
+              </>
+            )}
+          </Menu>
+        </Tabs>
       </header>
       <div className="desk-scroll">
-        {tab === 'before' && old && old.length > 1 && (
+        {past && tab === 'all' && old && old.length > 1 && (
           <p className="desk-winner">
-            <Crown /> Zwycięzca {monthOf(round.from - 864e5)}: <From platform={old[0].platform} />
+            <Crown /> Zwycięzca {monthOf(shown.from)}: <From platform={old[0].platform} />
             {old[0].nick}
           </p>
         )}
         {list?.length ? (
           <ol>
             {list.map((row) => (
-              <RankLine
-                key={row.nick}
-                row={row}
-                place={places.get(row)!}
-                show={tab === 'before' ? undefined : show}
-              />
+              <RankLine key={row.nick} row={row} place={places.get(row)!} show={past ? undefined : show} />
             ))}
             {self && !list.includes(self) && (
-              <RankLine row={self} place={places.get(self)!} show={tab === 'before' ? undefined : show} />
+              <RankLine row={self} place={places.get(self)!} show={past ? undefined : show} />
             )}
           </ol>
         ) : (
           <p className="desk-empty">
-            {tab === 'out' && view.ready
-              ? 'Nikt jeszcze nie wyzerował rachunku.'
-              : tab === 'now' && view.ready
-                ? 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'
-                : 'Liczę wyniki graczy.'}
+            {!ready
+              ? 'Liczę wyniki graczy.'
+              : past && !rows?.length
+                ? 'Nie udało się wczytać tego miesiąca. Wybierz go z listy jeszcze raz.'
+                : tab === 'out'
+                  ? past
+                    ? 'Nikt nie wyzerował wtedy rachunku.'
+                    : 'Nikt jeszcze nie wyzerował rachunku.'
+                  : 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'}
           </p>
         )}
         {!!rowsOf && rowsOf.length > SHORT && (
@@ -308,7 +365,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
             {whole ? 'Zwiń listę' : `Pokaż wszystkich (${rowsOf.length})`}
           </button>
         )}
-        {tab === 'now' && view.marks.length > 0 && <Marks view={view} />}
+        {!past && tab === 'all' && view.marks.length > 0 && <Marks view={view} />}
       </div>
       <p className="desk-note">
         {sample

@@ -9,6 +9,7 @@ import {
   Maximize2,
   Menu as MenuIcon,
   Minimize2,
+  Move,
   Pencil,
   PhoneCall,
   RotateCcw,
@@ -21,10 +22,11 @@ import { dip } from '../dip'
 import { calm } from '../glide'
 import { GUEST, konto, live } from '../konto'
 import { percent } from '../model'
+import { Arrange, plainTiles } from './Arrange'
 import { Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
 import { primeCandles } from './Chart'
-import { originOf, sourceOf, useDeals } from './deal'
+import { moneyOf, originOf, sourceOf, useDeals, type Deal } from './deal'
 import { Alarms, Hours, News, Sheet } from './Drawers'
 import { deskOf, type Desk as Store, type View } from './engine'
 import { date, dollars, quote, remaining } from './format'
@@ -37,6 +39,7 @@ import {
   counts,
   inkOn,
   intervals,
+  panels,
   plans,
   readLook,
   saveLook,
@@ -49,17 +52,21 @@ import {
 import { Looks } from './Looks'
 import { assetOf } from './market'
 import { Mine, type Shelf } from './Mine'
-import { Practice } from './Practice'
+import { Switch } from './News'
 import { noticesOf, unread } from './notices'
+import { Order, type Slip } from './Order'
 import { Item, Menu, useLeave } from './Pop'
+import { Practice } from './Practice'
 import { Rail, Signal, useLink, type Drawer, type Goal } from './Rail'
+import { Tour, tourFrom } from './Tour'
 import { StudyMenu, type Report } from './StudyMenu'
 import { Terms } from './Terms'
-import { Ticket } from './Ticket'
+import { inRow, zones, type Block, type Tile, type Zone } from './tiles'
 import { guideOf, Tools, type Hand } from './Tools'
 import { Watch } from './Watch'
 import './desk.css'
 import './terminal.css'
+import './tiles.css'
 
 // Po przyjęciu warunków kwota na rachunku liczy się od zera.
 function useFill(target: number, run: boolean) {
@@ -98,6 +105,13 @@ const countNames: Record<Count, string> = {
 }
 const countIcons = { 1: Square, 2: Columns2, 4: Grid2x2 }
 const planIcons = { usual: LayoutPanelLeft, tall: Columns2, flat: Rows2 }
+
+// Na węższym ekranie kafelki stoją jeden pod drugim. Ta sama granica jest w stylach.
+const slim = matchMedia('(max-width: 1139px)')
+const onSlim = (notify: () => void) => {
+  slim.addEventListener('change', notify)
+  return () => slim.removeEventListener('change', notify)
+}
 
 // Menu gry na mniejszym ekranie, wysuwane z dołu.
 function Pocket({ close, children }: { close: () => void; children: ReactNode }) {
@@ -154,7 +168,31 @@ function Floor({
   const { dealOf, drop } = useDeals(view, desk, () => setShelf('orders'))
   const [trial, setTrial] = useState<Report>()
   const on = (panel: Panel) => !look.off.includes(panel)
-  const below = on('mine') || on('rank')
+  const narrow = useSyncExternalStore(onSlim, () => slim.matches)
+  // Tryb przesuwania kafelków.
+  const [arranging, setArranging] = useState(false)
+  // Zwinięte zlecenie wysuwa się, gdy gracz zaczyna coś ustawiać na wykresie, i chowa po transakcji.
+  const [slip, setSlip] = useState<Slip>('')
+  const settle = () => setTimeout(() => setSlip(''), calm() ? 0 : 650)
+  const sliding = (deal: Deal, own = false): Deal => ({
+    ...deal,
+    change(part) {
+      if (!own) setSlip((now) => now || 'auto')
+      deal.change(part)
+    },
+    target(price) {
+      if (!own && price !== null) setSlip((now) => now || 'auto')
+      deal.target(price)
+    },
+    open(long) {
+      deal.open(long)
+      settle()
+    },
+    place() {
+      deal.place()
+      settle()
+    },
+  })
   useEffect(() => {
     if (!wide || dressing) return
     const shrink = (e: KeyboardEvent) => e.key === 'Escape' && setWide(false)
@@ -185,7 +223,7 @@ function Floor({
   useEffect(() => {
     if (asked) choose(asked.asset)
   }, [asked])
-  const deal = dealOf(asset.id)
+  const deal = sliding(dealOf(asset.id), true)
 
   const reveal = (panel: 'mine' | 'rank') => {
     dress({ off: latest.current.off.filter((p) => p !== panel) })
@@ -196,6 +234,15 @@ function Floor({
       node?.focus({ preventScroll: true })
       if (!calm()) node?.animate([{ outlineColor: look.up }, { outlineColor: 'transparent' }], 1400)
     })
+  }
+  // Samouczek mówi o całej grze, więc zamyka wszystko, co ją zasłania.
+  const teach = (from: number) => {
+    setWide(false)
+    setDrawer('')
+    setDressing(false)
+    setArranging(false)
+    setWho('')
+    setTour(from)
   }
   const go = (goal: Goal) => {
     setPocket(false)
@@ -209,6 +256,7 @@ function Floor({
       if (goal === 'mine') setShelf('open')
       reveal(goal)
     } else if (goal === 'look') setDressing(!dressing)
+    else if (goal === 'tour') teach(0)
     else setDrawer(drawer === goal ? '' : goal)
   }
   const total = useFill(view.value, fresh)
@@ -219,15 +267,27 @@ function Floor({
     const timer = setTimeout(() => setLanding(false), 1800)
     return () => clearTimeout(timer)
   }, [landing])
+  // Świeca czeka, aż panele usiądą na miejscach. Margin call jest ważniejszy niż samouczek.
+  const [tour, setTour] = useState<number>()
+  useEffect(() => {
+    if (landing) return
+    const from = tourFrom(fresh)
+    if (from !== undefined) teach(from)
+  }, [landing])
+  useEffect(() => {
+    if (burn) setTour(undefined)
+  }, [burn])
   const place = view.rows.findIndex((row) => row.self) + 1
   // Na serwerze do rankingu wchodzi się z pierwszą pozycją.
-  const idle = !view.server || !view.synced
-    ? undefined
-    : konto.view().me?.hidden
-      ? 'nick ukryty przez organizatora'
-      : !account.open.length && !account.closed.length
-        ? 'wejdziesz z pierwszą pozycją'
-        : undefined
+  const idle =
+    !view.server || !view.synced
+      ? undefined
+      : konto.view().me?.hidden
+        ? 'nick ukryty przez organizatora'
+        : !account.open.length && !account.closed.length
+          ? 'wejdziesz z pierwszą pozycją'
+          : undefined
+  const { own, free } = moneyOf(view)
   const tied = account.open.reduce((sum, p) => sum + p.stake, 0)
   const news = unread(box)
   const rail = (sheet: boolean) => (
@@ -243,10 +303,65 @@ function Floor({
   const CountIcon = countIcons[look.count]
   const PlanIcon = planIcons[look.plan]
   const guide = guideOf(hand.tool)
+  // Wyzerowany rachunek zajmuje miejsce zlecenia, nawet gdy było schowane.
+  const seen = (tile: Tile) => on(tile) || (tile === 'ticket' && !!account.out)
+  const seats =
+    look.plan === 'flat' ? { left: ['assets' as Tile], low: inRow(look.pile), right: [] } : look.seats
+  const has = (zone: Zone) => seats[zone].some(seen)
+  const tile = (name: Tile) => {
+    if (!seen(name)) return null
+    if (name === 'assets')
+      return <Watch key={name} {...{ view, look }} id={asset.id} pick={choose} change={dress} />
+    if (name === 'mine')
+      return <Mine key={name} {...{ desk, view }} pick={choose} tab={shelf} setTab={setShelf} />
+    if (name === 'rank') return <Ranking key={name} {...{ desk, view }} show={setWho} />
+    if (name === 'moves') return <Moves key={name} {...{ desk, view, nick }} show={setWho} />
+    if (!account.out)
+      return (
+        <Order
+          key={name}
+          {...{ deal, slip, setSlip }}
+          pinned={look.pin}
+          pin={() => {
+            setSlip('')
+            dress({ pin: !look.pin })
+          }}
+        />
+      )
+    return (
+      <div className="desk-order" key={name}>
+        <section className="desk-out">
+          <h2>Rachunek wyzerowany</h2>
+          <p>
+            Możesz zacząć od nowa i dostać kolejne {dollars(START)}. Wynik liczy się jednak od pieniędzy ze
+            wszystkich podejść, więc następne zaczniesz od {percent(returnOf(START, triesOf(account) + 1))}.
+          </p>
+          <button type="button" className="desk-open" onClick={desk.again}>
+            Zacznij podejście nr {triesOf(account) + 1}
+          </button>
+          <button type="button" className="desk-link" onClick={(e) => practise(asset.id, e.currentTarget)}>
+            Poćwicz najpierw na historii
+          </button>
+          <p>
+            Albo poczekaj na nową rundę, {date(round.to)}. Zostało{' '}
+            {remaining(round.to - now).replace(/\.$/, '')}.
+          </p>
+        </section>
+      </div>
+    )
+  }
+  // Puste miejsce znika i oddaje wykresowi swoją przestrzeń, a przy przesuwaniu czeka na kafelek.
+  const zone = (name: Zone, css: string) =>
+    has(name) ? (
+      <div className={css}>{seats[name].map(tile)}</div>
+    ) : (
+      arranging && !narrow && look.plan !== 'flat' && <div className={css + ' desk-void'} data-zone={name} />
+    )
+  const order = Object.fromEntries(look.pile.map((name: Block, i) => ['--at-' + name, i + 1]))
   return (
     <main
       id="cfd-gra"
-      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}${landing ? ' landing' : ''}`}
+      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}${landing ? ' landing' : ''}${arranging ? ' arranging' : ''}`}
       style={
         {
           '--up': look.up,
@@ -256,11 +371,12 @@ function Floor({
           '--back': look.back,
           '--zoom': look.size,
           '--low': look.low,
+          ...order,
         } as CSSProperties
       }
     >
       {rail(false)}
-      <header className="desk-top">
+      <header className="desk-top" inert={arranging}>
         <button
           type="button"
           className="desk-menu"
@@ -276,13 +392,14 @@ function Floor({
             <dt>Twój rachunek</dt>
             <dd>{dollars(total, 2)}</dd>
             <dd>
-              {percent(view.result)} {triesOf(account) > 1 ? `w ${triesOf(account)}. podejściu` : 'w tej rundzie'}
+              {percent(view.result)}{' '}
+              {triesOf(account) > 1 ? `w ${triesOf(account)}. podejściu` : 'w tej rundzie'}
             </dd>
           </div>
           <div>
             <dt>Wolne środki</dt>
-            <dd>{dollars(account.cash)}</dd>
-            <dd>w pozycjach {dollars(tied)}</dd>
+            <dd>{dollars(free)}</dd>
+            <dd>{free > own ? `w tym ${dollars(free - own)} z zysku` : `w pozycjach ${dollars(tied)}`}</dd>
           </div>
           <div>
             <dt>Miejsce</dt>
@@ -323,33 +440,62 @@ function Floor({
           <Menu name="Układ strony" className="desk-plan" icon={<PlanIcon />} pop="plans">
             {(close) => (
               <>
-                {(Object.entries(plans) as [Plan, string][]).map(([plan, name]) => {
-                  const Icon = planIcons[plan]
-                  return (
+                <h3>Co widać</h3>
+                {(Object.entries(panels) as [Panel, string][]).map(([panel, name]) => (
+                  <Switch
+                    key={panel}
+                    name={name}
+                    on={on(panel)}
+                    flip={() => {
+                      setWide(false)
+                      dress({ off: on(panel) ? [...look.off, panel] : look.off.filter((p) => p !== panel) })
+                    }}
+                  />
+                ))}
+                <Item
+                  icon={<Move />}
+                  text="Przesuń kafelki"
+                  run={() => {
+                    close()
+                    setWide(false)
+                    setDrawer('')
+                    setDressing(false)
+                    setArranging(true)
+                  }}
+                />
+                <Item icon={<RotateCcw />} text="Przywróć domyślne" run={() => dress(plainTiles())} />
+                {!narrow && (
+                  <>
+                    <hr />
+                    {(Object.entries(plans) as [Plan, string][]).map(([plan, name]) => {
+                      const Icon = planIcons[plan]
+                      return (
+                        <Item
+                          key={plan}
+                          icon={<Icon />}
+                          text={name}
+                          pressed={!wide && look.plan === plan}
+                          run={() => {
+                            dress({ plan })
+                            setWide(false)
+                            close()
+                          }}
+                        />
+                      )
+                    })}
+                    <hr />
                     <Item
-                      key={plan}
-                      icon={<Icon />}
-                      text={name}
-                      pressed={!wide && look.plan === plan}
+                      icon={<Maximize2 />}
+                      text="Pełny ekran"
+                      note="sam wykres"
+                      pressed={wide}
                       run={() => {
-                        dress({ plan })
-                        setWide(false)
+                        setWide(!wide)
                         close()
                       }}
                     />
-                  )
-                })}
-                <hr />
-                <Item
-                  icon={<Maximize2 />}
-                  text="Pełny ekran"
-                  note="sam wykres"
-                  pressed={wide}
-                  run={() => {
-                    setWide(!wide)
-                    close()
-                  }}
-                />
+                  </>
+                )}
                 {document.fullscreenEnabled && (
                   <Item
                     icon={<Expand />}
@@ -368,8 +514,8 @@ function Floor({
           </Menu>
         </div>
       </header>
-      <div className="desk-floor">
-        {on('assets') && <Watch {...{ view, look }} id={asset.id} pick={choose} change={dress} />}
+      <div className="desk-floor" inert={arranging}>
+        {zone('left', 'desk-wing')}
         <div className="desk-mid">
           <section className="desk-chart desk-pane" aria-labelledby="desk-asset">
             <header>
@@ -496,7 +642,7 @@ function Floor({
                     activate={() => setSpot(i)}
                     fresh={cleared.times[i]}
                     take={setHand}
-                    deal={dealOf(own.asset)}
+                    deal={sliding(dealOf(own.asset))}
                     report={setTrial}
                   />
                 ))}
@@ -519,44 +665,10 @@ function Floor({
             </div>
             {dressing && <Looks look={look} change={dress} close={() => setDressing(false)} />}
           </section>
-          {below && <Grip low={look.low} change={(low) => dress({ low })} />}
-          {below && (
-            <div className="desk-low">
-              {on('mine') && <Mine {...{ desk, view }} pick={choose} tab={shelf} setTab={setShelf} />}
-              {on('rank') && <Ranking {...{ desk, view }} show={setWho} />}
-            </div>
-          )}
+          {has('low') && <Grip low={look.low} change={(low) => dress({ low })} />}
+          {zone('low', 'desk-low')}
         </div>
-        {(on('ticket') || on('moves') || account.out) && (
-          <div className="desk-side">
-            {account.out ? (
-              <section className="desk-out">
-                <h2>Rachunek wyzerowany</h2>
-                <p>
-                  Możesz zacząć od nowa i dostać kolejne {dollars(START)}. Wynik liczy się jednak od pieniędzy
-                  ze wszystkich podejść, więc następne zaczniesz od{' '}
-                  {percent(returnOf(START, triesOf(account) + 1))}.
-                </p>
-                <button type="button" className="desk-open" onClick={desk.again}>
-                  Zacznij podejście nr {triesOf(account) + 1}
-                </button>
-                <button
-                  type="button"
-                  className="desk-link"
-                  onClick={(e) => practise(asset.id, e.currentTarget)}
-                >
-                  Poćwicz najpierw na historii
-                </button>
-                <p>
-                  Albo poczekaj na nową rundę, {date(round.to)}. Zostało {remaining(round.to - now)}.
-                </p>
-              </section>
-            ) : (
-              on('ticket') && <Ticket deal={deal} />
-            )}
-            {on('moves') && <Moves {...{ desk, view, nick }} show={setWho} />}
-          </div>
-        )}
+        {zone('right', 'desk-side')}
         {drawer && (
           <Sheet key={drawer} name={drawers[drawer]} goal={drawer} close={() => setDrawer('')}>
             {drawer === 'journal' ? (
@@ -572,6 +684,23 @@ function Floor({
         )}
       </div>
       {pocket && <Pocket close={() => setPocket(false)}>{rail(true)}</Pocket>}
+      {arranging && (
+        <Arrange
+          {...{ look, narrow }}
+          change={dress}
+          close={() => {
+            setArranging(false)
+            requestAnimationFrame(() => document.querySelector<HTMLElement>('.desk-plan')?.focus())
+          }}
+        />
+      )}
+      {tour !== undefined && (
+        <Tour
+          from={tour}
+          show={(spot) => setSlip(spot === 'ticket' ? 'hand' : '')}
+          close={() => setTour(undefined)}
+        />
+      )}
       {who && <TraderCard key={who} {...{ desk, view, who }} close={() => setWho('')} />}
       {burn && (
         <div className="desk-burn" role="alert" key={burn.id}>
@@ -579,7 +708,9 @@ function Floor({
           <div>
             <strong>Margin call</strong>
             <p>
-              {burn.name}: strata zjadła cały wkład, {dollars(burn.loss, burn.loss % 1 ? 2 : 0)}.
+              {burn.count
+                ? `Kurs zawrócił i zabrał zysk, za który grasz. Zamknięte pozycje: ${burn.count}.`
+                : `${burn.name}: strata zjadła cały wkład, ${dollars(burn.loss, burn.loss % 1 ? 2 : 0)}.`}
             </p>
           </div>
           <button type="button" onClick={desk.hush}>

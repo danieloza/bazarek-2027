@@ -3,12 +3,12 @@ import { Bell, ChevronDown, Minus, MoonStar, ShoppingCart } from 'lucide-react'
 import { percent } from '../model'
 import { side } from './Board'
 import { Chart, useCandles, type Level } from './Chart'
-import { atPart, entryOf, kindOf, nudge, part, whole, type Acts, type Deal, type Scene } from './deal'
+import { atPart, entryOf, kindOf, midIn, nudge, part, whole, type Acts, type Deal, type Scene } from './deal'
 import { orderName } from './engine'
 import { offline } from './feed'
 import { amount, gain, lever, quote } from './format'
 import { Icon, toned } from './Icon'
-import { levelFor, profit, shareAt } from './ledger'
+import { burnOf, levelFor, profit, shareAt } from './ledger'
 import { intervals, type Cell as Place, type Look } from './look'
 import { assetOf, type Candle } from './market'
 import { clamp } from './math'
@@ -158,8 +158,14 @@ export function Cell({
             },
           },
         })
-        if (levelFor(p, -1) > 0)
-          all.push({ id: p.id + 'b', price: levelFor(p, -1), tone: 'burn', label: 'Margin call' })
+        const { level, shared } = burnOf(account, p, midIn(view))
+        // Wspólny margin call to jedna linia, choć dotyczy wszystkich pozycji.
+        const line = shared ? 'wspólny' + p.long : p.id + 'b'
+        if (level > 0 && !all.some((other) => other.id === line))
+          all.push({
+            ...{ id: line, price: level, tone: 'burn' },
+            label: shared ? 'Margin call rachunku' : 'Margin call',
+          })
         for (const [key, tone, name] of [
           ['sl', 'stop', p.trail ? 'SL kroczący' : 'SL'],
           ['tp', 'take', 'TP'],
@@ -257,15 +263,15 @@ export function Cell({
             shut: { name: 'Anuluj zlecenie z wykresu', run: () => deal.target(null) },
           },
         })
-      const burn = atPart(deal, entry, -1, long)
+      const { level: burn, shared } = deal.burnAt(entry, long)
       if (burn > 0)
         all.push({
           id: 'burn',
           price: burn,
           tone: 'burn',
           soft: true,
-          label: 'Tu byłby margin call',
-          far: 'Margin call byłby',
+          label: shared ? 'Tu byłby margin call rachunku' : 'Tu byłby margin call',
+          far: shared ? 'Margin call rachunku byłby' : 'Margin call byłby',
         })
       const as = { asset: id, long, lever: draft.lever, entry }
       for (const [key, tone, name] of [

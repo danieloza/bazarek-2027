@@ -1,0 +1,479 @@
+/* Samouczek: gra gaśnie, reflektor przelatuje na panel, świeca doskakuje za nim i wtedy wyskakuje dymek. */
+.tour {
+  --size: calc(clamp(0.92px, min(100vw / 1500, 100svh / 860), 1.16px));
+  --u: var(--size);
+  --hop: 0.62s;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow: clip;
+  color: var(--ink);
+  font-size: calc(14.5 * var(--u));
+  line-height: 1.4;
+  touch-action: none;
+}
+.tour::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.tour [hidden] {
+  display: none;
+}
+.tour-hole {
+  position: absolute;
+  border-radius: calc(17 * var(--u));
+  box-shadow:
+    0 0 0 calc(3 * var(--u)) var(--tone),
+    0 0 0 200vmax #0b0a12c9;
+  pointer-events: none;
+}
+.tour-hole i {
+  position: absolute;
+  inset: calc(-3 * var(--u));
+  border: calc(3 * var(--u)) solid var(--tone);
+  border-radius: calc(20 * var(--u));
+  opacity: 0;
+}
+
+/* Świeca. Kolory ma te same, które gracz ustawił dla wzrostu i spadku. */
+.tour-candle {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: calc(78 * var(--u));
+  pointer-events: none;
+}
+.tour-candle.flip > div > svg {
+  scale: -1 1;
+}
+.tour-candle > div {
+  transform-origin: 50% 100%;
+}
+.tour-candle svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(10 * var(--u)) calc(14 * var(--u)) #0007);
+}
+.tour-candle :is(.tour-body, .tour-mini) {
+  transform-box: view-box;
+  transform-origin: 35px 132px;
+}
+.tour-candle :is(.tour-body, .tour-mini) > path {
+  fill: none;
+  stroke: white;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tour-candle rect {
+  fill: var(--up);
+  stroke: white;
+  stroke-width: 5;
+}
+.tour-candle.stack .tour-body > rect {
+  fill: var(--down);
+}
+.tour-candle.stack .tour-mini rect {
+  stroke-width: 4;
+}
+.tour-candle .tour-crown {
+  fill: #ffd166 !important;
+  stroke: white;
+  stroke-width: 5;
+}
+.tour-eyes ellipse {
+  fill: white;
+}
+.tour-look {
+  fill: var(--ink);
+  transform: translate(var(--gx, 0), var(--gy, 0));
+}
+.tour-candle.flip .tour-look {
+  transform: translate(calc(-1 * var(--gx, 0px)), var(--gy, 0));
+}
+.tour-body > .tour-mouth {
+  fill: var(--ink) !important;
+  stroke: none !important;
+}
+.tour-candle.stack .tour-body > .tour-mouth {
+  fill: none !important;
+  stroke: var(--ink) !important;
+  stroke-width: 4.5;
+}
+
+/* Dymek. Ogon zawsze pokazuje na świecę. */
+.tour-bubble {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: start;
+  width: calc(372 * var(--u));
+}
+.tour-pop {
+  position: relative;
+  display: grid;
+  gap: calc(8 * var(--u));
+  width: 100%;
+  padding: calc(17 * var(--u)) calc(19 * var(--u)) calc(15 * var(--u));
+  border-radius: calc(24 * var(--u));
+  background: var(--tone);
+  transform-origin: 0 50%;
+}
+.tour-pop h2 {
+  font: 400 calc(31 * var(--u)) / 1.14 var(--display);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.tour-pop p {
+  margin-top: calc(5 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.tour-tail {
+  position: absolute;
+  top: 50%;
+  right: calc(100% - 7 * var(--u));
+  width: calc(36 * var(--u));
+  height: calc(30 * var(--u));
+  margin-top: calc(-17 * var(--u));
+  fill: var(--tone);
+}
+[data-tail='right'] .tour-pop {
+  transform-origin: 100% 50%;
+}
+[data-tail='right'] .tour-tail {
+  right: auto;
+  left: calc(100% - 7 * var(--u));
+  scale: -1 1;
+}
+.tour-end {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  margin-top: calc(5 * var(--u));
+}
+/* Kroki to mały wykres: przejdziony kawałek jest pełny. */
+.tour-pop ol {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(4.5 * var(--u));
+  height: calc(26 * var(--u));
+}
+.tour-pop li {
+  width: calc(6 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: calc(2.5 * var(--u));
+  background: #10101533;
+  transition:
+    height 0.35s cubic-bezier(0.3, 1.5, 0.5, 1),
+    background 0.2s;
+}
+.tour-pop li.past {
+  height: calc(14 * var(--u));
+  background: var(--ink);
+}
+.tour-pop li.now {
+  height: calc(25 * var(--u));
+  background: var(--ink);
+}
+.tour-end button {
+  height: calc(40 * var(--u));
+  border-radius: calc(20 * var(--u));
+}
+.tour-next {
+  padding: 0 calc(22 * var(--u));
+  background: var(--ink);
+  color: white;
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tour-next:hover {
+  background: #34333f;
+}
+.tour-back {
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--u));
+  background: #1010151f;
+}
+.tour-back:hover {
+  background: #10101538;
+}
+.tour-back svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+.tour-off {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(34 * var(--u));
+  margin: calc(8 * var(--u)) 0 0 calc(8 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(11 * var(--u));
+  border-radius: calc(17 * var(--u));
+  background: #2b2a36;
+  color: white;
+  font-size: calc(13 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tour-off:hover {
+  background: #43414f;
+}
+.tour-off svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+.tour button:focus-visible {
+  outline: calc(3 * var(--u)) solid var(--ink);
+  outline-offset: calc(2 * var(--u));
+}
+.tour-off:focus-visible {
+  outline-color: white;
+}
+
+@media (max-width: 1139px) {
+  .tour {
+    --size: min(1.12px, 100vw / 345);
+  }
+  .tour-candle {
+    width: calc(56 * var(--u));
+  }
+  .tour-bubble {
+    width: min(100vw - 24px, calc(420 * var(--u)));
+  }
+  .tour-pop {
+    transform-origin: 14% 0;
+  }
+  .tour-pop h2 {
+    font-size: calc(28 * var(--u));
+  }
+  .tour-tail {
+    display: none;
+  }
+  .tour-end button,
+  .tour-off {
+    height: calc(44 * var(--u));
+    border-radius: calc(22 * var(--u));
+  }
+  .tour-back {
+    width: calc(44 * var(--u));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-hole {
+    transition:
+      left var(--hop) cubic-bezier(0.3, 1.18, 0.4, 1),
+      top var(--hop) cubic-bezier(0.3, 1.18, 0.4, 1),
+      width var(--hop) cubic-bezier(0.3, 1.12, 0.4, 1),
+      height var(--hop) cubic-bezier(0.3, 1.12, 0.4, 1),
+      box-shadow 0.4s;
+  }
+  .tour-hole i {
+    animation: tour-ring 0.85s cubic-bezier(0.2, 0.7, 0.3, 1) 0.5s;
+  }
+  .tour-candle {
+    transition: translate var(--hop) cubic-bezier(0.45, 0.05, 0.4, 1);
+  }
+  .tour-candle > .jump {
+    animation: tour-jump calc(var(--hop) + 0.16s) both;
+  }
+  .tour-candle > .hop {
+    animation: tour-hop 0.5s both;
+  }
+  .tour-pop {
+    animation: tour-pop 0.5s cubic-bezier(0.3, 1.5, 0.45, 1) 0.46s backwards;
+  }
+  .tour-off {
+    animation: tour-fade 0.4s 0.75s backwards;
+  }
+  .tour-look {
+    transition: transform 0.4s;
+  }
+  .tour-eyes {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: tour-blink 3.6s 1.2s infinite;
+  }
+  .tour-arm {
+    transform-box: view-box;
+    transform-origin: 58px 62px;
+    animation: tour-wave 0.42s 0.7s 7 alternate ease-in-out;
+  }
+  .tour-candle.grow .tour-body {
+    animation: tour-grow 2.2s 0.9s infinite cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  .tour-candle.rich .tour-body,
+  .tour-candle.work .tour-body {
+    animation: tour-breathe 1.5s 0.9s infinite alternate ease-in-out;
+  }
+  .tour-candle.duel .tour-body {
+    animation: tour-breathe 0.75s 0.9s infinite alternate ease-in-out;
+  }
+  .tour-candle.duel .tour-body > rect {
+    animation: tour-duel 3s 0.9s infinite;
+  }
+  .tour-candle.stack .tour-body {
+    animation: tour-sway 1.15s 0.8s infinite alternate ease-in-out;
+  }
+  .tour-candle.stack .tour-mini {
+    animation: tour-sway 1.15s 0.66s infinite alternate ease-in-out;
+  }
+  .tour-crown {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: tour-drop 0.6s 0.8s cubic-bezier(0.3, 1.5, 0.45, 1) backwards;
+  }
+  .tour.leaving .tour-hole {
+    box-shadow:
+      0 0 0 calc(3 * var(--u)) transparent,
+      0 0 0 200vmax #0b0a1200;
+  }
+  .tour.leaving .tour-pop {
+    animation: tour-shrink 0.24s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+  }
+  .tour.leaving .tour-off {
+    opacity: 0;
+  }
+  .tour.leaving .tour-candle > div {
+    animation: tour-away 0.48s cubic-bezier(0.5, -0.3, 0.8, 0.6) forwards;
+  }
+}
+@keyframes tour-ring {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    inset: calc(-34 * var(--u));
+    border-radius: calc(46 * var(--u));
+  }
+}
+/* Przysiad, lot łukiem i lądowanie z odbiciem. */
+@keyframes tour-jump {
+  0% {
+    transform: scale(1.12, 0.82);
+  }
+  14% {
+    transform: translateY(0) scale(0.9, 1.14);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  46% {
+    transform: translateY(calc(-92 * var(--u))) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5);
+  }
+  78% {
+    transform: translateY(0) scale(1.2, 0.74);
+  }
+  90% {
+    transform: translateY(calc(-9 * var(--u))) scale(0.96, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes tour-hop {
+  0%,
+  70% {
+    transform: scale(1.15, 0.8);
+  }
+  35% {
+    transform: translateY(calc(-34 * var(--u))) scale(0.93, 1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes tour-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-7deg);
+  }
+}
+@keyframes tour-shrink {
+  to {
+    opacity: 0;
+    transform: scale(0.3) rotate(6deg);
+  }
+}
+@keyframes tour-away {
+  to {
+    transform: translateY(-110vh) scale(0.8, 1.3);
+  }
+}
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tour-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes tour-wave {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes tour-grow {
+  0%,
+  100% {
+    transform: none;
+  }
+  38%,
+  62% {
+    transform: scale(0.94, 1.28);
+  }
+}
+@keyframes tour-breathe {
+  to {
+    transform: scale(1.03, 0.96);
+  }
+}
+@keyframes tour-duel {
+  0%,
+  44%,
+  100% {
+    fill: var(--up);
+  }
+  50%,
+  94% {
+    fill: var(--down);
+  }
+}
+@keyframes tour-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes tour-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(-24deg);
+  }
+}

@@ -71,6 +71,9 @@ export const monthName = (t: number) => {
   const name = month(t)
   return name[0].toUpperCase() + name.slice(1)
 }
+const years = new Intl.DateTimeFormat('pl-PL', { year: 'numeric', timeZone: zone })
+// „Grudzień 2026”.
+export const monthYear = (t: number) => `${monthName(t)} ${years.format(t)}`
 // Miesiąc w dopełniaczu: „listopada”.
 export const monthOf = (t: number) => dates.format(t).split(/\s/)[1]
 // Czas do końca rundy w dwóch największych jednostkach.

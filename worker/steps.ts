@@ -1,5 +1,6 @@
 import {
   closePosition,
+  freeOf,
   guardPosition,
   leversOf,
   openPosition,
@@ -7,6 +8,7 @@ import {
   shiftOrder,
   type Account,
   type Guard,
+  type Mid,
   type Order,
 } from '../src/cfd/ledger'
 import { assetOf } from '../src/cfd/market'
@@ -106,15 +108,25 @@ export function fairPrice(
   return buys ? Math.max(last, middle) : Math.min(last, middle)
 }
 
-// Wykonuje polecenie po podanym kursie. Zwraca nowy rachunek albo powód odmowy.
-export function act(account: Account, step: Step, mid: number, now: number): Account | Refusal {
+// Wolne środki rosną i maleją razem z zyskiem otwartych pozycji, a kurs mógł się ruszyć już po kliknięciu.
+// Kto prosił o odrobinę za dużo, ten dostaje tyle, ile jest.
+export function fitted(account: Account, order: Order, mids: Mid): Order {
+  const free = freeOf(account, mids)
+  return free > account.cash && order.stake > free && order.stake <= free * 1.05
+    ? { ...order, stake: free }
+    : order
+}
+
+// Wykonuje polecenie po podanym kursie. mids to ostatnie kursy wszystkich instrumentów. Zwraca nowy rachunek albo
+// powód odmowy.
+export function act(account: Account, step: Step, mid: number, now: number, mids: Mid): Account | Refusal {
   switch (step.kind) {
     case 'open': {
-      const next = openPosition(account, step.order, mid, now)
+      const next = openPosition(account, fitted(account, step.order, mids), mid, now, now, mids)
       return next === account ? 'srodki' : next
     }
     case 'place': {
-      const next = placeOrder(account, step.order, step.price, mid, now)
+      const next = placeOrder(account, fitted(account, step.order, mids), step.price, mid, now, now, mids)
       return next === account ? 'srodki' : next
     }
     case 'close': {

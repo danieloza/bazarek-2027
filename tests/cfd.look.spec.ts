@@ -133,12 +133,10 @@ test('wygląd zmienia się od razu i zostaje po odświeżeniu', async ({ page })
   }
   await looks(page).getByRole('button', { name: 'Granatowe' }).click()
   await looks(page).getByRole('button', { name: 'Duża' }).click()
-  await looks(page).getByRole('button', { name: 'Ranking' }).click()
 
   const changed = async () => {
     await expect.poll(() => css('backgroundColor')).toBe('rgb(15, 24, 48)')
     expect(parseFloat(await css('fontSize'))).toBeGreaterThan(size * 1.1)
-    await expect(ranking(page)).toHaveCount(0)
     await expect.poll(() => painted(page, '#d0ff63')).toBe(0)
   }
   await changed()

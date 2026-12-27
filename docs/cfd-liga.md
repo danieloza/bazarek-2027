@@ -20,6 +20,7 @@ Strona, serwer i baza stoją pod jednym adresem `*.workers.dev`, więc ciasteczk
 ## Zasady rachunku (`src/cfd/ledger.ts`, te same w przeglądarce i na serwerze)
 
 - **Podejścia.** Po wyzerowaniu gracz może zacząć od nowa w tej samej rundzie. Dostaje kolejne 10 000 $, ale wynik liczy się od wszystkich otrzymanych pieniędzy: `wartość / (10 000 × podejścia) − 1`. Drugie podejście zaczyna więc od −50%. Dzięki temu nie opłaca się grać vabank do skutku.
+- **Piramidowanie** (od 27 grudnia 2026, decyzja Daniela). Wolne środki to pieniądze poza pozycjami plus łączny zysk otwartych pozycji, jeśli jest dodatni (`freeOf`). `cash` na rachunku może więc zejść poniżej zera: tyle zysku na papierze pracuje już jako wkład. Dopóki jest poniżej zera, rachunek ma wspólny margin call: gdy pieniądze, wkłady i wyniki wszystkich pozycji razem spadną do zera, gra zamyka wszystko naraz (`sunk`). Osobny margin call każdej pozycji działa dalej. Długu nie ma: gdy cena przeskoczy poziom, ostatnia pozycja traci tylko to, co zostało. Kto nie wkłada zysku, tego wspólny margin call nie dotyczy. Serwer nie pilnuje osobno poziomu całego rachunku: przy każdej pozycji zapisuje taką cenę graniczną, przy której rachunek na pewno jeszcze stoi (zapas podzielony równo na wszystkie pozycje, `linesOf` w `worker/book.ts`), i po jej dotknięciu rozlicza rachunek w całości.
 - **Koszt nocy.** Każdej nocy o 23:00 czasu polskiego, także w weekend, pozycja płaci część kwoty, którą obraca: krypto 0,05%, reszta 0,02%. Koszt pomniejsza wynik pozycji i przybliża margin call. Stawka zapisuje się w pozycji przy otwarciu, więc pozycje sprzed tej zmiany nic nie płacą.
 - **Część pozycji.** Można zamknąć 25, 50 albo 75%. Reszta gra dalej na tych samych warunkach. Gdy zostałoby mniej niż 10 $, zamyka się całość.
 - **Kroczący stop loss.** Podąża za najlepszą ceną w stałym odstępie i nigdy się nie cofa. W obrębie jednej świecy najpierw sprawdzamy stary poziom, dopiero potem go przesuwamy, bo nie wiemy, co było wcześniej.
@@ -35,6 +36,14 @@ Krzywa rachunku, skuteczność, średni zysk i strata, największy spadek, koszt
 ## Trening na historii
 
 Osobny rachunek 10 000 $, który nie dotyka rundy. Gracz wybiera instrument i dzień albo losuje moment, a świece odsłaniają się po kolei, krokiem albo same. Zasady i zlecenia są te same co w grze. Data jest zasłonięta do końca treningu, żeby nikt nie grał z pamięci.
+
+## Układ strony i samouczek
+
+Każdy kafelek gry (lista instrumentów, zlecenie, pozycje, ranking, ruchy graczy) da się ukryć i przestawić. Służy do tego ikona „Układ strony” na górnej belce: w jej oknie są przełączniki, tryb przesuwania i powrót do układu domyślnego, więc ukryty kafelek zawsze da się przywrócić. Wybór zostaje w przeglądarce (`src/cfd/tiles.ts`, `look.ts`).
+
+Zlecenie jest domyślnie złożone do paska i wysuwa się na czas zawierania transakcji. Pinezka trzyma je otwarte na stałe.
+
+Samouczek (`src/cfd/Tour.tsx`) startuje sam po pierwszym wejściu do gry, zaraz po przyjęciu warunków. Prowadzi przez dziewięć miejsc, pamięta krok po odświeżeniu, a „Wyłącz samouczek” kończy go na dobre. Z lewego paska można go włączyć ponownie.
 
 ## Serwer (`worker/`)
 
@@ -88,7 +97,7 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
 
-Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry (wersja 3) i polityka prywatności.
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Warunki mają wersję 4 (doszło piramidowanie), więc po wdrożeniu każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
 
 ## Co robi Daniel
 

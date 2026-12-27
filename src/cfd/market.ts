@@ -63,8 +63,8 @@ export const played =
 
 export type Candle = { t: number; o: number; h: number; l: number; c: number }
 // Zakres cen w jednym odcinku czasu. open to pierwsza cena po przerwie w handlu: zlecenie, które cena
-// przeskoczyła, wykonuje się właśnie po niej.
-export type Span = { t: number; high: number; low: number; open?: number }
+// przeskoczyła, wykonuje się właśnie po niej. close to ostatnia cena odcinka, jeśli ją znamy.
+export type Span = { t: number; high: number; low: number; open?: number; close?: number }
 
 // Kupno jest trochę droższe, sprzedaż trochę tańsza. Tę różnicę płaci gracz.
 export const entryPrice = (asset: Asset, mid: number, long: boolean) =>

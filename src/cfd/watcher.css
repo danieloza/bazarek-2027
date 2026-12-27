@@ -25,6 +25,13 @@ dialog .watch-stack {
   right: auto;
   left: 14px;
 }
+/* Po margin call prawy dolny róg należy do jego komunikatu. */
+@media (min-width: 820px) {
+  body:has(.desk-burn) .watch-stack {
+    right: auto;
+    left: 14px;
+  }
+}
 .watch-stack > * {
   transform-origin: bottom;
   pointer-events: auto;
@@ -58,20 +65,25 @@ dialog .watch-stack {
     transform: translateY(calc(var(--way) * -46px)) scale(0.94);
   }
 }
-.watch-note i {
+.watch-note i[data-topic] {
   display: grid;
   place-items: center;
   background: #7cc7ff;
   color: #101015;
 }
-.watch-note i svg {
+.watch-note i[data-topic] svg {
   width: 22px;
   height: 22px;
 }
-.watch-note.good i {
+.watch-note .news-sign {
+  --icon: 40px;
+  --behind: #2c2b33;
+  margin-right: 3px;
+}
+.watch-note.good i[data-topic] {
   background: #d0ff63;
 }
-.watch-note.bad i {
+.watch-note.bad i[data-topic] {
   background: #ffa1d6;
 }
 .watch-note.bad i[data-topic='risk'] {

@@ -1,7 +1,7 @@
 import type { Account, Closed, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-export const RULES = 3
+export const RULES = 4
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
 
@@ -95,8 +95,8 @@ export type Table = {
   // Ilu graczy stawia na wzrost i spadek i ile ruchów było w ciągu doby.
   pulse: Record<string, [long: number, short: number, trades: number]>
   moves: PublicMove[]
-  // Czy jest też ranking poprzedniej rundy.
-  earlier: boolean
+  // Dawne rundy, w których ktoś grał, od najnowszej.
+  rounds: string[]
 }
 export type Card = {
   id: number

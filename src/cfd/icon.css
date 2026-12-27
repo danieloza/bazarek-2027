@@ -1,3 +1,37 @@
+/* Symbol z powiadomienia. Strzałka siedzi w rogu, na obwódce w kolorze tła. */
+.news-sign {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+.news-sign > :first-child {
+  width: 100%;
+  height: 100%;
+}
+.news-sign > b {
+  position: absolute;
+  right: -16%;
+  bottom: -16%;
+  display: grid;
+  place-items: center;
+  width: 58%;
+  height: 58%;
+  border-radius: 50%;
+  background: var(--up, #d0ff63);
+  color: var(--on-up, #101015);
+  box-shadow: 0 0 0 0.12em var(--behind, #26252f);
+}
+.news-sign[data-way='short'] > b {
+  background: var(--down, #ffa1d6);
+  color: var(--on-down, #101015);
+}
+.news-sign > b svg {
+  width: 74%;
+  height: 74%;
+  stroke-width: 3.4;
+}
 /* Znaki instrumentów, których nie ma w katalogu dzikich kart. Rozmiar podaje miejsce, w którym stoją. */
 .desk-oil {
   background: #3d3b49;

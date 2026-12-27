@@ -1,0 +1,492 @@
+/* Kafelki, które gracz układa sam, zlecenie wysuwane przy transakcji i tryb przesuwania. */
+
+/* Zlecenie. Zwinięte jest samym paskiem, a po wysunięciu pasek zostaje nad nim jako uchwyt. */
+.desk-order {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.desk-fold {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  transition:
+    grid-template-rows 0.46s cubic-bezier(0.22, 1, 0.3, 1),
+    opacity 0.28s,
+    visibility 0.46s;
+}
+.desk-fold > .desk-ticket {
+  min-width: 0;
+  min-height: 0;
+}
+.desk-order.slip {
+  border-radius: calc(15 * var(--u));
+  background: #dcd8f4;
+  color: var(--ink);
+  overflow: hidden;
+}
+.desk-order.slip .desk-ticket {
+  border-radius: 0;
+  background: none;
+  padding-top: calc(3 * var(--u));
+}
+.desk-order.folded .desk-fold {
+  grid-template-rows: minmax(0, 0fr);
+  opacity: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.desk-order.folded .desk-ticket {
+  padding-block: 0;
+  overflow: hidden;
+}
+.desk-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-height: calc(38 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  text-align: left;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.desk-strip:focus-visible {
+  outline-offset: calc(-4 * var(--u));
+}
+.desk-strip b {
+  font-size: calc(14 * var(--u));
+  font-weight: 800;
+}
+.desk-strip span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  font-size: calc(12.5 * var(--u));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.desk-strip svg {
+  flex: none;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+.desk-strip svg:last-child {
+  transition: rotate 0.4s cubic-bezier(0.22, 1, 0.3, 1);
+}
+.desk-strip[aria-expanded='true'] svg:last-child {
+  rotate: 180deg;
+}
+.desk-strip[aria-expanded='true'] span {
+  visibility: hidden;
+}
+.desk-strip:hover svg:last-child {
+  translate: 0 calc(1.5 * var(--u));
+}
+.desk-go {
+  display: flex;
+  flex: none;
+  gap: calc(5 * var(--u));
+}
+.desk-go .desk-open {
+  flex: 1;
+}
+.desk-pin-order {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(38 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #ffffff80;
+}
+.desk-pin-order:hover {
+  background: #ffffffc4;
+}
+.desk-pin-order svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+@media (min-width: 1140px) {
+  /* W kolumnie nikt nie znika, choćby gracz ustawił w niej wszystko. */
+  :is(.desk-wing, .desk-side) > * {
+    min-height: calc(92 * var(--u));
+  }
+  :is(.desk-wing, .desk-side) > .desk-order.folded {
+    min-height: 0;
+  }
+  .desk-low > * {
+    flex-basis: 0;
+    min-width: calc(150 * var(--u));
+  }
+  /* W rzędzie pod wykresem zlecenie otwiera się w bok, a jego pasek stoi pionowo. */
+  /* Zlecenie potrzebuje szerokiej kolumny, bo inaczej przyciski się łamią. */
+  .desk:not(.flat) :is(.desk-wing, .desk-low):has(.desk-order .desk-ticket) {
+    min-width: calc(290 * var(--u));
+  }
+  .desk:not(.tall) .desk-low > .desk-order {
+    flex: 0 1 calc(566 * var(--u));
+    flex-direction: row;
+  }
+  .desk:not(.tall) .desk-low > .desk-order.folded {
+    flex: none;
+    min-width: 0;
+  }
+  .desk:not(.tall) .desk-low .desk-fold {
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+  }
+  .desk:not(.tall) .desk-low .folded .desk-fold {
+    display: none;
+  }
+  .desk:not(.tall) .desk-low .desk-strip {
+    min-width: calc(38 * var(--u));
+    min-height: 0;
+    padding: calc(12 * var(--u)) 0;
+    writing-mode: vertical-rl;
+  }
+  .desk:not(.tall) .desk-low .desk-strip svg:last-child {
+    rotate: -90deg;
+  }
+  .desk:not(.tall) .desk-low .desk-strip[aria-expanded='true'] svg:last-child {
+    rotate: 90deg;
+  }
+  .desk:not(.tall) .desk-low .slip .desk-ticket {
+    padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  }
+  .desk.tall .desk-low > * {
+    min-width: 0;
+    min-height: calc(92 * var(--u));
+  }
+  .desk.tall .desk-low > .desk-order.folded {
+    min-height: 0;
+  }
+  .desk.tall .desk-low > .desk-order {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+@media (max-width: 1139px) {
+  .desk-order.folded {
+    flex: 0 0 100%;
+  }
+  .desk-fold {
+    flex: 1 1 auto;
+  }
+  .desk-strip {
+    min-height: calc(50 * var(--u));
+    padding: 0 calc(15 * var(--u));
+  }
+  .desk-strip b {
+    font-size: calc(16 * var(--u));
+  }
+  .desk-strip span {
+    font-size: calc(14 * var(--u));
+  }
+  .desk-pin-order {
+    width: calc(52 * var(--u));
+  }
+}
+
+/* Tryb przesuwania. Kolorowe klocki leżą na kafelkach, a gra pod nimi przygasa. */
+.desk-floor {
+  transition: opacity 0.3s;
+}
+.desk.arranging .desk-floor {
+  opacity: 0.22;
+}
+.desk-arrange {
+  position: absolute;
+  z-index: 31;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.desk-cover {
+  --tone: #7cc7ff;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(5 * var(--u));
+  padding: calc(12 * var(--u)) calc(13 * var(--u));
+  border-radius: calc(14 * var(--u));
+  background: var(--tone);
+  color: var(--ink);
+  container-type: size;
+}
+[data-block='mine'] {
+  --tone: #d0ff63;
+}
+[data-block='rank'] {
+  --tone: #ffd166;
+}
+[data-block='ticket'] {
+  --tone: #cfc6ff;
+}
+[data-block='moves'] {
+  --tone: #ffa1d6;
+}
+[data-block='assets'] {
+  --tone: #7cc7ff;
+}
+.desk-cover.free {
+  cursor: grab;
+}
+.desk-cover > svg {
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+.desk-cover > b {
+  margin-top: auto;
+  font: 400 min(calc(38 * var(--u)), 15.5cqw, 34cqh) / 1.12 var(--display);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+.desk-cover button {
+  display: grid;
+  place-items: center;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  border-radius: 50%;
+  background: #1010151f;
+}
+.desk-cover button:hover {
+  background: var(--ink);
+  color: var(--tone);
+}
+.desk-cover button svg {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+.desk-cover button[aria-disabled='true'] {
+  opacity: 0.35;
+}
+.desk-cover .hide {
+  position: absolute;
+  top: calc(9 * var(--u));
+  right: calc(9 * var(--u));
+}
+.desk-cover > span {
+  position: absolute;
+  top: calc(9 * var(--u));
+  right: calc(46 * var(--u));
+  display: flex;
+  gap: calc(5 * var(--u));
+}
+.desk-cover[data-block='chart'] {
+  --tone: transparent;
+  border: calc(2 * var(--u)) dashed #ffffff3d;
+  color: #faf9ff;
+}
+.desk-cover[data-block='chart']:not(.free) > * {
+  display: none;
+}
+.desk-cover.held {
+  z-index: 3;
+  cursor: grabbing;
+  rotate: -1.6deg;
+  scale: 0.72;
+  box-shadow: 0 30px 70px #000a;
+  opacity: 0.93;
+}
+.desk-goal {
+  position: absolute;
+  z-index: 2;
+  border: calc(3 * var(--u)) solid white;
+  border-radius: calc(14 * var(--u));
+  background: #ffffff70;
+  pointer-events: none;
+}
+.desk-hole {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: calc(2 * var(--u)) dashed #ffffff5c;
+  border-radius: calc(14 * var(--u));
+  color: #c9c6d6;
+  font-weight: 700;
+  text-align: center;
+}
+.desk-low.desk-void {
+  flex: 0 0 calc(110 * var(--u));
+}
+.desk-wing.desk-void,
+.desk-side.desk-void {
+  flex-basis: calc(120 * var(--u));
+}
+/* Panel z podpowiedzią stoi w środku wykresu, bo tylko wykres nie zmienia miejsca. */
+.desk-setter {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: calc(14 * var(--u));
+  pointer-events: none;
+}
+.desk-setter > div {
+  display: grid;
+  gap: calc(10 * var(--u));
+  justify-items: center;
+  max-width: calc(430 * var(--u));
+  text-align: center;
+  pointer-events: auto;
+}
+.desk-setter h2 {
+  font: 400 calc(40 * var(--u)) / 1.14 var(--display);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+}
+.desk-setter p {
+  font-size: calc(14 * var(--u));
+  color: #dedbe8;
+  text-wrap: balance;
+}
+.desk-setter ul,
+.desk-setter .desk-setter-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(7 * var(--u));
+}
+.desk-setter button {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  min-height: calc(36 * var(--u));
+  padding: 0 calc(14 * var(--u));
+  border-radius: calc(18 * var(--u));
+  background: #33313f;
+  color: white;
+  font-size: calc(13.5 * var(--u));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.desk-setter button:hover {
+  background: #4b4957;
+}
+.desk-setter li button {
+  background: var(--tone);
+  color: var(--ink);
+}
+.desk-setter li button:hover {
+  background: color-mix(in srgb, var(--tone) 70%, white);
+}
+.desk-setter .go {
+  background: white;
+  color: var(--ink);
+}
+.desk-setter .go:hover {
+  background: #dedbe8;
+}
+.desk-setter svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+
+/* Na telefonie kafelki kurczą się do niskich pasków, żeby wszystkie zmieściły się na jednym ekranie. */
+@media (max-width: 1139px) {
+  .desk.arranging .desk-floor {
+    align-content: flex-start;
+    gap: calc(8 * var(--u));
+    padding-bottom: 60svh;
+  }
+  .desk.arranging :is(.desk-assets, .desk-chart, .desk-order, .desk-mine, .desk-rank, .desk-moves) {
+    flex: 0 0 100%;
+    height: min(calc(64 * var(--u)), 9svh);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .desk-cover {
+    flex-direction: row;
+    align-items: center;
+    gap: calc(12 * var(--u));
+    padding-block: 0;
+    touch-action: none;
+  }
+  .desk-cover > b {
+    margin: 0;
+    font-size: min(calc(25 * var(--u)), 46cqh);
+  }
+  .desk-cover > span,
+  .desk-cover .hide {
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .desk-cover button {
+    width: calc(38 * var(--u));
+    height: calc(38 * var(--u));
+  }
+  .desk-cover > span {
+    right: calc(54 * var(--u));
+  }
+  .desk-cover[data-block='chart'] {
+    background: #2a2934;
+  }
+  .desk-setter {
+    position: fixed;
+    z-index: 4;
+    inset: auto 0 0;
+    padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u) + env(safe-area-inset-bottom));
+    border-radius: calc(24 * var(--u)) calc(24 * var(--u)) 0 0;
+    background: #1b1a23;
+    pointer-events: auto;
+  }
+  .desk-setter h2 {
+    font-size: calc(26 * var(--u));
+  }
+  .desk-setter button {
+    min-height: calc(42 * var(--u));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-cover:not(.held) {
+    transition:
+      left 0.44s cubic-bezier(0.3, 1.32, 0.5, 1),
+      top 0.44s cubic-bezier(0.3, 1.32, 0.5, 1),
+      width 0.4s cubic-bezier(0.22, 1, 0.3, 1),
+      height 0.4s cubic-bezier(0.22, 1, 0.3, 1),
+      translate 0.44s cubic-bezier(0.3, 1.32, 0.5, 1),
+      rotate 0.3s,
+      scale 0.3s;
+    animation: desk-block-in 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+  .desk-cover:nth-of-type(2n) {
+    animation-delay: 60ms;
+  }
+  .desk-cover:nth-of-type(3n) {
+    animation-delay: 110ms;
+  }
+  .desk-goal {
+    transition: 0.2s cubic-bezier(0.22, 1, 0.3, 1);
+    animation: desk-goal-in 0.2s;
+  }
+  .desk-setter > div {
+    animation: desk-block-in 0.5s cubic-bezier(0.22, 1, 0.3, 1) 0.12s backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-floor,
+  .desk-fold,
+  .desk-strip svg:last-child {
+    transition: none;
+  }
+}
+@keyframes desk-block-in {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+@keyframes desk-goal-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}

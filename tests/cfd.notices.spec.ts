@@ -1,7 +1,7 @@
 import { expect, pokaz, test, type Page } from './base'
 import type { Entry, Stock } from '../src/model'
 import { EMAIL } from '../src/streamers'
-import { DAY, exchange, join, kept, mine, MINUTE, notes, title, visit } from './cfd.base'
+import { DAY, exchange, join, kept, mine, MINUTE, notes, quick, title, visit } from './cfd.base'
 import { quoteAt } from './cfd.prices'
 
 const stock = (symbol: string, country: string, market: string) =>
@@ -306,4 +306,36 @@ test('nagłówek mieści się z dzwonkiem na każdej szerokości', async ({ page
       await expect.poll(tightest, { message: `${hash}, okno ${width}` }).toBeGreaterThanOrEqual(6)
     }
   }
+})
+
+test('powiadomienie o pozycji ma symbol instrumentu i strzałkę kierunku', async ({ page, context }) => {
+  await exchange(context)
+  await visit(page, '/#cfd-gra')
+  const signs = notes(page).locator('.news-sign')
+  const buy = (name: string) => quick(page).getByRole('button', { name })
+  await buy('Kup 50').click()
+  await expect(signs).toHaveCount(1)
+  await expect(signs.locator('.company-logo')).toHaveCount(1)
+  await expect(signs).toHaveAttribute('data-way', 'long')
+  await buy('Sprzedaj 49').click()
+  await expect(signs).toHaveCount(2)
+  await expect(signs.first()).toHaveAttribute('data-way', 'short')
+  // Zielona w górę i różowa w dół, czyli kolory wzrostu i spadku.
+  const look = (way: string) =>
+    notes(page)
+      .locator(`[data-way="${way}"] > b`)
+      .evaluate((node) => [
+        getComputedStyle(node).backgroundColor,
+        node.querySelector('svg')!.classList.value,
+      ])
+  expect(await look('long')).toEqual(['rgb(208, 255, 99)', expect.stringContaining('arrow-up')])
+  expect(await look('short')).toEqual(['rgb(255, 161, 214)', expect.stringContaining('arrow-down')])
+  // Tak samo wygląda na liście, a połączenie z giełdą i rynki mają dalej swoje znaki.
+  await page
+    .locator('.desk-status')
+    .getByRole('button', { name: /^Powiadomienia/ })
+    .click()
+  const listed = page.locator('.desk-news .news-sign')
+  await expect(listed).toHaveCount(2)
+  await expect(listed.first()).toHaveAttribute('data-way', 'short')
 })

@@ -90,11 +90,11 @@ export async function trail(asset: Asset, seen: number, until: number) {
     list = (await history(asset, step, seen)).map((c) => ({ ...c, t: c.t + lag })).filter((c) => c.t < until)
   const spans: Span[] = []
   let before = seen
-  for (const { t, o, h, l } of list) {
+  for (const { t, o, h, l, c } of list) {
     const end = t + step * 1000
     if (end <= seen) continue
     const gap = asset.market && stretch(asset.market, end - 1).from > before
-    spans.push(gap ? { t, high: h, low: l, open: o } : { t, high: h, low: l })
+    spans.push({ t, high: h, low: l, close: c, ...(gap && { open: o }) })
     before = t
   }
   // Historia bywa o chwilę starsza niż bieżący kurs, więc droga kończy się właśnie nim.

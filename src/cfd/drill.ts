@@ -65,7 +65,14 @@ const spoken = (event: Event, asset: Asset): Omit<Said, 'id'> => {
   if (event.kind === 'fill')
     return { tone: 'plain', text: `Zlecenie weszło po ${quote(event.trade.entry, asset)}.` }
   const { why, pnl } = event.trade
-  const what = { sl: 'Stop loss', tp: 'Take profit', burn: 'Margin call', hand: '', round: '' }[why]
+  const what = {
+    sl: 'Stop loss',
+    tp: 'Take profit',
+    burn: 'Margin call',
+    sunk: 'Margin call rachunku',
+    hand: '',
+    round: '',
+  }[why]
   return { tone: pnl > 0 ? 'plus' : 'minus', text: `${what}: ${gain(pnl, 2)}.` }
 }
 
@@ -148,15 +155,22 @@ export function createDrill(asset: Asset, step: number, tape: Candle[], start: n
     // Odsłania następną świecę i przeprowadza przez nią rachunek.
     next() {
       if (over) return
-      const { t, o, h, l } = tape[shown++]
-      const path: Span[] = [{ t, high: h, low: l, open: o }]
-      account = advance(account, new Map([[key, path]]), (event) => tell(spoken(event, asset)))
+      const last = price(),
+        { t, o, h, l, c } = tape[shown++]
+      const path: Span[] = [{ t, high: h, low: l, open: o, close: c }]
+      account = advance(
+        account,
+        new Map([[key, path]]),
+        (event) => tell(spoken(event, asset)),
+        () => last,
+      )
       if (shown >= end || account.out) finish()
       else publish()
     },
     finish,
-    open: (order: Order) => act(() => openPosition(account, order, price(), now())),
-    place: (order: Order, at: number) => act(() => placeOrder(account, order, at, price(), now())),
+    open: (order: Order) => act(() => openPosition(account, order, price(), now(), now(), price)),
+    place: (order: Order, at: number) =>
+      act(() => placeOrder(account, order, at, price(), now(), now(), price)),
     shift: (id: string, at: number) => act(() => shiftOrder(account, id, at, price(), now())),
     cancel: (id: string) =>
       act(() => ({ ...account, orders: account.orders.filter((order) => order.id !== id) })),

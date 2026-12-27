@@ -26,7 +26,15 @@ test('ranking, ruchy i sentyment mają tylko to, co zrobił gracz', async ({ pag
   expect(digit).not.toBe(back)
   await expect(rows).toContainText('0,00%')
   await expect(ranking(page)).toContainText('Wspólnego rankingu jeszcze nie ma')
-  await expect(ranking(page).getByRole('button', { name: /Listopad/ })).toHaveCount(0)
+  // W pierwszej rundzie nie ma jeszcze dawnych miesięcy, ale widać, kiedy rusza następny.
+  await ranking(page).getByRole('button', { name: 'Grudzień', exact: true }).click()
+  const months = page.getByRole('dialog', { name: 'Miesiące rankingu' })
+  await expect(months.getByRole('button')).toHaveText([
+    /^Grudzień 2026\s*trwa$/,
+    /^Styczeń 2027\s*od 1 stycznia$/,
+  ])
+  await page.keyboard.press('Escape')
+  await expect(months).toHaveCount(0)
   // Kursy w teście stoją w miejscu, więc rywali z rynku ciągnie w dół sam spread, a robota jeszcze zmiany stron.
   await expect(page.locator('.desk-top')).toContainText(/wyprzedzasz \d z 4 rywali/)
   await expect(ranking(page).locator('.desk-marks')).toContainText('Kup i trzymaj Bitcoina')
@@ -60,8 +68,10 @@ test('samotny gracz nie dostaje pochwał za miejsce, a po rundzie widzi swój st
     cash: 14_000,
   })
   await expect(page.locator('.desk-top')).toContainText('10 000')
-  await ranking(page)
-    .getByRole('button', { name: /Listopad/ })
+  await ranking(page).getByRole('button', { name: 'Grudzień', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Miesiące rankingu' })
+    .getByRole('button', { name: /^Listopad/ })
     .click()
   await expect(ranking(page).getByRole('listitem')).toHaveCount(1)
   await expect(ranking(page).getByRole('listitem')).toContainText('40,00%')

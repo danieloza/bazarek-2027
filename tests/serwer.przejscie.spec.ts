@@ -123,9 +123,11 @@ test('gdy gra się nie wczyta, zasłona i tak opada', async ({ page, stand }) =>
   const at = await stand()
   await page.route(/\/assets\/Desk-.*\.js/, (route) => route.abort())
   await enter(page, at)
-  await expect(page.locator('html')).toHaveAttribute('data-door', 'discord')
-  await expect(page.locator('html')).not.toHaveAttribute('data-door')
+  // Zasłona z index.html żyje kilkadziesiąt milisekund, bo od razu przejmuje ją ta właściwa.
+  await expect(curtain(page)).toHaveCount(1)
   await gone(page)
+  await expect(page.locator('html')).not.toHaveAttribute('data-door')
+  expect((await frames(page))[0].covered).toBe(true)
 })
 
 test('gdy serwer milczy, zasłona nie zostaje na zawsze', async ({ page, stand }) => {

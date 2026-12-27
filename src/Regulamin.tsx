@@ -60,6 +60,7 @@ const rules: Section[] = [
     [
       'Runda trwa miesiąc według czasu w Polsce. Każdy zaczyna ją z 10 000 $ na niby. Tych pieniędzy nie da się kupić, wypłacić ani wymienić.',
       'Dźwignia mnoży zysk i stratę. Gdy pozycja straci cały wkład, gra zamyka ją sama.',
+      'Zysk z otwartych pozycji liczy się do wolnych środków, więc możesz go włożyć w następne pozycje. Kto to zrobi, ma wspólny margin call: gdy cały rachunek spadnie do zera, gra zamyka wszystkie jego pozycje naraz. Poniżej zera nikt nie spada.',
       'Każda pozycja płaci spread przy otwarciu i zamknięciu oraz koszt za każdą noc: 0,05% kwoty, którą obracasz, na krypto i 0,02% na reszcie.',
       'Spread zależy od instrumentu: od 0,02% do 1%. Rzadziej handlowane kryptowaluty mają szerszy spread i niższą najwyższą dźwignię. Koszt widać w zleceniu, zanim otworzysz pozycję.',
       'Kto wyzeruje rachunek, może zacząć nowe podejście z kolejnymi 10 000 $. Wynik liczy się wtedy od pieniędzy ze wszystkich podejść.',

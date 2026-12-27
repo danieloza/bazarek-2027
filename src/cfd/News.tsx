@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { Bell, BellOff } from 'lucide-react'
 import { ago } from './format'
-import { Icon } from './Icon'
+import { Sign } from './Icon'
 import { assetOf } from './market'
 import { announce, topics, type Box, type Notices, type Topic } from './notices'
 import './news.css'
 
-function Switch({
+export function Switch({
   name,
   icon,
   on,
@@ -119,7 +119,7 @@ export function Feed({
             disabled={!notice.asset && !other}
             onClick={() => (notice.asset ? pick(notice.asset) : other?.())}
           >
-            {notice.asset ? <Icon asset={assetOf(notice.asset)} /> : <Bell />}
+            {notice.asset ? <Sign asset={assetOf(notice.asset)} long={notice.long} /> : <Bell />}
             <span>
               <b>{notice.title}</b>
               <small>{notice.text}</small>

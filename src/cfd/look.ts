@@ -2,6 +2,7 @@ import { load, store } from '../model'
 import { MONTH, WEEK, YEAR } from './calendar'
 import { assets, groups, type Group } from './market'
 import { clamp } from './math'
+import { readPile, readSeats, usualPile, usualSeats, type Block, type Seats } from './tiles'
 import { strategies, studies, studyOf, type Chosen, type StrategyKind, type Template } from './studies'
 
 // Ustawienia gry, które gracz zmienia sam. Zapisują się w tej przeglądarce.
@@ -108,6 +109,11 @@ export type Look = {
   low: number
   // Panele, które gracz schował.
   off: Panel[]
+  // Gdzie stoją kafelki: wokół wykresu, a w układzie poziomym i na telefonie w jednej kolejce.
+  seats: Seats
+  pile: Block[]
+  // Zlecenie widać cały czas. Bez tego wysuwa się przy transakcji.
+  pin: boolean
   scale: Scale
   plan: Plan
   // Ile wykresów naraz i co jest na każdym z nich. Pierwszy jest tym jedynym, gdy wykres jest jeden.
@@ -141,6 +147,9 @@ export const usual: Look = {
   size: 1,
   low: 250,
   off: [],
+  seats: usualSeats,
+  pile: usualPile,
+  pin: false,
   scale: 'linear',
   plan: 'usual',
   count: 1,
@@ -158,7 +167,7 @@ export const usual: Look = {
   watch: usualWatch,
 }
 // „Przywróć domyślne” w panelu „Wygląd” nie rusza wskaźników, szablonów, ulubionych ani układu wykresów.
-export const plain = (({ kind, up, down, back, grid, slot, size, low, off, scale, plan }: Look) => ({
+export const plain = (({
   kind,
   up,
   down,
@@ -168,6 +177,24 @@ export const plain = (({ kind, up, down, back, grid, slot, size, low, off, scale
   size,
   low,
   off,
+  seats,
+  pile,
+  pin,
+  scale,
+  plan,
+}: Look) => ({
+  kind,
+  up,
+  down,
+  back,
+  grid,
+  slot,
+  size,
+  low,
+  off,
+  seats,
+  pile,
+  pin,
   scale,
   plan,
 }))(usual)
@@ -227,6 +254,9 @@ export function readLook(): Look {
     ),
     low: fitLow(Number(kept.low) || usual.low),
     off: only(kept.off, Object.keys(panels) as Panel[]),
+    seats: readSeats(old.seats),
+    pile: readPile(old.pile),
+    pin: kept.pin === true,
     scale: kept.scale in scales ? kept.scale : usual.scale,
     plan: kept.plan in plans ? kept.plan : usual.plan,
     count: fits(kept.count, counts, 1),

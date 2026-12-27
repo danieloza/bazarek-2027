@@ -180,6 +180,13 @@
 .desk-grip:is(:hover, :active, :focus-visible)::before {
   background: white;
 }
+.desk-wing {
+  display: flex;
+  flex: 0 0 calc(258 * var(--u));
+  flex-direction: column;
+  gap: calc(7 * var(--u));
+  min-width: 0;
+}
 .desk-side {
   display: flex;
   flex: 0 0 calc(290 * var(--u));
@@ -254,6 +261,17 @@
   color: #c9c6d6;
   white-space: nowrap;
 }
+.desk-tabs .desk-month {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.desk-month svg {
+  flex: none;
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+}
 .desk-tabs button:not([aria-pressed='true']):hover {
   color: white;
 }
@@ -278,7 +296,7 @@
 .desk-assets {
   --icon: calc(19 * var(--u));
   display: flex;
-  flex: 0 0 calc(258 * var(--u));
+  flex: 2 1 0;
   flex-direction: column;
   gap: calc(4 * var(--u));
   min-width: 0;
@@ -1166,6 +1184,13 @@
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
+/* Gracz wkłada zysk z otwartych pozycji. To najostrzejszy moment gry, więc ostrzeżenie widać od razu. */
+.desk-risk.bold {
+  padding: calc(6 * var(--u)) calc(9 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #ffa1d6;
+  font-weight: 700;
+}
 .desk-open {
   flex: none;
   height: calc(38 * var(--u));
@@ -1507,7 +1532,7 @@ button.desk-nick:hover {
 
 /* Powiększony wykres zostaje sam ze stanem rachunku. */
 @media (min-width: 1140px) {
-  .desk.wide :is(.desk-assets, .desk-low, .desk-side, .desk-grip) {
+  .desk.wide :is(.desk-wing, .desk-low, .desk-side, .desk-grip) {
     display: none;
   }
 }
@@ -1539,6 +1564,7 @@ button.desk-nick:hover {
     flex-wrap: wrap;
     gap: calc(10 * var(--u));
   }
+  .desk-wing,
   .desk-mid,
   .desk-low,
   .desk-side {
@@ -1548,6 +1574,7 @@ button.desk-nick:hover {
     --icon: calc(24 * var(--u));
     display: grid;
     grid-template-columns: calc(168 * var(--u)) minmax(0, 1fr);
+    order: var(--at-assets);
     flex: 0 0 100%;
     gap: calc(6 * var(--u));
     padding: 0;
@@ -1616,7 +1643,7 @@ button.desk-nick:hover {
     height: calc(14 * var(--u));
   }
   .desk-chart {
-    order: 1;
+    order: var(--at-chart);
     flex: 100 1 calc(440 * var(--u));
     min-height: 470px;
   }
@@ -1630,21 +1657,20 @@ button.desk-nick:hover {
   .desk-ticket {
     justify-content: space-between;
   }
-  .desk-ticket,
-  .desk-out {
-    order: 2;
+  .desk-order {
+    order: var(--at-ticket);
     flex: 1 1 calc(288 * var(--u));
   }
   .desk-mine {
-    order: 3;
+    order: var(--at-mine);
     flex: 1.3 1 calc(400 * var(--u));
   }
   .desk-rank {
-    order: 4;
+    order: var(--at-rank);
     flex: 1 1 calc(300 * var(--u));
   }
   .desk-moves {
-    order: 5;
+    order: var(--at-moves);
     flex: 1 1 100%;
   }
   .desk-scroll {

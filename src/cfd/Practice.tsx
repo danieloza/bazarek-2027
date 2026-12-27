@@ -12,7 +12,7 @@ import { dip } from '../dip'
 import { percent } from '../model'
 import { Tabs } from './Board'
 import { Cell } from './Cell'
-import { sourceOf, useDeals } from './deal'
+import { moneyOf, sourceOf, useDeals } from './deal'
 import { anyStart, createDrill, dayId, LEAD, LENGTH, results, spanOf, startOn, tapeOf, tempos } from './drill'
 import type { Drill, DrillView } from './drill'
 import { offline } from './feed'
@@ -357,7 +357,7 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
           </div>
           <div>
             <dt>Wolne środki</dt>
-            <dd>{dollars(account.cash)}</dd>
+            <dd>{dollars(moneyOf(view).free)}</dd>
             <dd>w pozycjach {dollars(account.open.reduce((sum, p) => sum + p.stake, 0))}</dd>
           </div>
           <div>

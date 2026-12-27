@@ -6,6 +6,7 @@ import { LiquidGlass } from './glass-notification-utils/liquid-glass'
 export function GlassNotification({
   className = '',
   icon,
+  sign,
   app,
   time,
   title,
@@ -14,6 +15,8 @@ export function GlassNotification({
   ...props
 }: Omit<React.ComponentProps<typeof LiquidGlass>, 'title'> & {
   icon?: React.ReactNode
+  // Własny znak zamiast ikony w kafelku.
+  sign?: React.ReactNode
   app?: string
   time?: string
   title: React.ReactNode
@@ -28,11 +31,12 @@ export function GlassNotification({
       className={`flex h-[86px] w-full max-w-sm items-center gap-3 rounded-[26px] p-3 text-(--glass-foreground) ${className}`}
       {...props}
     >
-      {icon ? (
-        <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[11px] shadow-[0_2px_6px_rgb(0_0_0/0.15)] [&>*]:size-full">
-          {icon}
-        </div>
-      ) : null}
+      {sign ??
+        (icon ? (
+          <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[11px] shadow-[0_2px_6px_rgb(0_0_0/0.15)] [&>*]:size-full">
+            {icon}
+          </div>
+        ) : null)}
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <div className="truncate text-[15px] font-semibold tracking-[-0.015em]">{title}</div>

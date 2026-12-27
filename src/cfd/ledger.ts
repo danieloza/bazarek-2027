@@ -3,7 +3,8 @@ import { nights } from './hours'
 import { assetOf, entryPrice, exitPrice, type Asset, type Span } from './market'
 import { clamp } from './math'
 
-// Zasady rachunku. Każda pozycja ma osobny wkład, więc strata nigdy nie przekracza wkładu.
+// Zasady rachunku. Każda pozycja ma osobny wkład i sama traci najwyżej jego. Kto za zysk na papierze otwiera następną
+// pozycję, ten gra całym rachunkiem naraz: gdy zysk zniknie, wspólny margin call zamyka wszystko.
 export const START = 10_000
 // Najmniejszy wkład. Kto ma mniej i nie ma otwartej pozycji, ten wyzerował rachunek.
 export const LEAST = 10
@@ -59,12 +60,13 @@ export type Position = {
 export type Pending = Omit<Position, 'entry'> & { price: number; above: boolean }
 // Alarm odzywa się raz, gdy kurs dojdzie do price.
 export type Alert = Pick<Pending, 'id' | 'asset' | 'price' | 'above' | 'at' | 'seen'>
-// hand: zamknięcie przez gracza, burn: margin call, round: koniec miesiąca.
-export type Reason = 'hand' | 'sl' | 'tp' | 'burn' | 'round'
+// hand: zamknięcie przez gracza, burn: margin call pozycji, sunk: margin call całego rachunku, round: koniec miesiąca.
+export type Reason = 'hand' | 'sl' | 'tp' | 'burn' | 'sunk' | 'round'
 export type Closed = Position & { exit: number; end: number; pnl: number; why: Reason }
 export type Account = {
   round: string
   since: number
+  // Pieniądze poza pozycjami. Poniżej zera, gdy część wkładów pochodzi z zysku na papierze.
   cash: number
   open: Position[]
   orders: Pending[]
@@ -91,6 +93,7 @@ export function roundAt(time: number): Round {
     to: month === 12 ? midnight(year + 1, 1) : midnight(year, month + 1),
   }
 }
+export const roundOf = (id: string) => roundAt(Date.parse(id + '-15T12:00:00Z'))
 export const fresh = (round: Round, now: number): Account => ({
   round: round.id,
   since: now,
@@ -121,6 +124,51 @@ export function levelFor(p: Shape, share: number) {
   const exit = p.entry * (1 + (way(p) * (share + (p.paid ?? 0))) / p.lever)
   return exit / (1 - (way(p) * assetOf(p.asset).spread) / 2)
 }
+// Bieżący kurs środkowy instrumentu, jeśli go znamy.
+export type Mid = (asset: Asset) => number | undefined
+const nobody: Mid = () => undefined
+type Purse = Pick<Account, 'cash' | 'open'>
+// Bieżący wynik wszystkich otwartych pozycji razem. Bez kursu pozycja nic nie dodaje.
+export const running = ({ open }: Purse, mid: Mid) =>
+  cents(
+    open.reduce((sum, p) => {
+      const price = mid(assetOf(p.asset))
+      return sum + (price ? profit(p, price) : 0)
+    }, 0),
+  )
+// Wolne środki to pieniądze poza pozycjami i zysk, który otwarte pozycje mają teraz razem. Można go od razu włożyć
+// w następną pozycję, czyli piramidować.
+export const freeOf = (account: Purse, mid: Mid) =>
+  Math.max(0, cents(account.cash + Math.max(0, running(account, mid))))
+// Cały majątek: pieniądze poza pozycjami, wkłady i bieżący wynik. Bez kursu pozycja liczy się po cenie otwarcia.
+export const worth = (account: Purse, mid: Mid) =>
+  Math.max(0, account.open.reduce((sum, p) => sum + p.stake, account.cash) + running(account, mid))
+// Szuka kursu, przy którym warunek zaczyna być spełniony, gdy cena idzie od from do to.
+function turning(from: number, to: number, met: (mid: number) => boolean) {
+  for (let i = 0; i < 48; i++) {
+    const half = (from + to) / 2
+    if (met(half)) to = half
+    else from = half
+  }
+  return to
+}
+// Kurs, przy którym cały rachunek jest wart zero, jeśli reszta kursów stoi w miejscu. long mówi, czy szukać go w dole,
+// czy w górze. Kto nie gra zyskiem, temu wspólny margin call nie grozi.
+export function sinkLevel(account: Purse, asset: Asset, mid: Mid, long: boolean) {
+  const price = mid(asset)
+  if (account.cash >= 0 || !price) return
+  const sunk = (n: number) => worth(account, (other) => (other.id === asset.id ? n : mid(other))) <= 0
+  if (sunk(price)) return price
+  const end = long ? price * 1e-6 : price * 3
+  return sunk(end) ? turning(price, end, sunk) : undefined
+}
+// Poziom, przy którym ta pozycja zniknie z rachunku: własny margin call albo wspólny, jeśli leży bliżej.
+export function burnOf(account: Purse, p: Position, mid: Mid) {
+  const own = levelFor(p, -1),
+    all = sinkLevel(account, assetOf(p.asset), mid, p.long),
+    shared = all !== undefined && (p.long ? all > own : all < own)
+  return { level: shared ? all : own, shared }
+}
 // Dolicza noce, które minęły do podanej chwili.
 export function bill<T extends Position>(p: T, to: number): T {
   const count = p.night ? nights(p.billed ?? p.at, to) : 0
@@ -130,10 +178,18 @@ export type Order = Pick<Position, 'asset' | 'long' | 'stake' | 'lever' | 'sl' |
 export const entryFor = (order: Pick<Order, 'asset' | 'long'>, mid: number) =>
   entryPrice(assetOf(order.asset), mid, order.long)
 
-// seen: z jakiej chwili jest kurs mid. Kursy opóźnione są trochę starsze niż now.
-export function openPosition(account: Account, order: Order, mid: number, now: number, seen = now): Account {
+// seen: z jakiej chwili jest kurs mid. Kursy opóźnione są trochę starsze niż now. mids to kursy, po których liczy się
+// zysk pozostałych pozycji. Bez nich wolne są tylko pieniądze poza pozycjami.
+export function openPosition(
+  account: Account,
+  order: Order,
+  mid: number,
+  now: number,
+  seen = now,
+  mids = nobody,
+): Account {
   const stake = cents(order.stake)
-  if (!(mid > 0) || stake < LEAST || stake > account.cash) return account
+  if (!(mid > 0) || stake < LEAST || stake > freeOf(account, mids)) return account
   const position: Position = {
     ...order,
     stake,
@@ -164,11 +220,16 @@ export function closePosition(
     rest = cents(all.stake - taken),
     whole = rest < LEAST || taken < 0.01
   const position = whole ? all : { ...all, id: `${id}/${account.closed.length}`, stake: taken }
-  const pnl = why === 'burn' ? -position.stake : profit(position, mid)
   const open = whole
     ? account.open.filter((p) => p !== found)
     : account.open.map((p) => (p === found ? { ...all, stake: rest } : p))
-  const cash = cents(account.cash + position.stake + pnl)
+  let pnl = why === 'burn' ? -position.stake : profit(position, mid),
+    cash = cents(account.cash + position.stake + pnl)
+  // Długu nie ma. Gdy cena przeskoczyła wspólny margin call, ostatnia pozycja traci tylko to, co zostało.
+  if (!open.length && (cash < 0 || why === 'sunk')) {
+    pnl = cents(pnl - cash)
+    cash = 0
+  }
   const exit = exitPrice(assetOf(position.asset), mid, position.long)
   return {
     ...account,
@@ -199,9 +260,10 @@ export function placeOrder(
   mid: number,
   now: number,
   seen = now,
+  mids = nobody,
 ): Account {
   const stake = cents(order.stake)
-  if (!(price > 0) || !(mid > 0) || stake < LEAST || stake > account.cash) return account
+  if (!(price > 0) || !(mid > 0) || stake < LEAST || stake > freeOf(account, mids)) return account
   const above = price > entryFor(order, mid)
   const pending: Pending = { ...order, stake, price, above, id: named(account, now), at: now, seen }
   return { ...account, orders: [pending, ...account.orders] }
@@ -296,9 +358,57 @@ export type Event =
   | { kind: 'close'; trade: Closed }
   | { kind: 'fill'; order: Pending; trade: Position }
   | { kind: 'reject'; order: Pending; t: number }
+const closing = ({ high, low, close }: Span) => close ?? (high + low) / 2
+// Kurs instrumentu tuż przed podaną chwilą.
+function before(paths: Map<string, Span[]>, mids: Mid, id: string, t: number) {
+  let last: Span | undefined
+  for (const span of paths.get(id) ?? []) if (span.t < t) last = span
+  return last ? closing(last) : mids(assetOf(id))
+}
+// Pierwsza chwila, w której rachunek grający zyskiem jest wart zero. Kursy wszystkich jego instrumentów idą razem.
+function sinking(account: Account, paths: Map<string, Span[]>, mids: Mid, since: number) {
+  if (account.cash >= 0) return
+  const { cash, open } = account,
+    spans: { asset: string; span: Span }[] = []
+  // Pozycja otwarta później niż t nic jeszcze nie zarobiła ani nie straciła.
+  const sunkAt = (t: number, priceOf: (id: string) => number | undefined) =>
+    open.reduce((sum, p) => {
+      const price = p.at <= t && priceOf(p.asset)
+      return sum + p.stake + (price ? profit(bill(p, t), price) : 0)
+    }, cash) < 0.01
+  // Zamknięcie jednej pozycji mogło odsłonić, że reszta nie pokrywa już włożonego zysku.
+  const then = (id: string) => before(paths, mids, id, since + 1)
+  if (since > 0 && sunkAt(since, then)) return { t: since, mid: then }
+  const last = new Map<string, number | undefined>()
+  for (const { asset } of open) {
+    if (last.has(asset)) continue
+    last.set(asset, mids(assetOf(asset)))
+    for (const span of paths.get(asset) ?? []) spans.push({ asset, span })
+  }
+  spans.sort((a, b) => a.span.t - b.span.t)
+  for (const { asset, span } of spans) {
+    const { t, high, low } = span
+    if (t >= since) {
+      const priceOf = (mid: number) => (id: string) => (id === asset ? mid : last.get(id)),
+        sunk = (mid: number) => sunkAt(t, priceOf(mid)),
+        from = span.open ?? last.get(asset) ?? closing(span)
+      const end = sunk(from) ? from : [low, high].find(sunk)
+      if (end !== undefined) {
+        const at = clamp(end === from ? from : turning(from, end, sunk), low, high)
+        return { t, asset, at, mid: priceOf(at) }
+      }
+    }
+    last.set(asset, closing(span))
+  }
+}
 // Przeprowadza rachunek przez drogę cen, od najwcześniejszego zdarzenia. Pozycja zamknięta wcześniej
-// zwalnia środki na zlecenie, które wykona się później.
-export function advance(account: Account, paths: Map<string, Span[]>, tell: (event: Event) => void): Account {
+// zwalnia środki na zlecenie, które wykona się później. mids to kursy sprzed tej drogi.
+export function advance(
+  account: Account,
+  paths: Map<string, Span[]>,
+  tell: (event: Event) => void,
+  mids = nobody,
+): Account {
   const closings = new Map<string, ReturnType<typeof follow>>()
   const fills = new Map<string, ReturnType<typeof firstTouch>>()
   const once = <T extends Position | Pending, Hit>(
@@ -310,27 +420,48 @@ export function advance(account: Account, paths: Map<string, Span[]>, tell: (eve
     if (hit === undefined) known.set(item.id, (hit = look(item, paths.get(item.asset) ?? [])))
     return hit
   }
+  let since = -Infinity
   for (;;) {
-    let first: { t: number; run: () => void } | undefined
-    const offer = (t: number, run: () => void) => {
-      if (!first || t < first.t) first = { t, run }
+    let first: { t: number; turn: number; run: () => void } | undefined
+    // turn: co liczy się wcześniej, gdy jeden odcinek mieści kilka zdarzeń. Strata przed zyskiem, a zlecenia na końcu.
+    const offer = (t: number, turn: number, run: () => void) => {
+      if (!first || t < first.t || (t === first.t && turn < first.turn)) first = { t, turn, run }
     }
+    const sunk = sinking(account, paths, mids, since)
     for (const p of account.open) {
       const { hit } = once(closings, p, follow)
+      // Cena idąca w stronę straty mogła minąć wspólny margin call wcześniej niż poziom tej pozycji.
+      const late =
+        hit?.t === sunk?.t && sunk?.asset === p.asset && (p.long ? sunk.at! > hit!.mid : sunk.at! < hit!.mid)
       if (hit)
-        offer(hit.t, () => {
+        offer(hit.t, late || (hit.why === 'tp' && account.cash < 0) ? 2 : 0, () => {
           account = closePosition(account, p.id, hit.mid, hit.t, hit.why)
           tell({ kind: 'close', trade: account.closed[0] })
         })
     }
+    if (sunk)
+      offer(sunk.t, 1, () => {
+        for (const p of account.open) {
+          const end = Math.max(sunk.t, p.at)
+          account = closePosition(account, p.id, sunk.mid(p.asset) ?? levelFor(p, 0), end, 'sunk')
+          tell({ kind: 'close', trade: account.closed[0] })
+        }
+      })
     for (const order of account.orders) {
       const hit = once(fills, order, firstTouch)
       if (!hit) continue
-      offer(hit.t, () => {
+      offer(hit.t, 3, () => {
         const waiting = { ...account, orders: account.orders.filter((other) => other !== order) }
         const { asset, long, stake, lever, sl, tp, trail } = order
         // Reszta tego samego odcinka mogła być przed wykonaniem, więc pozycja liczy się od następnego.
-        account = openPosition(waiting, { asset, long, stake, lever, sl, tp, trail }, hit.mid, hit.t + 1)
+        account = openPosition(
+          waiting,
+          { asset, long, stake, lever, sl, tp, trail },
+          hit.mid,
+          hit.t + 1,
+          hit.t + 1,
+          ({ id }) => (id === asset ? hit.mid : before(paths, mids, id, hit.t)),
+        )
         if (account === waiting) tell({ kind: 'reject', order, t: hit.t })
         else tell({ kind: 'fill', order, trade: account.open[0] })
       })
@@ -339,14 +470,9 @@ export function advance(account: Account, paths: Map<string, Span[]>, tell: (eve
       const open = account.open.map((p) => closings.get(p.id)?.p ?? p)
       return open.some((p, i) => p !== account.open[i]) ? { ...account, open } : account
     }
+    since = first.t
     first.run()
   }
 }
 
-// Cały majątek: wolne środki, wkłady i bieżący wynik. Bez kursu pozycja liczy się po cenie otwarcia.
-export const worth = (account: Pick<Account, 'cash' | 'open'>, mid: (asset: Asset) => number | undefined) =>
-  account.open.reduce((sum, p) => {
-    const price = mid(assetOf(p.asset))
-    return sum + p.stake + (price ? profit(p, price) : 0)
-  }, account.cash)
 export const returnOf = (value: number, tries = 1) => (value / (START * tries) - 1) * 100

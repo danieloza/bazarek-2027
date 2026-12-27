@@ -23,13 +23,13 @@ export const topics = [
     name: 'Depozyt',
     hint: 'Twój wkład',
     title: 'Depozyt to Twój wkład',
-    text: 'Tyle blokujesz pod jedną pozycję i tyle najwyżej na niej tracisz. Reszta rachunku czeka z boku.',
+    text: 'Tyle blokujesz pod jedną pozycję. Możesz też włożyć zysk z otwartych pozycji, ale wtedy grasz całym rachunkiem.',
   },
   {
     name: 'Margin call',
     hint: 'strata zjada wkład',
     title: 'Margin call kończy zabawę',
-    text: 'Gdy strata zje depozyt, gra zamyka pozycję za Ciebie. Im większa dźwignia, tym szybciej to się dzieje.',
+    text: 'Gdy strata zje depozyt, gra zamyka pozycję za Ciebie. Kto gra niezrealizowanym zyskiem, temu zamyka cały rachunek.',
   },
   {
     name: 'Ranking',

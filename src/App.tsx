@@ -630,7 +630,7 @@ export default function App() {
         {/* Pozycje, zlecenia i alarmy działają na całej stronie, więc powiadomienia też. */}
         {(desk || plays) && (
           <Suspense>
-            <CfdWatcher key={nick} nick={nick} inside={!!desk} visit={trade} />
+            <CfdWatcher key={nick} nick={nick} inside={!!desk} visit={trade} warm={() => setMarks(true)} />
           </Suspense>
         )}
         {landed.current && (

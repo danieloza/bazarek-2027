@@ -14,6 +14,8 @@ import {
 import { GlassNotification, GlassNotificationStack } from '../components/ui/glass-notification'
 import { deskOf } from './engine'
 import { ago } from './format'
+import { Sign } from './Icon'
+import { assetOf } from './market'
 import { announce, noticesOf, topics, type Notice, type Topic } from './notices'
 import './watcher.css'
 
@@ -48,6 +50,12 @@ function Note({
   return (
     <GlassNotification
       className={'watch-note ' + notice.tone}
+      // Przy pozycji i zleceniu stoi symbol tego, czym gracz handluje.
+      sign={
+        notice.topic === 'trade' && notice.asset ? (
+          <Sign asset={assetOf(notice.asset)} long={notice.long} />
+        ) : undefined
+      }
       icon={
         <i data-topic={notice.topic}>
           <Icon />
@@ -114,11 +122,14 @@ export default function Watcher({
   nick,
   inside,
   visit,
+  warm,
 }: {
   nick: string
   // Czy gracz jest teraz w grze.
   inside: boolean
   visit: () => void
+  // Wczytuje logo instrumentów, bo na górze strony głównej jeszcze ich nie ma.
+  warm: () => void
 }): ReactNode {
   const desk = deskOf(nick),
     notices = noticesOf(nick)
@@ -135,7 +146,8 @@ export default function Watcher({
     if (!inside && busy) return desk.run(false)
   }, [desk, inside, busy])
   useEffect(() => {
-    if (!shown.length) setOpen(false)
+    if (shown.length) warm()
+    else setOpen(false)
   }, [shown.length])
   // O tym, co stało się przy schowanej karcie, mówi system, jeśli gracz tego chce.
   const told = useRef(new Set(shown.map((notice) => notice.id)))
