@@ -69,6 +69,7 @@ import {
   type Row,
   type Trader,
 } from './rivals'
+import { RULES } from './wire'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -76,8 +77,6 @@ const DAY = 24 * HOUR
 
 // Wynik gracza z poprzedniej rundy.
 export type Past = { round: string; value: number; trades: number; out?: number; tries?: number }
-// Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-const RULES = 2
 type Saved = {
   accepted?: string
   rules?: number

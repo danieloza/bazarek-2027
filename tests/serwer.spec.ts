@@ -1,0 +1,446 @@
+import { expect, test } from '@playwright/test'
+import { entryPrice, exitPrice, assetOf } from '../src/cfd/market'
+import { worth } from '../src/cfd/ledger'
+import { dice } from '../src/cfd/math'
+import { stepOf } from '../worker/steps'
+import { nickOf } from '../worker/arena'
+import { HOUR, LEVERS, memory, MINUTE, TUESDAY, world } from './serwer.base'
+
+const btc = assetOf('BTC')
+
+test('cenę i czas wejścia ustala serwer, a wkład schodzi z wolnych środków', async () => {
+  const { arena, market, price, player, open, account } = world(),
+    ada = player('Ada')
+  price('BTC', 50_000)
+  market.now += 5000
+  expect(await open(ada)).toBeUndefined()
+  const { cash, open: list } = account(ada)
+  expect(cash).toBe(9000)
+  expect(list).toMatchObject([
+    { asset: 'BTC', stake: 1000, at: market.now, entry: entryPrice(btc, 50_000, true) },
+  ])
+  expect(await open(ada, { stake: 9001 })).toBe('srodki')
+  expect(arena.mine(ada)!.news[0]).toMatchObject({ kind: 'open', trade: { id: list[0].id } })
+})
+
+test('ruch sprzed otwarcia w tej samej minucie nie zamyka pozycji, a ruch po otwarciu tak', async () => {
+  const { market, price, wait, run, player, open, account } = world({ now: TUESDAY + 1000 }),
+    ada = player('Ada')
+  // Dołek i powrót, wszystko przed otwarciem i w tej samej minucie co ono.
+  price('BTC', 80)
+  wait(5000)
+  price('BTC', 100)
+  wait(5000)
+  await open(ada, { sl: -0.5 })
+  const { at } = account(ada).open[0]
+  await run(3 * MINUTE)
+  expect(account(ada).open).toHaveLength(1)
+  // Tym razem cena spada tylko na chwilę, między dwoma sprawdzeniami.
+  price('BTC', 94)
+  wait(10_000)
+  price('BTC', 100)
+  await run(MINUTE)
+  const [trade] = account(ada).closed
+  expect(trade).toMatchObject({ why: 'sl', pnl: -500 })
+  expect(trade.end).toBeGreaterThan(at)
+  expect(market.asked).toBeGreaterThan(4)
+})
+
+test('margin call, take profit i kroczący stop loss działają bez gracza', async () => {
+  const { price, run, player, open, account, act } = world(),
+    ada = player('Ada')
+  await open(ada, { lever: 100 })
+  await open(ada, { tp: 1 })
+  await open(ada, { asset: 'ETH', long: false, trail: 0.3, stake: 500 })
+  price('BTC', 98.9)
+  await run(MINUTE)
+  expect(account(ada).closed).toMatchObject([{ why: 'burn', pnl: -1000, lever: 100 }])
+  price('BTC', 111)
+  price('ETH', 90)
+  await run(2 * MINUTE)
+  expect(account(ada).closed[0]).toMatchObject({ why: 'tp', pnl: 1000 })
+  const [eth] = account(ada).open
+  // Kurs spadł o 10%, czyli short zarobił prawie cały wkład. Stop loss idzie za nim o 30% wkładu niżej.
+  expect(eth.sl).toBeGreaterThan(0.65)
+  price('ETH', 96)
+  await run(MINUTE)
+  expect(account(ada).closed[0]).toMatchObject({ why: 'sl', asset: 'ETH' })
+  expect(account(ada).closed[0].pnl).toBeGreaterThan(300)
+  expect(await act(ada, { kind: 'close', id: eth.id })).toBe('brak')
+})
+
+test('zlecenie, część pozycji, zmiana i anulowanie', async () => {
+  const { price, run, player, act, account, arena } = world(),
+    ada = player('Ada'),
+    order = { asset: 'BTC', long: true, stake: 1000, lever: 5 }
+  await act(ada, { kind: 'place', order, price: 90 })
+  await act(ada, { kind: 'place', order, price: 95 })
+  const [second, first] = account(ada).orders
+  await act(ada, { kind: 'shift', id: first.id, price: 80 })
+  await act(ada, { kind: 'cancel', id: second.id })
+  price('BTC', 85)
+  await run(2 * MINUTE)
+  expect(account(ada).open).toEqual([])
+  price('BTC', 79)
+  await run(2 * MINUTE)
+  const [{ id, entry }] = account(ada).open
+  expect(entry).toBeCloseTo(80, 6)
+  for (const part of [0.5, 0.5]) await act(ada, { kind: 'close', id, part })
+  await act(ada, { kind: 'guard', id, change: { sl: -0.4, tp: 2 } })
+  await act(ada, { kind: 'guard', id, change: { tp: null } })
+  expect(account(ada).open[0]).toMatchObject({ stake: 250, sl: -0.4 })
+  expect(account(ada).open[0].tp).toBeUndefined()
+  await act(ada, { kind: 'close', id })
+  const ids = account(ada).closed.map((trade) => trade.id)
+  expect(new Set(ids).size).toBe(3)
+  expect(arena.mine(ada)!.closed).toBe(3)
+})
+
+test('polecenie na akcje czeka na pierwszą cenę po kliknięciu, więc znajomość opóźnionego kursu nic nie daje', async () => {
+  const { market, price, wait, run, player, open, act, account, arena } = world({ now: TUESDAY + 20_000 }),
+    ada = player('Ada')
+  price('CDR', 200)
+  await run(20 * MINUTE)
+  // Na giełdzie kurs już skoczył, ale u nas zobaczą go wszyscy dopiero za kwadrans.
+  price('CDR', 220)
+  wait(MINUTE)
+  await open(ada, { asset: 'CDR' })
+  const clicked = market.now
+  expect(account(ada).open).toEqual([])
+  expect(arena.mine(ada)!.wait).toMatchObject([{ asset: 'CDR', at: clicked, due: clicked + 15 * MINUTE }])
+  await run(14 * MINUTE)
+  expect(account(ada).open).toEqual([])
+  await run(4 * MINUTE)
+  const [p] = account(ada).open
+  expect(p.entry).toBeCloseTo(entryPrice(assetOf('CDR'), 220, true), 6)
+  expect(p.at).toBeGreaterThanOrEqual(clicked + 15 * MINUTE)
+  expect(arena.mine(ada)!.wait).toEqual([])
+  // Zamknięcie czeka tak samo.
+  price('CDR', 210)
+  await act(ada, { kind: 'close', id: p.id })
+  expect(account(ada).open).toHaveLength(1)
+  await run(18 * MINUTE)
+  expect(account(ada).closed[0].exit).toBeCloseTo(exitPrice(assetOf('CDR'), 210, true), 6)
+})
+
+test('po zamknięciu giełdy nie da się handlować, a zlecenie wejdzie dopiero po otwarciu', async () => {
+  // 17:05: sesja w Warszawie się skończyła, choć w grze widać jeszcze jej ostatni kwadrans.
+  const { market, player, open, act, account, price, run } = world({ now: TUESDAY + 65 * MINUTE }),
+    ada = player('Ada'),
+    order = { asset: 'CDR', long: true, stake: 1000, lever: 5 }
+  expect(await open(ada, { asset: 'CDR' })).toBe('zamkniete')
+  expect(await act(ada, { kind: 'place', order, price: 95 })).toBe('pozniej')
+  market.now = TUESDAY + 4 * HOUR
+  expect(await act(ada, { kind: 'place', order, price: 95 })).toBeUndefined()
+  // Rano kurs otwiera się niżej niż zlecenie, więc wchodzi po cenie otwarcia.
+  price('CDR', 90)
+  market.now = Date.parse('2026-12-23T09:17:00+01:00')
+  await run(5 * MINUTE)
+  expect(account(ada).open[0].entry).toBeCloseTo(entryPrice(assetOf('CDR'), 90, true), 6)
+})
+
+test('powtórzone i równoczesne polecenia nie wydadzą dwa razy tych samych pieniędzy', async () => {
+  const { market, player, act, account } = world(),
+    ada = player('Ada'),
+    order = { asset: 'BTC', long: true, stake: 6000, lever: 2 }
+  market.slow = 5
+  const answers = await Promise.all([
+    act(ada, { kind: 'open', order }, 'raz'),
+    act(ada, { kind: 'open', order }, 'raz'),
+    act(ada, { kind: 'open', order }, 'dwa'),
+    act(ada, { kind: 'open', order: { ...order, asset: 'ETH' } }, 'trzy'),
+  ])
+  expect(answers).toEqual([undefined, undefined, 'srodki', 'srodki'])
+  expect(account(ada)).toMatchObject({ cash: 4000, open: [{ stake: 6000 }] })
+})
+
+test('bez kursu z giełdy nic się nie dzieje, a po powrocie serwer nadrabia historię', async () => {
+  const { market, price, wait, run, player, open, account } = world(),
+    ada = player('Ada')
+  await open(ada, { sl: -0.5 })
+  market.works = false
+  expect(await open(ada)).toBe('gielda')
+  await run(5 * MINUTE)
+  price('BTC', 94)
+  wait(1000)
+  price('BTC', 100)
+  await run(5 * MINUTE)
+  expect(account(ada).open).toHaveLength(1)
+  market.works = true
+  await run(MINUTE)
+  expect(account(ada).closed).toMatchObject([{ why: 'sl', pnl: -500 }])
+})
+
+test('ranking liczy to samo co rachunek, także po nocy, i nie zdradza stop lossów', async () => {
+  const { market, price, run, player, open, account, table, arena } = world({
+      now: Date.parse('2026-12-22T22:55:00+01:00'),
+    }),
+    [ada, bob] = [player('Ada'), player('Bob', 'Twitch')]
+  player('Widz')
+  await open(ada, { sl: -0.9, tp: 5 })
+  await open(ada, { asset: 'ETH', long: false, lever: 20 })
+  await open(bob, { long: false })
+  price('BTC', 103)
+  price('ETH', 99)
+  await run(10 * MINUTE)
+  market.now += MINUTE
+  const mid = { BTC: 103, ETH: 99 }
+  const value = (id: number) => worth(account(id), ({ id }) => mid[id as keyof typeof mid])
+  // Bez kosztu nocy byłoby więcej: 0,05% kwoty 10 000 $ i 20 000 $.
+  expect(account(ada).open.map(({ paid }) => paid)).toEqual([0.01, 0.005])
+  const { rows, pulse, moves } = table()
+  expect(rows).toMatchObject([
+    { nick: 'Ada', platform: 'Discord', busy: true, trades: 2 },
+    { nick: 'Bob', platform: 'Twitch' },
+  ])
+  expect(rows[0].value).toBeCloseTo(value(ada), 2)
+  expect(rows[1].value).toBeCloseTo(value(bob), 2)
+  expect(pulse.BTC).toEqual([1, 1, 2])
+  expect(moves).toHaveLength(3)
+  const card = arena.card(ada)!
+  expect(card.open).toHaveLength(2)
+  expect(JSON.stringify([card, moves])).not.toMatch(/"(sl|tp|trail|seen)"/)
+  // Schowany gracz znika z rankingu, z ruchów i z kart.
+  arena.hide(bob, true)
+  expect(table().rows).toHaveLength(1)
+  expect(table().moves).toHaveLength(2)
+  expect(arena.card(bob)).toBeUndefined()
+})
+
+test('koniec miesiąca zamyka pozycje po ostatnim kursie rundy i zaczyna nową', async () => {
+  const { market, price, run, player, open, account, table, arena } = world({
+      now: Date.parse('2026-12-31T23:50:00+01:00'),
+    }),
+    ada = player('Ada')
+  await open(ada, { tp: 9 })
+  price('BTC', 104)
+  await run(9 * MINUTE)
+  market.now += 65_000
+  // Ten skok jest już w nowej rundzie.
+  price('BTC', 150)
+  await run(3 * MINUTE)
+  expect(account(ada)).toMatchObject({ round: '2027-01', cash: 10_000, open: [], closed: [] })
+  const { past } = arena.mine(ada)!
+  expect(past).toMatchObject({ round: '2026-12', trades: 1, tries: 1 })
+  expect(past!.value).toBeGreaterThan(10_380)
+  expect(past!.value).toBeLessThan(10_400)
+  expect(table('2026-12').rows).toMatchObject([{ nick: 'Ada', value: past!.value }])
+  expect(table().rows).toEqual([])
+  expect(arena.table('2026-11')).toBeUndefined()
+})
+
+test('nowe podejście liczy się od wszystkich pieniędzy', async () => {
+  const { price, run, player, open, act, account, table } = world(),
+    ada = player('Ada')
+  expect(await act(ada, { kind: 'again' })).toBe('brak')
+  await open(ada, { stake: 10_000, lever: 100 })
+  price('BTC', 90)
+  await run(2 * MINUTE)
+  expect(account(ada).out).toBeGreaterThan(0)
+  expect(await act(ada, { kind: 'again' })).toBeUndefined()
+  expect(account(ada)).toMatchObject({ cash: 10_000 })
+  await run(MINUTE)
+  expect(table().rows[0]).toMatchObject({ tries: 2, result: -50 })
+  expect(table().moves.map(({ kind }) => kind)).toEqual(['again', 'out', 'close', 'open'])
+})
+
+test('jedno konto na numer z platformy, nick bez podszywania się i bez powtórek', () => {
+  const { arena } = world()
+  const enter = (platform: string, subject: string, nick?: string) => {
+    const found = arena.enter({ platform, subject, nick }, platform + subject)
+    if (found === 'usuniete') throw Error()
+    return arena.me(found.id, found.session)!
+  }
+  const ada = enter('Discord', '1', 'Ada')
+  expect(ada).toMatchObject({ nick: 'Ada', platform: 'Discord', rules: 0 })
+  expect(enter('Discord', '1', 'Ada').id).toBe(ada.id)
+  expect(enter('Discord', '1', 'Ada_nowa').nick).toBe('Ada_nowa')
+  const other = enter('Twitch', '1', 'ADA_NOWA')
+  expect(other).toMatchObject({ nick: null, wanted: 'ADA_NOWA' })
+  expect(enter('Kick', '7', 'N1tro').nick).toBeNull()
+  expect(arena.name(other.id, 'Nitro_official')).toBe('zastrzezony')
+  expect(arena.name(other.id, 'ada nowa')).toBeUndefined()
+  // Drugi raz nicka się nie zmienia, a bez nicka nie da się przyjąć warunków.
+  expect(arena.name(other.id, 'Ktoś inny')).toBe('zly')
+  expect(arena.accept(enter('YouTube', '3').id, 2)).toBe(false)
+  expect(arena.name(enter('YouTube', '3').id, 'Ada_Nowa')).toBe('zajety')
+  // Wylogowanie unieważnia ciasteczko.
+  arena.quit(ada.id)
+  expect(arena.me(ada.id, 1)).toBeUndefined()
+})
+
+test('nick traci niewidoczne znaki i nadmiar spacji', () => {
+  expect(nickOf('  Ada\u200b \u202e  z   Łodzi ')).toBe('Ada z Łodzi')
+  for (const bad of ['', 'a', '\u200b\u200b\u200b', '---', 7, undefined]) expect(nickOf(bad)).toBeUndefined()
+  expect([...nickOf('ż'.repeat(60))!]).toHaveLength(24)
+})
+
+test('usunięte konto znika od razu, a powrót jest możliwy dopiero w następnej rundzie', async () => {
+  const { market, arena, player, open, run, table, sql } = world(),
+    ada = player('Ada'),
+    bob = player('Bob')
+  await open(ada)
+  await open(bob)
+  await run(MINUTE)
+  expect(table().rows).toHaveLength(2)
+  expect(JSON.stringify(arena.dossier(ada))).toContain('nr-Ada')
+  await arena.leave(ada, 'h1')
+  expect(table().rows.map(({ nick }) => nick)).toEqual(['Bob'])
+  for (const name of ['players', 'accounts', 'positions', 'trades', 'feed', 'boards', 'gone'])
+    expect(JSON.stringify(sql.all(`SELECT * FROM ${name}`))).not.toContain('Ada"')
+  const back = () => arena.enter({ platform: 'Discord', subject: 'nr-Ada', nick: 'Ada' }, 'h1')
+  expect(back()).toBe('usuniete')
+  market.now = Date.parse('2027-01-01T00:01:00+01:00')
+  expect(back()).toMatchObject({ session: 1 })
+})
+
+test('bez przyjętych warunków i ponad limitem serwer odmawia', async () => {
+  const { arena, player, open } = world()
+  const guest = arena.enter({ platform: 'Discord', subject: '9', nick: 'Gość' }, 'x')
+  if (guest === 'usuniete') throw Error()
+  expect(await open(guest.id)).toBe('warunki')
+  const ada = player('Ada')
+  const answers = []
+  for (let i = 0; i < 45; i++) answers.push(await open(ada, { stake: 10, lever: 1 }))
+  expect(answers.slice(0, 40).every((answer) => answer === undefined)).toBe(true)
+  expect(answers.slice(40)).toEqual(Array(5).fill('limit'))
+})
+
+test('z polecenia zostają tylko znane pola w dozwolonych granicach', () => {
+  const order = { asset: 'BTC', long: true, stake: 100, lever: 10 }
+  expect(stepOf({ kind: 'open', order: { ...order, entry: 1, paid: -5, night: 0, id: 'x' } })).toEqual({
+    kind: 'open',
+    order: { ...order, sl: undefined, tp: undefined, trail: undefined },
+  })
+  const bad: unknown[] = [
+    ...[null, 7, [], {}, { kind: 'again2' }, { kind: 'open' }, { kind: 'close' }],
+    ...[{ asset: 'NIC' }, { lever: 1000 }, { lever: 3 }, { stake: -5 }, { stake: NaN }, { stake: '100' }].map(
+      (change) => ({ kind: 'open', order: { ...order, ...change } }),
+    ),
+    ...[{ sl: 0.5 }, { sl: null }, { tp: -1 }, { trail: 0 }, { long: 1 }, { asset: '__proto__' }].map(
+      (change) => ({
+        kind: 'open',
+        order: { ...order, ...change },
+      }),
+    ),
+    ...[
+      { kind: 'place', order, price: 0 },
+      { kind: 'place', order, price: Infinity },
+    ],
+    ...[
+      { kind: 'close', id: "x' OR 1" },
+      { kind: 'close', id: 'x', part: 2 },
+    ],
+    ...[
+      { kind: 'guard', id: 'x', change: { sl: 'a' } },
+      { kind: 'shift', id: 'x' },
+    ],
+  ]
+  for (const step of bad) expect(stepOf(step), JSON.stringify(step)).toBeUndefined()
+})
+
+test('para kont grających przeciwnie trafia do przeglądu', async () => {
+  const { arena, player, open, act, account, run } = world(),
+    [ada, bob, cyd] = ['Ada', 'Bob', 'Cyd'].map((nick) => player(nick))
+  for (let i = 0; i < 3; i++) {
+    await open(ada, { long: true })
+    await open(bob, { long: false })
+    await run(2 * MINUTE)
+    await open(cyd, { long: true })
+    for (const who of [ada, bob, cyd]) await act(who, { kind: 'close', id: account(who).open[0].id })
+    await run(2 * MINUTE)
+  }
+  expect(arena.review().pary).toEqual([{ a: ada, b: bob, count: 3 }])
+})
+
+// Serwer zagląda tylko do rachunków, których mogła dotknąć cena. Drugi świat zagląda zawsze do wszystkich.
+// Po tych samych losowych ruchach oba muszą mieć to samo.
+for (const seed of [11, 27, 58, 104])
+  test(`wybieranie rachunków niczego nie gubi (${seed})`, async () => {
+    const plain = memory()
+    const curious = {
+      ...plain,
+      all: ((query: string, ...values: never[]) =>
+        query.includes('low >= ?')
+          ? plain.all(
+              'SELECT DISTINCT player FROM positions WHERE asset = ? AND round = ?',
+              values[0],
+              values[1],
+            )
+          : plain.all(query, ...values)) as typeof plain.all,
+    }
+    const start = Date.parse('2026-12-29T21:30:00+01:00')
+    const [a, b] = [world({ now: start }), world({ now: start, sql: curious })]
+    const next = dice(seed),
+      pick = <T>(list: readonly T[]) => list[Math.floor(next() * list.length)],
+      assets = ['BTC', 'ETH', 'EURPLN', 'XAU'],
+      prices = new Map(assets.map((id) => [id, 100]))
+    const players = ['Ada', 'Bob', 'Cyd', 'Dan'].map((nick) => (a.player(nick), b.player(nick)))
+    let hits = 0
+    for (let i = 0; i < 260; i++) {
+      for (const id of assets) {
+        const price = prices.get(id)! * (1 + (next() - 0.5) * (id === 'EURPLN' ? 0.004 : 0.02))
+        prices.set(id, price)
+        for (const w of [a, b]) w.price(id, price)
+      }
+      const who = pick(players),
+        roll = next()
+      const mine = a.arena.mine(who)!,
+        p = pick(mine.account.open),
+        asset = pick(assets)
+      const order = {
+        ...{ asset, long: next() > 0.5, stake: 50 + Math.floor(next() * 900), lever: pick(LEVERS) },
+        ...{
+          sl: pick([undefined, -0.3, -0.8]),
+          tp: pick([undefined, 0.4, 2]),
+          trail: pick([undefined, undefined, 0.25]),
+        },
+      }
+      const step =
+        roll < 0.35
+          ? { kind: 'open' as const, order }
+          : roll < 0.45
+            ? { kind: 'place' as const, order, price: prices.get(asset)! * (1 + (next() - 0.5) * 0.03) }
+            : p && roll < 0.55
+              ? { kind: 'close' as const, id: p.id, part: pick([0.25, 0.5, 1]) }
+              : p && roll < 0.65
+                ? {
+                    kind: 'guard' as const,
+                    id: p.id,
+                    change: pick([{ sl: -0.2 }, { trail: 0.4 }, { tp: 0.3 }, { sl: null }]),
+                  }
+                : undefined
+      if (step) expect(await a.act(who, step, 'k' + i)).toBe(await b.act(who, step, 'k' + i))
+      const pause = pick([10_000, 40_000, MINUTE, 3 * MINUTE, 25 * MINUTE])
+      for (const w of [a, b]) {
+        w.wait(pause)
+        await w.arena.tick()
+      }
+      const table = a.table()
+      for (const id of players) {
+        const [mineA, mineB] = [a, b].map((w) => w.arena.mine(id)!)
+        const short = ({ account, wait }: typeof mineA) => ({
+          cash: account.cash,
+          wait: wait.length,
+          out: account.out,
+          closed: account.closed.map(({ asset, pnl, why, end }) => ({ asset, pnl, why, end })),
+          open: account.open.map(({ asset, stake, entry, sl, paid }) => [
+            ...[asset, stake, entry],
+            ...[sl, paid].map((n) => n && +n.toFixed(9)),
+          ]),
+        })
+        expect(short(mineA), `ruch ${i}`).toEqual(short(mineB))
+        hits += mineA.account.closed.filter(({ why }) => why !== 'hand').length ? 1 : 0
+        const row = table.rows.find((row) => row.id === id)
+        if (row && table.at === a.market.now) {
+          const known = a.sql.all<{ asset: string; price: number }>('SELECT asset, price FROM prices'),
+            value = worth(mineA.account, (asset) => known.find((k) => k.asset === asset.id)?.price)
+          expect(
+            Math.abs(row.value - value),
+            JSON.stringify([i, row, mineA, known, a.sql.all('SELECT * FROM positions WHERE player = ?', id)]),
+          ).toBeLessThan(0.05)
+        }
+      }
+    }
+    expect(hits).toBeGreaterThan(50)
+  })

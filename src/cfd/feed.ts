@@ -11,6 +11,7 @@ import { pack, WEEK } from './calendar'
 import type { Asset, Candle, Span } from './market'
 import { stretch } from './hours'
 import type { Hours, Stats, Status } from './net'
+import { stepFor } from './ohlc'
 import {
   joinQuotes,
   lagSeen,
@@ -81,8 +82,6 @@ export const history = ({ pair, id }: Asset, step: number, from: number): Promis
     : step * 1000 < WEEK
       ? pairHistory(pair, step, from)
       : longHistory(pair, id, step)
-// Najdrobniejsze świece, które sięgają tak daleko wstecz.
-const stepFor = (gap: number) => [60, 300, 900, 1800, 3600].find((s) => gap / 1000 / s < 715) ?? 14400
 // Droga ceny w czasie gry, od chwili seen do until, i ostatni kurs przed until. Po nocy i po weekendzie pierwsza
 // świeca zaczyna się od ceny otwarcia, bo po niej wykonuje się wszystko, co cena przeskoczyła.
 export async function trail(asset: Asset, seen: number, until: number) {

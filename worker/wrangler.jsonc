@@ -1,0 +1,20 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "bazarek-cfd",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Strona i serwer pod jednym adresem, więc ciasteczko sesji jest własne i działa też w Safari.
+  "assets": { "directory": "../dist", "binding": "STRONA", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "GRA", "class_name": "Gra" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gra"] }],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    "DANE": "https://bazarek-2027-demo.vercel.app/api/",
+    "KRAKEN": "",
+    "UNIA": "tak"
+  },
+  // Dziennik błędów. Zapisujemy tylko nazwę instrumentu albo platformy i treść błędu, bez danych graczy.
+  "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true, "head_sampling_rate": 0.1 } }
+}

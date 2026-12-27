@@ -11,3 +11,9 @@ test-results/
 playwright-report/
 *.zip
 *.log
+
+# Serwer gry: próbne ustawienia, stan i wygenerowane typy
+worker/.dev.vars*
+worker/.wrangler/
+.wrangler/
+worker/worker-configuration.d.ts

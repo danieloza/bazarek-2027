@@ -1,10 +1,10 @@
 import { load, store } from '../model'
 import { assets, played, type Candle } from './market'
 import { insist, offline, wait, type Hours, type Stats, type Status } from './net'
+import { krakenCandles } from './ohlc'
 
 // Prawdziwe kursy kryptowalut: publiczne dane giełdy Kraken, bez kluczy i bez kosztów.
 // Historia przychodzi zwykłym zapytaniem, a bieżący kurs z każdą transakcją przez WebSocket.
-const API = 'https://api.kraken.com/0/public/OHLC'
 const LIVE = 'wss://ws.kraken.com/v2'
 const HOUR = 36e5
 const pairs = assets.flatMap((a) => a.pair ?? [])
@@ -57,24 +57,11 @@ async function inTurn<T>(job: () => Promise<T>) {
   }
 }
 
-// Sekundy, otwarcie, najwyżej, najniżej i zamknięcie.
-type Raw = [number, string, string, string, string]
 // Świece od chwili from do teraz. step w sekundach, taki jak w stepFor albo doba.
 // Giełda oddaje najwyżej 720 ostatnich, więc lista może zacząć się później niż from.
 export async function pairHistory(pair: string, step: number, from: number): Promise<Candle[]> {
   if (offline) throw Error('Bez internetu nie ma kursów z giełdy.')
-  // W historii bitcoin i dogecoin mają na tej giełdzie starsze skróty.
-  const name = pair.replace('BTC', 'XBT').replace('DOGE', 'XDG').replace('/', ''),
-    since = Math.floor(from / 1000 / step) * step - 1
-  return inTurn(async () => {
-    const answer = await fetch(`${API}?pair=${name}&interval=${step / 60}&since=${since}`, {
-      signal: AbortSignal.timeout(9000),
-    })
-    const { result = {} } = (await answer.json()) as { result?: Record<string, Raw[] | number> }
-    const list = Object.values(result).find((part) => typeof part === 'object')
-    if (!list?.length) throw Error('Giełda nie podała kursów.')
-    return list.map(([t, o, h, l, c]) => ({ t: t * 1000, o: +o, h: +h, l: +l, c: +c }))
-  })
+  return inTurn(() => krakenCandles(pair, step, from))
 }
 const listeners = new Set<() => void>()
 const tell = (next: Status) => {

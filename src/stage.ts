@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { midnight } from './midnight'
 
 declare const __POKAZ__: boolean
 // Sezon 2027 na tej stronie się nie odbędzie (decyzja z 26 grudnia 2026). Strona dla graczy nie ma więc terminów,
@@ -10,9 +11,6 @@ export const sample = typeof __POKAZ__ === 'undefined' || __POKAZ__
 // W trybie pokazowym każdy etap można podejrzeć adresem ?etap=przed, ?etap=trwa albo ?etap=final.
 export type Stage = 'before' | 'during' | 'final'
 
-// Północ pierwszego dnia miesiąca w Polsce. Od kwietnia do października obowiązuje czas letni.
-export const midnight = (year: number, month: number) =>
-  Date.parse(`${year}-${String(month).padStart(2, '0')}-01T00:00:00+0${month > 3 && month < 11 ? 2 : 1}:00`)
 // Zapisy i zmiany składu trwają do końca 30 grudnia 2026 czasu polskiego.
 export const close = Date.parse('2026-12-31T00:00:00+01:00')
 // Gra rusza z pierwszą sesją 2027 roku. 1 stycznia to piątek i święto, więc giełdy otwierają się

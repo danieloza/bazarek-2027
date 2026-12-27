@@ -1,5 +1,7 @@
 import { entriesOpen, now } from './stage'
 
+export { channel, crews, fold } from './names'
+
 // kind to numer branży z kinds.ts, a alias druga nazwa, po której też można szukać.
 export type Stock = {
   symbol: string
@@ -35,29 +37,6 @@ export const empty: Entry = {
   reason: '',
   accepted: false,
 }
-export const crews = [
-  'Mokry Suchar',
-  'Lewus',
-  'Spragno',
-  'Karol Kowalczyk',
-  'Nitro',
-  'Mystek',
-  'Ortis',
-  'Patiro',
-  'Delord',
-  'Kubon',
-  'Xntentacion',
-  'Franio',
-]
-// Kanał Karola Kowalczyka. To ta sama osoba, więc nazwa też jest zastrzeżona.
-export const channel = 'Droga do Wall Street'
-export const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
 export const stockId = (s: Stock) => s.country + ':' + s.symbol
 // Puste pole, czyli miejsce bez spółki. Leży w nim gotówka: waży 25% i przez cały rok daje 0%.
 export const CASH = 'Puste pole'

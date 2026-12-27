@@ -1,0 +1,118 @@
+import {
+  closePosition,
+  guardPosition,
+  LEVERS,
+  openPosition,
+  placeOrder,
+  shiftOrder,
+  type Account,
+  type Guard,
+  type Order,
+} from '../src/cfd/ledger'
+import { assetOf } from '../src/cfd/market'
+import type { Refusal, Step } from '../src/cfd/wire'
+
+// Serwer nie ufa niczemu, co przyszło z przeglądarki. Z polecenia zostają tylko znane pola w dozwolonych granicach,
+// a wszystko inne odpada.
+type Raw = Record<string, unknown>
+const isRaw = (value: unknown): value is Raw =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const number = (value: unknown, from: number, to: number) =>
+  typeof value === 'number' && value >= from && value <= to ? value : undefined
+const name = (value: unknown) =>
+  typeof value === 'string' && /^[\w/-]{1,40}$/.test(value) ? value : undefined
+const PRICE = [1e-9, 1e9] as const
+
+// Pole, którego nie ma, jest w porządku. Pole z niedozwoloną wartością psuje całe polecenie.
+function optional(raw: Raw, key: string, from: number, to: number, bad: () => void) {
+  if (raw[key] === undefined) return undefined
+  const value = number(raw[key], from, to)
+  if (value === undefined) bad()
+  return value
+}
+function orderOf(raw: unknown): Order | undefined {
+  if (!isRaw(raw) || typeof raw.asset !== 'string' || !assetOf(raw.asset) || typeof raw.long !== 'boolean')
+    return
+  const stake = number(raw.stake, 0, 1e12),
+    lever = LEVERS.find((n) => n === raw.lever)
+  let wrong = false
+  const bad = () => void (wrong = true)
+  const sl = optional(raw, 'sl', -0.99, -0.001, bad),
+    tp = optional(raw, 'tp', 0.001, 1000, bad),
+    trail = optional(raw, 'trail', 0.01, 1, bad)
+  if (stake === undefined || !lever || wrong) return
+  return { asset: raw.asset, long: raw.long, stake, lever, sl, tp, trail }
+}
+export function stepOf(raw: unknown): Step | undefined {
+  if (!isRaw(raw)) return
+  const { kind } = raw
+  if (kind === 'open' || kind === 'place') {
+    const order = orderOf(raw.order)
+    if (!order) return
+    if (kind === 'open') return { kind, order }
+    const price = number(raw.price, ...PRICE)
+    return price === undefined ? undefined : { kind, order, price }
+  }
+  const id = name(raw.id)
+  if (!id) return
+  if (kind === 'cancel') return { kind, id }
+  if (kind === 'shift') {
+    const price = number(raw.price, ...PRICE)
+    return price === undefined ? undefined : { kind, id, price }
+  }
+  if (kind === 'close') {
+    if (raw.part === undefined) return { kind, id }
+    const part = number(raw.part, 0.01, 1)
+    return part === undefined ? undefined : { kind, id, part }
+  }
+  if (kind === 'guard' && isRaw(raw.change)) {
+    const change: { sl?: number | null; tp?: number | null; trail?: number | null } = {}
+    const limits = { sl: [-0.99, 1000], tp: [-1, 1000], trail: [0.01, 1000] } as const
+    for (const key of ['sl', 'tp', 'trail'] as const) {
+      const value = raw.change[key],
+        [from, to] = limits[key]
+      if (value === undefined) continue
+      const found = value === null ? null : number(value, from, to)
+      if (found === undefined) return
+      change[key] = found
+    }
+    return { kind, id, change }
+  }
+}
+
+// Instrument, którego dotyczy polecenie.
+export function assetIn(step: Step, { open, orders }: Pick<Account, 'open' | 'orders'>) {
+  if ('order' in step) return step.order.asset
+  return (open.find(({ id }) => id === step.id) ?? orders.find(({ id }) => id === step.id))?.asset
+}
+
+// Wykonuje polecenie po podanym kursie. Zwraca nowy rachunek albo powód odmowy.
+export function act(account: Account, step: Step, mid: number, now: number): Account | Refusal {
+  switch (step.kind) {
+    case 'open': {
+      const next = openPosition(account, step.order, mid, now)
+      return next === account ? 'srodki' : next
+    }
+    case 'place': {
+      const next = placeOrder(account, step.order, step.price, mid, now)
+      return next === account ? 'srodki' : next
+    }
+    case 'close': {
+      const next = closePosition(account, step.id, mid, now, 'hand', step.part)
+      return next === account ? 'brak' : next
+    }
+    case 'guard': {
+      if (!account.open.some(({ id }) => id === step.id)) return 'brak'
+      const change = Object.fromEntries(
+        Object.entries(step.change).map(([key, value]) => [key, value ?? undefined]),
+      ) as Guard
+      return guardPosition(account, step.id, change, mid)
+    }
+    case 'shift':
+      if (!account.orders.some(({ id }) => id === step.id)) return 'brak'
+      return shiftOrder(account, step.id, step.price, mid, now)
+    case 'cancel':
+      if (!account.orders.some(({ id }) => id === step.id)) return 'brak'
+      return { ...account, orders: account.orders.filter(({ id }) => id !== step.id) }
+  }
+}

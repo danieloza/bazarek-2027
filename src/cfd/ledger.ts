@@ -1,4 +1,4 @@
-import { midnight } from '../stage'
+import { midnight } from '../midnight'
 import { nights } from './hours'
 import { assetOf, entryPrice, exitPrice, type Asset, type Span } from './market'
 import { clamp } from './math'
@@ -176,10 +176,16 @@ export function closePosition(
   }
 }
 
-const named = (account: Account, now: number) =>
-  now.toString(36) + '-' + (account.open.length + account.orders.length + account.closed.length)
+// Dwa zlecenia mogą wykonać się w tej samej chwili, a każda pozycja potrzebuje własnego numeru.
+function named({ open, orders, closed }: Account, now: number) {
+  const all = [...open, ...orders, ...closed],
+    start = now.toString(36) + '-'
+  let n = all.length
+  while (all.some(({ id }) => id === start + n)) n++
+  return start + n
+}
 // Kurs środkowy, przy którym zlecenie wchodzi po swojej cenie.
-const midFor = (order: Pick<Pending, 'asset' | 'long' | 'price'>) =>
+export const midFor = (order: Pick<Pending, 'asset' | 'long' | 'price'>) =>
   order.price / (1 + (way(order) * assetOf(order.asset).spread) / 2)
 // Limit czeka na lepszą cenę niż teraz, a stop na wybicie w stronę, w którą gra gracz.
 export const isStop = (order: Pick<Pending, 'long' | 'above'>) => order.long === order.above
