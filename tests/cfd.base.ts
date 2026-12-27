@@ -101,6 +101,7 @@ export async function exchange(
     })
   })
   return Object.assign(state, {
+    clock,
     // Nowy kurs akcji, indeksu, surowca albo waluty. Strona zobaczy go przy najbliższym pytaniu.
     set: (id: string, price: number) => void moved.set(id, price),
     // Przewija czas na stronie i na giełdach. Po ośmiu sekundach ciszy strona uznaje łącze za zerwane, więc czas

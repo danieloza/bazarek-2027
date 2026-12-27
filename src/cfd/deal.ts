@@ -8,7 +8,8 @@ import { assetOf, type Asset } from './market'
 
 // To, czego wykres, zlecenie i lista pozycji potrzebują od gry. Trening na historii daje im to samo, tylko bez
 // alarmów cenowych.
-export type Scene = Pick<View, 'account' | 'quotes' | 'waiting' | 'alerts' | 'now'>
+export type Scene = Pick<View, 'account' | 'quotes' | 'waiting' | 'alerts' | 'now'> &
+  Partial<Pick<View, 'server' | 'line'>>
 export type Acts = Pick<Desk, 'open' | 'place' | 'close' | 'guard' | 'shift' | 'cancel'> &
   Partial<Pick<Desk, 'ring' | 'unring'>>
 
@@ -21,6 +22,8 @@ export type Deal = {
   live: boolean
   closed: string
   asleep: boolean
+  // Kiedy serwer wykona zlecenie, jeśli nie od razu.
+  later: string
   cash: number
   out: boolean
   draft: Draft
@@ -85,6 +88,13 @@ export const nudge = (asset: Asset, price: number, way: number) => {
 }
 export const at = (asset: Asset, price: number) => quote(price, asset)
 
+// Kursy z giełd docierają z opóźnieniem, więc serwer czeka na pierwszą cenę, która powstała po kliknięciu. Dzięki
+// temu nikt nie zagra po cenie, którą zna już z innego źródła.
+const laterOf = (asset: Asset) => {
+  const lag = lagOf(asset) / 60_000
+  return `Wejdzie po pierwszej cenie po kliknięciu, ${lag ? `czyli za około ${lag} min` : 'zwykle w ciągu minuty'}.`
+}
+
 // Zlecenie w przygotowaniu na każdym instrumencie. placed: gracz właśnie złożył zlecenie stop albo limit.
 export function useDeals(view: Scene, desk: Acts, placed: () => void) {
   const [draft, setDraft] = useState<Draft>({ long: true, stake: 1000, lever: 20 })
@@ -98,6 +108,7 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
     return {
       ...{ asset, price, closed, draft },
       asleep: !open,
+      later: view.server && asset.market ? laterOf(asset) : '',
       live: !closed && !view.waiting.has(id),
       cash: account.cash,
       out: !!account.out,

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { reasons, side, Tabs } from './Board'
 import { part, whole, type Acts, type Scene } from './deal'
-import { orderName } from './engine'
+import { orderName, type Queued } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
 import { Icon, toned } from './Icon'
 import { LEAST, levelFor, profit, shareAt, type Position } from './ledger'
@@ -164,14 +164,15 @@ export function Mine({
     const { price } = view.quotes.get(p.asset)!
     return price ? profit(p, price) : 0
   }
-  const line = (p: Position) => {
+  const row = (p: Position) => {
     const asset = assetOf(p.asset),
       { price, open: trading, feed } = view.quotes.get(p.asset)!,
       pnl = now(p),
       burn = levelFor(p, -1),
       off = view.waiting.has(p.asset),
       lost = off || feed !== 'on',
-      frozen = lost || !trading
+      leaving = closing.has(p.id),
+      frozen = lost || !trading || leaving
     return (
       <li key={p.id} className={frozen ? 'frozen' : undefined}>
         <button type="button" className="desk-what" onClick={() => pick(p.asset)}>
@@ -188,7 +189,7 @@ export function Mine({
           <small>{percent((pnl / p.stake) * 100)}</small>
         </p>
         <button type="button" className="desk-shut" disabled={frozen} onClick={() => desk.close(p.id)}>
-          Zamknij
+          {leaving ? 'Zamykam' : 'Zamknij'}
         </button>
         <i
           className="desk-fuel"
@@ -196,7 +197,9 @@ export function Mine({
         />
         <small className="desk-far">
           <span>
-            {!trading
+            {leaving && asset.market
+              ? 'Serwer zamknie pozycję po pierwszym kursie po kliknięciu.'
+              : !trading
               ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
               : lost
                 ? 'Czekam na kurs z giełdy.'
@@ -212,6 +215,33 @@ export function Mine({
       </li>
     )
   }
+  // Nowe pozycje i zlecenia, których serwer jeszcze nie wykonał.
+  const queued = ({ n, step, due, ...own }: Queued) => {
+    if (step.kind !== 'open' && step.kind !== 'place') return null
+    const { order } = step,
+      asset = assetOf(own.asset)
+    return (
+      <li key={n} className="queued" aria-busy="true">
+        <button type="button" className="desk-what" onClick={() => pick(own.asset)}>
+          <Icon asset={asset} />
+          <span>
+            <b>{asset.name}</b>
+            <small>
+              {side(order)}, wkład {dollars(order.stake)}
+            </small>
+          </span>
+        </button>
+        <p>
+          <b>{due === undefined ? 'Wysyłam' : 'Czeka na kurs'}</b>
+          <small>{due === undefined ? 'do serwera gry' : `z ${clock(due)} albo następny`}</small>
+        </p>
+      </li>
+    )
+  }
+  const line = view.line ?? [],
+    opening = line.filter(({ step }) => step.kind === 'open'),
+    placing = line.filter(({ step }) => step.kind === 'place'),
+    closing = new Set(line.flatMap(({ step }) => (step.kind === 'close' ? [step.id] : [])))
   const count = (word: string, n: number) => word + (n ? ` (${n})` : '')
   const total = <P extends Position>(list: P[], pnl: (p: P) => number) =>
     list.length > 0 && {
@@ -242,8 +272,11 @@ export function Mine({
       </header>
       <div className="desk-scroll">
         {tab === 'open' ? (
-          open.length ? (
-            <ul>{open.map(line)}</ul>
+          open.length + opening.length ? (
+            <ul>
+              {opening.map(queued)}
+              {open.map(row)}
+            </ul>
           ) : (
             <p className="desk-empty">
               {view.account.out
@@ -252,8 +285,9 @@ export function Mine({
             </p>
           )
         ) : tab === 'orders' ? (
-          orders.length ? (
+          orders.length + placing.length ? (
             <ul>
+              {placing.map(queued)}
               {orders.map((order) => {
                 const asset = assetOf(order.asset),
                   { price } = view.quotes.get(order.asset)!

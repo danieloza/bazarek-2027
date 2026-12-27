@@ -1,5 +1,7 @@
 import { type MouseEvent, type ReactNode } from 'react'
 import { calm } from './glide'
+import { live } from './konto'
+import { PRIVACY } from './terms'
 import { PORTFOLIO } from './Powered'
 import './regulamin.css'
 
@@ -8,10 +10,13 @@ const out = (href: string, name: string) => (
     {name}
   </a>
 )
-// Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, zapis danych na serwerze, statystyki albo
-// wspólny ranking wymagają zmiany paragrafów 5 i 7 razem z datą.
-const DATE = '26 grudnia 2026'
-const sections: [title: string, points: ReactNode[]][] = [
+const mail = 'danielusz.99@gmail.com'
+const write = <a href={'mailto:' + mail}>{mail}</a>
+// Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
+// wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
+const DATE = '27 grudnia 2026'
+type Section = [title: string, points: ReactNode[]]
+const rules: Section[] = [
   [
     'Co to za strona',
     [
@@ -29,8 +34,17 @@ const sections: [title: string, points: ReactNode[]][] = [
     'Kto może grać',
     [
       'Stronę może oglądać każdy. W grę CFD grają tylko osoby, które skończyły 18 lat.',
-      'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.',
-      'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
+      ...(live
+        ? [
+            'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez Discord, Twitch, Kick albo YouTube, na stronie tej platformy.',
+            'Jedna osoba gra w rankingu jednym kontem.',
+            'Nick widzą wszyscy. Nie może obrażać, udawać kogoś innego ani zdradzać czyichś danych.',
+            'Konto usuniesz w swoim panelu, kiedy zechcesz. Ta sama platforma wpuści Cię znowu od następnej rundy, żeby nikt nie zaczynał po stracie z czystym rachunkiem.',
+          ]
+        : [
+            'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.',
+            'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
+          ]),
     ],
   ],
   [
@@ -46,10 +60,33 @@ const sections: [title: string, points: ReactNode[]][] = [
     [
       'Runda trwa miesiąc według czasu w Polsce. Każdy zaczyna ją z 10 000 $ na niby. Tych pieniędzy nie da się kupić, wypłacić ani wymienić.',
       'Dźwignia mnoży zysk i stratę. Gdy pozycja straci cały wkład, gra zamyka ją sama.',
-      'Kto wyzeruje rachunek, wraca w następnej rundzie.',
+      'Każda pozycja płaci spread przy otwarciu i zamknięciu oraz koszt za każdą noc: 0,05% kwoty, którą obracasz, na krypto i 0,02% na reszcie.',
+      'Kto wyzeruje rachunek, może zacząć nowe podejście z kolejnymi 10 000 $. Wynik liczy się wtedy od pieniędzy ze wszystkich podejść.',
+      ...(live
+        ? [
+            'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz po cenie z chwili, w której polecenie do niego dotarło, a resztę po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
+            'Stop lossy, take profity, margin calle i zlecenia serwer sprawdza co minutę na podstawie świec minutowych, także gdy strona jest zamknięta.',
+            'Nagród za miejsce w rankingu nie ma.',
+          ]
+        : []),
       'Prawdziwe CFD to ryzykowne instrumenty i większość osób traci na nich pieniądze. Wynik w grze nie mówi, jak poszłoby Ci naprawdę.',
     ],
   ],
+  ...(live
+    ? ([
+        [
+          'Uczciwa gra',
+          [
+            'Nie wolno grać kilkoma kontami, umawiać się na przeciwne pozycje, wysyłać poleceń automatem ani wykorzystywać błędnych kursów.',
+            'Kto to robi albo ma nick, którego nie wolno używać, może zniknąć z rankingu i z ruchów graczy. Dalej gra na swoim rachunku. Program tylko podpowiada, komu się przyjrzeć, a decyduje człowiek.',
+            <>
+              Nie zgadzasz się z ukryciem? Napisz na {write}. Sprawdzimy to jeszcze raz i odpowiemy w ciągu 14
+              dni.
+            </>,
+          ],
+        ],
+      ] satisfies Section[])
+    : []),
   [
     'Kursy i ceny',
     [
@@ -67,13 +104,21 @@ const sections: [title: string, points: ReactNode[]][] = [
   ],
   [
     'Twoje dane',
-    [
-      'Nick, skład, rachunek w grze, alarmy, rysunki i ustawienia są w pamięci Twojej przeglądarki. Nie wysyłamy ich na żaden serwer i nie mamy do nich dostępu.',
-      'Skasujesz je, czyszcząc w przeglądarce dane tej strony. Nie da się ich potem odzyskać, a na innym urządzeniu zaczynasz od nowa.',
-      'Strona nie ma reklam ani statystyk odwiedzin i nie zapisuje własnych plików cookie.',
-      'Żeby pokazać kursy, Twoja przeglądarka łączy się z serwisami Kraken, TradingView, CoinGecko i Scryfall, a po włączeniu filmu także z YouTube. Widzą one Twój adres IP i mogą używać własnych plików cookie.',
-      'Strona stoi na serwerach firmy Vercel, która przetwarza adres IP i inne techniczne dane o wejściach.',
-    ],
+    live
+      ? [
+          'Konto, rachunek i ruchy z gry CFD są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.',
+          'Nick, wynik, otwarte pozycje i ruchy z gry CFD widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
+          <>
+            Co dokładnie zapisujemy, po co i na jak długo, opisuje <a href={PRIVACY}>polityka prywatności</a>.
+          </>,
+        ]
+      : [
+          'Nick, skład, rachunek w grze, alarmy, rysunki i ustawienia są w pamięci Twojej przeglądarki. Nie wysyłamy ich na żaden serwer i nie mamy do nich dostępu.',
+          'Skasujesz je, czyszcząc w przeglądarce dane tej strony. Nie da się ich potem odzyskać, a na innym urządzeniu zaczynasz od nowa.',
+          'Strona nie ma reklam ani statystyk odwiedzin i nie zapisuje własnych plików cookie.',
+          'Żeby pokazać kursy, Twoja przeglądarka łączy się z serwisami Kraken, TradingView, CoinGecko i Scryfall, a po włączeniu filmu także z YouTube. Widzą one Twój adres IP i mogą używać własnych plików cookie.',
+          'Strona stoi na serwerach firmy Vercel, która przetwarza adres IP i inne techniczne dane o wejściach.',
+        ],
   ],
   [
     'Czego nie wolno',
@@ -94,18 +139,91 @@ const sections: [title: string, points: ReactNode[]][] = [
   [
     'Zgłoszenia i zmiany',
     [
-      <>
-        Błąd albo reklamację zgłosisz przez {out(PORTFOLIO + '#kontakt', 'stronę DANIELOZA')}. Odpowiemy w
-        ciągu 14 dni.
-      </>,
+      live ? (
+        <>Błąd albo reklamację zgłosisz na {write}. Odpowiemy w ciągu 14 dni.</>
+      ) : (
+        <>
+          Błąd albo reklamację zgłosisz przez {out(PORTFOLIO + '#kontakt', 'stronę DANIELOZA')}. Odpowiemy w
+          ciągu 14 dni.
+        </>
+      ),
       'Strona jest darmowa, więc może mieć przerwy, zmienić się albo zniknąć razem z trwającą rundą.',
       'Zmiany regulaminu pojawiają się na tej stronie z nową datą. Regulamin nie odbiera Ci praw, które daje konsumentom polskie prawo.',
     ],
   ],
 ]
+const privacyText: Section[] = [
+  [
+    'Kto odpowiada za dane',
+    [<>Administratorem danych jest Daniel Danek. W każdej sprawie o danych pisz na {write}.</>],
+  ],
+  [
+    'Co zapisujemy',
+    [
+      'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick.',
+      'Hasła nie widzimy, bo wpisujesz je na stronie platformy. Kick dołącza do odpowiedzi adres e-mail, a Google imię i zdjęcie. Nie korzystamy z nich i ich nie zapisujemy.',
+      'Z gry: polecenia, pozycje, zlecenia, ruchy i wynik, a do tego dzień pierwszego i ostatniego wejścia.',
+      'Nie zapisujemy adresów IP, nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
+    ],
+  ],
+  [
+    'Po co',
+    [
+      'Żeby prowadzić Twoje konto, rachunek i ranking, czyli grę, na którą zgadzasz się w regulaminie. Podstawą jest umowa (art. 6 ust. 1 lit. b RODO).',
+      'Żeby ranking był uczciwy: szukamy kilku kont jednej osoby i umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).',
+      'Podajesz dane dobrowolnie. Bez nich zagrasz tylko bez konta, a wtedy rachunek nie opuszcza przeglądarki.',
+    ],
+  ],
+  [
+    'Kto to widzi',
+    [
+      'Każdy, także bez logowania: Twój nick, wynik, otwarte pozycje, ostatnie ruchy i dzień, od którego grasz w tej rundzie.',
+      'Tylko Ty i my: stop lossy, take profity, zlecenia, platforma i numer konta.',
+      'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.',
+    ],
+  ],
+  [
+    'Gdzie leżą',
+    [
+      'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy działa i zapisuje się w Unii Europejskiej.',
+      'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
+      'O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
+    ],
+  ],
+  [
+    'Jak długo',
+    [
+      'Dopóki masz konto. Konto, na które nikt nie wchodził przez rok, usuwa się samo.',
+      'Po usunięciu konta dane znikają od razu, także z dawnych rankingów. Do końca miesiąca zostaje tylko skrót numeru konta, po którym poznamy, że ktoś próbuje wrócić w tej samej rundzie.',
+      'Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.',
+    ],
+  ],
+  [
+    'Pliki cookie i pamięć przeglądarki',
+    [
+      'Używamy dwóch własnych plików cookie i oba są potrzebne do logowania. Jeden pamięta przez 30 dni, że to Ty, a drugi żyje 10 minut i pilnuje, żeby nikt nie podszył się pod Twoje logowanie.',
+      'W pamięci przeglądarki zostają skład, alarmy, notatki, rysunki, powiadomienia, ustawienia i rachunek z gry bez konta. Nie wysyłamy ich nigdzie. Skasujesz je razem z danymi tej strony.',
+    ],
+  ],
+  [
+    'Twoje prawa',
+    [
+      'W swoim panelu pobierzesz wszystkie dane i usuniesz konto, bez pisania do nas.',
+      <>
+        Możesz też poprosić nas o dostęp do danych, poprawienie ich, ograniczenie albo przeniesienie i
+        sprzeciwić się szukaniu nieuczciwych kont. Napisz na {write}, a odpowiemy najpóźniej w ciągu miesiąca.
+      </>,
+      <>
+        Jeśli uznasz, że łamiemy prawo, możesz złożyć skargę do {out('https://uodo.gov.pl/', 'Prezesa UODO')}.
+      </>,
+      'O ukryciu gracza w rankingu decyduje człowiek. Żaden automat nie podejmuje decyzji o Tobie.',
+    ],
+  ],
+]
 const idOf = (i: number) => 'par-' + (i + 1)
 
-export default function Regulamin() {
+export default function Regulamin({ privacy = false }: { privacy?: boolean }) {
+  const sections = privacy ? privacyText : rules
   // Adres mówi, który widok jest otwarty, więc spis treści przewija bez zmiany adresu.
   const jump = (e: MouseEvent, i: number) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -115,13 +233,16 @@ export default function Regulamin() {
     title.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth' })
   }
   return (
-    <main id="regulamin" className="terms">
+    <main id={privacy ? 'prywatnosc' : 'regulamin'} className="terms">
       <div className="wrap">
         <header>
-          <h1>Regulamin</h1>
+          <h1>{privacy ? 'Prywatność' : 'Regulamin'}</h1>
           <p>
-            Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wszystko, co zrobisz, zostaje
-            w Twojej przeglądarce.
+            {privacy
+              ? 'Polityka prywatności: co o Tobie zapisujemy, po co i jak to usunąć.'
+              : live
+                ? 'Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wynik w grze CFD widzą wszyscy.'
+                : 'Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wszystko, co zrobisz, zostaje w Twojej przeglądarce.'}
           </p>
         </header>
         <div className="terms-body">
@@ -129,7 +250,7 @@ export default function Regulamin() {
             <ol>
               {sections.map(([title], i) => (
                 <li key={title}>
-                  <a href="#regulamin" onClick={(e) => jump(e, i)}>
+                  <a href={privacy ? PRIVACY : '#regulamin'} onClick={(e) => jump(e, i)}>
                     {title}
                   </a>
                 </li>

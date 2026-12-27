@@ -26,7 +26,7 @@ export class Gra extends DurableObject<Env> {
     const job = this.arena[name as keyof Arena] as (...values: unknown[]) => unknown
     const answer = await job.apply(this.arena, values)
     // Zegar chodzi tylko wtedy, gdy ktoś ma otwartą pozycję, zlecenie albo polecenie w kolejce.
-    if (/command|tick/.test(name) && answer !== false && (await this.ctx.storage.getAlarm()) === null)
+    if (/^(move|tick)$/.test(name) && answer !== false && (await this.ctx.storage.getAlarm()) === null)
       await this.ctx.storage.setAlarm(Date.now() + MINUTE)
     return answer
   }

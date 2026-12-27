@@ -52,7 +52,7 @@ function Pick<T>({
 
 // Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko da się wyklikać, a wkład też wpisać.
 export function Ticket({ deal }: { deal: Deal }) {
-  const { asset, price, live, closed, asleep, cash, draft, change, aim, target, open, place } = deal
+  const { asset, price, live, closed, asleep, later, cash, draft, change, aim, target, open, place } = deal
   const { long, lever } = draft
   const money = useStake(deal),
     { stake, wrong } = money
@@ -71,7 +71,7 @@ export function Ticket({ deal }: { deal: Deal }) {
     if (!live) return closed + (asleep ? ' Teraz możesz złożyć zlecenie po własnej cenie.' : '')
     const cost = stake * lever * asset.spread
     const night = stake * lever * nightOf(asset)
-    const fee = `Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? ' Stop loss idzie za ceną.' : ''}`
+    const fee = `${later && later + ' '}Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? ' Stop loss idzie za ceną.' : ''}`
     return long && lever === 1
       ? `Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
       : `Obracasz kwotą ${dollars(stake * lever)}. Margin call przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}. ${fee}`

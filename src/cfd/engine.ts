@@ -1,3 +1,4 @@
+import { agree, ask as askServer, GUEST, konto, live, serverKey } from '../konto'
 import { load, percent, store, STORE } from '../model'
 import { plural } from '../season'
 import { sample } from '../stage'
@@ -28,6 +29,7 @@ import {
   again,
   bill,
   closePosition,
+  entryFor,
   firstTouch,
   fresh,
   guardPosition,
@@ -44,7 +46,6 @@ import {
   worth,
   type Account,
   type Alert,
-  type Event,
   type Guard,
   type Order,
   type Pending,
@@ -57,6 +58,7 @@ import { holdOf, marks, markValue, robotOf, ROBOT_STEP, type Mark, type MarkId }
 import { clamp } from './math'
 import { noticesOf } from './notices'
 import { passKey } from './pass'
+import { createRemote } from './remote'
 import {
   crowd,
   CROWD,
@@ -69,7 +71,18 @@ import {
   type Row,
   type Trader,
 } from './rivals'
-import { RULES } from './wire'
+import {
+  RULES,
+  type Card,
+  type Me,
+  type Mine,
+  type News,
+  type PublicMove,
+  type Refusal,
+  type Step,
+  type Table,
+  type Waiting,
+} from './wire'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -87,7 +100,14 @@ type Saved = {
   notes?: Record<string, string>
   // Najwyższy próg rankingu, o którym gracz już wie w tej rundzie.
   best?: { round: string; place: number }
+  // Rachunek z serwera leży na serwerze. Tu zostaje tylko to, o czym gracz już wie, i runda, z której są notatki.
+  heard?: string[]
+  told?: Record<string, Told>
+  round?: string
 }
+type Told = Pick<Position, 'warned' | 'peak'>
+// Polecenie, którego serwer jeszcze nie wykonał. due: czeka na pierwszy kurs po tej chwili, a bez due jest w drodze.
+export type Queued = { n: string; step: Step; asset: string; due?: number }
 export type Quote = {
   price?: number
   // Zmiana od zamknięcia poprzedniej sesji, a na krypto w ciągu doby.
@@ -130,6 +150,11 @@ export type View = {
   waiting: ReadonlySet<string>
   // Ostatni margin call gracza.
   burn?: { id: number; name: string; loss: number }
+  // Połączenie z serwerem gry. Gość i strona bez serwera go nie mają.
+  server?: Status
+  // Czy znamy już rachunek. Na odpowiedź serwera trzeba chwilę poczekać.
+  synced: boolean
+  line: Queued[]
 }
 export type Filter = 'all' | 'close' | 'burn'
 const wanted: Record<Filter, (move: Move) => boolean> = {
@@ -159,18 +184,63 @@ const danger = -0.75
 const peaks = [10, 5, 2, 1, 0.5]
 const pause = () => new Promise<void>((done) => setTimeout(done))
 
+// Co się nie udało i dlaczego, słowami gracza.
+const failed: Record<Step['kind'] | 'again', string> = {
+  open: 'pozycja się nie otworzyła',
+  place: 'zlecenie nie zostało przyjęte',
+  close: 'pozycja się nie zamknęła',
+  guard: 'poziom zostaje bez zmian',
+  shift: 'zlecenie zostaje bez zmian',
+  cancel: 'zlecenia nie udało się anulować',
+  again: 'nowe podejście nie ruszyło',
+}
+const why: Record<Refusal | 'zaloguj' | 'cisza', string> = {
+  warunki: 'Warunki gry się zmieniły. Odśwież stronę i przyjmij nowe.',
+  srodki: 'Zabrakło wolnych środków na ten wkład.',
+  zamkniete: 'Giełda była już zamknięta.',
+  pozniej: 'Sesja dopiero co się skończyła. Spróbuj za kilka minut.',
+  gielda: 'Serwer gry nie dostał kursu z giełdy. Spróbuj za chwilę.',
+  brak: 'Tej pozycji albo zlecenia już nie ma.',
+  limit: 'Za dużo pozycji, zleceń albo poleceń naraz.',
+  bledne: 'Serwer gry nie zrozumiał polecenia. Odśwież stronę.',
+  usuniete: 'To konto jest usunięte.',
+  zaloguj: 'Sesja wygasła. Zaloguj się jeszcze raz.',
+  cisza: 'Serwer gry nie odpowiada. Sprawdź za chwilę, czy polecenie się wykonało.',
+}
+const newsId = (news: News) =>
+  news.kind === 'open'
+    ? 'p' + news.trade.id
+    : news.kind === 'close'
+      ? 'z' + news.trade.id
+      : news.kind === 'lost'
+        ? `x${news.t}-${news.asset}-${news.step.kind}`
+        : 'w' + news.order.id
+
 // Cały stan gry jednego konta. Zasady są w ledger.ts, a tu jest zegar, zapis i pilnowanie pozycji.
-function createDesk(nick: string) {
-  const key = passKey(nick)
+// Bez me rachunek prowadzi przeglądarka. Z me prowadzi go serwer, a strona wysyła polecenia i pokazuje, co wyszło.
+function createDesk(nick: string, me?: Me) {
+  const key = me ? serverKey(me.id) : passKey(nick)
   const read = () => {
     const saved = load<Saved>(key, {})
     return { ...saved, alerts: saved.alerts ?? [], notes: saved.notes ?? {} }
   }
   const saved = read()
-  let { accepted, rules, past, alerts, best, notes } = saved
+  let { accepted, rules, past, alerts, best, notes, heard, told = {} } = saved
+  if (me) {
+    accepted = me.rules ? new Date(me.joined).toISOString() : undefined
+    rules = me.rules
+    past = undefined
+  }
   const agreed = () => !!accepted && rules === RULES
   let round = roundAt(Date.now()),
-    account: Account = saved.account ?? fresh(round, Date.now())
+    account: Account = (!me && saved.account) || fresh(round, Date.now())
+  // Z serwera: czy przyszedł już rachunek, polecenia czekające na kurs, ranking i obejrzane karty graczy.
+  let synced = !me,
+    // Runda, w której gracz grał na tym urządzeniu przed obecną.
+    last = saved.round,
+    queue: Waiting[] = [],
+    table: Table | undefined
+  const cards = new Map<number, { at: number; card?: Card }>()
   const notices = noticesOf(nick)
   // Kursy z początku kolejnych godzin, wspólne dla tej i poprzedniej rundy.
   const hours = keptHours()
@@ -204,27 +274,39 @@ function createDesk(nick: string) {
   const listeners = new Set<() => void>()
 
   const tradable = (asset: Asset, now: number) =>
-    isOpen(asset, now) && feedStatus(asset, now) === 'on' && !waiting.has(asset.id)
+    isOpen(asset, now) && feedStatus(asset, now) === 'on' && (!!remote || !waiting.has(asset.id))
   function save() {
     if (!accepted) return
     savedAt = Date.now()
-    store(key, { accepted, rules, account, past, alerts, best, notes } satisfies Saved)
+    if (remote) {
+      // Po wylogowaniu albo usunięciu konta gra tego gracza nie zostawia już śladów w przeglądarce.
+      if (konto.view().me?.id !== me!.id) return
+      // Zanim przyjdzie rachunek, nie wiadomo, które ostrzeżenia są jeszcze aktualne.
+      if (synced)
+        told = Object.fromEntries(
+          account.open
+            .filter((p) => p.warned || p.peak)
+            .map(({ id, warned, peak }) => [id, { warned, peak }]),
+        )
+      store(key, { alerts, best, notes, heard, told, round: account.round } satisfies Saved)
+    } else store(key, { accepted, rules, account, past, alerts, best, notes } satisfies Saved)
   }
   // Każde zdarzenie na rachunku trafia do powiadomień, z chwilą, w której naprawdę się stało.
-  function tell(event: Event) {
-    const { asset: id } = event.kind === 'reject' ? event.order : event.trade
+  function tell(event: News, quiet = false) {
+    const { asset: id } = event.kind === 'reject' ? event.order : event.kind === 'lost' ? event : event.trade
     const asset = assetOf(id),
       say = (name: string, t: number, tone: 'good' | 'bad' | 'plain', title: string, text: string) =>
         notices.push(
           { id: name, t, topic: 'trade', tone, asset: id, title: `${asset.name}: ${title}`, text },
           // W grze margin call ma własny, duży komunikat. Na innych stronach mówi o nim powiadomienie.
-          whole > 0 && event.kind === 'close' && event.trade.why === 'burn',
-        )
+          quiet || (whole > 0 && event.kind === 'close' && event.trade.why === 'burn'),
+        ),
+      name = newsId(event)
     if (event.kind === 'close') {
       const { trade } = event
-      if (trade.why === 'burn') burn = { id: ++serial, name: asset.name, loss: trade.stake }
+      if (trade.why === 'burn' && !quiet) burn = { id: ++serial, name: asset.name, loss: trade.stake }
       say(
-        'z' + trade.id,
+        name,
         trade.end,
         trade.pnl < 0 ? 'bad' : 'good',
         ended[trade.why],
@@ -233,20 +315,162 @@ function createDesk(nick: string) {
     } else if (event.kind === 'fill') {
       const { trade, order } = event
       say(
-        'w' + order.id,
+        name,
         trade.at,
         'plain',
         'zlecenie wykonane',
         `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
       )
-    } else
+    } else if (event.kind === 'open') {
+      const { trade } = event
       say(
-        'w' + event.order.id,
+        name,
+        trade.at,
+        'plain',
+        'pozycja otwarta',
+        `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
+      )
+    } else if (event.kind === 'lost') say(name, event.t, 'bad', failed[event.step.kind], why[event.why])
+    else
+      say(
+        name,
         event.t,
         'bad',
         'zlecenie przepadło',
         `Zabrakło wolnych środków na wkład ${dollars(event.order.stake)}.`,
       )
+  }
+  const placed = (order: Pending) =>
+    notices.push({
+      id: 'o' + order.id,
+      topic: 'trade',
+      tone: 'plain',
+      asset: order.asset,
+      title: `${assetOf(order.asset).name}: zlecenie złożone`,
+      text: `${orderName(order)} po ${quote(order.price, assetOf(order.asset))}, wkład ${dollars(order.stake)}`,
+    })
+  // Rachunek z serwera zastępuje ten na stronie. O ostrzeżeniach i progach zysku pamięta przeglądarka.
+  function receive(mine: Mine) {
+    const old = account,
+      first = !synced,
+      same = !first && old.round === mine.account.round,
+      now = Date.now()
+    if (!first && !same) {
+      last = old.round
+      before = undefined
+      pacers.clear()
+      pace = 0
+    }
+    if ((first ? saved.round : old.round) !== mine.account.round) notes = {}
+    // Serwer przysyła tylko te zamknięte ruchy, których strona nie zna.
+    const added = new Set(mine.account.closed.map(({ id }) => id))
+    account = {
+      ...mine.account,
+      open: mine.account.open.map((p) => {
+        const { warned, peak } = old.open.find(({ id }) => id === p.id) ?? told[p.id] ?? {}
+        return { ...p, warned, peak }
+      }),
+      closed: [...mine.account.closed, ...(same ? old.closed.filter(({ id }) => !added.has(id)) : [])],
+    }
+    round = roundAt(now)
+    queue = mine.wait
+    synced = true
+    if (mine.past && !past && mine.past.round === roundAt(round.from - DAY).id && last === mine.past.round)
+      notices.push({
+        id: 'runda-' + round.id,
+        topic: 'rank',
+        tone: 'plain',
+        title: 'Nowa runda',
+        text: `${monthName(round.from - DAY)} kończysz z wynikiem ${percent(returnOf(mine.past.value, mine.past.tries))}. Znowu masz 10 000 $.`,
+      })
+    past = mine.past
+    // Na nowym urządzeniu wcześniejsze zdarzenia trafiają na listę bez dymków.
+    const quiet = !heard
+    for (const news of [...mine.news].reverse()) {
+      const id = newsId(news)
+      if (heard?.includes(id)) continue
+      heard = [...(heard ?? []), id].slice(-60)
+      tell(news, quiet)
+    }
+    heard ??= []
+    if (!first) for (const order of account.orders) if (!old.orders.some(({ id }) => id === order.id)) placed(order)
+    save()
+    recount(now)
+  }
+  const remote =
+    me &&
+    createRemote({
+      mine: receive,
+      table(next) {
+        table = next
+        recount(Date.now())
+      },
+      refused(step, reason) {
+        // O sprawdzeniu ceny gracz nic nie wie, bo wysyła je sama strona.
+        if (step.kind === 'check') return
+        const id = step.kind === 'again' ? undefined : assetIn(step)
+        const text = failed[step.kind]
+        notices.push({
+          ...{ id: `odmowa-${Date.now()}`, topic: 'trade', tone: 'bad', asset: id },
+          title: id ? `${assetOf(id).name}: ${text}` : text[0].toUpperCase() + text.slice(1),
+          text: why[reason],
+        })
+      },
+      changed: () => publish(),
+      ranked: () => whole > 0,
+      playing: () => !!(account.open.length || account.orders.length || queue.length),
+      due: () => (queue.length ? Math.min(...queue.map(({ due }) => due)) : undefined),
+    })
+  const assetIn = (step: Step) =>
+    'order' in step
+      ? step.order.asset
+      : [...account.open, ...account.orders].find(({ id }) => id === step.id)?.asset
+  const lineUp = (): Queued[] =>
+    [...queue, ...(remote?.posts() ?? [])].flatMap(({ n, step, ...rest }) => {
+      if (step.kind === 'again' || step.kind === 'check') return []
+      const asset = assetIn(step)
+      return asset ? [{ n, step, asset, due: 'due' in rest ? rest.due : undefined }] : []
+    })
+  // Przesunięty stop loss i anulowane zlecenie widać od razu, zanim serwer je potwierdzi.
+  function ahead(line: Queued[], now: number) {
+    let next = account
+    for (const { step, asset: id } of line) {
+      const asset = assetOf(id),
+        price = livePrice(asset)
+      if (step.kind === 'cancel') next = { ...next, orders: next.orders.filter((o) => o.id !== step.id) }
+      else if (step.kind === 'guard' && price)
+        next = guardPosition(
+          next,
+          step.id,
+          Object.fromEntries(Object.entries(step.change).map(([key, n]) => [key, n ?? undefined])),
+          price,
+        )
+      else if (step.kind === 'shift' && price)
+        next = shiftOrder(next, step.id, step.price, price, now, priceTime(asset, now) ?? now)
+    }
+    return next
+  }
+  // Cena przeszła przez poziom, a serwer sprawdza kursy raz na minutę. Prosimy go, żeby zajrzał od razu.
+  const checked = new Map<string, number>()
+  function cross(now: number) {
+    const mid = (id: string) => (tradable(assetOf(id), now) ? livePrice(assetOf(id)) : undefined)
+    const hit = [
+      ...account.open.filter((p) => {
+        const price = mid(p.asset),
+          at = price && shareAt(p, price)
+        return at !== undefined && (at <= (p.sl ?? -1) || (p.tp !== undefined && at >= p.tp))
+      }),
+      ...account.orders.filter((order) => {
+        const price = mid(order.asset),
+          entry = price && entryFor(order, price)
+        return entry && (order.above ? entry >= order.price : entry <= order.price)
+      }),
+    ]
+    for (const { id, asset } of hit) {
+      if (now - (checked.get(asset) ?? 0) < 20_000) continue
+      checked.set(asset, now)
+      remote!.send({ kind: 'check', id })
+    }
   }
   function shut(id: string, price: number, at: number, part?: number) {
     const old = account
@@ -254,16 +478,21 @@ function createDesk(nick: string) {
     if (account !== old) tell({ kind: 'close', trade: account.closed[0] })
   }
   // Instrumenty, na których gracz ma pozycję, zlecenie albo alarm, i chwila, do której są sprawdzone.
-  function watched(withAlerts = true) {
+  function watched(withAlerts = true, withAccount = true) {
     const found = new Map<string, number>()
-    for (const { asset, seen } of [...account.open, ...account.orders, ...(withAlerts ? alerts : [])])
+    for (const { asset, seen } of [
+      ...(withAccount ? [...account.open, ...account.orders] : []),
+      ...(withAlerts ? alerts : []),
+    ])
       found.set(asset, Math.min(seen, found.get(asset) ?? Infinity))
     return found
   }
+  // To, czego pilnuje sama strona. Pozycji i zleceń z serwera pilnuje serwer, więc zostają jej alarmy.
+  const guarded = () => watched(true, !remote)
   // Prowadzi rachunek i alarmy przez drogę cen. reached to chwila, do której każda z nich sięga.
   function apply(paths: Map<string, Span[]>, reached: Map<string, number>) {
     const old = account
-    account = advance(account, paths, tell)
+    if (!remote) account = advance(account, paths, tell)
     let changed = account !== old
     const see = <T extends { asset: string; seen: number }>(list: T[]) =>
       list.map((item) => ({ ...item, seen: reached.get(item.asset) ?? item.seen }))
@@ -285,8 +514,10 @@ function createDesk(nick: string) {
         return false
       }),
     )
-    const open = see(account.open).map((p) => bill(p, p.seen))
-    account = { ...account, open, orders: see(account.orders) }
+    if (!remote) {
+      const open = see(account.open).map((p) => bill(p, p.seen))
+      account = { ...account, open, orders: see(account.orders) }
+    }
     if (changed) save()
   }
 
@@ -362,7 +593,7 @@ function createDesk(nick: string) {
   function catching(now: number) {
     const all = new Set(waiting)
     if (now > retry)
-      for (const [id, seen] of watched()) if (behind(assetOf(id), seen, now)) all.add(id)
+      for (const [id, seen] of guarded()) if (behind(assetOf(id), seen, now)) all.add(id)
     return all
   }
   // Sprawdza, co cena zrobiła z pozycjami, zleceniami i alarmami od ostatniego razu.
@@ -372,10 +603,15 @@ function createDesk(nick: string) {
     if (!online) broken = now
     if (finishing) return
     const current = roundAt(now)
-    if (account.round !== current.id) return void finish(current)
+    if (remote) {
+      // Noce dolicza też serwer, ale przysyła je dopiero z następną zmianą na rachunku.
+      const open = account.open.map((p) => bill(p, priceTime(assetOf(p.asset), now) ?? p.at))
+      if (open.some((p, i) => p !== account.open[i])) account = { ...account, open }
+      cross(now)
+    } else if (account.round !== current.id) return void finish(current)
     const paths = new Map<string, Span[]>(),
       reached = new Map<string, number>()
-    for (const [id, seen] of watched()) {
+    for (const [id, seen] of guarded()) {
       const asset = assetOf(id),
         to = priceTime(asset, now)
       // Nie ma jeszcze kursu albo jest ten sam co ostatnio.
@@ -478,6 +714,15 @@ function createDesk(nick: string) {
     )
     return made!.traders().map((t) => rowOf(t, () => undefined))
   }
+  async function pastTable({ id }: Round): Promise<Row[]> {
+    try {
+      const { status, data } = await askServer<Table>('cfd/ranking?runda=' + id)
+      return status === 200 ? data.rows.map((row) => ({ ...row, self: row.id === me!.id })) : []
+    } catch {
+      before = undefined
+      return []
+    }
+  }
   // Kto trzyma, wchodzi raz, więc świece przychodzą po niego raz na rundę. Robota doliczamy co kwadrans.
   async function learnMarks() {
     const of = round
@@ -504,10 +749,27 @@ function createDesk(nick: string) {
   function recount(now: number) {
     if (sample && !people) return
     recounted = now
-    people?.advance(now)
-    const rivals = people?.traders() ?? []
-    pulse = pulseOf([...rivals, account], now)
-    rows = rank([...rivals.map((t) => rowOf(t, livePrice)), rowOf({ ...account, nick }, livePrice, true)])
+    if (remote) {
+      const { me } = konto.view(),
+        now = table?.round === round.id ? table : undefined
+      pulse = new Map(
+        assets.map(({ id }) => {
+          const [long, short, trades] = now?.pulse[id] ?? [0, 0, 0]
+          return [id, { long, short, trades }]
+        }),
+      )
+      // Własny wiersz liczy strona, bo zna kursy na żywo. Do rankingu wchodzi się z pierwszą pozycją.
+      const own = synced && !me?.hidden && (account.open.length || account.closed.length)
+      rows = rank([
+        ...(now?.rows ?? []).filter(({ id }) => id !== me?.id).map((row) => ({ ...row, self: false })),
+        ...(own ? [rowOf({ ...account, nick }, livePrice, true)] : []),
+      ])
+    } else {
+      people?.advance(now)
+      const rivals = people?.traders() ?? []
+      pulse = pulseOf([...rivals, account], now)
+      rows = rank([...rivals.map((t) => rowOf(t, livePrice)), rowOf({ ...account, nick }, livePrice, true)])
+    }
     turn++
     climb()
   }
@@ -517,7 +779,7 @@ function createDesk(nick: string) {
     // Próg coś znaczy dopiero wtedy, gdy ktoś jest za nim.
     const place = rows.findIndex((row) => row.self) + 1,
       step = steps.find(([least]) => place <= least && least < rows.length)
-    if (!step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0])) return
+    if (!place || !step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0])) return
     best = { round: round.id, place: step[0] }
     notices.push({
       id: `miejsce-${round.id}-${step[0]}`,
@@ -567,7 +829,14 @@ function createDesk(nick: string) {
     }
   }
   // O zerwanym połączeniu mówimy dopiero po kilku sekundach, bo zwykle samo wraca.
-  const lines = [
+  const lines: {
+    status: () => Status
+    linked: boolean
+    told: boolean
+    lost: number
+    gone: string[]
+    back: string[]
+  }[] = [
     {
       ...{ status: sources.krypto, linked: false, told: false, lost: 0 },
       gone: ['Giełda Kraken nie odpowiada', 'Krypto stoi, dopóki połączenie nie wróci.'],
@@ -579,6 +848,12 @@ function createDesk(nick: string) {
       back: ['Połączenie wróciło', 'Akcje, indeksy, surowce i waluty znowu mają kursy.'],
     },
   ]
+  if (remote)
+    lines.push({
+      ...{ status: remote.status, linked: false, told: false, lost: 0 },
+      gone: ['Serwer gry nie odpowiada', 'Pozycje grają dalej, ale nic nie otworzysz ani nie zamkniesz.'],
+      back: ['Serwer gry wrócił', 'Rachunek znowu jest aktualny.'],
+    })
   function link(now: number) {
     lines.forEach((line, i) => {
       const say = (tone: 'good' | 'bad', [title, text]: string[]) =>
@@ -599,22 +874,24 @@ function createDesk(nick: string) {
   let view: View
   function publish() {
     const now = Date.now()
-    const value = worth(account, livePrice)
+    const line = lineUp(),
+      front = line.length ? ahead(line, now) : account
+    const value = worth(front, livePrice)
     view = {
       accepted: agreed(),
       now,
       round,
-      account,
+      account: front,
       value,
-      result: returnOf(value, triesOf(account)),
+      result: returnOf(value, triesOf(front)),
       feed: sources.krypto(),
       shares: sources.reszta(),
       delay: feedDelay(),
       alerts,
       quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
-      ready: !sample || !!people,
+      ready: remote ? !!table : !sample || !!people,
       rows,
-      earlier: sample || past?.round === roundAt(round.from - DAY).id,
+      earlier: sample || !!table?.earlier || past?.round === roundAt(round.from - DAY).id,
       turn,
       pulse,
       marks: marks.flatMap((mark) => {
@@ -622,8 +899,11 @@ function createDesk(nick: string) {
         return own ? [{ ...mark, ...markValue(own, livePrice, now) }] : []
       }),
       notes,
-      waiting: catching(now),
+      waiting: remote ? new Set() : catching(now),
       burn,
+      server: remote?.status(),
+      synced,
+      line,
     }
     listeners.forEach((notify) => notify())
   }
@@ -632,16 +912,26 @@ function createDesk(nick: string) {
     settle(now)
     doors(now)
     link(now)
+    if (remote && accepted) {
+      // Nowy miesiąc: serwer zakłada nowy rachunek, a wynik starego poznaje dopiero po ostatnich kursach.
+      const late = account.round !== roundAt(now).id || (!past && now - round.from < 15 * MINUTE)
+      if (synced && late && now - renewed > 20_000) {
+        renewed = now
+        void remote.hurry(true)
+      } else void remote.wake()
+    }
     if (sample && whole && now > ask) void gather()
     if (whole && accepted && !offline && now > pace) void learnMarks()
     if (whole && now - recounted > 1900) recount(now)
-    if (now - savedAt > 15_000 && watched().size) save()
+    if (now - savedAt > 15_000 && guarded().size) save()
     publish()
   }
+  let renewed = Date.now()
   // Uruchamia zegar i połączenie z giełdą. Zwraca funkcję, która wszystko zatrzymuje.
   function start() {
     broken = Date.now()
     const quit = listen(publish, () => [...watched().keys()].some((id) => assetOf(id).market))
+    if (accepted) void remote?.wake()
     const timer = setInterval(tick, 1000)
     const look = () => (document.visibilityState === 'visible' ? tick() : save())
     document.addEventListener('visibilitychange', look)
@@ -660,12 +950,47 @@ function createDesk(nick: string) {
     addEventListener('storage', (e) => {
       if (e.key !== STORE + key || !e.newValue) return
       const other = read()
-      if (!other.account) return
-      ;({ accepted, rules, past, alerts, best, notes } = other)
-      account = other.account
+      if (remote) ({ alerts, best, notes, heard } = other)
+      else {
+        if (!other.account) return
+        ;({ accepted, rules, past, alerts, best, notes } = other)
+        account = other.account
+      }
       publish()
     })
   publish()
+  // Wynik w nagłówku strony głównej potrzebuje rachunku, zanim ktoś wejdzie do gry.
+  if (accepted) void remote?.wake()
+  // Karta innego gracza. Świeża wystarcza na pół minuty, a w tym czasie widać poprzednią.
+  function cardOf(id: number): Trader | undefined {
+    const found = cards.get(id)
+    if (!found || Date.now() - found.at > 30_000) {
+      cards.set(id, { ...found, at: Date.now() })
+      askServer<Card>('cfd/gracz/' + id)
+        .then(({ status, data }) => {
+          if (status === 200) cards.set(id, { at: Date.now(), card: data })
+          publish()
+        })
+        .catch(() => {})
+    }
+    const card = found?.card
+    return (
+      card && {
+        ...{ nick: card.nick, round: round.id, since: card.since, cash: card.cash, orders: [] },
+        ...{ out: card.out, again: card.again, done: card.done, wins: card.wins },
+        open: card.open.map((p) => ({ ...p, seen: p.at })),
+        closed: card.closed.map((p) => ({ ...p, seen: p.end })),
+      }
+    )
+  }
+  const moveOf = ({ nick, t, ...move }: PublicMove): Move =>
+    move.kind === 'open'
+      ? { kind: 'open', nick, t, trade: { ...move.trade, seen: t } }
+      : move.kind === 'close'
+        ? { kind: 'close', nick, t, trade: { ...move.trade, seen: t } }
+        : move.kind === 'again'
+          ? { kind: 'again', nick, t, count: move.count }
+          : { kind: 'out', nick, t }
 
   return {
     view: () => view,
@@ -686,15 +1011,25 @@ function createDesk(nick: string) {
       }
     },
     // Czy jest czego pilnować poza stroną gry. Stara runda też czeka, aż ktoś ją rozliczy.
-    busy: () => !!accepted && (!!watched().size || account.round !== roundAt(Date.now()).id),
-    // Kto przyjmuje nowe warunki, gra dalej na swoim rachunku.
-    accept() {
-      if (!accepted) account = fresh(round, Date.now())
-      accepted = new Date().toISOString()
-      rules = RULES
-      save()
-      recount(Date.now())
-      publish()
+    busy: () =>
+      !!accepted &&
+      (!!watched().size || !!queue.length || (!remote && account.round !== roundAt(Date.now()).id)),
+    // Przyjęcie warunków. Kto przyjmuje nowe, gra dalej na swoim rachunku. Oddaje to, co ma się stać pod kołem
+    // przejścia do gry, albo nic, gdy serwer nie odpowiada.
+    async accept() {
+      if (remote) {
+        if (!(await agree())) return
+        await remote.hurry(true)
+        if (!synced) return
+      }
+      return () => {
+        if (!accepted && !remote) account = fresh(round, Date.now())
+        accepted ??= new Date().toISOString()
+        rules = RULES
+        save()
+        recount(Date.now())
+        publish()
+      }
     },
     open(order: Order) {
       const now = Date.now(),
@@ -703,23 +1038,20 @@ function createDesk(nick: string) {
       const price = livePrice(asset),
         old = account
       if (!price || !tradable(asset, now) || finishing) return
+      if (remote) return remote.send({ kind: 'open', order })
       account = openPosition(account, order, price, now, priceTime(asset, now))
       if (account === old) return
-      const [trade] = account.open
-      notices.push({
-        id: 'p' + trade.id,
-        topic: 'trade',
-        tone: 'plain',
-        asset: asset.id,
-        title: `${asset.name}: pozycja otwarta`,
-        text: `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
-      })
+      tell({ kind: 'open', trade: account.open[0] })
       save()
       recount(now)
       publish()
     },
     // Nowe podejście po wyzerowaniu rachunku.
     again() {
+      if (remote) {
+        burn = undefined
+        return remote.send({ kind: 'again' })
+      }
       account = again(account, Date.now())
       burn = undefined
       save()
@@ -734,6 +1066,7 @@ function createDesk(nick: string) {
         const asset = assetOf(position.asset),
           price = livePrice(asset)
         if (price && tradable(asset, now)) {
+          if (remote) return remote.send({ kind: 'close', id, part })
           shut(id, price, now, part)
           save()
         }
@@ -745,7 +1078,14 @@ function createDesk(nick: string) {
       settle(Date.now())
       const p = account.open.find((p) => p.id === id),
         price = p && livePrice(assetOf(p.asset))
-      if (!p || !price || waiting.has(p.asset)) return
+      if (!p || !price) return
+      // Brak wartości wyłącza poziom, a w poleceniu dla serwera musi to być napisane wprost.
+      if (remote)
+        return remote.send({
+          ...{ kind: 'guard', id },
+          change: Object.fromEntries(Object.entries(change).map(([key, n]) => [key, n ?? null])),
+        })
+      if (waiting.has(p.asset)) return
       account = guardPosition(account, id, change, price)
       save()
       publish()
@@ -758,17 +1098,10 @@ function createDesk(nick: string) {
       const rate = livePrice(asset),
         old = account
       if (!rate || finishing) return
+      if (remote) return remote.send({ kind: 'place', order, price })
       account = placeOrder(account, order, price, rate, now, priceTime(asset, now))
       if (account === old) return
-      const [made] = account.orders
-      notices.push({
-        id: 'o' + made.id,
-        topic: 'trade',
-        tone: 'plain',
-        asset: asset.id,
-        title: `${asset.name}: zlecenie złożone`,
-        text: `${orderName(made)} po ${quote(price, asset)}, wkład ${dollars(made.stake)}`,
-      })
+      placed(account.orders[0])
       save()
       publish()
     },
@@ -778,11 +1111,13 @@ function createDesk(nick: string) {
       const order = account.orders.find((order) => order.id === id),
         asset = order && assetOf(order.asset),
         rate = asset && livePrice(asset)
+      if (remote) return rate ? remote.send({ kind: 'shift', id, price }) : undefined
       if (rate) account = shiftOrder(account, id, price, rate, now, priceTime(asset, now)!)
       save()
       publish()
     },
     cancel(id: string) {
+      if (remote) return remote.send({ kind: 'cancel', id })
       account = { ...account, orders: account.orders.filter((order) => order.id !== id) }
       save()
       publish()
@@ -815,8 +1150,14 @@ function createDesk(nick: string) {
       burn = undefined
       publish()
     },
-    trader: (who: string): Trader | undefined =>
-      who === nick ? { ...account, nick } : people?.traders().find((t) => t.nick === who),
+    trader(who: string): Trader | undefined {
+      if (who === nick) return { ...account, nick }
+      if (!remote) return people?.traders().find((t) => t.nick === who)
+      const id = [...(table?.rows ?? []), ...(table?.moves ?? []).map(({ who: id, nick }) => ({ id, nick }))].find(
+        (row) => row.nick === who,
+      )?.id
+      return id ? cardOf(id) : undefined
+    },
     moves(filter: Filter, count: number) {
       const mine: Move[] = [
         ...account.open.map((trade): Move => ({ kind: 'open', nick, t: trade.at, trade })),
@@ -828,7 +1169,10 @@ function createDesk(nick: string) {
       if (account.out) mine.push({ kind: 'out', nick, t: account.out + 1 })
       if (filter === 'all')
         account.again?.forEach((t, i) => mine.push({ kind: 'again', nick, t, count: i + 2 }))
-      return [...mine.filter(wanted[filter]), ...(people?.latest(count, wanted[filter]) ?? [])]
+      const others = remote
+        ? (table?.moves ?? []).filter(({ who }) => who !== me!.id).map(moveOf).filter(wanted[filter])
+        : (people?.latest(count, wanted[filter]) ?? [])
+      return [...mine.filter(wanted[filter]), ...others]
         .sort((a, b) => b.t - a.t)
         .slice(0, count)
     },
@@ -836,8 +1180,8 @@ function createDesk(nick: string) {
     previous: () =>
       (before ??= (async () => {
         const old = roundAt(round.from - DAY)
-        const list = sample ? await rivalsOf(old) : []
-        if (past?.round === old.id)
+        const list = sample ? await rivalsOf(old) : remote ? await pastTable(old) : []
+        if (past?.round === old.id && !list.some(({ self }) => self) && !konto.view().me?.hidden)
           list.push({
             nick,
             self: true,
@@ -856,8 +1200,11 @@ export type Desk = ReturnType<typeof createDesk>
 // Jedna gra na konto. Korzysta z niej i strona gry, i powiadomienia na reszcie strony.
 const desks = new Map<string, Desk>()
 export function deskOf(nick: string) {
-  let desk = desks.get(nick)
-  if (!desk) desks.set(nick, (desk = createDesk(nick)))
+  const { me } = konto.view(),
+    own = live && nick !== GUEST && me?.nick === nick ? me : undefined,
+    key = own ? `${own.id}#${nick}` : nick
+  let desk = desks.get(key)
+  if (!desk) desks.set(key, (desk = createDesk(nick, own)))
   return desk
 }
 

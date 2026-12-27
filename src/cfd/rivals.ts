@@ -48,7 +48,8 @@ const GRID = 3e5
 // Starsze ruchy zostają tylko w historii poszczególnych graczy.
 const RECENT = 48 * HOUR
 
-export type Trader = Account & { nick: string }
+// Z karty innego gracza przychodzą tylko ostatnie ruchy, więc done i wins mówią, ile było wszystkich i z zyskiem.
+export type Trader = Account & { nick: string; done?: number; wins?: number }
 type Plan = {
   asset: Asset
   long: boolean

@@ -1,50 +1,13 @@
 import { expect, test } from '@playwright/test'
-import type { Arena } from '../worker/arena'
-import { handle, type Game } from '../worker/router'
+import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
+import { around, env } from './serwer.wejscia'
 
 // Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko cztery platformy.
 const HOME = 'https://gra.test'
-const env = {
-  ...{ SESJA: 'sekret', NADZOR: 'haslo', DANE: 'https://kursy.test/api/' },
-  ...{ DISCORD_ID: 'd-id', DISCORD_SECRET: 'd-tajne', TWITCH_ID: 't-id', TWITCH_SECRET: 't-tajne' },
-  ...{ KICK_ID: 'k-id', KICK_SECRET: 'k-tajne', YOUTUBE_ID: 'y-id', YOUTUBE_SECRET: 'y-tajne' },
-}
-const token = (body: object) => `x.${Buffer.from(JSON.stringify(body)).toString('base64url')}.y`
-
 function server({ settings = env as Record<string, string> } = {}) {
   const w = world(),
-    game = new Proxy({} as Game, {
-      get:
-        (_, name: keyof Arena) =>
-        async (...values: unknown[]) =>
-          (w.arena[name] as (...values: unknown[]) => unknown)(...values),
-    }),
-    asked: { url: string; body: Record<string, string>; headers: Headers }[] = [],
-    people: Record<string, object> = {
-      'https://discord.com/api/users/@me': { id: '175928847299117063', username: 'ada', email: 'a@x.test' },
-      'https://api.twitch.tv/helix/users': {
-        data: [{ id: '44', display_name: 'BobTV', created_at: '2013-06-03T19:12:02Z', email: 'b@x.test' }],
-      },
-      'https://api.kick.com/public/v1/users': { data: [{ user_id: 77, name: 'cyd', email: 'c@x.test' }] },
-    }
-  let broken = false
-  const ask = (async (address: string, init: RequestInit = {}) => {
-    const body = Object.fromEntries(new URLSearchParams(String(init.body ?? '')))
-    asked.push({ url: String(address), body, headers: new Headers(init.headers) })
-    if (broken) return new Response('{}', { status: 400 })
-    if (people[address]) return Response.json(people[address])
-    if (address.startsWith('https://kursy.test/')) return Response.json({ quotes: {} })
-    return Response.json({
-      access_token: 'klucz',
-      id_token: token({
-        sub: '9001',
-        aud: 'y-id',
-        iss: 'https://accounts.google.com',
-        name: 'Prawdziwe Imię',
-      }),
-    })
-  }) as typeof fetch
+    { game, ask, asked, people, breakIt } = around(w)
   // Przeglądarka z ciasteczkami.
   function visitor() {
     const jar = new Map<string, string>()
@@ -81,7 +44,7 @@ function server({ settings = env as Record<string, string> } = {}) {
     }
     return { jar, call, json, enter }
   }
-  return { ...w, asked, people, visitor, breakIt: () => void (broken = true) }
+  return { ...w, asked, people, visitor, breakIt }
 }
 
 test('każda platforma loguje, a serwer nie bierze e-maila ani imienia', async () => {
@@ -146,16 +109,19 @@ test('podrobione, cudze i unieważnione ciasteczko nie wpuszcza', async () => {
   expect((await copy.json('/api/konto/')).ja.nick).toBe('ada')
   await ada.call('/api/konto/wyjscie', 'POST', {})
   expect((await copy.json('/api/konto/')).ja).toBeNull()
-  expect((await copy.call('/api/cfd/rachunek')).status).toBe(401)
+  expect(await copy.json('/api/cfd/stan')).toMatchObject({ ja: null, table: { rows: [] } })
+  const move = { kind: 'close', id: 'x', n: 'polecenie-1' }
+  expect((await copy.call('/api/cfd/ruch', 'POST', move)).status).toBe(401)
 })
 
 test('nick, warunki, ruch i rachunek przez serwer', async () => {
-  const { visitor, price } = server()
+  const { visitor, price, wait } = server()
   const ada = visitor()
   await ada.enter('youtube')
   const order = { asset: 'BTC', long: true, stake: 500, lever: 5 }
   const move = { kind: 'open', n: 'polecenie-1', order }
-  expect((await ada.call('/api/cfd/ruch', 'POST', move)).status).toBe(409)
+  expect(await ada.json('/api/cfd/ruch', 'POST', move)).toEqual({ powod: 'warunki' })
+  expect((await ada.json('/api/cfd/stan')).mine).toBeUndefined()
   expect(await ada.json('/api/konto/nick', 'POST', { nick: 'Nitro' })).toEqual({ powod: 'zastrzezony' })
   expect((await ada.json('/api/konto/nick', 'POST', { nick: ' Ada ' })).ja.nick).toBe('Ada')
   expect((await ada.call('/api/konto/warunki', 'POST', { rules: 1 })).status).toBe(409)
@@ -169,13 +135,22 @@ test('nick, warunki, ruch i rachunek przez serwer', async () => {
   })
   expect(powod).toBeUndefined()
   expect(mine.account).toMatchObject({ cash: 9500, open: [{ entry: 60_018 }] })
-  expect(await ada.json(`/api/cfd/rachunek?v=${mine.version}&n=0`)).toEqual({ same: true })
-  expect((await ada.json('/api/cfd/rachunek')).version).toBe(mine.version)
+  // Jedno pytanie daje konto, rachunek i ranking, a potem już tylko to, co się zmieniło. Ranking liczy się co 15 s.
+  wait(15_000)
+  const all = await ada.json('/api/cfd/stan')
+  expect(all).toMatchObject({ ja: { nick: 'Ada', rules: 2 }, mine: { version: mine.version } })
+  expect(all.table.rows).toHaveLength(1)
+  const quiet = await ada.json(`/api/cfd/stan?v=${mine.version}&c=0&r=${all.table.at}`)
+  expect(Object.keys(quiet)).toEqual(['ja'])
+  expect((await ada.json(`/api/cfd/stan?v=x&c=-3&r=-1`)).mine.version).toBe(mine.version)
   // Ranking i kartę widzi także ktoś bez konta.
   const guest = visitor()
   const { rows } = await guest.json('/api/cfd/ranking')
-  expect(rows).toMatchObject([{ nick: 'Ada', platform: 'YouTube' }])
-  expect((await guest.json('/api/cfd/gracz/' + rows[0].id)).open).toHaveLength(1)
+  expect(rows).toMatchObject([{ nick: 'Ada' }])
+  const card = await guest.json('/api/cfd/gracz/' + rows[0].id)
+  expect(card.open).toHaveLength(1)
+  // Platforma i numer konta są tylko dla gracza i organizatora.
+  expect(JSON.stringify([rows, card])).not.toMatch(/YouTube|9001/)
   const file = await ada.call('/api/konto/dane')
   expect(file.headers.get('Content-Disposition')).toContain('attachment')
   expect((await file.json()).konto).toMatchObject({ nick: 'Ada', numer: '9001' })

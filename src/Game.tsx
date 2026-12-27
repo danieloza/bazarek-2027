@@ -2,6 +2,8 @@ import { useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type S
 import { ArrowRight, ArrowLeft, Check, ChevronRight, Lock, UserRound, X } from 'lucide-react'
 import { cash, isCash, lockEntry, platformNick, platforms, stockId, type Stock, type Entry } from './model'
 import { local, type Account } from './account'
+import { live, nickAt } from './konto'
+import { Entrances } from './Login'
 import { entriesOpen, sample } from './stage'
 import { TERMS } from './terms'
 import { getCatalog, type Catalog } from './catalog'
@@ -34,6 +36,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
   useEffect(() => {
     if (asked) confirm.current?.focus({ preventScroll: true })
   }, [asked])
+  if (live) return <Entrances place="#panel" />
   if (asked && !mine)
     return (
       <div className="join">
@@ -240,7 +243,7 @@ function Builder({
     update({ picks: cards.filter(Boolean) })
   }
   const empty = !selected || isCash(selected)
-  const nick = entry?.nick || streamer || platformNick(provider)
+  const nick = live ? nickAt(provider) : entry?.nick || streamer || platformNick(provider)
   // Streamer zawsze gra we własnym teamie.
   const team = streamer || d.team
   const taken = !streamer && reserved(nick)
@@ -471,9 +474,11 @@ function Builder({
                     <h3>{account ? 'Zaloguj się i zatwierdź' : 'Załóż konto i zatwierdź'}</h3>
                     <p className="need-account">
                       Skład czeka gotowy. Żeby go zatwierdzić, potrzebujesz konta na Bazarku.{' '}
-                      {account
-                        ? `Masz je przez ${account.provider}.`
-                        : 'Zakładasz je raz, przez jedną z tych platform.'}
+                      {live
+                        ? 'Po zalogowaniu wrócisz do panelu i dokończysz.'
+                        : account
+                          ? `Masz je przez ${account.provider}.`
+                          : 'Zakładasz je raz, przez jedną z tych platform.'}
                     </p>
                     <Providers {...{ account, streamer, login }} owner={owner} />
                   </>

@@ -2,6 +2,8 @@ import type { Account, Closed, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
 export const RULES = 2
+// Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
+export const GUEST = 'Gość'
 
 // O czym strona rozmawia z serwerem gry. Przeglądarka wysyła same polecenia. Cenę, czas i wynik ustala serwer.
 export type Change = { sl?: number | null; tp?: number | null; trail?: number | null }
@@ -13,6 +15,8 @@ export type Step =
   | { kind: 'guard'; id: string; change: Change }
   | { kind: 'shift'; id: string; price: number }
   | { kind: 'cancel'; id: string }
+// Wszystko, co strona może wysłać. check prosi serwer, żeby od razu sprawdził cenę jednej pozycji albo zlecenia.
+export type Command = Step | { kind: 'again' } | { kind: 'check'; id: string }
 // Polecenie, które czeka na pierwszy kurs po kliknięciu. due to najwcześniejsza chwila gry, w której się wykona.
 export type Waiting = { n: string; step: Step; asset: string; at: number; due: number }
 
@@ -52,7 +56,13 @@ export type Me = {
   // Nick, którego nie dało się przyjąć: zajęty albo zastrzeżony.
   wanted?: string
   rules: number
+  // Kiedy powstało konto w grze.
+  joined: number
+  // Nick schowany w rankingu przez organizatora.
+  hidden?: boolean
 }
+// Odpowiedź na jedno pytanie strony. Bez zmian nie ma w niej ani rachunku, ani rankingu.
+export type State = { ja: Me | null; mine?: Mine; table?: Table }
 
 // To, co o ruchu wiedzą inni. Bez stop lossa, take profitu i odstępu.
 type Shown = 'id' | 'asset' | 'long' | 'stake' | 'lever' | 'entry' | 'at' | 'paid'
@@ -61,7 +71,6 @@ export type SeenClosed = Pick<Closed, Shown | 'exit' | 'end' | 'pnl' | 'why'>
 export type Standing = {
   id: number
   nick: string
-  platform: string
   value: number
   result: number
   tries: number
@@ -83,16 +92,19 @@ export type Table = {
   // Ilu graczy stawia na wzrost i spadek i ile ruchów było w ciągu doby.
   pulse: Record<string, [long: number, short: number, trades: number]>
   moves: PublicMove[]
+  // Czy jest też ranking poprzedniej rundy.
+  earlier: boolean
 }
 export type Card = {
   id: number
   nick: string
-  platform: string
   since: number
   cash: number
   again?: number[]
   out?: number
   open: Seen[]
+  // Ostatnie zamknięte ruchy, a obok ile jest wszystkich i ile z nich dało zysk.
   closed: SeenClosed[]
-  trades: number
+  done: number
+  wins: number
 }

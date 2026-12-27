@@ -21,7 +21,12 @@ import type { View } from './engine'
 import { offline } from './feed'
 
 // Stan połączenia: internet w przeglądarce i oba źródła kursów.
-export function useLink({ feed, shares, delay }: Pick<View, 'feed' | 'shares' | 'delay'>) {
+export function useLink({
+  feed,
+  shares,
+  delay,
+  server,
+}: Pick<View, 'feed' | 'shares' | 'delay'> & Partial<Pick<View, 'server'>>) {
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
     const check = () => setOnline(navigator.onLine)
@@ -34,8 +39,10 @@ export function useLink({ feed, shares, delay }: Pick<View, 'feed' | 'shares' | 
   }, [])
   if (offline) return { tone: 'bad', text: 'Kopia bez internetu', short: 'offline' }
   if (!online) return { tone: 'bad', text: 'Brak internetu', short: 'offline' }
+  if (server === 'off') return { tone: 'bad', text: 'Serwer gry nie odpowiada', short: 'przerwa' }
   if (feed === 'off') return { tone: 'bad', text: 'Giełda Kraken nie odpowiada', short: 'przerwa' }
   if (shares === 'off') return { tone: 'bad', text: 'Yahoo Finance nie odpowiada', short: 'przerwa' }
+  if (server === 'wait') return { tone: 'wait', text: 'Łączę się z serwerem gry', short: 'łączę się' }
   if (feed === 'wait' || shares === 'wait')
     return { tone: 'wait', text: 'Łączę się z giełdą', short: 'łączę się' }
   return {
@@ -60,6 +67,7 @@ export function Rail({
   alarms,
   pinned,
   pin,
+  guest = false,
   sheet = false,
 }: {
   go: (goal: Goal) => void
@@ -70,6 +78,8 @@ export function Rail({
   alarms: number
   pinned: boolean
   pin: () => void
+  // Gra bez konta, na stronie, na której można je mieć.
+  guest?: boolean
   sheet?: boolean
 }) {
   const [open, setOpen] = useState(false)
@@ -116,12 +126,12 @@ export function Rail({
         {item('about', <CircleHelp />, 'Jak to działa')}
         <hr />
         {item('look', <Settings />, 'Ustawienia')}
-        {item('account', <CircleUserRound />, 'Moje konto')}
+        {item('account', <CircleUserRound />, guest ? 'Zaloguj się' : 'Moje konto')}
         <p className={'desk-link-state ' + link.tone}>
           <Signal link={link} />
           <span>{link.text}</span>
         </p>
-        {item('logout', <LogOut />, 'Wyloguj')}
+        {!guest && item('logout', <LogOut />, 'Wyloguj')}
         {!sheet && (
           <button
             type="button"

@@ -6,7 +6,7 @@
   "workers_dev": true,
   "preview_urls": false,
   // Strona i serwer pod jednym adresem, więc ciasteczko sesji jest własne i działa też w Safari.
-  "assets": { "directory": "../dist", "binding": "STRONA", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "../dist-serwer", "binding": "STRONA", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "GRA", "class_name": "Gra" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gra"] }],
   "triggers": { "crons": ["17 3 * * *"] },
@@ -15,6 +15,12 @@
     "KRAKEN": "",
     "UNIA": "tak"
   },
-  // Dziennik błędów. Zapisujemy tylko nazwę instrumentu albo platformy i treść błędu, bez danych graczy.
-  "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true, "head_sampling_rate": 0.1 } }
+  // Dziennik błędów: tylko nazwa instrumentu albo platformy i treść błędu, bez danych graczy. Dziennik wejść
+  // i ślady zapisywałyby adresy IP, przeglądarki i kody logowania, więc są wyłączone.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
 }

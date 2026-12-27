@@ -189,10 +189,7 @@ test('ranking liczy to samo co rachunek, także po nocy, i nie zdradza stop loss
   // Bez kosztu nocy byłoby więcej: 0,05% kwoty 10 000 $ i 20 000 $.
   expect(account(ada).open.map(({ paid }) => paid)).toEqual([0.01, 0.005])
   const { rows, pulse, moves } = table()
-  expect(rows).toMatchObject([
-    { nick: 'Ada', platform: 'Discord', busy: true, trades: 2 },
-    { nick: 'Bob', platform: 'Twitch' },
-  ])
+  expect(rows).toMatchObject([{ nick: 'Ada', busy: true, trades: 2 }, { nick: 'Bob' }])
   expect(rows[0].value).toBeCloseTo(value(ada), 2)
   expect(rows[1].value).toBeCloseTo(value(bob), 2)
   expect(pulse.BTC).toEqual([1, 1, 2])
@@ -444,3 +441,19 @@ for (const seed of [11, 27, 58, 104])
     }
     expect(hits).toBeGreaterThan(50)
   })
+
+test('konto nieużywane przez rok znika razem z nickiem w starych rankingach', async () => {
+  const { player, open, arena, run, wait, sql, table } = world()
+  const gone = player('Dawny')
+  await open(gone)
+  await run(MINUTE)
+  expect(table().rows.map(({ nick }) => nick)).toEqual(['Dawny'])
+  // Zamknięta runda ma gotowy ranking na stałe.
+  wait(12 * 24 * HOUR)
+  await arena.tick()
+  expect(table('2026-12').rows).toHaveLength(1)
+  wait(366 * 24 * HOUR)
+  await arena.tick()
+  expect(sql.all('SELECT id FROM players')).toEqual([])
+  expect(arena.table('2026-12') ?? '').not.toContain('Dawny')
+})

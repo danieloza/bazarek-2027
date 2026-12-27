@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
+import { live } from '../konto'
 import { sample } from '../stage'
 import type { Desk, Filter, View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
@@ -275,7 +276,11 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
           </ol>
         ) : (
           <p className="desk-empty">
-            {tab === 'out' && view.ready ? 'Nikt jeszcze nie wyzerował rachunku.' : 'Liczę wyniki graczy.'}
+            {tab === 'out' && view.ready
+              ? 'Nikt jeszcze nie wyzerował rachunku.'
+              : tab === 'now' && view.ready
+                ? 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'
+                : 'Liczę wyniki graczy.'}
           </p>
         )}
         {!!rowsOf && rowsOf.length > SHORT && (
@@ -288,7 +293,11 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
       <p className="desk-note">
         {sample
           ? 'Rywale są wymyśleni, a ich ruchy liczy program.'
-          : 'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.'}
+          : view.server
+            ? 'Wynik każdego gracza liczy serwer gry, po tych samych kursach.'
+            : live
+              ? 'Grasz bez konta, więc widzisz tylko swój wynik. Po zalogowaniu wejdziesz do wspólnego rankingu.'
+              : 'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.'}
       </p>
     </section>
   )
@@ -311,12 +320,13 @@ export function TraderCard({
   const trader = desk.trader(who)
   const place = view.rows.findIndex((row) => row.nick === who)
   const row = view.rows[place]
-  if (!trader || !row) return null
-  const moves: Move[] = [
+  if (!row) return null
+  const moves: Move[] = !trader ? [] : [
     ...trader.open.map((trade): Move => ({ kind: 'open', nick: who, t: trade.at, trade })),
     ...trader.closed.slice(0, 40).map((trade): Move => ({ kind: 'close', nick: who, t: trade.end, trade })),
   ]
-  const wins = trader.closed.filter((trade) => trade.pnl > 0).length
+  const { done = trader?.closed.length, wins = trader?.closed.filter((trade) => trade.pnl > 0).length } =
+    trader ?? {}
   return (
     <dialog
       ref={dialog}
@@ -339,14 +349,16 @@ export function TraderCard({
         </div>
         <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>
         <p>
-          {trader.out
-            ? `Rachunek wyzerowany ${date(trader.out)} o ${clock(trader.out)}.`
+          {row.out
+            ? `Rachunek wyzerowany ${date(row.out)} o ${clock(row.out)}.`
             : `${view.rows.length > 1 ? `${place + 1}. miejsce, na` : 'Na'} rachunku ${dollars(row.value)}.`}{' '}
-          {trader.closed.length
-            ? `Zamkniętych pozycji: ${trader.closed.length}, z zyskiem: ${wins}.`
-            : 'Nie ma jeszcze zamkniętych pozycji.'}
+          {!trader
+            ? 'Wczytuję pozycje i ruchy.'
+            : done
+              ? `Zamkniętych pozycji: ${done}, z zyskiem: ${wins}.`
+              : 'Nie ma jeszcze zamkniętych pozycji.'}
         </p>
-        {trader.open.map((p) => (
+        {trader?.open.map((p) => (
           <p className="desk-card-open" key={p.id}>
             Teraz: {side(p)}, {assetOf(p.asset).name}, wkład {dollars(p.stake)}, wejście{' '}
             {quote(p.entry, assetOf(p.asset))}

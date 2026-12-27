@@ -10,7 +10,7 @@ import {
   type Order,
 } from '../src/cfd/ledger'
 import { assetOf } from '../src/cfd/market'
-import type { Refusal, Step } from '../src/cfd/wire'
+import type { Command, Refusal, Step } from '../src/cfd/wire'
 
 // Serwer nie ufa niczemu, co przyszło z przeglądarki. Z polecenia zostają tylko znane pola w dozwolonych granicach,
 // a wszystko inne odpada.
@@ -79,9 +79,17 @@ export function stepOf(raw: unknown): Step | undefined {
     return { kind, id, change }
   }
 }
+export function commandOf(raw: unknown): Command | undefined {
+  if (isRaw(raw) && raw.kind === 'again') return { kind: raw.kind }
+  const id = isRaw(raw) && raw.kind === 'check' && name(raw.id)
+  return id ? { kind: 'check', id } : stepOf(raw)
+}
 
 // Instrument, którego dotyczy polecenie.
-export function assetIn(step: Step, { open, orders }: Pick<Account, 'open' | 'orders'>) {
+export function assetIn(
+  step: Exclude<Command, { kind: 'again' }>,
+  { open, orders }: Pick<Account, 'open' | 'orders'>,
+) {
   if ('order' in step) return step.order.asset
   return (open.find(({ id }) => id === step.id) ?? orders.find(({ id }) => id === step.id))?.asset
 }

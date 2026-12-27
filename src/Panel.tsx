@@ -37,6 +37,8 @@ import {
 import { EMAIL } from './streamers'
 import type { Account } from './account'
 import { joined } from './cfd/pass'
+import { konto, live } from './konto'
+import { AccountData } from './Login'
 import { AssetChart, companyAsset } from './components/ui/Holdings'
 import { ChartBackdrop } from './components/ui/ChartBackdrop'
 import { IndexPicker } from './components/ui/IndexPicker'
@@ -81,7 +83,7 @@ export type Props = {
 
 // Droga do gry CFD, z rachunkiem na żywo.
 export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
-  const back = joined(nick)
+  const back = live ? !!konto.view().me?.rules : joined(nick)
   return (
     <button type="button" className="me-cfd" onClick={cfd}>
       <svg viewBox="0 0 44 40" aria-hidden="true">
@@ -164,6 +166,7 @@ export function Panel({ entry, ...rest }: Props) {
         ) : (
           <Stands {...rest} />
         )}
+        {live && <AccountData />}
       </div>
     </main>
   )

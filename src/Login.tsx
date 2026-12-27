@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowRight, ChevronRight, Download, Trash2, UserRound } from 'lucide-react'
+import { doors, konto, learn, remove, rename, returned, type Door } from './konto'
+import { Mark } from './Mark'
+import { AccountMark } from './StreamerLogin'
+import { PRIVACY, TERMS } from './terms'
+
+export const useKonto = () => useSyncExternalStore(konto.subscribe, konto.view)
+
+const troubles: Record<string, string> = {
+  wygaslo: 'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.',
+  przerwane: 'Logowanie zostało przerwane. Nic się nie zmieniło.',
+  usuniete: 'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.',
+  blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
+}
+
+// Drogi do prawdziwego logowania. Każda prowadzi na stronę platformy, a stamtąd z powrotem pod adres place.
+export function Entrances({ place }: { place: string }) {
+  const { platforms, down } = useKonto()
+  if (!platforms.length)
+    return down ? (
+      <div className="join" role="alert">
+        <p>Serwer gry nie odpowiada, więc nie da się teraz zalogować.</p>
+        <button type="button" className="pill solid w-full" onClick={() => void learn()}>
+          Spróbuj ponownie
+        </button>
+      </div>
+    ) : (
+      <p role="status">Sprawdzam, czym można się zalogować.</p>
+    )
+  return (
+    <div className="providers">
+      {(Object.entries(doors) as [Door, string][])
+        .filter(([door]) => platforms.includes(door))
+        .map(([door, name]) => (
+          <a href={`/api/wejscie/${door}?dalej=${encodeURIComponent(place)}`} key={door}>
+            <Mark name={name} />
+            {name}
+            <ChevronRight size={17} />
+          </a>
+        ))}
+    </div>
+  )
+}
+
+const refusals: Record<string, string> = {
+  zly: 'Nick musi mieć od 2 do 24 znaków, w tym choć jedną literę albo cyfrę.',
+  zajety: 'Ten nick ma już ktoś inny.',
+  zastrzezony: 'Ten nick jest zastrzeżony. Wybierz inny.',
+  cisza: 'Serwer gry nie odpowiada. Spróbuj jeszcze raz za chwilę.',
+}
+// Wybór nicka: na YouTube zawsze, a na innych platformach tylko wtedy, gdy tamten jest zajęty.
+function NickForm({ platform, wanted }: { platform: string; wanted?: string }) {
+  const [text, setText] = useState('')
+  const [state, setState] = useState<'' | 'wait' | keyof typeof refusals>('')
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => field.current?.focus({ preventScroll: true }), [])
+  return (
+    <form
+      className="join"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (state === 'wait') return
+        setState('wait')
+        const refusal = await rename(text)
+        if (refusal) setState(refusal)
+      }}
+    >
+      <span className="join-nick">
+        <AccountMark provider={platform} />
+        <span>
+          <b>{wanted ? `Nick „${wanted}” jest zajęty` : 'Wybierz nick'}</b>
+          <small>{wanted ? 'Wybierz inny, tylko do tej gry' : `${platform} nam go nie podaje`}</small>
+        </span>
+      </span>
+      <label className="join-field">
+        <span>Twój nick w rankingu</span>
+        <input
+          ref={field}
+          value={text}
+          maxLength={24}
+          autoComplete="nickname"
+          aria-invalid={!!state && state !== 'wait'}
+          aria-describedby="join-hint"
+          onChange={(e) => {
+            setText(e.target.value)
+            setState('')
+          }}
+        />
+      </label>
+      <p id="join-hint" role={state && state !== 'wait' ? 'alert' : undefined}>
+        {state && state !== 'wait'
+          ? refusals[state]
+          : 'Zobaczą go wszyscy gracze, a potem już go nie zmienisz. Nie wpisuj imienia i nazwiska.'}
+      </p>
+      <button className="pill solid w-full" disabled={text.trim().length < 2 || state === 'wait'}>
+        {state === 'wait' ? 'Zapisuję' : 'Gram pod tym nickiem'} <ArrowRight />
+      </button>
+    </form>
+  )
+}
+
+// Okno konta na stronie z serwerem gry.
+export function Login({
+  place,
+  guest,
+  proceed,
+}: {
+  place: string
+  guest?: () => void
+  proceed?: () => void
+}) {
+  const { me } = useKonto()
+  const trouble = !me && troubles[returned]
+  return (
+    <div className="account-body">
+      <small className="kicker">
+        <UserRound size={15} /> Twoje konto
+      </small>
+      <h2>{me ? 'Jeszcze nick' : 'Zaloguj się'}</h2>
+      {trouble && (
+        <p role="alert" className="error">
+          {trouble}
+        </p>
+      )}
+      {me ? (
+        <NickForm platform={me.platform} wanted={me.wanted} />
+      ) : (
+        <>
+          <p>
+            Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy tylko numer
+            konta, jego wiek i nick.
+          </p>
+          <Entrances place={place} />
+          {guest && (
+            <button type="button" className="pill solid w-full" onClick={guest}>
+              Zagraj bez konta <ArrowRight />
+            </button>
+          )}
+          {proceed && (
+            <button type="button" className="pill solid w-full" onClick={proceed}>
+              Ułóż skład bez logowania <ArrowRight />
+            </button>
+          )}
+        </>
+      )}
+      <small>
+        {!me && guest && 'Bez konta rachunek zostaje w tej przeglądarce i nie wchodzi do rankingu. '}
+        <a href={TERMS} target="_blank">
+          Regulamin
+        </a>{' '}
+        <a href={PRIVACY} target="_blank">
+          Prywatność
+        </a>
+      </small>
+    </div>
+  )
+}
+
+// Dane na serwerze: gracz może je pobrać i usunąć konto bez pisania do kogokolwiek.
+export function AccountData() {
+  const [asked, ask] = useState(false)
+  const [state, setState] = useState<'' | 'wait' | 'failed'>('')
+  return (
+    <section className="me-data" aria-labelledby="me-data">
+      <h2 id="me-data">Twoje dane</h2>
+      <p>
+        Na serwerze jest numer i wiek konta z platformy, nick, rachunek i ruchy z gry CFD.{' '}
+        <a href={PRIVACY}>Polityka prywatności</a>
+      </p>
+      {asked ? (
+        <div role="group" aria-label="Usunięcie konta">
+          <p>
+            Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu
+            dopiero w następnym miesiącu.
+          </p>
+          <button
+            type="button"
+            className="pill"
+            disabled={state === 'wait'}
+            onClick={async () => {
+              setState('wait')
+              if (!(await remove())) setState('failed')
+            }}
+          >
+            {state === 'wait' ? 'Usuwam' : 'Usuń na zawsze'} <Trash2 />
+          </button>
+          <button type="button" className="back" onClick={() => ask(false)}>
+            Zostaw konto
+          </button>
+          {state === 'failed' && (
+            <p role="alert" className="error">
+              Serwer gry nie odpowiada, więc konto jeszcze jest. Spróbuj za chwilę.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div>
+          <a className="pill" href="/api/konto/dane" download>
+            Pobierz dane <Download />
+          </a>
+          <button type="button" className="back" onClick={() => ask(true)}>
+            Usuń konto
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -40,11 +40,11 @@ export function memory(): Sql {
 
 // Świat z własnym zegarem i giełdą. Cena zmienia się tylko wtedy, gdy każe test, a świece powstają z tych zmian
 // tak jak na prawdziwej giełdzie. Kursy z giełd akcji przychodzą z opóźnieniem.
-export function world({ now = TUESDAY, sql = memory() } = {}) {
+export function world({ now = TUESDAY, sql = memory(), first = {} as Record<string, number> } = {}) {
   const market = { now, works: true, asked: 0, slow: 0 }
   const log = new Map<string, [number, number][]>()
   const ticks = (id: string) => {
-    if (!log.has(id)) log.set(id, [[0, 100]])
+    if (!log.has(id)) log.set(id, [[0, first[id] ?? 100]])
     return log.get(id)!
   }
   const source: Source = async (asset, step, from) => {

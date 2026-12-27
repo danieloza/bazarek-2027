@@ -15,18 +15,20 @@ import { Rules } from './Rules'
 import { Signup } from './Signup'
 import { Finale } from './Finale'
 import { Powered } from './Powered'
-import { TERMS } from './terms'
+import { PRIVACY, TERMS } from './terms'
 import { simulate } from './simulation'
 import { sample, useSeason, useSignupOpen } from './stage'
 import { useComparison } from './components/ui/Comparisons'
 import { Panel, Profile } from './Panel'
 import { profileLink } from './profile'
+import { Login, useKonto } from './Login'
+import { GUEST, learn, live, nickAt, quit, returned } from './konto'
 import { curtain, type Route } from './curtain'
 import { dip } from './dip'
 import { flyHome } from './flight'
 import { prepareVoice } from './voice'
 import { Film, type Spot } from './Film'
-import { crews, empty, load, platformNick, platforms, store, STORE, type Entry } from './model'
+import { crews, empty, load, platforms, store, STORE, type Entry } from './model'
 import { EMAIL } from './streamers'
 import { deskTitle, joined } from './cfd/pass'
 
@@ -120,8 +122,17 @@ export default function App() {
     const known = via === EMAIL ? crews.includes(streamer) : via === savedAccount()?.provider
     return { via: known ? via : '', streamer: known && via === EMAIL ? streamer : '' }
   })
-  const [account, setAccount] = useState(savedAccount)
-  const { via, streamer } = signed
+  const [own, setAccount] = useState(savedAccount)
+  // Strona z serwerem gry zna gracza z serwera. Bez serwera konto jest tylko w tej przeglądarce.
+  const { me, down } = useKonto()
+  const account = live ? (me ? { provider: me.platform, since: new Date(me.joined).toISOString() } : null) : own
+  const via = live ? (me?.nick ? me.platform : '') : signed.via,
+    streamer = live ? '' : signed.streamer
+  // Gra bez konta: rachunek w przeglądarce, bez miejsca w rankingu.
+  const [guest, setGuest] = useState(() => live && joined(GUEST))
+  useEffect(() => {
+    if (live) void learn()
+  }, [])
   // Skład zatwierdzony w tej przeglądarce. Należy do konta, z którego powstał.
   const [saved, setEntry] = useState<Entry | null>(() => load('entry', null))
   // Szkic gościa. Po zatwierdzeniu składu zaczyna się od nowa, żeby nie zdradzał wyboru po wylogowaniu.
@@ -131,19 +142,22 @@ export default function App() {
   const [editing, setEditing] = useState(false)
   const { phase, stage, month } = useSeason()
   const registrationOpen = useSignupOpen()
-  const provider = (via && saved?.provider) || via
+  const provider = (!live && via && saved?.provider) || via
   // Strona główna i panel gracza to dwa widoki pod jednym adresem. O wyborze decyduje końcówka adresu.
   const [view, setView] = useState(location.hash)
   // Link do logowania dla streamerów wyśle dopiero serwer, więc na razie ma go tylko tryb pokazowy.
   const player = platforms.includes(provider) || (sample && provider === EMAIL && !!streamer)
   // Po wylogowaniu strona wygląda jak dla gościa. Skład zostaje w pamięci i wraca po zalogowaniu.
-  const entry = player ? saved : null
-  const nick = entry?.nick || streamer || platformNick(provider)
+  const entry = player && (!live || saved?.provider === provider) ? saved : null
+  const nick = live ? nickAt(provider) : entry?.nick || streamer || nickAt(provider)
+  // Kto właśnie wraca z logowania, czeka chwilę na odpowiedź serwera.
+  const asking = live && me === undefined && !down && (view === PANEL || view === DESK) && !guest
+  const gamer = player || guest
   const panel = view === PANEL && player
-  const desk = view === DESK && player
+  const desk = view === DESK && gamer
   // Gra jest tylko dla zalogowanych. Gość pod jej adresem trafia na stronę, która ją tłumaczy.
-  const cfd = view === CFD || (view === DESK && !player)
-  const terms = view === TERMS
+  const cfd = view === CFD || (view === DESK && !gamer && !asking)
+  const terms = view === TERMS || (live && view === PRIVACY)
   const [bright, setBright] = useState(true)
   const mast = useRef<HTMLElement>(null)
   const players = useMemo(() => simulate(entry, month), [entry, month])
@@ -154,7 +168,7 @@ export default function App() {
     ? players.find((p) => profileLink(p.nick) === view || p.nick === readNick(view))
     : undefined
   const mine = !!profile?.self || (player && visiting && readNick(view) === nick)
-  const separate = panel || desk || cfd || terms || !!profile
+  const separate = panel || desk || cfd || terms || asking || !!profile
   const here = separate ? 'panel' : active
   // Na telefonie główny przycisk stoi w nagłówku, gdy ma dokąd prowadzić. Konto zwija się wtedy do ikony.
   const handy = !separate && !!active && (registrationOpen || !!entry)
@@ -222,16 +236,20 @@ export default function App() {
       return document.querySelector<HTMLElement>(to + ' h1')
     }
     if (calm()) return void go()
-    const nick = saved?.nick || asStreamer || platformNick(as)
+    const nick = (!live && (saved?.nick || asStreamer)) || nickAt(as)
     curtain(
       to === DESK
-        ? { word: deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
+        ? { word: live && plays ? 'Gra CFD' : deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
         : { word: nick, tone: '#a8dcff', from: 'center', go },
     )
   }
   // Logowanie zaczęte na stronie CFD wraca do CFD.
   const loginFrom = (as: string, asStreamer?: string) => enter(as, asStreamer, cfd ? DESK : PANEL)
-  const trade = () => (player ? void cfdDesk().then(() => enter(provider, streamer, DESK)) : open('account'))
+  const trade = () => (gamer ? void cfdDesk().then(() => enter(provider, streamer, DESK)) : open('account'))
+  const playAsGuest = () => {
+    setGuest(true)
+    void cfdDesk().then(() => enter(provider, streamer, DESK))
+  }
   const [, deskReady] = useState(0)
   useEffect(() => {
     if ((desk || cfd) && !CfdDesk) void cfdDesk().then(() => deskReady(1))
@@ -245,7 +263,7 @@ export default function App() {
     const prepare = () => void cfdPrime().then(({ prime }) => prime(), () => {})
     void dip(go, prepare, e?.currentTarget)
   }
-  const plays = player && joined(nick)
+  const plays = live && me?.nick ? me.rules > 0 : gamer && joined(nick)
   const toCfd = plays ? trade : discover
   const cfdDoor = {
     label: plays ? 'Graj w CFD' : 'Poznaj grę CFD',
@@ -259,7 +277,14 @@ export default function App() {
     leave()
     scrollTo({ top: 0, behavior: 'instant' })
   }
-  const logout = () => {
+  const [stuck, setStuck] = useState(false)
+  const logout = async () => {
+    // Wylogowanie kończy sesję na serwerze. Bez jego odpowiedzi gracz dalej byłby zalogowany.
+    if (live && !(await quit())) {
+      setStuck(true)
+      setTimeout(() => setStuck(false), 4600)
+      return
+    }
     history.replaceState(null, '', '#start')
     setMenu(false)
     login('')
@@ -321,6 +346,8 @@ export default function App() {
     if (!dialog) return
     const d = modal.current!
     d.showModal()
+    // Okno samo zaznacza krzyżyk, a kto ma wpisać nick, chce od razu pisać.
+    d.querySelector<HTMLElement>('.join-field input')?.focus({ preventScroll: true })
     document.body.style.overflow = 'hidden'
     return () => {
       d.close()
@@ -384,7 +411,7 @@ export default function App() {
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
-  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : terms ? TERMS : ''
+  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : terms ? view : ''
   const was = useRef(screen)
   useLayoutEffect(() => {
     if (was.current === screen) return
@@ -404,8 +431,18 @@ export default function App() {
   }, [screen])
   useEffect(() => {
     // Adres panelu albo gry bez zalogowania prowadzi do okna konta.
-    if ((view === PANEL || view === DESK) && !player) setDialog('account')
-  }, [view, player])
+    if (!asking && (view === PANEL ? !player : view === DESK && !gamer)) setDialog('account')
+  }, [view, player, gamer, asking])
+  useEffect(() => {
+    // Po nieudanym logowaniu okno mówi, co się stało, a po pierwszym udanym pyta o nick, jeśli platforma go nie dała.
+    if (live && ((returned && returned !== 'ok' && !me) || (me && !me.nick))) setDialog('account')
+  }, [me?.id, me?.nick])
+  // Wybrany nick zamyka okno, a kto szedł do gry, już w niej jest.
+  const named = useRef(!!me?.nick)
+  useEffect(() => {
+    if (live && me?.nick && !named.current) setDialog((now) => (now === 'account' ? '' : now))
+    named.current = !!me?.nick
+  }, [me?.nick])
   return (
     <CompanyMarks active={!!here || !!dialog || marks}>
       <div
@@ -468,7 +505,7 @@ export default function App() {
               title={provider ? nick : undefined}
               onClick={() => (!player ? open('account') : panel ? glide(() => 0) : enter())}
             >
-              <span>{provider ? nick : 'Zaloguj się'}</span>
+              <span>{provider ? nick : me ? 'Wybierz nick' : 'Zaloguj się'}</span>
               {provider ? <UserRound /> : <ArrowUpRight />}
               {!provider && <UserRound className="who" />}
             </button>
@@ -496,6 +533,12 @@ export default function App() {
             Nie znaleziono gracza. Sprawdź nick w rankingu.
           </div>
         )}
+        {stuck && (
+          <div role="alert" className="profile-notice">
+            Serwer gry nie odpowiada, więc dalej jesteś w grze. Spróbuj wylogować się za chwilę.
+          </div>
+        )}
+        {asking && <main className="cfd-wait" aria-busy="true" />}
         {profile && !mine && (
           <Profile
             key={profile.nick + phase}
@@ -515,7 +558,7 @@ export default function App() {
         )}
         {terms && (
           <Suspense fallback={<main className="cfd-wait" />}>
-            <Regulamin />
+            <Regulamin privacy={view === PRIVACY} key={view} />
           </Suspense>
         )}
         {cfd && (
@@ -534,7 +577,12 @@ export default function App() {
             <CfdDesk
               key={nick}
               nick={nick}
-              doors={{ about: () => discover(), leave: home, account: () => enter(), logout }}
+              doors={{
+                about: () => discover(),
+                leave: home,
+                account: () => (player ? enter() : open('account')),
+                logout,
+              }}
             />
           ) : (
             <main className="cfd-wait" />
@@ -619,6 +667,7 @@ export default function App() {
             <div className="wrap">
               <Logo home={leave} />
               <a href={TERMS}>Regulamin</a>
+              {live && <a href={PRIVACY}>Prywatność</a>}
               <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
                 bazarekfinansowy.pl <ArrowUpRight size={17} />
               </a>
@@ -657,7 +706,13 @@ export default function App() {
               <button className="close" aria-label="Zamknij" onClick={() => setDialog('')}>
                 <X size={21} />
               </button>
-              {dialog === 'account' ? (
+              {dialog === 'account' && live ? (
+                <Login
+                  place={view === PANEL ? PANEL : cfd || desk ? DESK : PANEL}
+                  guest={cfd ? playAsGuest : undefined}
+                  proceed={cfd || desk ? undefined : play}
+                />
+              ) : dialog === 'account' ? (
                 <Accounts
                   {...{ streamer, account }}
                   entry={saved}

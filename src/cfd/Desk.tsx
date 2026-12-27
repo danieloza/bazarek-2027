@@ -19,6 +19,7 @@ import {
 import { fireworks } from '../components/ui/fireworks'
 import { dip } from '../dip'
 import { calm } from '../glide'
+import { GUEST, konto, live } from '../konto'
 import { percent } from '../model'
 import { Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
@@ -219,6 +220,14 @@ function Floor({
     return () => clearTimeout(timer)
   }, [landing])
   const place = view.rows.findIndex((row) => row.self) + 1
+  // Na serwerze do rankingu wchodzi się z pierwszą pozycją.
+  const idle = !view.server || !view.synced
+    ? undefined
+    : konto.view().me?.hidden
+      ? 'nick ukryty przez organizatora'
+      : !account.open.length && !account.closed.length
+        ? 'wejdziesz z pierwszą pozycją'
+        : undefined
   const tied = account.open.reduce((sum, p) => sum + p.stake, 0)
   const news = unread(box)
   const rail = (sheet: boolean) => (
@@ -227,6 +236,7 @@ function Floor({
       alarms={view.alerts.length}
       pinned={look.rail}
       pin={() => dress({ rail: !look.rail })}
+      guest={live && nick === GUEST}
     />
   )
   const lonely = look.count === 1
@@ -276,10 +286,10 @@ function Floor({
           </div>
           <div>
             <dt>Miejsce</dt>
-            <dd>{place ? place + '.' : '…'}</dd>
+            <dd>{place ? place + '.' : idle ? 'brak' : '…'}</dd>
             <dd>
               {!place
-                ? 'liczę wyniki graczy'
+                ? (idle ?? 'liczę wyniki graczy')
                 : view.rows.length > 1
                   ? `na ${view.rows.length} graczy`
                   : view.marks.length
@@ -602,9 +612,12 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
   if (!view.accepted)
     return (
       <Terms
-        accept={(from) => {
+        shared={!!view.server}
+        accept={async (from) => {
+          const start = await desk.accept()
+          if (!start) return false
           const go = () => {
-            desk.accept()
+            start()
             setFresh(true)
             scrollTo({ top: 0, behavior: 'instant' })
             fireworks()
@@ -615,8 +628,20 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
             for (const { asset, step } of cells.slice(0, count)) void primeCandles(assetOf(asset), +step)
           }
           void dip(go, prepare, from)
+          return true
         }}
       />
+    )
+  if (!view.synced)
+    return (
+      <main id="cfd-gra" className="desk-load">
+        <h1>Gra CFD</h1>
+        <p role="status">
+          {view.server === 'off'
+            ? 'Serwer gry nie odpowiada. Rachunek jest bezpieczny, a strona sama spróbuje jeszcze raz.'
+            : 'Wczytuję Twój rachunek.'}
+        </p>
+      </main>
     )
   if (drill) return <Practice first={drill} leave={(from) => swap('', from)} />
   return <Floor {...{ desk, view, nick, doors, fresh }} practise={swap} />

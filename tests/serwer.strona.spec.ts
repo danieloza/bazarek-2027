@@ -1,0 +1,260 @@
+import { kept, list, mine, notes, ranking, ticket, title } from './cfd.base'
+import { enter, expect, start, test } from './serwer.strona'
+
+const MINUTE = 60_000
+const SAVED = 'bazarek.2027.cfd.konto.1'
+const buy = (page: Parameters<typeof ticket>[0]) => ticket(page).getByRole('button', { name: /^Kup ×/ })
+const phone = (width = 0) => width < 700
+
+test('logowanie przez platformę prowadzi do gry, a rachunek leży na serwerze', async ({ page, stand }) => {
+  const at = await stand()
+  await enter(page, at)
+  await expect(title(page)).toHaveText('Warunki gry')
+  await expect(page.getByText(/^Rachunek prowadzi serwer gry/)).toBeVisible()
+  // Adres po powrocie nie nosi śladu logowania.
+  expect(page.url()).toBe(at.home + '#cfd-gra')
+  await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
+  await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
+  await expect(title(page)).toHaveText('Gra CFD')
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  const [position] = at.account(1).open
+  expect(position).toMatchObject({ asset: 'BTC', stake: 1000, lever: 20 })
+  // Przeglądarka nie ma kopii rachunku, więc nie ma czego podmieniać.
+  const saved = await page.evaluate((key) => localStorage.getItem(key), SAVED)
+  expect(saved).not.toContain('"cash"')
+  expect(saved).not.toContain('"entry"')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await expect(title(page)).toHaveText('Gra CFD')
+  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
+})
+
+test('nick z YouTube wybiera gracz, a zajętego i zastrzeżonego nie dostanie', async ({ page, stand }) => {
+  const at = await stand()
+  at.player('Zajety')
+  await enter(page, at, 'YouTube')
+  const field = page.getByLabel('Twój nick w rankingu'),
+    go = page.getByRole('button', { name: 'Gram pod tym nickiem' })
+  await expect(field).toBeFocused()
+  await field.fill('zajęty')
+  await go.click()
+  await expect(page.getByRole('alert')).toHaveText('Ten nick ma już ktoś inny.')
+  await field.fill('Gość')
+  await go.click()
+  await expect(page.getByRole('alert')).toHaveText('Ten nick jest zastrzeżony. Wybierz inny.')
+  await field.fill('Ewa z rynku')
+  await go.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(title(page)).toHaveText('Warunki gry')
+  expect(at.sql.all('SELECT nick FROM players WHERE id = 2')).toMatchObject([{ nick: 'Ewa z rynku' }])
+})
+
+test('nieudane logowanie mówi, co się stało', async ({ page, stand }) => {
+  const at = await stand()
+  at.breakIt()
+  await enter(page, at)
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Platforma nie odpowiedziała')
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Discord' })).toBeVisible()
+})
+
+test('w rankingu są inni gracze i własny wynik na żywo', async ({ page, stand }) => {
+  const at = await stand()
+  const rival = at.player('Rywal')
+  await at.open(rival, { stake: 5000 })
+  await at.pass(page, MINUTE)
+  await start(page, at)
+  const board = ranking(page)
+  await expect(board.getByRole('listitem')).toHaveCount(1)
+  await expect(board).toContainText('Rywal')
+  await expect(page.getByText('wejdziesz z pierwszą pozycją')).toBeVisible()
+  await buy(page).click()
+  await expect(board.getByRole('listitem')).toHaveCount(2)
+  await expect(board).toContainText('ada (Ty)')
+  // Karta rywala przychodzi z serwera dopiero po kliknięciu. Jego stop lossa w niej nie ma.
+  await board.getByRole('button', { name: /Rywal/ }).click()
+  const card = page.getByRole('dialog')
+  await expect(card.getByRole('listitem').first()).toContainText('Bitcoin')
+  expect(at.asked.filter((line) => line.includes('/gracz/'))).toEqual(['GET /api/cfd/gracz/' + rival])
+})
+
+test('akcja z giełdy czeka na pierwszy kurs po kliknięciu', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  await list(page)
+    .getByRole('button', { name: /^CD Projekt/ })
+    .click()
+  await expect(ticket(page)).toContainText('czyli za około 15 min')
+  await buy(page).click()
+  const row = mine(page).getByRole('listitem')
+  await expect(row).toContainText('Czeka na kurs')
+  expect(at.account(1).open).toHaveLength(0)
+  // Cena po kliknięciu jest inna niż ta, którą gracz widział. Liczy się nowa.
+  at.price('CDR', 333)
+  await at.pass(page, 18 * MINUTE)
+  await expect(row).not.toContainText('Czeka na kurs')
+  await expect(row).toContainText('CD Projekt')
+  expect(Math.abs(at.account(1).open[0].entry - 333)).toBeLessThan(1)
+})
+
+test('stop loss zamyka pozycję na serwerze, a strona o tym mówi', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  await at.act(1, { kind: 'guard', id: at.account(1).open[0].id, change: { sl: 800 } })
+  await at.pass(page, 2 * MINUTE)
+  at.trade(49_000)
+  // Strona sama prosi serwer o sprawdzenie ceny, zanim minie jego minuta.
+  await expect.poll(() => at.account(1).closed.length).toBe(1)
+  expect(at.account(1).closed[0].why).toBe('sl')
+  await expect(notes(page)).toContainText('stop loss')
+  await expect(mine(page).getByRole('button', { name: 'Historia (1)' })).toBeVisible()
+})
+
+test('gdy serwer milczy, gracz to widzi, a polecenie nie wykona się dwa razy', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  // Odpowiedź ginie, więc strona powtarza to samo polecenie.
+  at.state.lost = true
+  await buy(page).click()
+  await at.pass(page, 5000)
+  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  expect(at.account(1).open).toHaveLength(1)
+  at.state.down = true
+  await buy(page).click()
+  await at.pass(page, 4000)
+  await expect(notes(page)).toContainText('pozycja się nie otworzyła')
+  await expect(page.getByText('Serwer gry nie odpowiada').first()).toBeAttached()
+  expect(at.account(1).open).toHaveLength(1)
+  at.state.down = false
+  await at.pass(page, 2 * MINUTE)
+  await expect(page.getByText('Serwer gry nie odpowiada')).toHaveCount(0)
+})
+
+test('gra bez konta zostaje w przeglądarce i nie wchodzi do rankingu', async ({ page, stand }) => {
+  const at = await stand()
+  await page.goto(at.home + '#cfd-gra')
+  await page.getByRole('button', { name: 'Zagraj bez konta' }).click()
+  await expect(title(page)).toHaveText('Warunki gry')
+  await expect(page.getByText(/^Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce/)).toBeVisible()
+  await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
+  await page.getByRole('button', { name: 'Akceptuję i gram' }).click()
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
+  await expect(ranking(page)).toContainText('Grasz bez konta')
+  expect(at.asked.filter((line) => line !== 'GET /api/konto/')).toEqual([])
+  expect(at.sql.all('SELECT id FROM players')).toEqual([])
+  await page.reload()
+  await expect(title(page)).toHaveText('Gra CFD')
+  await expect(mine(page).getByRole('listitem')).toHaveCount(1)
+})
+
+test('wylogowanie kończy sesję, a usunięcie konta kasuje wszystko', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  await page.goto(at.home + '#panel')
+  const data = page.getByRole('region', { name: 'Twoje dane' })
+  await expect(data.getByRole('link', { name: 'Pobierz dane' })).toHaveAttribute('href', '/api/konto/dane')
+  // Bez serwera nie da się skończyć sesji, więc strona nie udaje, że to zrobiła.
+  at.state.down = true
+  await data.getByRole('button', { name: 'Usuń konto' }).click()
+  await data.getByRole('button', { name: 'Usuń na zawsze' }).click()
+  await expect(data.getByRole('alert')).toContainText('konto jeszcze jest')
+  at.state.down = false
+  await data.getByRole('button', { name: 'Usuń na zawsze' }).click()
+  await expect(page.getByRole('region', { name: 'Twoje dane' })).toHaveCount(0)
+  expect(at.sql.all('SELECT id FROM players')).toEqual([])
+  expect(await page.evaluate((key) => localStorage.getItem(key), SAVED)).toBeNull()
+  await enter(page, at)
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('usunięte w tej rundzie')
+})
+
+test('druga karta z tym samym kontem widzi te same pozycje', async ({ page, stand, viewport }) => {
+  test.skip(phone(viewport?.width), 'Sprawdza to test na komputerze.')
+  const at = await stand()
+  await start(page, at)
+  const other = await page.context().newPage()
+  await other.goto(at.home + '#cfd-gra')
+  await expect(title(other)).toHaveText('Gra CFD')
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  await at.pass(other, MINUTE)
+  await expect(mine(other).getByRole('listitem')).toHaveCount(1)
+})
+
+test('po margin callu na serwerze można zacząć nowe podejście', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  await ticket(page).getByRole('button', { name: 'Wszystko', exact: true }).click()
+  await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  await at.pass(page, MINUTE)
+  at.trade(49_000)
+  await expect(page.getByRole('alert').filter({ hasText: 'Margin call' })).toBeVisible()
+  expect(at.account(1).open).toHaveLength(0)
+  await page.getByRole('button', { name: 'Rozłącz się' }).click()
+  await page.getByRole('button', { name: 'Zacznij podejście nr 2' }).click()
+  await expect.poll(() => at.account(1).again?.length).toBe(1)
+  await expect(buy(page)).toBeEnabled()
+  await expect(ranking(page)).toContainText('-50,00%')
+})
+
+test('z nowym miesiącem serwer zakłada nowy rachunek, a poprzedni ranking zostaje', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand({ now: Date.parse('2026-12-31T23:54:00+01:00') })
+  const rival = at.player('Rywal')
+  await at.open(rival, { stake: 5000 })
+  await start(page, at)
+  await buy(page).click()
+  await expect(mine(page).getByRole('listitem')).not.toHaveAttribute('aria-busy', 'true')
+  await at.pass(page, 14 * MINUTE)
+  await expect(ranking(page).getByRole('button', { name: 'Styczeń' })).toBeVisible()
+  await expect(mine(page).getByRole('listitem')).toHaveCount(0)
+  await expect(page.getByText('10 000 $').first()).toBeVisible()
+  // Dymek dawno zniknął, ale wiadomość jest na liście, i to raz.
+  const told = JSON.stringify(await kept(page, 'powiadomienia.ada'))
+  expect(told.match(/Nowa runda/g)).toHaveLength(1)
+  await ranking(page).getByRole('button', { name: 'Grudzień' }).click()
+  await expect(ranking(page)).toContainText('Rywal')
+  await expect(ranking(page)).toContainText('ada (Ty)')
+})
+
+test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przeglądarce', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand()
+  await page.goto(at.home + '#zasady')
+  await page.locator('footer').getByRole('link', { name: 'Prywatność' }).click()
+  await expect(title(page)).toHaveText('Prywatność')
+  const text = page.getByRole('main')
+  for (const fact of [
+    'Administratorem danych jest Daniel Danek',
+    'numer Twojego konta i nick',
+    'Nie zapisujemy adresów IP',
+    'Cloudflare',
+    'art. 6 ust. 1 lit. b RODO',
+    'przez 30 dni',
+    'Prezesa UODO',
+  ])
+    await expect(text).toContainText(fact)
+  // Ciasteczka są dokładnie te, o których mówi tekst.
+  await start(page, at)
+  const cookies = await page.context().cookies()
+  expect(cookies.map(({ name }) => name)).toEqual(['gra'])
+  await page.goto(at.home + '#regulamin')
+  await expect(title(page)).toHaveText('Regulamin')
+  await expect(page.getByRole('heading', { name: 'Uczciwa gra' })).toBeVisible()
+  await expect(text).not.toContainText('Nie wysyłamy ich na żaden serwer')
+  await text.getByRole('link', { name: 'polityka prywatności' }).click()
+  await expect(title(page)).toHaveText('Prywatność')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

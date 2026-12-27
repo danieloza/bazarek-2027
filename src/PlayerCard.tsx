@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { LogOut, RotateCw, Share2 } from 'lucide-react'
 import type { Account } from './account'
+import { live } from './konto'
 import { Mark } from './Mark'
 import { AccountMark } from './StreamerLogin'
 import type { Stock } from './model'
@@ -142,7 +143,7 @@ export function PlayerCard({
             {provider === 'E-mail'
               ? 'Wracaj przez link w wiadomości.'
               : 'Konto jest jedno i zostaje przy tej platformie.'}{' '}
-            Dane są tylko w tej przeglądarce.
+            {live ? 'Skład jest tylko w tej przeglądarce.' : 'Dane są tylko w tej przeglądarce.'}
           </p>
           <button type="button" className="pill" onClick={logout}>
             <LogOut /> Wyloguj

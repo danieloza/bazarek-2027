@@ -2,14 +2,15 @@ import { isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
 import { again, closePosition, fresh, returnOf, roundAt, triesOf, type Closed } from '../src/cfd/ledger'
 import { assetOf, type Asset } from '../src/cfd/market'
 import {
+  GUEST,
   RULES,
   type Card,
+  type Command,
   type Me,
   type Mine,
   type PublicMove,
   type Refusal,
   type Standing,
-  type Step,
   type Table,
 } from '../src/cfd/wire'
 import { fold } from '../src/names'
@@ -23,6 +24,8 @@ const MINUTE = 60_000
 const DAY = 1440 * MINUTE
 // Ile jeden gracz może mieć naraz pozycji i zleceń, poleceń w kolejce i poleceń na minutę.
 const LIMITS = { items: 60, wait: 20, pace: 40 }
+// Nick streamera i nazwa gracza bez konta należą tylko do nich.
+const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
 export const roundOf = (id: string) => roundAt(Date.parse(id + '-15T12:00:00Z'))
 
 // Nick bez niewidocznych znaków i podwójnych spacji. Zwraca undefined, gdy nic z niego nie zostaje.
@@ -37,6 +40,8 @@ export function nickOf(text: unknown) {
   return nick.length > 1 && /[\p{L}\p{N}]/u.test(made) ? made : undefined
 }
 
+// Numer gracza i numer jego sesji, z podpisanego ciasteczka.
+export type Ticket = [id: number, session: number]
 type Player = {
   id: number
   platform: string
@@ -80,7 +85,7 @@ export class Arena {
   private player = (id: number) =>
     this.sql.all<Player>('SELECT * FROM players WHERE id = ?', id)[0] as Player | undefined
   private free(nick: string, own = 0) {
-    if (reserved(nick)) return false
+    if (taken(nick)) return false
     return !this.sql.all('SELECT 1 FROM players WHERE handle = ? AND id <> ?', fold(nick), own).length
   }
   // Wejście z platformy. hash to skrót numeru konta, po którym poznajemy konta usunięte w tej rundzie.
@@ -123,14 +128,14 @@ export class Arena {
     if (!player || player.session !== session) return
     const now = this.clock()
     if (now - player.seen > DAY) this.sql.all('UPDATE players SET seen = ? WHERE id = ?', now, id)
-    const { nick, platform, wanted, rules } = player
-    return { id, nick, platform, wanted: wanted ?? undefined, rules }
+    const { nick, platform, wanted, rules, joined, hidden } = player
+    return { id, nick, platform, wanted: wanted ?? undefined, rules, joined, hidden: !!hidden || undefined }
   }
   // Nick wybiera się raz: na YouTube zawsze, a na innych platformach tylko wtedy, gdy ten z platformy jest zajęty.
   name(id: number, text: unknown): 'zly' | 'zajety' | 'zastrzezony' | undefined {
     const nick = nickOf(text)
     if (!nick || this.player(id)?.nick !== null) return 'zly'
-    if (reserved(nick)) return 'zastrzezony'
+    if (taken(nick)) return 'zastrzezony'
     if (!this.free(nick, id)) return 'zajety'
     this.sql.all(
       'UPDATE players SET nick = ?, handle = ?, wanted = COALESCE(wanted, ?) WHERE id = ?',
@@ -250,8 +255,28 @@ export class Arena {
       this.sql.all('INSERT INTO feed (player, t, move) VALUES (?, ?, ?)', player, t, JSON.stringify(move))
   }
 
+  // Jedno pytanie strony: kim jestem, co nowego na rachunku i co nowego w rankingu. Jedno, bo darmowy serwer liczy
+  // każde. Ujemne at znaczy, że ranking nie jest teraz potrzebny.
+  state(ticket: Ticket | undefined, version: number, closed: number, at: number) {
+    const me = ticket && this.me(...ticket),
+      board = at < 0 ? undefined : this.board()
+    return {
+      me,
+      mine: me?.nick && me.rules ? this.mine(me.id, version, closed) : undefined,
+      table: board && board.at > at ? board.body : undefined,
+    }
+  }
+  // Polecenie gracza i od razu rachunek po nim.
+  async move(ticket: Ticket | undefined, n: string, step: Command, version: number, closed: number) {
+    const me = ticket && this.me(...ticket)
+    if (!me) return { powod: 'zaloguj' as const }
+    const powod = await this.command(me.id, n, step)
+    return { powod, mine: this.mine(me.id, version, closed) }
+  }
+
   // Rachunek dla strony. version i closed mówią, co strona już ma. Bez zmian nie wraca nic.
   mine(player: number, version = -1, closed = 0): Mine | undefined {
+    if (!this.player(player)?.rules) return
     const book = this.current(player)
     if (book.version === version) return
     const { round, state } = book
@@ -276,7 +301,7 @@ export class Arena {
     }
   }
 
-  command(player: number, n: string, step: Step | { kind: 'again' }): Promise<Refusal | undefined> {
+  command(player: number, n: string, step: Command): Promise<Refusal | undefined> {
     const now = this.clock(),
       minute = Math.floor(now / MINUTE),
       pace = this.pace.get(player)
@@ -306,6 +331,8 @@ export class Arena {
       // Kurs bierzemy dopiero po otrzymaniu polecenia, więc nikt nie zagra po cenie, która już minęła.
       if (!(await this.roll([asset])).has(id)) return 'gielda'
       if (!this.player(player)) return 'brak'
+      // Rozliczenie ceny już zrobiło wszystko, co było do zrobienia.
+      if (step.kind === 'check') return
       book = this.current(player)
       const { state } = book,
         { account } = state,
@@ -487,25 +514,27 @@ export class Arena {
         ['players', 'id'],
       ])
         this.sql.all(`DELETE FROM ${table} WHERE ${key} = ?`, id)
+    // Nick stał też w gotowych rankingach. Policzą się od nowa, już bez niego.
+    if (gone.length) this.sql.all('DELETE FROM boards')
   }
 
   // --- Ranking ---
 
   // Gotowa tabela jako JSON. Liczy się od nowa najwyżej co kilkanaście sekund, a przy wielu graczach rzadziej,
   // żeby odczyty zmieściły się w darmowym limicie.
-  table(id?: string): string | undefined {
+  table = (id?: string) => this.board(id)?.body
+  private board(id?: string): { at: number; body: string } | undefined {
     const now = this.clock(),
       round = id ?? roundAt(now).id,
-      [kept] = this.sql.all<{ until: number; body: string }>(
-        'SELECT until, body FROM boards WHERE round = ?',
+      [kept] = this.sql.all<{ at: number; until: number; body: string }>(
+        'SELECT at, until, body FROM boards WHERE round = ?',
         round,
       )
-    if (kept && kept.until > now) return kept.body
+    if (kept && kept.until > now) return kept
     const old = round < roundAt(now).id
     const list = this.sql.all<{
       id: number
       nick: string
-      platform: string
       cash: number
       tries: number
       out: number | null
@@ -513,7 +542,7 @@ export class Arena {
       worth: number | null
       busy: number | null
     }>(
-      `SELECT p.id, p.nick, p.platform, a.cash, a.tries, a.out, a.trades, o.worth, o.busy
+      `SELECT p.id, p.nick, a.cash, a.tries, a.out, a.trades, o.worth, o.busy
        FROM accounts a JOIN players p ON p.id = a.player
        LEFT JOIN (
          SELECT s.player, SUM(ROUND(MAX(0, s.a + s.b * COALESCE(f.price, q.price)), 2)) worth, COUNT(*) busy
@@ -547,13 +576,16 @@ export class Arena {
       }
       for (const { trade } of this.moves(300, now - DAY)) (pulse[trade.asset] ??= [0, 0, 0])[2]++
     }
-    const table: Table = { round, at: now, rows, pulse, moves: old ? [] : this.shown(60) }
+    const before = roundAt(roundOf(round).from - DAY).id,
+      earlier =
+        this.sql.all('SELECT 1 FROM accounts WHERE round = ? AND trades > 0 LIMIT 1', before).length > 0
+    const table: Table = { round, at: now, rows, pulse, moves: old ? [] : this.shown(60), earlier }
     const body = JSON.stringify(table),
       still = old && !this.sql.all('SELECT 1 FROM positions WHERE round = ? LIMIT 1', round).length
     // Mniej więcej 3 mln odczytów na dobę przy ciągłym oglądaniu.
     const until = still ? Number.MAX_SAFE_INTEGER : now + Math.max(15_000, reads * 30)
     this.sql.all('INSERT OR REPLACE INTO boards VALUES (?, ?, ?, ?)', round, now, until, body)
-    return body
+    return { at: now, body }
   }
   private moves = (count: number, since: number) =>
     this.sql
@@ -575,8 +607,12 @@ export class Arena {
     if (!player || !book) return
     const { account } = book.state
     return {
-      ...{ id, nick: player.nick!, platform: player.platform, since: account.since, cash: account.cash },
-      ...{ again: account.again, out: account.out, trades: account.open.length + book.closed },
+      ...{ id, nick: player.nick!, since: account.since, cash: account.cash },
+      ...{ again: account.again, out: account.out, done: book.closed },
+      wins: this.sql.all<{ n: number }>(
+        'SELECT COUNT(*) n FROM trades WHERE round = ? AND player = ? AND pnl > 0',
+        ...[book.round, id],
+      )[0].n,
       open: account.open.map(seen),
       closed: this.sql
         .all<{ trade: string }>(
@@ -609,9 +645,9 @@ export class Arena {
       gracze: this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM players')[0].n,
       pary: pairs,
       czolowka: table.rows.slice(0, 20).map((row) => {
-        const { born, joined } = this.player(row.id)!
+        const { born, joined, platform } = this.player(row.id)!
         // Ile dni miało konto na platformie, gdy weszło do gry. Kick i YouTube tego nie podają.
-        return { ...row, wiekKonta: born ? Math.floor((joined - born) / DAY) : null }
+        return { ...row, platform, wiekKonta: born ? Math.floor((joined - born) / DAY) : null }
       }),
       ukryci: this.sql.all('SELECT id, nick, platform FROM players WHERE hidden = 1'),
     }

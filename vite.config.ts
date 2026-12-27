@@ -15,10 +15,11 @@ const doors = {
 export default defineConfig(({ mode }) => ({
   base: './',
   // `npm run pokaz` dokłada wymyślony sezon: 300 graczy z wynikami i podgląd etapów. Zwykła strona go nie ma.
-  define: { __POKAZ__: mode === 'pokaz' },
+  // `npm run build:serwer` włącza prawdziwe logowanie i serwer gry. Idzie na Cloudflare razem z katalogiem worker.
+  define: { __POKAZ__: mode === 'pokaz', __SERWER__: mode === 'serwer' },
   // Oba serwery mogą działać naraz, a wspólna pamięć podręczna psułaby się przy każdym starcie drugiego.
-  cacheDir: mode === 'pokaz' ? 'node_modules/.vite-pokaz' : undefined,
-  build: { modulePreload: false, cssCodeSplit: false },
+  cacheDir: mode === 'pokaz' || mode === 'serwer' ? 'node_modules/.vite-' + mode : undefined,
+  build: { outDir: mode === 'serwer' ? 'dist-serwer' : 'dist', modulePreload: false, cssCodeSplit: false },
   // Skrypt pakujący zapisuje tu paczki ZIP. Próba obserwowania zablokowanego pliku wyłączała serwer.
   server: { watch: { ignored: ['**/qa/**', '**/*.zip', '**/tests/.results/**'] } },
   plugins: [react(), tailwind(), {

@@ -76,7 +76,7 @@ dialog::backdrop {
   gap: 7px;
   margin: 20px 0;
 }
-.providers button,
+.providers :is(button, a),
 .options button {
   border-radius: 14px;
   display: flex;
@@ -88,9 +88,10 @@ dialog::backdrop {
   border: 1px solid #dedde5;
   background: white;
 }
-.providers button svg:last-child {
+.providers :is(button, a) svg:last-child {
   margin-left: auto;
 }
+.providers a:hover,
 .providers button:where(:hover, [aria-pressed='true']),
 .options button:hover {
   border-color: var(--ink);
@@ -99,7 +100,7 @@ dialog::backdrop {
   background: var(--acid);
   border-color: #a8d245;
 }
-.account-body small:last-child {
+.account-body > small:last-child {
   margin-top: 16px;
   color: #636168;
   display: block;
@@ -1380,4 +1381,44 @@ dialog::backdrop {
     padding: 17px;
     margin-top: 16px;
   }
+}
+
+/* Prawdziwe logowanie: wybór nicka i dane konta na serwerze. */
+.join-field {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.join-field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 15px;
+  border: 2px solid #c9c7d6;
+  border-radius: 14px;
+  background: #f7f6fc;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.join-field input:focus {
+  border-color: var(--ink);
+  outline: 0;
+}
+.join-field [aria-invalid='true'] {
+  border-color: #ad2245;
+}
+.sheet .join p[role='alert'],
+.account-body p.error {
+  color: #ad2245;
+  font-weight: 700;
+}
+.account-body small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account-body .pill.solid + .pill.solid {
+  margin-top: 8px;
 }

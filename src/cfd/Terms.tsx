@@ -5,14 +5,16 @@ import { dollars } from './format'
 import { START } from './ledger'
 import { TERMS } from '../terms'
 
-const clauses = [
+const clausesOf = (shared: boolean) => [
   'Gram za fake money. Nic nie wpłacam i nic nie wypłacam.',
   'Wszystkie kursy są prawdziwe, a część z nich jest opóźniona o 15 albo 30 minut.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
   'Za każdą noc z otwartą pozycją płacę: na krypto 0,05% kwoty, którą obracam, a na reszcie 0,02%.',
   'Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.',
-  'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.',
+  shared
+    ? 'Rachunek prowadzi serwer gry. Mój nick, wynik, pozycje i ruchy widzą wszyscy, a stop lossy i take profity tylko ja.'
+    : 'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.',
   'Po przegranej nie dzwonię do brokera o trzeciej w nocy.',
 ]
@@ -20,8 +22,18 @@ const left = (n: number) =>
   n === 1 ? 'Zostało jedno zdanie' : `${n < 5 ? 'Zostały' : 'Zostało'} ${n} ${n < 5 ? 'zdania' : 'zdań'}`
 
 // Bez kompletu zgód gra się nie zacznie. Przyjęcie dostaje przycisk, bo z niego rusza przejście do gry.
-export function Terms({ accept }: { accept: (from: Element) => void }) {
+export function Terms({
+  accept,
+  shared = false,
+}: {
+  // Zwraca false, gdy serwer gry nie odpowiada.
+  accept: (from: Element) => Promise<boolean>
+  // Rachunek prowadzi serwer i widzą go inni.
+  shared?: boolean
+}) {
+  const clauses = clausesOf(shared)
   const [ticked, setTicked] = useState(() => clauses.map(() => false))
+  const [state, setState] = useState<'' | 'wait' | 'failed'>('')
   const button = useRef<HTMLButtonElement>(null)
   const missing = ticked.filter((on) => !on).length
   // Zaraz po przyjęciu warunków lecą fajerwerki, a wykres właśnie wtedy wjeżdża na swoje miejsce.
@@ -29,9 +41,11 @@ export function Terms({ accept }: { accept: (from: Element) => void }) {
   return (
     <main id="cfd-gra" className="desk-terms">
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
-          if (!missing) accept(button.current!)
+          if (missing || state === 'wait') return
+          setState('wait')
+          setState((await accept(button.current!)) ? '' : 'failed')
         }}
       >
         <div className="desk-terms-top">
@@ -48,6 +62,9 @@ export function Terms({ accept }: { accept: (from: Element) => void }) {
             <button className="pill lime" ref={button} disabled={!!missing}>
               {missing ? left(missing) : 'Akceptuję i gram'}
             </button>
+            {state === 'failed' && (
+              <p role="alert">Serwer gry nie odpowiada. Spróbuj jeszcze raz za chwilę.</p>
+            )}
             {!!missing && (
               <button type="button" className="desk-link" onClick={() => setTicked(clauses.map(() => true))}>
                 Zaznacz wszystkie

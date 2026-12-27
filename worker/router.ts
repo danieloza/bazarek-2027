@@ -1,8 +1,7 @@
-import type { Arena } from './arena'
-import { nickOf } from './arena'
+import { nickOf, type Arena, type Ticket } from './arena'
 import { keysOf, loginUrl, platforms, whoIs } from './platforms'
 import { cookie, cookieOf, random, seal, sha256, stamp, unseal } from './session'
-import { stepOf } from './steps'
+import { commandOf } from './steps'
 
 // Gra po drugiej stronie: w Cloudflare to obiekt trwały, więc każda odpowiedź przychodzi z opóźnieniem.
 type Later<T> = {
@@ -18,8 +17,8 @@ export type Game = Later<
     | 'quit'
     | 'dossier'
     | 'leave'
-    | 'mine'
-    | 'command'
+    | 'state'
+    | 'move'
     | 'table'
     | 'card'
     | 'hide'
@@ -64,6 +63,15 @@ async function bodyOf(request: Request) {
   } catch {
     return
   }
+}
+const count = (value: unknown, usual: number) => {
+  const n = value === null || value === undefined || value === '' ? NaN : Number(value)
+  return Number.isSafeInteger(n) ? n : usual
+}
+// Co strona już ma: wersja rachunku i liczba zamkniętych ruchów. Bez obu dostaje całość.
+function known(from: { get: (key: string) => unknown }): [version: number, closed: number] {
+  const [version, closed] = ['v', 'c'].map((key) => count(from.get(key), -1))
+  return version >= 0 && closed >= 0 ? [version, closed] : [-1, 0]
 }
 const same = async (a: string, b: string) => (await sha256(a)) === (await sha256(b))
 // Powrót po logowaniu tylko na naszą stronę i tylko pod kotwicę.
@@ -147,17 +155,32 @@ export async function handle(
     return card ? say(card) : no('nie-ma', 404)
   }
 
-  const [id, session] = (await unseal<[number, number]>(env.SESJA, 'gra', cookieOf(request, pass), now)) ?? []
-  const me = id && session ? await game.me(id, session) : undefined
+  const ticket = await unseal<Ticket>(env.SESJA, 'gra', cookieOf(request, pass), now)
+  // Najczęstsze zapytania idą do gry raz, bo darmowy serwer liczy każde.
+  if (route === 'GET cfd/stan' && !more) {
+    const { me, mine, table } = await game.state(
+      ticket,
+      ...known(url.searchParams),
+      count(url.searchParams.get('r'), 0),
+    )
+    // Ranking jest już gotowym tekstem.
+    const parts = [`"ja":${JSON.stringify(me ?? null)}`]
+    if (mine) parts.push('"mine":' + JSON.stringify(mine))
+    if (table) parts.push('"table":' + table)
+    return say(`{${parts}}`)
+  }
+  if (route === 'POST cfd/ruch') {
+    const body = await bodyOf(request),
+      step = commandOf(body)
+    if (!body || !step || typeof body.n !== 'string' || !/^[\w-]{8,40}$/.test(body.n))
+      return no('bledne', 400)
+    const done = await game.move(ticket, body.n, step, ...known(new Map(Object.entries(body))))
+    return say(done, done.powod === 'zaloguj' ? 401 : 200)
+  }
+  const me = ticket && (await game.me(...ticket))
   if (route === 'GET konto/' && !more) return say({ ja: me ?? null, platformy: Object.keys(keys) })
   if (!me) return no('zaloguj', 401)
 
-  if (route === 'GET cfd/rachunek' && !more) {
-    if (!me.nick || !me.rules) return no('warunki', 409)
-    const [version, closed] = ['v', 'n'].map((key) => Number(url.searchParams.get(key) ?? NaN))
-    const mine = await game.mine(me.id, ...(version >= 0 && closed >= 0 ? [version, closed] : []))
-    return say(mine ?? { same: true })
-  }
   if (route === 'GET konto/dane' && !more)
     return say(JSON.stringify(await game.dossier(me.id), null, 2), 200, {
       'Content-Disposition': 'attachment; filename="moje-dane-z-gry.json"',
@@ -179,20 +202,10 @@ export async function handle(
   if (!body) return no('bledne', 400)
   if (route === 'POST konto/nick') {
     const why = await game.name(me.id, nickOf(body.nick))
-    return why ? no(why, 409) : say({ ja: await game.me(me.id, session!) })
+    return why ? no(why, 409) : say({ ja: await game.me(...ticket) })
   }
   if (route === 'POST konto/warunki')
-    return (await game.accept(me.id, body.rules)) ? say({ ok: true }) : no('bledne', 409)
-  if (route === 'POST cfd/ruch') {
-    const n = body.n,
-      step = body.kind === 'again' ? ({ kind: 'again' } as const) : stepOf(body)
-    if (typeof n !== 'string' || !/^[\w-]{8,40}$/.test(n) || !step) return no('bledne', 400)
-    if (!me.nick || !me.rules) return no('warunki', 409)
-    const powod = await game.command(me.id, n, step),
-      [version, closed] = [body.v, body.c].map(Number)
-    const mine = await game.mine(me.id, ...(version >= 0 && closed >= 0 ? [version, closed] : []))
-    return say({ powod, mine })
-  }
+    return (await game.accept(me.id, body.rules)) ? say({ ja: await game.me(...ticket) }) : no('bledne', 409)
   return no('nie-ma', 404)
 }
 

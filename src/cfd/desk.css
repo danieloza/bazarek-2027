@@ -2069,3 +2069,34 @@ button.desk-nick:hover {
   }
   /* Na dole ekranu stoją przyciski kup i sprzedaj. */
 }
+
+/* Gra na serwerze: czekanie na rachunek i polecenia, które jeszcze się nie wykonały. */
+.desk-load {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 100svh;
+  padding: 0 24px;
+  background: var(--ink);
+  color: #faf9ff;
+  text-align: center;
+}
+.desk-load h1 {
+  font: 400 clamp(44px, 7vw, 92px) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.desk-load p {
+  max-width: 420px;
+  font-size: 17px;
+  color: #d3d1dd;
+  text-wrap: balance;
+}
+.desk-terms-top [role='alert'] {
+  margin: 0;
+  color: #ff9fb4;
+}
+.desk-mine .queued .desk-what {
+  opacity: 0.72;
+}
