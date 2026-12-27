@@ -54,6 +54,12 @@ const also: Record<string, string> = {
   WIF: 'dog wif hat',
   EIGEN: 'eigenlayer',
   BAT: 'brave',
+  SUSHI: 'sushiswap',
+  A: 'eos',
+  WIN: 'winklink',
+  S: 'fantom ftm',
+  EGLD: 'elrond',
+  CRO: 'cryptocom',
 }
 const about = new Map(
   assets.map(({ id, name, group }) => [id, plain(`${name} ${id} ${group} ${also[id] ?? ''}`)]),

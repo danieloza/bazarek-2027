@@ -66,6 +66,8 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | Zmiana rachunku w przeglądarce | rachunek prowadzi serwer, przeglądarka wysyła tylko polecenia |
 | Podanie własnej ceny albo godziny | cenę i czas bierze serwer |
 | Znajomość kursu przed grą (GPW i Xetra 15 minut, surowce 30) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
+| Granie na stojącym kursie rzadko handlowanej monety | kupno i sprzedaż po gorszym z dwóch kursów: ostatniej transakcji i środka ofert z giełdy; przy dużej różnicy serwer odmawia otwarcia (`fairPrice` w `worker/steps.ts`) |
+| Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
 | Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |
 | Granie vabank do skutku | wynik liczony od pieniędzy ze wszystkich podejść |
 | Kilka kont | jedno konto na numer z platformy, oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |

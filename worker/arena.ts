@@ -16,8 +16,8 @@ import {
 import { fold } from '../src/names'
 import { reserved } from '../src/reserved'
 import { billed, linesOf, seen, seenClosed, writer, type Book, type Line, type State } from './book'
-import { awake, pathOf, type Bar, type Path, type Price, type Source } from './prices'
-import { assetIn } from './steps'
+import { awake, pathOf, type Bar, type Middle, type Path, type Price, type Source } from './prices'
+import { assetIn, fairPrice } from './steps'
 import { tables, type Sql } from './tables'
 
 const MINUTE = 60_000
@@ -66,6 +66,7 @@ export class Arena {
   constructor(
     private sql: Sql,
     private source: Source,
+    private middle: Middle,
     private clock: () => number = Date.now,
   ) {
     for (const table of tables) sql.all(table)
@@ -329,7 +330,12 @@ export class Arena {
       if (!id) return 'brak'
       const asset = assetOf(id)
       // Kurs bierzemy dopiero po otrzymaniu polecenia, więc nikt nie zagra po cenie, która już minęła.
-      if (!(await this.roll([asset])).has(id)) return 'gielda'
+      const trade = !asset.market && (step.kind === 'open' || step.kind === 'close') && step,
+        [done, middle] = await Promise.all([
+          this.roll([asset]),
+          trade ? this.middle(asset).catch(() => undefined) : undefined,
+        ])
+      if (!done.has(id) || (trade && !middle)) return 'gielda'
       if (!this.player(player)) return 'brak'
       // Rozliczenie ceny już zrobiło wszystko, co było do zrobienia.
       if (step.kind === 'check') return
@@ -341,7 +347,12 @@ export class Arena {
         return 'limit'
       const { price, at } = this.known.get(id)!,
         pen = writer(book)
-      if (!asset.market) return pen.carry(step, price, at) ?? finish(pen)
+      if (!asset.market) {
+        const fair = trade && middle ? fairPrice(trade, account, price, middle) : price
+        // Pozycję wycenia ostatnia transakcja. Przy dużej różnicy nowa pozycja od razu straciłaby sporą część wkładu.
+        if (step.kind === 'open' && Math.abs(fair / price - 1) * step.order.lever > 0.25) return 'stoi'
+        return pen.carry(step, fair, at) ?? finish(pen)
+      }
       // Kurs z giełdy dociera z opóźnieniem, a prawdziwy gracz mógłby go już znać. Polecenie czeka więc na pierwszą
       // cenę, która powstała po kliknięciu.
       const due = now + lagOf(asset),

@@ -1025,6 +1025,13 @@
   font-weight: 700;
   letter-spacing: -0.015em;
 }
+.desk-field > span:first-child small {
+  margin-left: calc(6 * var(--u));
+  color: inherit;
+  font-size: calc(11.5 * var(--u));
+  font-weight: 600;
+  opacity: 0.78;
+}
 /* Kwota do wpisania. Dolar stoi tuż za liczbą, jak w każdej innej kwocie w grze. */
 .desk-stake {
   display: flex;
@@ -1115,6 +1122,10 @@
 .desk-chips button:not([aria-pressed='true']):hover,
 .desk-pick button:not([aria-pressed='true']):hover {
   background: #ffffffc4;
+}
+.desk-pick button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
 }
 .desk-chips [aria-pressed='true'],
 .desk-pick [aria-pressed='true'] {

@@ -1,7 +1,7 @@
 import {
   closePosition,
   guardPosition,
-  LEVERS,
+  leversOf,
   openPosition,
   placeOrder,
   shiftOrder,
@@ -31,17 +31,17 @@ function optional(raw: Raw, key: string, from: number, to: number, bad: () => vo
   return value
 }
 function orderOf(raw: unknown): Order | undefined {
-  if (!isRaw(raw) || typeof raw.asset !== 'string' || !assetOf(raw.asset) || typeof raw.long !== 'boolean')
-    return
+  const asset = isRaw(raw) && typeof raw.asset === 'string' && assetOf(raw.asset)
+  if (!isRaw(raw) || !asset || typeof raw.long !== 'boolean') return
   const stake = number(raw.stake, 0, 1e12),
-    lever = LEVERS.find((n) => n === raw.lever)
+    lever = leversOf(asset).find((n) => n === raw.lever)
   let wrong = false
   const bad = () => void (wrong = true)
   const sl = optional(raw, 'sl', -0.99, -0.001, bad),
     tp = optional(raw, 'tp', 0.001, 1000, bad),
     trail = optional(raw, 'trail', 0.01, 1, bad)
   if (stake === undefined || !lever || wrong) return
-  return { asset: raw.asset, long: raw.long, stake, lever, sl, tp, trail }
+  return { asset: asset.id, long: raw.long, stake, lever, sl, tp, trail }
 }
 export function stepOf(raw: unknown): Step | undefined {
   if (!isRaw(raw)) return
@@ -92,6 +92,18 @@ export function assetIn(
 ) {
   if ('order' in step) return step.order.asset
   return (open.find(({ id }) => id === step.id) ?? orders.find(({ id }) => id === step.id))?.asset
+}
+
+// Kurs, po którym gracz kupuje albo sprzedaje kryptowalutę: gorszy dla niego z dwóch, ostatniej transakcji i środka ofert.
+// Rzadko handlowana moneta potrafi stać kilka minut, gdy rynek już odjechał, a bez tego dałoby się na tym zarobić.
+export function fairPrice(
+  step: Extract<Step, { kind: 'open' | 'close' }>,
+  { open }: Pick<Account, 'open'>,
+  last: number,
+  middle: number,
+) {
+  const buys = step.kind === 'open' ? step.order.long : !open.find(({ id }) => id === step.id)?.long
+  return buys ? Math.max(last, middle) : Math.min(last, middle)
 }
 
 // Wykonuje polecenie po podanym kursie. Zwraca nowy rachunek albo powód odmowy.

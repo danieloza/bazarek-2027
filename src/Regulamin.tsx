@@ -61,10 +61,11 @@ const rules: Section[] = [
       'Runda trwa miesiąc według czasu w Polsce. Każdy zaczyna ją z 10 000 $ na niby. Tych pieniędzy nie da się kupić, wypłacić ani wymienić.',
       'Dźwignia mnoży zysk i stratę. Gdy pozycja straci cały wkład, gra zamyka ją sama.',
       'Każda pozycja płaci spread przy otwarciu i zamknięciu oraz koszt za każdą noc: 0,05% kwoty, którą obracasz, na krypto i 0,02% na reszcie.',
+      'Spread zależy od instrumentu: od 0,02% do 1%. Rzadziej handlowane kryptowaluty mają szerszy spread i niższą najwyższą dźwignię. Koszt widać w zleceniu, zanim otworzysz pozycję.',
       'Kto wyzeruje rachunek, może zacząć nowe podejście z kolejnymi 10 000 $. Wynik liczy się wtedy od pieniędzy ze wszystkich podejść.',
       ...(live
         ? [
-            'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz po cenie z chwili, w której polecenie do niego dotarło, a resztę po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
+            'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Resztę kupujesz i sprzedajesz po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
             'Stop lossy, take profity, margin calle i zlecenia serwer sprawdza co minutę na podstawie świec minutowych, także gdy strona jest zamknięta.',
             'Nagród za miejsce w rankingu nie ma.',
           ]

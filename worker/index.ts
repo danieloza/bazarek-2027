@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Arena } from './arena'
-import { sourceFrom } from './prices'
+import { middleFrom, sourceFrom } from './prices'
 import { handle, type Settings } from './router'
 import type { Value } from './tables'
 
@@ -19,6 +19,7 @@ export class Gra extends DurableObject<Env> {
         atomic: (job) => storage.transactionSync(job),
       },
       sourceFrom(env.DANE + 'market-prices', env.KRAKEN),
+      middleFrom(env.KRAKEN),
     )
   }
   // Router woła metody gry po nazwie. Listę dozwolonych nazw pilnuje typ Game.

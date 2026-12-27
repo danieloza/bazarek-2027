@@ -200,6 +200,7 @@ const why: Record<Refusal | 'zaloguj' | 'cisza', string> = {
   zamkniete: 'Giełda była już zamknięta.',
   pozniej: 'Sesja dopiero co się skończyła. Spróbuj za kilka minut.',
   gielda: 'Serwer gry nie dostał kursu z giełdy. Spróbuj za chwilę.',
+  stoi: 'Rynek odjechał od kursu z ekranu. Poczekaj na następną transakcję albo weź mniejszą dźwignię.',
   brak: 'Tej pozycji albo zlecenia już nie ma.',
   limit: 'Za dużo pozycji, zleceń albo poleceń naraz.',
   bledne: 'Serwer gry nie zrozumiał polecenia. Odśwież stronę.',

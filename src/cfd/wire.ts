@@ -27,6 +27,7 @@ export type Refusal =
   | 'zamkniete' // giełda jest zamknięta
   | 'pozniej' // sesja właśnie się skończyła, a ostatnie kursy jeszcze nie dotarły
   | 'gielda' // źródło kursów nie odpowiada
+  | 'stoi' // ostatnia transakcja jest daleko od obecnych ofert
   | 'brak' // nie ma już takiej pozycji ani zlecenia
   | 'limit' // za dużo pozycji, zleceń albo poleceń naraz
   | 'bledne' // tego polecenia serwer nie rozumie

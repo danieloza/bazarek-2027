@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ChevronsUp, TrendingDown, TrendingUp } from 'lucide-react'
 import { atPart, entryOf, kindOf, nudge, part, whole, type Deal } from './deal'
 import { amount, dollars, lever as times, quote, share } from './format'
-import { handy, LEAST, LEVERS, nightOf } from './ledger'
+import { handy, LEAST, LEVERS, leversOf, nightOf } from './ledger'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
 
@@ -17,13 +17,14 @@ const around = (list: (number | undefined)[], value?: number) => {
   return list.map((item) => (item === near ? value : item))
 }
 
-function Pick<T>({
+function Pick<T extends number | undefined>({
   title,
   list,
   value,
   text,
   pick,
   row,
+  most,
   children,
 }: {
   title: string
@@ -33,14 +34,25 @@ function Pick<T>({
   pick: (item: T) => void
   // Podpis w jednej linii z przyciskami.
   row?: boolean
+  // Najwyższa pozycja z listy, którą można wybrać.
+  most?: T
   children?: ReactNode
 }) {
   return (
     <div className={'desk-field' + (row ? ' row' : '')} role="group" aria-label={title}>
-      <span>{title}</span>
+      <span>
+        {title}
+        {most !== undefined && <small>do {text(most)}, bo spread jest tu szeroki</small>}
+      </span>
       <div className="desk-pick">
         {list.map((item) => (
-          <button type="button" key={text(item)} aria-pressed={item === value} onClick={() => pick(item)}>
+          <button
+            type="button"
+            key={text(item)}
+            aria-pressed={item === value}
+            disabled={most !== undefined && item! > most}
+            onClick={() => pick(item)}
+          >
             {text(item)}
           </button>
         ))}
@@ -53,7 +65,8 @@ function Pick<T>({
 // Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko da się wyklikać, a wkład też wpisać.
 export function Ticket({ deal }: { deal: Deal }) {
   const { asset, price, live, closed, asleep, later, cash, draft, change, aim, target, open, place } = deal
-  const { long, lever } = draft
+  const { long, lever } = draft,
+    levers = leversOf(asset)
   const money = useStake(deal),
     { stake, wrong } = money
   const entry = entryOf(deal),
@@ -123,7 +136,14 @@ export function Ticket({ deal }: { deal: Deal }) {
             </button>
           </div>
         </fieldset>
-        <Pick title="Dźwignia" list={LEVERS} value={lever} text={times} pick={(n) => change({ lever: n })} />
+        <Pick
+          title="Dźwignia"
+          list={LEVERS}
+          value={lever}
+          most={levers.length < LEVERS.length ? levers[levers.length - 1] : undefined}
+          text={times}
+          pick={(n) => change({ lever: n })}
+        />
       </div>
       <div className="desk-half">
         <Pick

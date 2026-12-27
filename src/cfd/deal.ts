@@ -3,7 +3,7 @@ import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
 import { lagOf, markets, nextOpen } from './hours'
-import { entryFor, levelFor, type Order } from './ledger'
+import { entryFor, levelFor, leversOf, type Order } from './ledger'
 import { assetOf, type Asset } from './market'
 
 // To, czego wykres, zlecenie i lista pozycji potrzebują od gry. Trening na historii daje im to samo, tylko bez
@@ -102,11 +102,13 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
   const [aim, setAim] = useState<{ asset: string; price: number } | null>(null)
   const dealOf = (id: string): Deal => {
     const asset = assetOf(id),
+      // Wybrana dźwignia zostaje w pamięci, a tu działa najwyższa dozwolona na tym instrumencie.
+      own = { ...draft, lever: Math.min(draft.lever, Math.max(...leversOf(asset))) },
       { account } = view,
       { price, open } = view.quotes.get(id)!,
       closed = whyClosed(asset, view)
     return {
-      ...{ asset, price, closed, draft },
+      ...{ asset, price, closed, draft: own },
       asleep: !open,
       later: view.server && asset.market ? laterOf(asset) : '',
       live: !closed && !view.waiting.has(id),
@@ -120,10 +122,10 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
         }),
       aim: aim?.asset === id ? aim.price : null,
       target: (price) => setAim(price === null ? null : { asset: id, price }),
-      open: (long) => desk.open({ ...draft, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
+      open: (long) => desk.open({ ...own, long, asset: id, stake: Math.min(draft.stake, account.cash) }),
       place: () => {
         if (!aim) return
-        desk.place({ ...draft, asset: id, stake: Math.min(draft.stake, account.cash) }, aim.price)
+        desk.place({ ...own, asset: id, stake: Math.min(draft.stake, account.cash) }, aim.price)
         setAim(null)
         placed()
       },

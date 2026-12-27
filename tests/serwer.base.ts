@@ -1,6 +1,6 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite'
 import { Arena } from '../worker/arena'
-import type { Source } from '../worker/prices'
+import type { Middle, Source } from '../worker/prices'
 import type { Sql, Value } from '../worker/tables'
 import { isOpen, lagOf, stretch } from '../src/cfd/hours'
 import { LEVERS, type Order } from '../src/cfd/ledger'
@@ -41,7 +41,7 @@ export function memory(): Sql {
 // Świat z własnym zegarem i giełdą. Cena zmienia się tylko wtedy, gdy każe test, a świece powstają z tych zmian
 // tak jak na prawdziwej giełdzie. Kursy z giełd akcji przychodzą z opóźnieniem.
 export function world({ now = TUESDAY, sql = memory(), first = {} as Record<string, number> } = {}) {
-  const market = { now, works: true, asked: 0, slow: 0 }
+  const market = { now, works: true, asked: 0, slow: 0, offers: true }
   const log = new Map<string, [number, number][]>()
   const ticks = (id: string) => {
     if (!log.has(id)) log.set(id, [[0, first[id] ?? 100]])
@@ -76,7 +76,13 @@ export function world({ now = TUESDAY, sql = memory(), first = {} as Record<stri
     }
     return made.slice(-720)
   }
-  const arena = new Arena(sql, source, () => market.now)
+  // Środek między ofertami. Zwykle leży tam, gdzie ostatnia transakcja, chyba że test go przesunie.
+  const offers = new Map<string, number>()
+  const middle: Middle = async ({ id }) => {
+    if (!market.offers) throw Error('cisza')
+    return offers.get(id) ?? ticks(id).at(-1)![1]
+  }
+  const arena = new Arena(sql, source, middle, () => market.now)
   let serial = 0
   return {
     arena,
@@ -84,6 +90,8 @@ export function world({ now = TUESDAY, sql = memory(), first = {} as Record<stri
     source,
     sql,
     price: (id: string, price: number) => void ticks(id).push([market.now, price]),
+    // Oferty kupna i sprzedaży odjechały, a nikt jeszcze nie zawarł transakcji.
+    offer: (id: string, price: number) => void offers.set(id, price),
     wait: (ms: number) => void (market.now += ms),
     // Mija czas, a serwer co minutę robi swoje.
     async run(ms: number) {

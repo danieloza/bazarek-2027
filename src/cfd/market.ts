@@ -19,12 +19,12 @@ export type Asset = {
   // Wszystko inne ma swój rynek i jego godziny.
   market?: Market
 }
-const crypto = ([id, name, digits, pair = id + '/USD']: (typeof coins)[number]): Asset => ({
+const crypto = ([id, name, digits, spread = 0.06, pair = id + '/USD']: (typeof coins)[number]): Asset => ({
   ...{ id, name, digits, pair },
   group: 'Krypto',
   icon: 'crypto:' + id,
   unit: '$',
-  spread: 0.0006,
+  spread: spread / 100,
 })
 const made =
   (group: Group, spread: number, market: Market) =>

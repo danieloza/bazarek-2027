@@ -8,6 +8,9 @@ export const START = 10_000
 // Najmniejszy wkład. Kto ma mniej i nie ma otwartej pozycji, ten wyzerował rachunek.
 export const LEAST = 10
 export const LEVERS = [1, 2, 5, 10, 20, 50, 100]
+// Dźwignie do wyboru na tym instrumencie. Sam spread nie może zabrać więcej niż dziesiątej części wkładu, więc rzadko
+// handlowane monety mają niższą granicę.
+export const leversOf = ({ spread }: Pick<Asset, 'spread'>) => LEVERS.filter((n) => n * spread < 0.1001)
 // Trzymanie pozycji przez noc kosztuje tyle kwoty, którą obraca. Krypto jest droższe, jak u prawdziwych brokerów.
 export const nightOf = ({ pair }: Pick<Asset, 'pair'>) => (pair ? 0.0005 : 0.0002)
 // Następna i poprzednia okrągła kwota wkładu, dla przycisków plus i minus. Krok rośnie razem z kwotą: od tysiąca

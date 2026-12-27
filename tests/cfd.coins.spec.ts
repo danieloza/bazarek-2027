@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { assets } from '../src/cfd/market'
+import { leversOf } from '../src/cfd/ledger'
+import { assetOf, assets } from '../src/cfd/market'
 import { expect, pokaz, test } from './base'
 import { choose, exchange, join, list, mine, quick, ticket } from './cfd.base'
 
@@ -11,9 +12,9 @@ test('każda kryptowaluta ma parę na giełdzie, ikonę i własny skrót', () =>
     crypto: [string, string, number][]
   }
   const icons = new Map(crypto.map(([symbol, , icon]) => ['crypto:' + symbol, icon]))
-  expect(coins.length).toBeGreaterThan(90)
+  expect(coins.length).toBeGreaterThan(240)
   for (const { id, name, icon, pair, digits } of coins) {
-    expect(pair, id).toMatch(/^[A-Z]+\/USD$/)
+    expect(pair, id).toMatch(/^[A-Z0-9]+\/USD$/)
     expect(icons.get(icon), `ikona ${id}`).toBeGreaterThanOrEqual(0)
     expect(name.length, id).toBeGreaterThan(1)
     expect(digits, id).toBeLessThan(10)
@@ -23,6 +24,48 @@ test('każda kryptowaluta ma parę na giełdzie, ikonę i własny skrót', () =>
   // Nazwa ani skrót nie mylą się też z niczym spoza krypto.
   expect(new Set(assets.map((asset) => asset.id)).size).toBe(assets.length)
   expect(new Set(assets.map((asset) => asset.name)).size).toBe(assets.length)
+})
+
+test('spread nie zjada więcej niż dziesiątej części wkładu, bo dźwignia ma granicę', () => {
+  for (const asset of assets) {
+    const levers = leversOf(asset),
+      top = levers[levers.length - 1]
+    expect(top * asset.spread, asset.id).toBeLessThanOrEqual(0.1 + 1e-9)
+    expect(top, asset.id).toBeGreaterThanOrEqual(10)
+    if (!asset.pair) expect(top, asset.id).toBe(100)
+  }
+  const top = (id: string) => leversOf(assetOf(id)).at(-1)
+  expect([top('BTC'), top('ETH'), top('SUSHI')]).toEqual([100, 100, 20])
+})
+
+test('na monecie z szerokim spreadem najwyższa dźwignia jest niższa, a po powrocie wraca ta wybrana', async ({
+  page,
+  context,
+}) => {
+  await exchange(context)
+  await join(page)
+  const levers = ticket(page).getByRole('group', { name: 'Dźwignia' }),
+    find = list(page).getByRole('searchbox', { name: 'Szukaj instrumentu' })
+  await levers.getByRole('button', { name: '×100' }).click()
+  await find.fill('sushi')
+  await find.press('Enter')
+  await expect(page.locator('#desk-asset')).toHaveText('Sushi')
+  await expect(levers.getByRole('button', { name: '×20', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  for (const name of ['×50', '×100']) await expect(levers.getByRole('button', { name })).toBeDisabled()
+  await expect(levers).toContainText('do ×20')
+  await expect(quick(page).getByRole('button', { name: 'Dźwignia: więcej' })).toBeDisabled()
+  await expect(ticket(page)).toContainText('Wejście kosztuje 100 $ spreadu')
+  await ticket(page)
+    .getByRole('button', { name: /^Kup ×20/ })
+    .click()
+  await expect(mine(page).getByRole('listitem')).toContainText('Long ×20')
+  await find.fill('')
+  await choose(page, /^Bitcoin/)
+  await expect(levers.getByRole('button', { name: '×100' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(levers).not.toContainText('do ×')
 })
 
 test('Trona i Monero widać od razu, a przycisk pokazuje wszystkie kryptowaluty z kursami', async ({
@@ -67,6 +110,8 @@ test('kryptowalutę spoza krótkiej listy znajdziesz, kupisz i dalej masz ją po
     ['toncoin', 'Gram'],
     ['ripple', 'XRP'],
     ['ltc', 'Litecoin'],
+    ['sushiswap', 'Sushi'],
+    ['eos', 'Vaulta'],
   ]) {
     await find.fill(word)
     await expect(rows, word).toHaveCount(1)

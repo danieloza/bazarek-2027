@@ -1,6 +1,6 @@
 import { isOpen, lagOf, stretch } from '../src/cfd/hours'
 import type { Asset, Candle, Span } from '../src/cfd/market'
-import { krakenCandles, stepFor } from '../src/cfd/ohlc'
+import { API, codeOf, krakenCandles, stepFor } from '../src/cfd/ohlc'
 
 const MINUTE = 60_000
 // Odcinek drogi ceny. Zawsze zna pierwszą cenę, więc poziom, który cena przeskoczyła, wykonuje się po niej.
@@ -10,6 +10,8 @@ export type Bar = Span & { open: number; close: number }
 export type Price = { price: number; at: number; minute: number; high: number; low: number }
 export type Path = { bars: Bar[]; next: Price }
 export type Source = (asset: Asset, step: number, from: number) => Promise<Candle[]>
+// Środek między najlepszą ofertą kupna i sprzedaży kryptowaluty, bez czekania na transakcję.
+export type Middle = (asset: Asset) => Promise<number>
 
 // Droga ceny od ostatniego rozliczenia do teraz. Bez last oddaje sam bieżący kurs.
 export async function pathOf(source: Source, asset: Asset, last: Price | undefined, clock: () => number) {
@@ -67,4 +69,16 @@ export const sourceFrom =
     if (!answer.ok) throw Error('Źródło kursów nie odpowiada')
     const { candles } = (await answer.json()) as { candles: [number, number, number, number, number][] }
     return candles.map(([t, o, h, l, c]) => ({ t, o, h, l, c }))
+  }
+export const middleFrom =
+  (kraken?: string): Middle =>
+  async ({ pair }) => {
+    const answer = await fetch(`${kraken || API}Ticker?pair=${codeOf(pair!)}`, {
+        signal: AbortSignal.timeout(9000),
+      }),
+      { result = {} } = (await answer.json()) as { result?: Record<string, { a: [string]; b: [string] }> },
+      [offers] = Object.values(result),
+      middle = (Number(offers?.a[0]) + Number(offers?.b[0])) / 2
+    if (!(middle > 0)) throw Error('Giełda nie podała ofert.')
+    return middle
   }

@@ -1,15 +1,15 @@
 import type { Candle } from './market'
 
 // Historia z publicznego API Krakena, ta sama dla przeglądarki i dla serwera gry.
-const API = 'https://api.kraken.com/0/public/OHLC'
+export const API = 'https://api.kraken.com/0/public/'
 // Sekundy, otwarcie, najwyżej, najniżej i zamknięcie.
 type Raw = [number, string, string, string, string]
+// W publicznym API bitcoin i dogecoin mają na tej giełdzie starsze skróty.
+export const codeOf = (pair: string) => pair.replace('BTC', 'XBT').replace(/^DOGE/, 'XDG').replace('/', '')
 // Świece od chwili from do teraz. step w sekundach. Giełda oddaje najwyżej 720 ostatnich.
 export async function krakenCandles(pair: string, step: number, from: number, api = API): Promise<Candle[]> {
-  // W historii bitcoin i dogecoin mają na tej giełdzie starsze skróty.
-  const name = pair.replace('BTC', 'XBT').replace('DOGE', 'XDG').replace('/', ''),
-    since = Math.floor(from / 1000 / step) * step - 1
-  const answer = await fetch(`${api}?pair=${name}&interval=${step / 60}&since=${since}`, {
+  const since = Math.floor(from / 1000 / step) * step - 1
+  const answer = await fetch(`${api}OHLC?pair=${codeOf(pair)}&interval=${step / 60}&since=${since}`, {
     signal: AbortSignal.timeout(9000),
   })
   const { result = {} } = (await answer.json()) as { result?: Record<string, Raw[] | number> }
