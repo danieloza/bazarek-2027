@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
 import { Writable } from 'node:stream'
@@ -25,13 +26,13 @@ const stop = (text) => {
   console.error(text)
   process.exit(1)
 }
-function run(command, { input, quiet = false } = {}) {
+function run(command, { input, env } = {}) {
   const done = spawnSync(command, {
     ...{ cwd: path.join(root, 'worker'), shell: true, encoding: 'utf8', input },
-    stdio: [input === undefined ? 'inherit' : 'pipe', quiet ? 'pipe' : 'inherit', 'inherit'],
+    env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', ...env },
+    stdio: [input === undefined ? 'inherit' : 'pipe', 'inherit', 'inherit'],
   })
   if (done.status) stop('Polecenie nie powiodło się: ' + command)
-  return done.stdout ?? ''
 }
 // Klucze idą do Cloudflare przez wejście programu, więc nie zostają ani w historii poleceń, ani na dysku.
 const send = (secrets) => run(tool + ' secret bulk', { input: JSON.stringify(secrets) })
@@ -73,15 +74,22 @@ async function ask(route, method = 'GET') {
 
 const [what, which] = process.argv.slice(2)
 if (what === 'wdroz') {
-  run('npm run build:serwer', {})
-  const text = run(tool + ' deploy', { quiet: true })
-  console.log(text)
-  const adres = /https:\/\/[\w.-]+\.workers\.dev/.exec(text)?.[0]
-  if (adres) {
-    keep({ adres })
-    console.log('Adresy powrotu do wpisania na platformach:')
-    for (const door of ['discord', 'twitch', 'kick', 'youtube']) console.log(`  ${adres}/api/powrot/${door}`)
-  }
+  run('npm run build:serwer')
+  // Przy pierwszym razie Cloudflare pyta w terminalu o nazwę subdomeny. Adres strony zapisuje do pliku.
+  const report = path.join(os.tmpdir(), `wdrozenie-${process.pid}.ndjson`)
+  run(tool + ' deploy', { env: { WRANGLER_OUTPUT_FILE_PATH: report } })
+  const lines = fs.existsSync(report) ? fs.readFileSync(report, 'utf8').trim().split('\n') : []
+  fs.rmSync(report, { force: true })
+  const host = lines
+    .map((line) => JSON.parse(line))
+    .flatMap(({ type, targets }) => (type === 'deploy' && targets) || [])
+    .map((target) => target.replace(/^https:\/\//, ''))
+    .find((target) => /^[\w.-]+\.workers\.dev$/.test(target))
+  if (!host) stop('Nie widzę adresu strony. Sprawdź komunikaty wyżej i uruchom wdrożenie jeszcze raz.')
+  const adres = 'https://' + host
+  keep({ adres })
+  console.log(`\nStrona: ${adres}\nAdresy powrotu do wpisania na platformach:`)
+  for (const door of ['discord', 'twitch', 'kick', 'youtube']) console.log(`  ${adres}/api/powrot/${door}`)
 } else if (what === 'klucze' && !which) {
   // Nowy sekret sesji wylogowałby wszystkich, a skróty usuniętych kont przestałyby działać.
   if (kept.haslo) stop('Te klucze już są. Żeby zrobić nowe, usuń „haslo” z worker/.nadzor.json.')
