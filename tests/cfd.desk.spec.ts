@@ -268,6 +268,8 @@ test('powiadomienia można wyłączyć w całości albo po jednym rodzaju', asyn
   await expect(bell).toHaveAccessibleName('Powiadomienia')
   await expect(box.getByRole('listitem')).toHaveCount(1)
 
+  const settings = box.getByRole('button', { name: 'Ustawienia powiadomień' })
+  await settings.click()
   await box.getByRole('switch', { name: 'Zlecenia i pozycje' }).click()
   await page.keyboard.press('Escape')
   await buy.click()
@@ -278,10 +280,12 @@ test('powiadomienia można wyłączyć w całości albo po jednym rodzaju', asyn
   await bell.click()
   await expect(box.getByRole('listitem')).toHaveCount(2)
 
+  await settings.click()
   await box.getByRole('switch', { name: 'Powiadomienia na ekranie' }).click()
   await expect(box.getByRole('switch', { name: 'Alarmy cenowe' })).toBeDisabled()
   await page.reload()
   await bell.click()
+  await settings.click()
   await expect(box.getByRole('switch', { name: 'Powiadomienia na ekranie' })).toHaveAttribute(
     'aria-checked',
     'false',

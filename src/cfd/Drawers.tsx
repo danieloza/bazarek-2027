@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Eye, EyeOff, Minus, Plus, TrendingDown, TrendingUp, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Minus,
+  Plus,
+  SlidersHorizontal,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react'
 import { amount, date, quote, share, when } from './format'
 import { nudge } from './deal'
 import type { Desk, View } from './engine'
@@ -15,11 +25,16 @@ import type { Drawer } from './Rail'
 // Panel wysuwany obok bocznego paska, a na telefonie od dołu.
 export function Sheet({
   name,
+  title = name,
+  tool,
   goal,
   close,
   children,
 }: {
   name: string
+  title?: string
+  // Przycisk obok zamykania.
+  tool?: ReactNode
   // Przycisk, który go otworzył.
   goal: Drawer
   close: () => void
@@ -40,7 +55,8 @@ export function Sheet({
   return (
     <section className="desk-sheet" role="dialog" aria-label={name} tabIndex={-1} ref={box}>
       <header>
-        <h2>{name}</h2>
+        <h2>{title}</h2>
+        {tool}
         <button type="button" aria-label={`Zamknij: ${name}`} onClick={close}>
           <X />
         </button>
@@ -176,28 +192,37 @@ export function News({
   box,
   pick,
   now,
+  close,
 }: {
   notices: Notices
   box: Box
   pick: (id: string) => void
   now: number
+  close: () => void
 }) {
+  const [setup, setSetup] = useState(false)
   // Otwarcie listy znaczy, że wszystko jest przeczytane. Kropki przy nowych zostają do zamknięcia.
   const [seen] = useState(box.read)
   useEffect(() => notices.read(), [notices, box.list.length])
+  const turn = setup ? 'Wróć do powiadomień' : 'Ustawienia powiadomień'
   return (
-    <>
-      <Switches {...{ notices, box }} />
-      <div className="desk-both-ways">
-        <h3>Ostatnie</h3>
-        {box.list.length > 0 && (
-          <button type="button" className="desk-link" onClick={notices.clear}>
-            <Check /> Wyczyść
-          </button>
-        )}
-      </div>
-      <Feed {...{ box, seen, now, pick }} />
-    </>
+    <Sheet
+      name="Powiadomienia"
+      title={setup ? 'Ustawienia' : undefined}
+      goal="news"
+      close={close}
+      tool={
+        <button type="button" aria-label={turn} title={turn} onClick={() => setSetup(!setup)}>
+          {setup ? <ArrowLeft /> : <SlidersHorizontal />}
+        </button>
+      }
+    >
+      {setup ? (
+        <Switches {...{ notices, box }} />
+      ) : (
+        <Feed {...{ box, seen, now, pick }} clear={notices.clear} />
+      )}
+    </Sheet>
   )
 }
 

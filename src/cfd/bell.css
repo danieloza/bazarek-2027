@@ -6,6 +6,8 @@
   --on-up: #101015;
   --down: #ffa1d6;
   --pane: #1b1a23;
+  --behind: #1b1a23;
+  --dim: #26252f;
   --icon: 30px;
   position: fixed;
   inset: 0 auto auto 0;
@@ -96,10 +98,6 @@
 }
 .cfd-box header + .cfd-box-body {
   padding-top: 10px;
-}
-.cfd-box .desk-switches {
-  margin: 0;
-  background: #26252f;
 }
 .cfd-lots {
   margin-bottom: 8px;

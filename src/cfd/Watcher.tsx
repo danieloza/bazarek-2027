@@ -1,33 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  Bell,
-  BellRing,
-  ChartCandlestick,
-  Store,
-  TrendingUp,
-  TriangleAlert,
-  Trophy,
-  Wifi,
-  X,
-} from 'lucide-react'
+import { TrendingUp, X } from 'lucide-react'
 import { GlassNotification, GlassNotificationStack } from '../components/ui/glass-notification'
 import { deskOf } from './engine'
 import { ago } from './format'
-import { Sign } from './Icon'
+import { Sign, topicIcons } from './Icon'
 import { assetOf } from './market'
-import { announce, noticesOf, topics, type Notice, type Topic } from './notices'
+import { announce, noticesOf, textOf, topics, type Notice } from './notices'
 import './watcher.css'
 
-const icons: Record<Topic, typeof Bell> = {
-  trade: ChartCandlestick,
-  risk: TriangleAlert,
-  alert: BellRing,
-  market: Store,
-  link: Wifi,
-  rank: Trophy,
-}
-const iconOf = ({ topic, tone }: Notice) => (topic === 'risk' && tone === 'good' ? TrendingUp : icons[topic])
+const iconOf = ({ topic, tone }: Notice) =>
+  topic === 'risk' && tone === 'good' ? TrendingUp : topicIcons[topic]
 
 function Note({
   notice,
@@ -74,7 +57,7 @@ function Note({
         </button>
       }
     >
-      {notice.text}
+      {textOf(notice)}
     </GlassNotification>
   )
 }

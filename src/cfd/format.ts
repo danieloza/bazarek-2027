@@ -29,7 +29,7 @@ const months = new Intl.DateTimeFormat('pl-PL', { month: 'long', timeZone: zone 
 const briefs = new Intl.DateTimeFormat('pl-PL', { month: 'short', timeZone: zone })
 // Dzień w Polsce jako liczba, żeby dało się liczyć różnicę dni.
 const plain = new Intl.DateTimeFormat('en-CA', { timeZone: zone })
-const dayNumber = (t: number) => Date.parse(plain.format(t)) / 864e5
+export const dayNumber = (t: number) => Date.parse(plain.format(t)) / 864e5
 const weekdays = [
   'w niedzielę',
   'w poniedziałek',
@@ -60,6 +60,21 @@ export function ago(ms: number) {
   if (minutes < 1) return 'teraz'
   if (minutes < 60) return `${minutes} min temu`
   return minutes < 1440 ? `${Math.floor(minutes / 60)} godz. temu` : `${Math.floor(minutes / 1440)} d. temu`
+}
+// To samo na liście, gdzie dzień jest już w nagłówku. Bez nagłówka stoi przy godzinie, jeśli to nie dziś.
+export function lately(t: number, now: number, bare: boolean) {
+  const minutes = Math.floor((now - t) / 60_000)
+  return minutes < 1
+    ? 'teraz'
+    : minutes < 60
+      ? `${minutes} min`
+      : bare
+        ? soon(t, now)
+        : clock(t).replace(/^0/, '')
+}
+export function dayName(t: number, now: number) {
+  const far = dayNumber(now) - dayNumber(t)
+  return far < 1 ? 'Dzisiaj' : far === 1 ? 'Wczoraj' : dates.format(t)
 }
 export const clock = (t: number) => hours.format(t)
 export const day = (t: number) => days.format(t)

@@ -116,7 +116,7 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
             )}
           </ul>
         )}
-        <Feed {...{ box, seen }} now={Date.now()} pick={go} other={go} />
+        <Feed {...{ box, seen }} now={Date.now()} pick={go} other={go} clear={notices.clear} />
       </div>
       <button type="button" className="cfd-box-go" onClick={() => go()}>
         Wróć do gry <ArrowRight />

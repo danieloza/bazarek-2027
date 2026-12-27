@@ -1,21 +1,26 @@
-import { useState, type ReactNode } from 'react'
-import { Bell, BellOff } from 'lucide-react'
-import { ago } from './format'
-import { Sign } from './Icon'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Bell, BellOff, Eraser, MonitorUp } from 'lucide-react'
+import { calm } from '../glide'
+import { dayName, dayNumber, gain, lately } from './format'
+import { Sign, topicIcons, TopicTile } from './Icon'
 import { assetOf } from './market'
-import { announce, topics, type Box, type Notices, type Topic } from './notices'
+import { announce, topics, type Box, type Notice, type Notices, type Topic } from './notices'
 import './news.css'
 
 export function Switch({
   name,
   icon,
+  className = '',
+  topic,
   on,
   disabled,
   flip,
 }: {
   name: string
-  // Ma ją tylko główny przełącznik.
+  // Znak przed nazwą.
   icon?: ReactNode
+  className?: string
+  topic?: Topic
   on: boolean
   disabled?: boolean
   flip: () => void
@@ -23,8 +28,9 @@ export function Switch({
   return (
     <button
       type="button"
-      className={'desk-switch' + (icon ? ' main' : '')}
+      className={'desk-switch ' + className}
       role="switch"
+      data-topic={topic}
       aria-checked={on}
       disabled={disabled}
       onClick={flip}
@@ -59,6 +65,8 @@ function Far({ notices, box }: { notices: Notices; box: Box }) {
     <>
       <Switch
         name="Na pulpicie, gdy karta jest schowana"
+        className="line"
+        icon={<MonitorUp />}
         on={on}
         disabled={!box.on}
         flip={() => void flip()}
@@ -75,31 +83,85 @@ export function Switches({ notices, box }: { notices: Notices; box: Box }) {
     <div className="desk-switches">
       <Switch
         name="Powiadomienia na ekranie"
+        className="line main"
         icon={box.on ? <Bell /> : <BellOff />}
         on={box.on}
         flip={() => notices.flip()}
       />
-      {names.map(([topic, name]) => (
-        <Switch
-          key={topic}
-          name={name}
-          on={box.on && !box.off.includes(topic)}
-          disabled={!box.on}
-          flip={() => notices.flip(topic)}
-        />
-      ))}
+      <div>
+        {names.map(([topic, name]) => {
+          const Icon = topicIcons[topic]
+          return (
+            <Switch
+              key={topic}
+              {...{ name, topic }}
+              className="tile"
+              icon={<Icon />}
+              on={box.on && !box.off.includes(topic)}
+              disabled={!box.on}
+              flip={() => notices.flip(topic)}
+            />
+          )
+        })}
+      </div>
       <Far {...{ notices, box }} />
     </div>
   )
 }
 
-// Ostatnie zdarzenia. seen to chwila, do której gracz już czytał, więc nowsze mają kropkę.
+// Najpierw to, czego gracz jeszcze nie widział, a potem dzień po dniu, od najnowszego.
+function groupsOf(list: Notice[], seen: number, now: number) {
+  const fresh = list.filter((notice) => notice.got > seen),
+    days = new Map<number, Notice[]>()
+  for (const notice of list.filter((notice) => notice.got <= seen).sort((a, b) => b.t - a.t)) {
+    const day = dayNumber(notice.t)
+    days.set(day, [...(days.get(day) ?? []), notice])
+  }
+  return [
+    ...(fresh.length ? [{ name: 'Nowe', list: fresh }] : []),
+    ...[...days.values()].map((list) => ({ name: dayName(list[0].t, now), list })),
+  ]
+}
+
+function Line({ notice, now, name }: { notice: Notice; now: number; name: string }) {
+  const { asset, topic, long, pnl } = notice
+  return (
+    <>
+      {asset ? <Sign asset={assetOf(asset)} {...{ long, topic }} /> : <TopicTile {...{ topic }} />}
+      <span className="news-words">
+        <span>
+          <b>{notice.title}</b> <time>{lately(notice.t, now, name === 'Nowe')}</time>
+        </span>
+        <span>
+          <small>{notice.text}</small>{' '}
+          {pnl !== undefined && <strong className={pnl < 0 ? 'minus' : 'plus'}>{gain(pnl, 2)}</strong>}
+        </span>
+      </span>
+    </>
+  )
+}
+
+// Świeca śpi, gdy nic się nie dzieje.
+const Nap = () => (
+  <svg className="news-nap" viewBox="0 0 120 96" aria-hidden="true">
+    <path d="M46 6v84" />
+    <rect x="22" y="20" width="48" height="58" rx="13" />
+    <path className="eyes" d="M31 47c3 4 9 4 12 0M50 47c3 4 9 4 12 0" />
+    <g>
+      <path d="M80 34h10L80 46h10" />
+      <path d="M97 14h13L97 30h13" />
+    </g>
+  </svg>
+)
+
+// Ostatnie zdarzenia. seen to chwila, do której gracz już czytał, więc nowsze stoją osobno na górze.
 export function Feed({
   box,
   seen,
   now,
   pick,
   other,
+  clear,
 }: {
   box: Box
   seen: number
@@ -107,27 +169,60 @@ export function Feed({
   pick: (asset: string) => void
   // Dokąd prowadzi zdarzenie, które nie dotyczy żadnego instrumentu.
   other?: () => void
+  clear: () => void
 }) {
+  // Wiersze wyjeżdżają w bok, a dopiero potem lista jest pusta.
+  const [leaving, setLeaving] = useState(false)
+  const sweep = () => {
+    if (calm()) return clear()
+    setLeaving(true)
+    setTimeout(() => {
+      setLeaving(false)
+      clear()
+    }, 420)
+  }
   if (!box.list.length)
-    return <p className="desk-empty">Puste pole. Tu trafi wszystko, co stanie się na Twoim rachunku.</p>
+    return (
+      <div className="news-none">
+        <Nap />
+        <b>Cisza na rynku</b>
+        <p>Tu trafi wszystko, co stanie się na Twoim rachunku.</p>
+      </div>
+    )
+  let serial = 0
   return (
-    <ul className="desk-news">
-      {box.list.map((notice) => (
-        <li key={notice.id} className={notice.tone + (notice.got > seen ? ' fresh' : '')}>
-          <button
-            type="button"
-            disabled={!notice.asset && !other}
-            onClick={() => (notice.asset ? pick(notice.asset) : other?.())}
-          >
-            {notice.asset ? <Sign asset={assetOf(notice.asset)} long={notice.long} /> : <Bell />}
-            <span>
-              <b>{notice.title}</b>
-              <small>{notice.text}</small>
-            </span>
-            <time>{ago(now - notice.t)}</time>
-          </button>
-        </li>
+    <div className="desk-news" data-leaving={leaving || undefined}>
+      {groupsOf(box.list, seen, now).map(({ name, list }, i) => (
+        <section key={name}>
+          <header>
+            <h3>{name}</h3>
+            {!i && (
+              <button type="button" onClick={sweep} disabled={leaving}>
+                <Eraser /> Wyczyść
+              </button>
+            )}
+          </header>
+          <ul aria-label={name}>
+            {list.map((notice) => (
+              <li
+                key={notice.id}
+                className={(name === 'Nowe' ? 'fresh ' : '') + notice.tone}
+                data-topic={notice.topic}
+                // Dalsze wiersze są pod dolną krawędzią, więc nie ma na co czekać.
+                style={{ '--i': Math.min(serial++, 9) } as CSSProperties}
+              >
+                <button
+                  type="button"
+                  disabled={!notice.asset && !other}
+                  onClick={() => (notice.asset ? pick(notice.asset) : other?.())}
+                >
+                  <Line {...{ notice, now, name }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   )
 }

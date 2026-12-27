@@ -92,10 +92,9 @@ export type Doors = {
   account: () => void
   logout: () => void
 }
-const drawers: Record<Drawer, string> = {
+const drawers: Record<Exclude<Drawer, 'news'>, string> = {
   journal: 'Dziennik rundy',
   alarms: 'Alarmy cenowe',
-  news: 'Powiadomienia',
   hours: 'Godziny rynków',
 }
 const countNames: Record<Count, string> = {
@@ -669,14 +668,13 @@ function Floor({
           {zone('low', 'desk-low')}
         </div>
         {zone('right', 'desk-side')}
-        {drawer && (
+        {drawer === 'news' && <News {...{ notices, box, now }} pick={choose} close={() => setDrawer('')} />}
+        {drawer && drawer !== 'news' && (
           <Sheet key={drawer} name={drawers[drawer]} goal={drawer} close={() => setDrawer('')}>
             {drawer === 'journal' ? (
               <Journal {...{ desk, view, nick }} />
             ) : drawer === 'alarms' ? (
               <Alarms {...{ desk, view, asset, look }} change={dress} pick={choose} />
-            ) : drawer === 'news' ? (
-              <News {...{ notices, box, now }} pick={choose} />
             ) : (
               <Hours now={now} />
             )}

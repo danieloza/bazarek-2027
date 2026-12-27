@@ -1095,15 +1095,23 @@
   scrollbar-color: #4b4957 transparent;
   outline: none;
 }
+/* Nagłówek zostaje na górze, gdy lista się przewija. */
 .desk-sheet > header {
+  position: sticky;
+  z-index: 2;
+  top: calc(-12 * var(--u));
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding-bottom: calc(8 * var(--u));
+  gap: calc(2 * var(--u));
+  margin: calc(-12 * var(--u)) calc(-12 * var(--u)) 0;
+  padding: calc(9 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u)) calc(18 * var(--u));
+  background: #2a2934;
 }
 .desk-sheet > header h2 {
-  font-size: calc(17 * var(--u));
-  font-weight: 800;
+  flex: 1;
+  font: 400 calc(24 * var(--u)) / 1.35 var(--display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 .desk-sheet > header button {
   display: grid;
@@ -1136,19 +1144,19 @@
   display: block;
   line-height: 1.3;
 }
-.desk-sheet ul:not(.desk-hours) > li {
+.desk-sheet ul:not(.desk-hours, .desk-news ul) > li {
   --icon: calc(24 * var(--u));
   display: flex;
   align-items: center;
 }
-.desk-sheet li > button {
+.desk-sheet :where(ul:not(.desk-news ul)) li > button {
   display: grid;
   place-items: center;
   min-width: calc(32 * var(--u));
   height: calc(32 * var(--u));
   border-radius: calc(9 * var(--u));
 }
-.desk-sheet li > button:first-child {
+.desk-sheet :where(ul:not(.desk-news ul)) li > button:first-child {
   display: flex;
   flex: 1;
   gap: calc(9 * var(--u));
@@ -1157,22 +1165,22 @@
   padding: calc(6 * var(--u));
   text-align: left;
 }
-.desk-sheet li > button:not(:disabled):hover {
+.desk-sheet :where(ul:not(.desk-news ul)) li > button:not(:disabled):hover {
   background: #3d3b49;
 }
-.desk-sheet li span:not(.company-logo, .stamp, .desk-flags, .desk-flags span) {
+.desk-sheet :where(ul:not(.desk-news ul)) li span:not(.company-logo, .stamp, .desk-flags, .desk-flags span) {
   flex: 1;
   min-width: 0;
 }
-.desk-sheet li :is(b, small) {
+.desk-sheet :where(ul:not(.desk-news ul)) li :is(b, small) {
   display: block;
   line-height: 1.33;
 }
-.desk-sheet li small {
+.desk-sheet :where(ul:not(.desk-news ul)) li small {
   color: #c9c6d6;
   text-wrap: pretty;
 }
-.desk-sheet li svg {
+.desk-sheet :where(ul:not(.desk-news ul)) li svg {
   flex: none;
   width: calc(17 * var(--u));
   height: calc(17 * var(--u));
@@ -1407,6 +1415,15 @@
     max-height: 78svh;
     padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(18 * var(--u) + env(safe-area-inset-bottom));
     border-radius: calc(24 * var(--u)) calc(24 * var(--u)) 0 0;
+  }
+  .desk-sheet > header {
+    top: calc(-16 * var(--u));
+    margin: calc(-16 * var(--u)) calc(-16 * var(--u)) 0;
+    padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u)) calc(20 * var(--u));
+  }
+  .desk-sheet > header button {
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
   }
   .desk-item {
     min-height: calc(40 * var(--u));

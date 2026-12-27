@@ -1,4 +1,5 @@
 import { load, store, STORE } from '../model'
+import { gain } from './format'
 
 // Powiadomienia zalogowanego gracza. Dymek pokazuje się na chwilę, a lista trzyma ostatnie pięćdziesiąt.
 export const topics = {
@@ -23,7 +24,11 @@ export type Notice = {
   asset?: string
   // Kierunek pozycji albo zlecenia, którego dotyczy.
   long?: boolean
+  // Wynik zamkniętej pozycji. Na liście stoi osobno, a w dymku na końcu zdania.
+  pnl?: number
 }
+export const textOf = ({ text, pnl }: Pick<Notice, 'text' | 'pnl'>) =>
+  pnl === undefined ? text : `${text}, wynik ${gain(pnl, 2)}`
 // far: czy gracz chce też powiadomień od systemu, gdy karta z Bazarkiem jest schowana.
 type Kept = { on: boolean; off: Topic[]; list: Notice[]; read: number; far?: boolean }
 // asked: instrument z powiadomienia, w które gracz kliknął. Gra pokaże go na wykresie.
@@ -31,9 +36,10 @@ export type Box = Kept & { shown: Notice[]; asked?: { asset: string } }
 export const wants = ({ on, off }: Pick<Box, 'on' | 'off'>, topic: Topic) => on && !off.includes(topic)
 export const unread = (box: Box) => box.list.filter((n) => n.got > box.read && wants(box, n.topic)).length
 // Powiadomienie od systemu. Mówi, czy ta przeglądarka umie je pokazać.
-export function announce({ id, title, text }: Pick<Notice, 'id' | 'title' | 'text'>, go = () => {}) {
+export function announce(notice: Pick<Notice, 'id' | 'title' | 'text' | 'pnl'>, go = () => {}) {
   try {
-    const note = new Notification(title, { body: text, tag: id, icon: './znak.svg', lang: 'pl' })
+    const { id, title } = notice
+    const note = new Notification(title, { body: textOf(notice), tag: id, icon: './znak.svg', lang: 'pl' })
     note.onclick = () => {
       focus()
       note.close()

@@ -304,9 +304,16 @@ function createDesk(nick: string, me?: Me) {
     const { asset: id } = event.kind === 'reject' ? event.order : event.kind === 'lost' ? event : event.trade
     const asset = assetOf(id),
       { long } = event.kind === 'reject' ? event.order : event.kind === 'lost' ? {} : event.trade,
-      say = (name: string, t: number, tone: 'good' | 'bad' | 'plain', title: string, text: string) =>
+      say = (
+        name: string,
+        t: number,
+        tone: 'good' | 'bad' | 'plain',
+        title: string,
+        text: string,
+        pnl?: number,
+      ) =>
         notices.push(
-          { id: name, t, topic: 'trade', tone, asset: id, long, title: `${asset.name}: ${title}`, text },
+          { id: name, t, topic: 'trade', tone, asset: id, long, title: `${asset.name}: ${title}`, text, pnl },
           // W grze margin call ma własny, duży komunikat. Na innych stronach mówi o nim powiadomienie.
           quiet || (whole > 0 && event.kind === 'close' && called(event.trade)),
         ),
@@ -317,13 +324,7 @@ function createDesk(nick: string, me?: Me) {
       // Wspólny margin call to jeden komunikat, choć zamyka kilka pozycji.
       if (trade.why === 'sunk' && !quiet)
         burn = { id: burn?.count ? burn.id : ++serial, name: '', loss: 0, count: (burn?.count ?? 0) + 1 }
-      say(
-        name,
-        trade.end,
-        trade.pnl < 0 ? 'bad' : 'good',
-        ended[trade.why],
-        `${wayOf(trade)}, wynik ${gain(trade.pnl, 2)}`,
-      )
+      say(name, trade.end, trade.pnl < 0 ? 'bad' : 'good', ended[trade.why], wayOf(trade), trade.pnl)
     } else if (event.kind === 'fill') {
       const { trade, order } = event
       say(

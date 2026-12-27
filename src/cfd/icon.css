@@ -1,4 +1,34 @@
-/* Symbol z powiadomienia. Strzałka siedzi w rogu, na obwódce w kolorze tła. */
+/* Kolory rodzajów powiadomień. */
+[data-topic] {
+  --tone: #cfc6ff;
+}
+[data-topic='risk'] {
+  --tone: #ff8a5c;
+}
+[data-topic='alert'] {
+  --tone: #ffd166;
+}
+[data-topic='link'] {
+  --tone: #7cc7ff;
+}
+[data-topic='rank'] {
+  --tone: #d0ff63;
+}
+.topic-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon);
+  height: var(--icon);
+  border-radius: 28%;
+  background: var(--tone);
+  color: #101015;
+}
+.topic-tile svg {
+  width: 56%;
+  height: 56%;
+}
+/* Symbol z powiadomienia. Znaczek siedzi w rogu, na obwódce w kolorze tła. */
 .news-sign {
   position: relative;
   display: grid;
@@ -23,7 +53,11 @@
   color: var(--on-up, #101015);
   box-shadow: 0 0 0 0.12em var(--behind, #26252f);
 }
-.news-sign[data-way='short'] > b {
+.news-sign:not([data-topic='trade']) > b {
+  background: var(--tone);
+  color: #101015;
+}
+.news-sign[data-topic='trade'][data-way='short'] > b {
   background: var(--down, #ffa1d6);
   color: var(--on-down, #101015);
 }
