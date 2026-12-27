@@ -394,7 +394,8 @@ function createDesk(nick: string, me?: Me) {
       tell(news, quiet)
     }
     heard ??= []
-    if (!first) for (const order of account.orders) if (!old.orders.some(({ id }) => id === order.id)) placed(order)
+    if (!first)
+      for (const order of account.orders) if (!old.orders.some(({ id }) => id === order.id)) placed(order)
     save()
     recount(now)
   }
@@ -593,8 +594,7 @@ function createDesk(nick: string, me?: Me) {
   // pozycji byłby przez chwilę włączony, a kliknięcie by przepadło.
   function catching(now: number) {
     const all = new Set(waiting)
-    if (now > retry)
-      for (const [id, seen] of guarded()) if (behind(assetOf(id), seen, now)) all.add(id)
+    if (now > retry) for (const [id, seen] of guarded()) if (behind(assetOf(id), seen, now)) all.add(id)
     return all
   }
   // Sprawdza, co cena zrobiła z pozycjami, zleceniami i alarmami od ostatniego razu.
@@ -763,7 +763,7 @@ function createDesk(nick: string, me?: Me) {
       const own = synced && !me?.hidden && (account.open.length || account.closed.length)
       rows = rank([
         ...(now?.rows ?? []).filter(({ id }) => id !== me?.id).map((row) => ({ ...row, self: false })),
-        ...(own ? [rowOf({ ...account, nick }, livePrice, true)] : []),
+        ...(own ? [{ ...rowOf({ ...account, nick }, livePrice, true), platform: me?.platform }] : []),
       ])
     } else {
       people?.advance(now)
@@ -780,7 +780,8 @@ function createDesk(nick: string, me?: Me) {
     // Próg coś znaczy dopiero wtedy, gdy ktoś jest za nim.
     const place = rows.findIndex((row) => row.self) + 1,
       step = steps.find(([least]) => place <= least && least < rows.length)
-    if (!place || !step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0])) return
+    if (!place || !step || rows[place - 1].result <= 0 || (best?.round === round.id && best.place <= step[0]))
+      return
     best = { round: round.id, place: step[0] }
     notices.push({
       id: `miejsce-${round.id}-${step[0]}`,
@@ -984,14 +985,16 @@ function createDesk(nick: string, me?: Me) {
       }
     )
   }
-  const moveOf = ({ nick, t, ...move }: PublicMove): Move =>
-    move.kind === 'open'
-      ? { kind: 'open', nick, t, trade: { ...move.trade, seen: t } }
+  const moveOf = ({ nick, platform, t, ...move }: PublicMove): Move => {
+    const who = { nick, platform, t }
+    return move.kind === 'open'
+      ? { ...who, kind: 'open', trade: { ...move.trade, seen: t } }
       : move.kind === 'close'
-        ? { kind: 'close', nick, t, trade: { ...move.trade, seen: t } }
+        ? { ...who, kind: 'close', trade: { ...move.trade, seen: t } }
         : move.kind === 'again'
-          ? { kind: 'again', nick, t, count: move.count }
-          : { kind: 'out', nick, t }
+          ? { ...who, kind: 'again', count: move.count }
+          : { ...who, kind: 'out' }
+  }
 
   return {
     view: () => view,
@@ -1154,9 +1157,10 @@ function createDesk(nick: string, me?: Me) {
     trader(who: string): Trader | undefined {
       if (who === nick) return { ...account, nick }
       if (!remote) return people?.traders().find((t) => t.nick === who)
-      const id = [...(table?.rows ?? []), ...(table?.moves ?? []).map(({ who: id, nick }) => ({ id, nick }))].find(
-        (row) => row.nick === who,
-      )?.id
+      const id = [
+        ...(table?.rows ?? []),
+        ...(table?.moves ?? []).map(({ who: id, nick }) => ({ id, nick })),
+      ].find((row) => row.nick === who)?.id
       return id ? cardOf(id) : undefined
     },
     moves(filter: Filter, count: number) {
@@ -1171,11 +1175,12 @@ function createDesk(nick: string, me?: Me) {
       if (filter === 'all')
         account.again?.forEach((t, i) => mine.push({ kind: 'again', nick, t, count: i + 2 }))
       const others = remote
-        ? (table?.moves ?? []).filter(({ who }) => who !== me!.id).map(moveOf).filter(wanted[filter])
+        ? (table?.moves ?? [])
+            .filter(({ who }) => who !== me!.id)
+            .map(moveOf)
+            .filter(wanted[filter])
         : (people?.latest(count, wanted[filter]) ?? [])
-      return [...mine.filter(wanted[filter]), ...others]
-        .sort((a, b) => b.t - a.t)
-        .slice(0, count)
+      return [...mine.filter(wanted[filter]), ...others].sort((a, b) => b.t - a.t).slice(0, count)
     },
     // Końcowy ranking poprzedniego miesiąca. Liczy się dopiero, gdy ktoś go otworzy.
     previous: () =>

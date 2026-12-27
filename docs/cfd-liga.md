@@ -43,7 +43,7 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | Zapytanie | Co robi |
 | --- | --- |
 | `GET /api/konto/` | kto jest zalogowany i jakie logowania działają |
-| `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth ze `state` i PKCE. Twitch opisuje PKCE tylko dla aplikacji bez serwera, więc tam go nie ma |
+| `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth ze `state` i PKCE. Twitch opisuje PKCE tylko dla aplikacji bez serwera, więc tam go nie ma. Powrót niesie `przez=platforma`, po którym `index.html` od pierwszej klatki trzyma zasłonę w jej kolorze, aż gra się wczyta (`src/curtain.ts`) |
 | `POST /api/konto/nick`, `POST /api/konto/warunki` | nick, gdy platforma go nie dała albo jest zajęty, i przyjęcie warunków gry |
 | `POST /api/konto/wyjscie`, `DELETE /api/konto/` | wylogowanie na wszystkich urządzeniach, usunięcie konta |
 | `GET /api/konto/dane` | wszystkie dane gracza w jednym pliku |
@@ -86,7 +86,9 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 ## Na żywo
 
-Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Logowanie pojawia się platforma po platformie, razem z kluczami.
+Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
+
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry (wersja 3) i polityka prywatności.
 
 ## Co robi Daniel
 

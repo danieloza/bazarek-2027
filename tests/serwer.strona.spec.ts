@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { kept, list, mine, notes, ranking, ticket, title } from './cfd.base'
 import { enter, expect, start, test } from './serwer.strona'
 
@@ -77,6 +78,35 @@ test('w rankingu są inni gracze i własny wynik na żywo', async ({ page, stand
   const card = page.getByRole('dialog')
   await expect(card.getByRole('listitem').first()).toContainText('Bitcoin')
   expect(at.asked.filter((line) => line.includes('/gracz/'))).toEqual(['GET /api/cfd/gracz/' + rival])
+})
+
+test('przy nickach stoją znaki platform, przez które logują się gracze', async ({ page, stand }) => {
+  const at = await stand(),
+    logins = ['Twitch', 'Kick', 'YouTube']
+  for (const platform of logins) await at.open(at.player('Z ' + platform, platform))
+  await at.pass(page, MINUTE)
+  await start(page, at)
+  await buy(page).click()
+  const mark = (place: Locator, nick: string) =>
+    place.getByRole('button', { name: nick }).locator('.desk-from')
+  const moves = page.getByRole('region', { name: 'Ruchy graczy' })
+  for (const place of [ranking(page), moves])
+    for (const platform of logins) {
+      const sign = mark(place, 'Z ' + platform)
+      await expect(sign).toHaveAttribute('title', platform)
+      await expect(sign.locator('path')).toHaveCount(1)
+    }
+  // Znak nie zmienia nazwy przycisku i nie wypycha nicka z wiersza.
+  await expect(ranking(page).getByRole('button', { name: 'Z Kick', exact: true })).toBeVisible()
+  await expect(mark(ranking(page), 'ada (Ty)')).toHaveAttribute('title', 'Discord')
+  const [sign, row] = await Promise.all(
+    [mark(ranking(page), 'Z Twitch'), ranking(page).getByRole('listitem').first()].map((one) =>
+      one.boundingBox(),
+    ),
+  )
+  expect(sign!.height).toBeLessThan(row!.height)
+  await ranking(page).getByRole('button', { name: 'Z Kick' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Konto Kick')
 })
 
 test('akcja z giełdy czeka na pierwszy kurs po kliknięciu', async ({ page, stand }) => {
@@ -239,6 +269,7 @@ test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przegl
   for (const fact of [
     'Administratorem danych jest Daniel Danek',
     'numer Twojego konta i nick',
+    'Twój nick, platforma, przez którą się logujesz',
     'Nie zapisujemy adresów IP',
     'Cloudflare',
     'art. 6 ust. 1 lit. b RODO',
@@ -246,6 +277,7 @@ test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przegl
     'Prezesa UODO',
   ])
     await expect(text).toContainText(fact)
+  await expect(text.getByText(/^Tylko Ty i my/)).not.toContainText('platforma')
   // Ciasteczka są dokładnie te, o których mówi tekst.
   await start(page, at)
   const cookies = await page.context().cookies()

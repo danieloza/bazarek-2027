@@ -83,6 +83,63 @@ test('w święta po północy krypto gra dalej, a WIG20 czeka na najbliższą se
   await expect(quick(page).getByRole('button', { name: /^Kup/ })).toBeEnabled()
 })
 
+for (const [when, now, heads, shut] of [
+  [
+    'w niedzielę',
+    '2026-12-27T17:44:00+01:00',
+    ['na żywo', 'zamknięte do pon. 9:15', 'zamknięte do pon. 9:15', /^zamknięte do /, /^zamknięte do /],
+    14,
+  ],
+  [
+    'we wtorek rano',
+    '2026-12-22T10:00:00+01:00',
+    ['na żywo', 'otwarte: GPW', 'otwarte: GPW i Frankfurt', 'opóźnione o 30 min', 'na żywo'],
+    4,
+  ],
+  [
+    'we wtorek po południu',
+    '2026-12-22T16:00:00+01:00',
+    [
+      'na żywo',
+      'USA na żywo, GPW po 15 min',
+      'USA na żywo, reszta po 15 min',
+      'opóźnione o 30 min',
+      'na żywo',
+    ],
+    0,
+  ],
+] as const)
+  test(`lista rozróżnia otwarte i zamknięte rynki ${when}`, async ({ page, context }) => {
+    await exchange(context, { now: Date.parse(now) })
+    await join(page)
+    const lines = page.locator('.desk-assets h2 small')
+    await expect(lines).toHaveText([...heads])
+    const asleep = page.locator('.desk-rows li.closed')
+    await expect(asleep).toHaveCount(shut)
+    // Kolor zmiany i pełne barwy logo ma tylko to, czym da się teraz handlować.
+    const looks = (rows: string) =>
+      page.locator(`.desk-rows ${rows} .desk-asset:not([aria-current='true'])`).evaluateAll((list) => [
+        ...new Set(
+          list.map((row) => {
+            const [name, change] = ['b', 'em'].map((part) => getComputedStyle(row.querySelector(part)!).color)
+            return `${name === change ? 'szara' : 'kolorowa'} ${getComputedStyle(row.firstElementChild!).filter}`
+          }),
+        ),
+      ])
+    expect(await looks('li:not(.closed, .desk-more)')).toEqual(['kolorowa none'])
+    if (!shut) return
+    expect(await looks('li.closed')).toEqual(['szara grayscale(1)'])
+    await expect(asleep.first().getByRole('button').first()).toHaveAttribute(
+      'title',
+      /zamknięte do (pon\. )?\d+:\d\d$/,
+    )
+    // Po kliknięciu filtra grupy opis mówi to samo.
+    await page.getByRole('button', { name: 'Akcje', exact: true }).click()
+    await expect(page.locator('.desk-hint')).toContainText(
+      shut === 14 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
+    )
+  })
+
 test('stop loss i take profit ustawisz na wykresie przed zakupem i zdejmiesz po nim', async ({
   page,
   context,

@@ -1,7 +1,7 @@
 import type { Account, Closed, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-export const RULES = 2
+export const RULES = 3
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
 
@@ -72,6 +72,8 @@ export type SeenClosed = Pick<Closed, Shown | 'exit' | 'end' | 'pnl' | 'why'>
 export type Standing = {
   id: number
   nick: string
+  // Przez co gracz się loguje. Numer jego konta na tej platformie zna tylko serwer.
+  platform: string
   value: number
   result: number
   tries: number
@@ -79,7 +81,7 @@ export type Standing = {
   trades: number
   busy: boolean
 }
-export type PublicMove = { id: number; who: number; nick: string; t: number } & (
+export type PublicMove = { id: number; who: number; nick: string; platform: string; t: number } & (
   | { kind: 'open'; trade: Seen }
   | { kind: 'close'; trade: SeenClosed }
   | { kind: 'out' }

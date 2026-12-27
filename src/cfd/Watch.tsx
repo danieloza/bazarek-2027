@@ -4,7 +4,8 @@ import { percent } from '../model'
 import { sample } from '../stage'
 import { coins } from './coins'
 import { changeOver, learnDays, type View } from './engine'
-import { amount, quote } from './format'
+import { amount, quote, soon } from './format'
+import { nextOpen, type Market } from './hours'
 import { Icon, toned } from './Icon'
 import {
   columns,
@@ -74,10 +75,25 @@ const few = coins.slice(0, 8).map(([id]) => id)
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
-  Akcje: 'USA na żywo, GPW 15 min później',
-  Indeksy: 'USA na żywo, reszta 15 min później',
+  Akcje: 'USA na żywo, GPW po 15 min',
+  Indeksy: 'USA na żywo, reszta po 15 min',
   Surowce: 'opóźnione o 30 min',
   Waluty: 'na żywo',
+}
+const places: Partial<Record<Market, string>> = { gpw: 'GPW', usa: 'USA', xetra: 'Frankfurt' }
+const reopens = ({ market }: Asset, { now }: View) => 'zamknięte do ' + soon(nextOpen(market!, now), now)
+// Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
+function stateOf(group: Group, view: View) {
+  const own = assets.filter((asset) => asset.group === group),
+    up = own.filter(({ id }) => view.quotes.get(id)!.open)
+  if (up.length === own.length) return { open: true, text: pace[group] }
+  if (up.length)
+    return {
+      open: true,
+      text: 'otwarte: ' + [...new Set(up.map(({ market }) => places[market!]))].join(' i '),
+    }
+  const first = own.reduce((a, b) => (nextOpen(b.market!, view.now) < nextOpen(a.market!, view.now) ? b : a))
+  return { open: false, text: reopens(first, view) }
 }
 const hints: Partial<Record<Sort, string>> = {
   stars: 'Gwiazdka przy instrumencie dodaje go tutaj.',
@@ -280,7 +296,7 @@ export function Watch({
           type="button"
           className="desk-asset"
           aria-current={asset.id === id}
-          title={`${asset.name}: ${price ? quote(price, asset) : 'brak kursu'}${open ? '' : ', rynek zamknięty'}`}
+          title={`${asset.name}: ${price ? quote(price, asset) : 'brak kursu'}${open ? '' : ', ' + reopens(asset, view)}`}
           onClick={() => pick(asset.id)}
         >
           <Icon asset={asset} />
@@ -324,6 +340,12 @@ export function Watch({
         </button>
       </li>
     )
+  }
+  // Opis pod filtrem jednej grupy.
+  const story = (group: Group) => {
+    const { text } = stateOf(group, view),
+      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : 'Yahoo Finance'}, ${pace[group]}.`
+    return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [
     ...(Object.entries(sorts) as [Sort, string][]),
@@ -369,32 +391,37 @@ export function Watch({
       {/* Po zmianie filtra lista zaczyna się od początku. */}
       <div className="desk-rows" key={sort}>
         {grouped ? (
-          groups.map((group) => (
-            <section key={group} aria-label={group}>
-              <h2>
-                {group}
-                <small>{pace[group]}</small>
-              </h2>
-              <ul>
-                {list.filter((asset) => asset.group === group).map(row)}
-                {group === 'Krypto' && (
-                  <li className="desk-more">
-                    <button type="button" onClick={() => change({ sort: group })}>
-                      Pokaż wszystkie krypto ({coins.length})
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </section>
-          ))
+          groups.map((group) => {
+            const { open, text } = stateOf(group, view)
+            return (
+              <section key={group} aria-label={group}>
+                <h2>
+                  {group}
+                  <small className={open ? 'open' : undefined}>
+                    {!open && <MoonStar />}
+                    {text}
+                  </small>
+                </h2>
+                <ul>
+                  {list.filter((asset) => asset.group === group).map(row)}
+                  {group === 'Krypto' && (
+                    <li className="desk-more">
+                      <button type="button" onClick={() => change({ sort: group })}>
+                        Pokaż wszystkie krypto ({coins.length})
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </section>
+            )
+          })
         ) : (
           <section aria-label="Wybrane instrumenty">
             {(!text || !list.length) && (
               <p className="desk-hint">
                 {!list.length && text
                   ? `Nie ma instrumentu „${text.trim()}”.`
-                  : (hints[sort] ??
-                    `Prawdziwe kursy z ${sort === 'Krypto' ? 'giełdy Kraken' : 'Yahoo Finance'}, ${pace[sort as Group]}.`)}
+                  : (hints[sort] ?? story(sort as Group))}
               </p>
             )}
             <ul>{list.map(row)}</ul>

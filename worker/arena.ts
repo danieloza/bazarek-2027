@@ -546,6 +546,7 @@ export class Arena {
     const list = this.sql.all<{
       id: number
       nick: string
+      platform: string
       cash: number
       tries: number
       out: number | null
@@ -553,7 +554,7 @@ export class Arena {
       worth: number | null
       busy: number | null
     }>(
-      `SELECT p.id, p.nick, a.cash, a.tries, a.out, a.trades, o.worth, o.busy
+      `SELECT p.id, p.nick, p.platform, a.cash, a.tries, a.out, a.trades, o.worth, o.busy
        FROM accounts a JOIN players p ON p.id = a.player
        LEFT JOIN (
          SELECT s.player, SUM(ROUND(MAX(0, s.a + s.b * COALESCE(f.price, q.price)), 2)) worth, COUNT(*) busy
@@ -605,8 +606,8 @@ export class Arena {
       .filter(({ kind }) => kind === 'open')
   private shown = (count: number): PublicMove[] =>
     this.sql
-      .all<{ id: number; who: number; nick: string; t: number; move: string }>(
-        `SELECT f.id, f.player who, p.nick, f.t, f.move FROM feed f JOIN players p ON p.id = f.player
+      .all<{ id: number; who: number; nick: string; platform: string; t: number; move: string }>(
+        `SELECT f.id, f.player who, p.nick, p.platform, f.t, f.move FROM feed f JOIN players p ON p.id = f.player
          WHERE p.hidden = 0 ORDER BY f.id DESC LIMIT ?`,
         count,
       )

@@ -147,7 +147,7 @@ test('nick, warunki, ruch i rachunek przez serwer', async () => {
   // Ranking i kartę widzi także ktoś bez konta.
   const guest = visitor()
   const { rows } = await guest.json('/api/cfd/ranking')
-  expect(rows).toMatchObject([{ nick: 'Ada' }])
+  expect(rows).toMatchObject([{ nick: 'Ada', platform: 'YouTube' }])
   const card = await guest.json('/api/cfd/gracz/' + rows[0].id)
   expect(card.open).toHaveLength(1)
   // Numer konta na platformie jest tylko dla gracza i organizatora.

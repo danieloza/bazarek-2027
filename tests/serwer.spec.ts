@@ -189,11 +189,21 @@ test('ranking liczy to samo co rachunek, także po nocy, i nie zdradza stop loss
   // Bez kosztu nocy byłoby więcej: 0,05% kwoty 10 000 $ i 20 000 $.
   expect(account(ada).open.map(({ paid }) => paid)).toEqual([0.01, 0.005])
   const { rows, pulse, moves } = table()
-  expect(rows).toMatchObject([{ nick: 'Ada', busy: true, trades: 2 }, { nick: 'Bob' }])
+  expect(rows).toMatchObject([
+    { nick: 'Ada', platform: 'Discord', busy: true, trades: 2 },
+    { nick: 'Bob', platform: 'Twitch' },
+  ])
   expect(rows[0].value).toBeCloseTo(value(ada), 2)
   expect(rows[1].value).toBeCloseTo(value(bob), 2)
   expect(pulse.BTC).toEqual([1, 1, 2])
   expect(moves).toHaveLength(3)
+  expect(moves.map(({ nick, platform }) => nick + ' ' + platform)).toEqual([
+    'Bob Twitch',
+    'Ada Discord',
+    'Ada Discord',
+  ])
+  // Numer konta na platformie zostaje na serwerze.
+  expect(JSON.stringify([table(), arena.card(ada)])).not.toContain('nr-')
   const card = arena.card(ada)!
   expect(card.open).toHaveLength(2)
   expect(JSON.stringify([card, moves])).not.toMatch(/"(sl|tp|trail|seen)"/)

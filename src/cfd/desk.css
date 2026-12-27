@@ -387,7 +387,7 @@
   display: flex;
   flex: none;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(1 * var(--u));
   font-size: calc(12.5 * var(--u));
   font-weight: 750;
@@ -410,9 +410,25 @@
   }
 }
 .desk-assets h2 small {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
   font-size: calc(11.5 * var(--u));
   font-weight: 500;
   letter-spacing: 0;
+  white-space: nowrap;
+}
+.desk-assets h2 small svg {
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+}
+/* Zielona kropka: tu da się teraz handlować. */
+.desk-assets h2 .open::before {
+  content: '';
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: 50%;
+  background: var(--up);
 }
 .desk-hint {
   padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(5 * var(--u));
@@ -488,6 +504,17 @@
 }
 .desk-asset small span span {
   color: #dddbe6;
+}
+/* Zamknięty rynek śpi: bez kolorów, z księżycem. Kurs i zmiana są z końca ostatniej sesji. */
+.desk-rows .closed .desk-asset :is(b, .cell, .cell *, small span span) {
+  color: #9896a6;
+}
+.desk-rows .closed .desk-asset > :first-child {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.desk-rows .closed .desk-asset[aria-current='true'] > b {
+  color: inherit;
 }
 /* Reszta kryptowalut: wiersz pod ostatnią z nich, równo z nazwami. */
 .desk-more button {
@@ -1318,6 +1345,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.desk-from {
+  margin-right: 0.42em;
+  /* Logo Kicka bierze kolor z tekstu. Na ciemnym tle jest zielone jak na jego stronie. */
+  color: #53fc19;
+}
+.desk-from svg {
+  display: inline;
+  width: 0.92em;
+  height: 0.92em;
+  vertical-align: -0.07em;
+}
+.desk :is(.self, .out) .desk-from svg {
+  fill: currentColor;
+}
 button.desk-nick:hover {
   text-decoration: underline;
   text-underline-offset: calc(3 * var(--u));
@@ -1389,7 +1430,7 @@ button.desk-nick:hover {
   letter-spacing: -0.03em;
   color: var(--acid);
 }
-.desk-winner svg {
+.desk-winner > svg {
   width: calc(17 * var(--u));
   height: calc(17 * var(--u));
 }
@@ -1861,6 +1902,12 @@ button.desk-nick:hover {
 .desk-card h2 {
   font: 400 38px / 1.16 var(--display);
   overflow-wrap: anywhere;
+}
+.desk-card-from {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--quiet);
 }
 .desk-card-result {
   margin-top: 2px;

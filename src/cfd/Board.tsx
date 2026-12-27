@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
 import { live } from '../konto'
+import { Mark } from '../Mark'
 import { sample } from '../stage'
 import type { Desk, Filter, View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, quote } from './format'
@@ -52,12 +53,21 @@ export function Tabs<T extends string>({
   )
 }
 
+// Znak platformy przy nicku. Czytnik ekranu dostaje jej nazwę na karcie gracza.
+const From = ({ platform }: { platform?: string }) =>
+  platform ? (
+    <i className="desk-from" title={platform} aria-hidden="true">
+      <Mark name={platform} />
+    </i>
+  ) : null
+
 function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nick: string) => void }) {
   const self = move.nick === nick
   // Na wspólnej liście są tylko świeże ruchy, a w historii gracza cały miesiąc.
   const when = <time>{show ? clock(move.t) : `${day(move.t)}, ${clock(move.t)}`}</time>
   const who = show && (
     <button type="button" className="desk-nick" onClick={() => show(move.nick)}>
+      {!self && <From platform={move.platform} />}
       {self ? 'Ty' : move.nick}
     </button>
   )
@@ -78,7 +88,10 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
         {when}
         <RotateCcw />
         <p>
-          {who} <span>{self ? 'zaczynasz' : 'zaczyna'} {move.count}. podejście</span>
+          {who}{' '}
+          <span>
+            {self ? 'zaczynasz' : 'zaczyna'} {move.count}. podejście
+          </span>
         </p>
         <em>10&nbsp;000&nbsp;$</em>
       </li>
@@ -162,15 +175,21 @@ export function Moves({
 }
 
 function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick: string) => void }) {
+  const who = (
+    <>
+      <From platform={row.platform} />
+      {row.self ? `${row.nick} (Ty)` : row.nick}
+    </>
+  )
   return (
     <li className={row.self ? 'self' : undefined}>
       <i>{place}</i>
       {show ? (
         <button type="button" className="desk-nick" onClick={() => show(row.nick)}>
-          {row.self ? `${row.nick} (Ty)` : row.nick}
+          {who}
         </button>
       ) : (
-        <span className="desk-nick">{row.self ? `${row.nick} (Ty)` : row.nick}</span>
+        <span className="desk-nick">{who}</span>
       )}
       {row.out ? (
         <small>
@@ -257,7 +276,8 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
       <div className="desk-scroll">
         {tab === 'before' && old && old.length > 1 && (
           <p className="desk-winner">
-            <Crown /> Zwycięzca {monthOf(round.from - 864e5)}: {old[0].nick}
+            <Crown /> Zwycięzca {monthOf(round.from - 864e5)}: <From platform={old[0].platform} />
+            {old[0].nick}
           </p>
         )}
         {list?.length ? (
@@ -321,10 +341,14 @@ export function TraderCard({
   const place = view.rows.findIndex((row) => row.nick === who)
   const row = view.rows[place]
   if (!row) return null
-  const moves: Move[] = !trader ? [] : [
-    ...trader.open.map((trade): Move => ({ kind: 'open', nick: who, t: trade.at, trade })),
-    ...trader.closed.slice(0, 40).map((trade): Move => ({ kind: 'close', nick: who, t: trade.end, trade })),
-  ]
+  const moves: Move[] = !trader
+    ? []
+    : [
+        ...trader.open.map((trade): Move => ({ kind: 'open', nick: who, t: trade.at, trade })),
+        ...trader.closed
+          .slice(0, 40)
+          .map((trade): Move => ({ kind: 'close', nick: who, t: trade.end, trade })),
+      ]
   const { done = trader?.closed.length, wins = trader?.closed.filter((trade) => trade.pnl > 0).length } =
     trader ?? {}
   return (
@@ -347,6 +371,11 @@ export function TraderCard({
             <X />
           </button>
         </div>
+        {row.platform && (
+          <p className="desk-card-from">
+            <From platform={row.platform} /> Konto {row.platform}
+          </p>
+        )}
         <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>
         <p>
           {row.out

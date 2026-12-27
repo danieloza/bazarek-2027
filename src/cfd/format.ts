@@ -51,6 +51,10 @@ export function when(t: number, now: number) {
         : dates.format(t)
   return `${day} o ${clock(t).replace(/^0/, '')}`
 }
+const short = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', timeZone: zone })
+// To samo najkrócej: „15:30”, gdy to jeszcze dziś, a w inny dzień „pon. 9:15”.
+export const soon = (t: number, now: number) =>
+  (dayNumber(t) === dayNumber(now) ? '' : short.format(t) + ' ') + clock(t).replace(/^0/, '')
 export function ago(ms: number) {
   const minutes = Math.floor(ms / 60_000)
   if (minutes < 1) return 'teraz'

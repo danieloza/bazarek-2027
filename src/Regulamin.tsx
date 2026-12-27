@@ -108,7 +108,7 @@ const rules: Section[] = [
     live
       ? [
           'Konto, rachunek i ruchy z gry CFD są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.',
-          'Nick, wynik, otwarte pozycje i ruchy z gry CFD widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
+          'Nick, platformę, przez którą się logujesz, wynik, otwarte pozycje i ruchy z gry CFD widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
           <>
             Co dokładnie zapisujemy, po co i na jak długo, opisuje <a href={PRIVACY}>polityka prywatności</a>.
           </>,
@@ -178,8 +178,8 @@ const privacyText: Section[] = [
   [
     'Kto to widzi',
     [
-      'Każdy, także bez logowania: Twój nick, wynik, otwarte pozycje, ostatnie ruchy i dzień, od którego grasz w tej rundzie.',
-      'Tylko Ty i my: stop lossy, take profity, zlecenia, platforma i numer konta.',
+      'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy i dzień, od którego grasz w tej rundzie.',
+      'Tylko Ty i my: stop lossy, take profity, zlecenia i numer konta na platformie.',
       'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.',
     ],
   ],
