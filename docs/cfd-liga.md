@@ -82,6 +82,10 @@ Nie ma panelu administratora w sieci. Przegląd i ukrywanie nicków to polecenia
 
 Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak samo działa kopia z pliku i strona bez serwera.
 
+## Na żywo
+
+Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Logowanie pojawia się platforma po platformie, razem z kluczami.
+
 ## Co robi Daniel
 
 Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie pokazuje, więc platformy można dodawać po jednej.
@@ -101,7 +105,5 @@ Kursy Yahoo podaje funkcja na Vercelu, więc strona na Vercelu musi zostać wł�
 ## Czego jeszcze nie wiemy
 
 - Ile procesora zużyje zegar na Cloudflare. Na komputerze Daniela minuta z 30 instrumentami trwa 0,7 ms przy 50 graczach i 1,9 ms przy 1000, a ranking 1 i 8,5 ms. Najgorszy przypadek to krach: zamknięcie 77 pozycji naraz trwa 7 ms, a 473 pozycji 37 ms, czyli ponad darmowy limit 10 ms.
-- Czy obiekt trwały w Unii działa na darmowym planie. Dokumentacja nie podaje ograniczeń.
-- Czy Kraken odpowiada serwerom Cloudflare. Do sprawdzenia po założeniu konta, w zapasie jest droga przez Vercel.
 - Regulaminu i polityki prywatności nie sprawdzał prawnik.
 - Yahoo nie ma oficjalnego API ani umowy na dalsze pokazywanie kursów. Gra jest darmowa i bez nagród.
