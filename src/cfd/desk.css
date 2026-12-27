@@ -2061,7 +2061,7 @@ button.desk-nick:hover {
     inset: auto 0 0;
     justify-content: space-between;
     padding: 12px var(--space) calc(12px + env(safe-area-inset-bottom));
-    background: #101015f2;
+    background: #101015;
     border-top: 1px solid #ffffff24;
   }
   .desk-terms-top p {
