@@ -258,3 +258,14 @@ test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przegl
   await expect(title(page)).toHaveText('Prywatność')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('strony z kontami nie da się osadzić w obcej ramce', async ({ page, stand }) => {
+  const at = await stand()
+  const own = (await page.goto(at.home))!.headers()
+  expect(own['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(own['x-content-type-options']).toBe('nosniff')
+  // Obca strona pokazuje w ramce pustkę zamiast gry.
+  const trap = page.context().waitForEvent('requestfailed', (request) => request.url() === at.home)
+  await page.setContent(`<iframe src="${at.home}"></iframe>`)
+  expect((await trap).failure()?.errorText).toMatch(/BLOCKED|blocked|refused|denied/i)
+})

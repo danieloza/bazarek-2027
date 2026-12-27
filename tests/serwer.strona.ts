@@ -18,6 +18,13 @@ const kinds: Record<string, string> = {
 type Start = { price?: number; now?: number }
 export type Stage = Awaited<ReturnType<typeof stage>>
 
+// Nagłówki, które Cloudflare dokłada do każdego pliku strony. Bierze je z pliku w zbudowanym katalogu.
+async function shields() {
+  const text = await readFile(join(dir, '_headers'), 'utf8').catch(() => '')
+  const lines = /^\/\*\n((?:  .+\n?)+)/m.exec(text)?.[1].trim().split(/\n\s*/) ?? []
+  return Object.fromEntries(lines.map((line) => line.split(/: (.*)/).slice(0, 2)))
+}
+
 async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
   const market = await exchange(page.context(), { price, now }),
     w = world({
@@ -28,7 +35,8 @@ async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
     asked: string[] = []
   // Serwer i strona mają jeden zegar.
   Object.defineProperty(w.market, 'now', { get: market.clock })
-  const state = { down: false, lost: false }
+  const state = { down: false, lost: false },
+    shield = await shields()
   const site = createServer(async (request, response) => {
     const url = new URL(request.url!, 'http://' + request.headers.host)
     // Strona platformy, na której gracz od razu się zgadza i wraca z kodem.
@@ -41,7 +49,10 @@ async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
       const file = join(dir, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname))
       const body = await readFile(file).catch(() => undefined)
       return void response
-        .writeHead(body ? 200 : 404, { 'Content-Type': kinds[extname(file)] ?? 'application/octet-stream' })
+        .writeHead(body ? 200 : 404, {
+          ...shield,
+          'Content-Type': kinds[extname(file)] ?? 'application/octet-stream',
+        })
         .end(body)
     }
     asked.push(`${request.method} ${url.pathname}`)

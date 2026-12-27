@@ -17,7 +17,10 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const vault = path.join(root, 'worker', '.nadzor.json')
 const tool = process.env.WRANGLER || 'npx --yes wrangler@4.177.0'
 const kept = fs.existsSync(vault) ? JSON.parse(fs.readFileSync(vault, 'utf8')) : {}
-const keep = (part) => fs.writeFileSync(vault, JSON.stringify(Object.assign(kept, part), null, 2))
+function keep(part) {
+  if (fs.existsSync(vault)) fs.chmodSync(vault, 0o600)
+  fs.writeFileSync(vault, JSON.stringify(Object.assign(kept, part), null, 2), { mode: 0o600 })
+}
 const stop = (text) => {
   console.error(text)
   process.exit(1)

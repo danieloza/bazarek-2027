@@ -12,6 +12,17 @@ const doors = {
   '/api/market-prices': createMarketPricesHandler(),
 }
 
+// Nagłówki plików strony na Cloudflare. Obca strona nie może osadzić gry w ramce i wyłudzać kliknięć zalogowanych.
+// Pliki w assets mają skrót treści w nazwie, więc przeglądarka może je trzymać na stałe.
+const headers = `/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+`
+
 export default defineConfig(({ mode }) => ({
   base: './',
   // `npm run pokaz` dokłada wymyślony sezon: 300 graczy z wynikami i podgląd etapów. Zwykła strona go nie ma.
@@ -22,7 +33,12 @@ export default defineConfig(({ mode }) => ({
   build: { outDir: mode === 'serwer' ? 'dist-serwer' : 'dist', modulePreload: false, cssCodeSplit: false },
   // Skrypt pakujący zapisuje tu paczki ZIP. Próba obserwowania zablokowanego pliku wyłączała serwer.
   server: { watch: { ignored: ['**/qa/**', '**/*.zip', '**/tests/.results/**'] } },
-  plugins: [react(), tailwind(), {
+  plugins: [react(), tailwind(), mode === 'serwer' && {
+    name: 'naglowki',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headers })
+    },
+  }, {
     name: 'api',
     configureServer(server) {
       for (const [path, door] of Object.entries(doors)) server.middlewares.use(path, door)
