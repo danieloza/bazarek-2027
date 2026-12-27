@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ArrowRight, ChevronRight, Download, Trash2, UserRound } from 'lucide-react'
 import { doors, konto, learn, remove, rename, returned, type Door } from './konto'
+import type { Me } from './cfd/wire'
+import { depart } from './curtain'
+import { calm } from './glide'
 import { Mark } from './Mark'
 import { AccountMark } from './StreamerLogin'
 import { PRIVACY, TERMS } from './terms'
@@ -14,6 +17,16 @@ const troubles: Record<string, string> = {
   blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
 }
 
+// Klik w platformę. Otwieranie w nowej karcie i ograniczony ruch zostają przy zwykłym linku.
+function leave(e: MouseEvent<HTMLAnchorElement>, word: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || calm()) return
+  e.preventDefault()
+  const link = e.currentTarget
+  void depart(
+    { word, tone: getComputedStyle(link).getPropertyValue('--tone').trim(), from: 'edges' },
+    link.href,
+  )
+}
 // Drogi do prawdziwego logowania. Każda prowadzi na stronę platformy, a stamtąd z powrotem pod adres place.
 export function Entrances({ place }: { place: string }) {
   const { platforms, down } = useKonto()
@@ -33,7 +46,12 @@ export function Entrances({ place }: { place: string }) {
       {(Object.entries(doors) as [Door, string][])
         .filter(([door]) => platforms.includes(door))
         .map(([door, name]) => (
-          <a href={`/api/wejscie/${door}?dalej=${encodeURIComponent(place)}`} key={door}>
+          <a
+            href={`/api/wejscie/${door}?dalej=${encodeURIComponent(place)}`}
+            data-door={door}
+            onClick={(e) => leave(e, name)}
+            key={door}
+          >
             <Mark name={name} />
             {name}
             <ChevronRight size={17} />
@@ -50,7 +68,15 @@ const refusals: Record<string, string> = {
   cisza: 'Serwer gry nie odpowiada. Spróbuj jeszcze raz za chwilę.',
 }
 // Wybór nicka: na YouTube zawsze, a na innych platformach tylko wtedy, gdy tamten jest zajęty.
-function NickForm({ platform, wanted }: { platform: string; wanted?: string }) {
+function NickForm({
+  platform,
+  wanted,
+  named,
+}: {
+  platform: string
+  wanted?: string
+  named: (me: Me) => void
+}) {
   const [text, setText] = useState('')
   const [state, setState] = useState<'' | 'wait' | keyof typeof refusals>('')
   const field = useRef<HTMLInputElement>(null)
@@ -62,8 +88,9 @@ function NickForm({ platform, wanted }: { platform: string; wanted?: string }) {
         e.preventDefault()
         if (state === 'wait') return
         setState('wait')
-        const refusal = await rename(text)
-        if (refusal) setState(refusal)
+        const { ja, powod } = await rename(text)
+        if (ja) named(ja)
+        else setState(powod!)
       }}
     >
       <span className="join-nick">
@@ -105,8 +132,11 @@ export function Login({
   place,
   guest,
   proceed,
+  named,
 }: {
   place: string
+  // Gracz wybrał nick i serwer go przyjął.
+  named: (me: Me) => void
   guest?: () => void
   proceed?: () => void
 }) {
@@ -124,7 +154,7 @@ export function Login({
         </p>
       )}
       {me ? (
-        <NickForm platform={me.platform} wanted={me.wanted} />
+        <NickForm platform={me.platform} wanted={me.wanted} named={named} />
       ) : (
         <>
           <p>

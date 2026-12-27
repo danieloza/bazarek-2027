@@ -19,6 +19,10 @@ export type Session = {
   down: boolean
 }
 
+// Czy gracz wrócił z platformy i strona czeka pod zasłoną (index.html).
+export const landing = live && !!document.documentElement.dataset.door
+if (!landing) delete document.documentElement.dataset.door
+
 const KEY = 'konto'
 // Ostatnio zalogowany gracz jest widoczny od razu, a serwer zaraz to potwierdza albo prostuje.
 let session: Session = live
@@ -67,14 +71,13 @@ export async function learn() {
     set({ me: session.me ?? null, down: true })
   }
 }
-// Zwraca pusty napis albo powód odmowy.
-export async function rename(nick: string) {
+// Zwraca gracza z nowym nickiem albo powód odmowy. Strona dowiaduje się o nim dopiero przez recognize, pod zasłoną.
+export async function rename(nick: string): Promise<{ ja?: Me; powod?: string }> {
   try {
     const { data } = await ask<{ ja?: Me; powod?: string }>('konto/nick', 'POST', { nick })
-    if (data.ja) recognize(data.ja)
-    return data.ja ? '' : (data.powod ?? 'zly')
+    return data.ja ? data : { powod: data.powod ?? 'zly' }
   } catch {
-    return 'cisza'
+    return { powod: 'cisza' }
   }
 }
 // Przyjęcie warunków gry. Strona dowiaduje się o nim dopiero przez recognize, gdy gra jest gotowa do pokazania.

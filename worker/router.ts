@@ -122,7 +122,8 @@ export async function handle(
       ...([env.SESJA, 'droga', cookieOf(request, trip), now] as const),
     )
     const clear = cookie(trip, '', 0, safe),
-      home = (why: string) => go(`/?logowanie=${why}${note?.place ?? ''}`, [clear])
+      address = (why: string) => `/?logowanie=${why}&przez=${what}${note?.place ?? ''}`,
+      home = (why: string) => go(address(why), [clear])
     const { code, state, error } = Object.fromEntries(url.searchParams)
     if (!note || note.platform !== what || !state || !(await same(state, note.state))) return home('wygaslo')
     // Gracz nacisnął „Anuluj” na stronie platformy.
@@ -136,7 +137,7 @@ export async function handle(
         )
       if (found === 'usuniete') return home('usuniete')
       const ticket = await seal(env.SESJA, 'gra', [found.id, found.session], now + MONTH)
-      return go(`/?logowanie=ok${note.place}`, [clear, cookie(pass, ticket, MONTH / 1000, safe)])
+      return go(address('ok'), [clear, cookie(pass, ticket, MONTH / 1000, safe)])
     } catch (error) {
       console.error(JSON.stringify({ logowanie: what, blad: String(error) }))
       return home('blad')

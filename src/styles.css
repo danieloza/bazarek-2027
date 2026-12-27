@@ -220,6 +220,45 @@ a:active {
   white-space: nowrap;
   transform-origin: 0 0;
 }
+/* Na zasłonie z index.html ruszają świeczki, gdy wczytywanie trwa dłużej. */
+html[data-door]::after {
+  content: '';
+  position: fixed;
+  z-index: 2147483647;
+  --bar: linear-gradient(#101015 0 0) no-repeat;
+  left: calc(50% - 26px);
+  top: calc(50% - 28px);
+  width: 52px;
+  height: 56px;
+  background:
+    var(--bar) 0 100%,
+    var(--bar) 50% 100%,
+    var(--bar) 100% 100%;
+  background-size: 12px 40%;
+  opacity: 0;
+  animation:
+    candles 0.9s ease-in-out infinite alternate,
+    appear 0.2s 0.45s forwards;
+}
+@keyframes candles {
+  from {
+    background-size:
+      12px 30%,
+      12px 85%,
+      12px 50%;
+  }
+  to {
+    background-size:
+      12px 90%,
+      12px 40%,
+      12px 100%;
+  }
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
 .curtain b.flying {
   overflow: visible;
 }

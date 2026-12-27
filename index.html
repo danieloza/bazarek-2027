@@ -17,6 +17,27 @@
     <meta property="og:description" content="Zagraj w CFD na prawdziwych kursach za fake money albo ułóż skład z czterech spółek i zrób swoją kartę gracza.">
     <meta property="og:image" content="https://bazarek-2027-demo.vercel.app/podglad-f8d8058e9d.jpg">
     <meta name="twitter:card" content="summary_large_image">
+    <style>
+      /* Każda platforma ma swój kolor z palety strony: w nim gracz wychodzi i w nim wraca. */
+      [data-door='discord'] { --tone: #a8dcff; }
+      [data-door='twitch'] { --tone: #d3c8ff; }
+      [data-door='kick'] { --tone: #d0ff63; }
+      [data-door='youtube'] { --tone: #ffa1d6; }
+      html[data-door]::before {
+        content: '';
+        position: fixed;
+        z-index: 2147483647;
+        inset: 0;
+        background: var(--tone, #101015);
+      }
+    </style>
+    <script>
+      // Powrót ze strony platformy: zasłona w jej kolorze stoi od pierwszej klatki, zanim wczyta się arkusz i kod.
+      {
+        const door = new URLSearchParams(location.search).get('przez')
+        if (door && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.door = door
+      }
+    </script>
   </head>
   <body>
     <!-- Pierwszy kadr intro widać, zanim wczyta się kod. Te same klasy co w Hero.tsx, więc nic nie przeskakuje. -->

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { RULES } from '../src/cfd/wire'
 import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
 import { around, env } from './serwer.wejscia'
@@ -53,7 +54,7 @@ test('każda platforma loguje, a serwer nie bierze e-maila ani imienia', async (
   for (const platform of ['discord', 'twitch', 'kick', 'youtube']) {
     const guest = visitor(),
       { url, back } = await guest.enter(platform)
-    expect(back).toBe('/?logowanie=ok#cfd-gra')
+    expect(back).toBe(`/?logowanie=ok&przez=${platform}#cfd-gra`)
     expect(url.searchParams.get('redirect_uri')).toBe(`${HOME}/api/powrot/${platform}`)
     expect(url.searchParams.has('code_challenge')).toBe(platform !== 'twitch')
     const { ja, platformy } = await guest.json('/api/konto/')
@@ -80,15 +81,15 @@ test('kod logowania działa tylko w tej przeglądarce, która zaczęła, i tylko
   const state = await start(victim)
   const back = async (who: typeof victim, query: string, platform = 'discord') =>
     (await who.call(`/api/powrot/${platform}?${query}`)).headers.get('Location')
-  expect(await back(thief, 'code=kod&state=' + state)).toBe('/?logowanie=wygaslo')
+  expect(await back(thief, 'code=kod&state=' + state)).toBe('/?logowanie=wygaslo&przez=discord')
   await start(thief)
-  expect(await back(thief, 'code=kod&state=' + state)).toBe('/?logowanie=wygaslo')
-  expect(await back(victim, 'code=kod&state=' + state, 'twitch')).toBe('/?logowanie=wygaslo')
+  expect(await back(thief, 'code=kod&state=' + state)).toBe('/?logowanie=wygaslo&przez=discord')
+  expect(await back(victim, 'code=kod&state=' + state, 'twitch')).toBe('/?logowanie=wygaslo&przez=twitch')
   const again = await start(victim)
-  expect(await back(victim, 'error=access_denied&state=' + again)).toBe('/?logowanie=przerwane')
+  expect(await back(victim, 'error=access_denied&state=' + again)).toBe('/?logowanie=przerwane&przez=discord')
   const late = await start(victim)
   market.now += 11 * MINUTE
-  expect(await back(victim, 'code=kod&state=' + late)).toBe('/?logowanie=wygaslo')
+  expect(await back(victim, 'code=kod&state=' + late)).toBe('/?logowanie=wygaslo&przez=discord')
   expect((await victim.json('/api/konto/')).ja).toBeNull()
 })
 
@@ -124,8 +125,8 @@ test('nick, warunki, ruch i rachunek przez serwer', async () => {
   expect((await ada.json('/api/cfd/stan')).mine).toBeUndefined()
   expect(await ada.json('/api/konto/nick', 'POST', { nick: 'Nitro' })).toEqual({ powod: 'zastrzezony' })
   expect((await ada.json('/api/konto/nick', 'POST', { nick: ' Ada ' })).ja.nick).toBe('Ada')
-  expect((await ada.call('/api/konto/warunki', 'POST', { rules: 1 })).status).toBe(409)
-  await ada.call('/api/konto/warunki', 'POST', { rules: 2 })
+  expect((await ada.call('/api/konto/warunki', 'POST', { rules: RULES - 1 })).status).toBe(409)
+  await ada.call('/api/konto/warunki', 'POST', { rules: RULES })
   price('BTC', 60_000)
   // Cena podana przez przeglądarkę niczego nie zmienia.
   const { powod, mine } = await ada.json('/api/cfd/ruch', 'POST', {
@@ -138,7 +139,7 @@ test('nick, warunki, ruch i rachunek przez serwer', async () => {
   // Jedno pytanie daje konto, rachunek i ranking, a potem już tylko to, co się zmieniło. Ranking liczy się co 15 s.
   wait(15_000)
   const all = await ada.json('/api/cfd/stan')
-  expect(all).toMatchObject({ ja: { nick: 'Ada', rules: 2 }, mine: { version: mine.version } })
+  expect(all).toMatchObject({ ja: { nick: 'Ada', rules: RULES }, mine: { version: mine.version } })
   expect(all.table.rows).toHaveLength(1)
   const quiet = await ada.json(`/api/cfd/stan?v=${mine.version}&c=0&r=${all.table.at}`)
   expect(Object.keys(quiet)).toEqual(['ja'])
@@ -149,8 +150,8 @@ test('nick, warunki, ruch i rachunek przez serwer', async () => {
   expect(rows).toMatchObject([{ nick: 'Ada' }])
   const card = await guest.json('/api/cfd/gracz/' + rows[0].id)
   expect(card.open).toHaveLength(1)
-  // Platforma i numer konta są tylko dla gracza i organizatora.
-  expect(JSON.stringify([rows, card])).not.toMatch(/YouTube|9001/)
+  // Numer konta na platformie jest tylko dla gracza i organizatora.
+  expect(JSON.stringify([rows, card])).not.toContain('9001')
   const file = await ada.call('/api/konto/dane')
   expect(file.headers.get('Content-Disposition')).toContain('attachment')
   expect((await file.json()).konto).toMatchObject({ nick: 'Ada', numer: '9001' })
@@ -162,14 +163,14 @@ test('usunięcie konta czyści ciasteczko, a powrót tym samym kontem czeka do n
   await ada.enter('discord')
   expect(await ada.json('/api/konto/', 'DELETE')).toEqual({ ok: true })
   expect(ada.jar.size).toBe(0)
-  expect((await visitor().enter('discord')).back).toBe('/?logowanie=usuniete#cfd-gra')
+  expect((await visitor().enter('discord')).back).toBe('/?logowanie=usuniete&przez=discord#cfd-gra')
 })
 
 test('obca strona, za duże i zepsute zapytania odpadają', async () => {
   const { visitor } = server()
   const ada = visitor()
   await ada.enter('discord')
-  await ada.call('/api/konto/warunki', 'POST', { rules: 2 })
+  await ada.call('/api/konto/warunki', 'POST', { rules: RULES })
   const move = { kind: 'open', n: 'polecenie-1', order: { asset: 'BTC', long: true, stake: 500, lever: 5 } }
   for (const Origin of ['https://zla.test', 'null', 'http://gra.test'])
     expect((await ada.call('/api/cfd/ruch', 'POST', move, { Origin })).status).toBe(403)
@@ -193,7 +194,7 @@ test('obca strona, za duże i zepsute zapytania odpadają', async () => {
 test('powrót po logowaniu prowadzi tylko na naszą stronę', async () => {
   const { visitor } = server()
   for (const place of ['//zla.test', 'https://zla.test', '#x"><script>', '#a\r\nSet-Cookie: x=1'])
-    expect((await visitor().enter('discord', place)).back).toBe('/?logowanie=ok')
+    expect((await visitor().enter('discord', place)).back).toBe('/?logowanie=ok&przez=discord')
 })
 
 test('gdy platforma odmówi, gracz wraca z powodem, a bez kluczy nie ma jej przycisku', async () => {
@@ -202,7 +203,7 @@ test('gdy platforma odmówi, gracz wraca z powodem, a bez kluczy nie ma jej przy
   expect((await guest.json('/api/konto/')).platformy).toEqual(['discord', 'kick', 'youtube'])
   expect((await guest.call('/api/wejscie/twitch')).status).toBe(404)
   world.breakIt()
-  expect((await guest.enter('discord')).back).toBe('/?logowanie=blad#cfd-gra')
+  expect((await guest.enter('discord')).back).toBe('/?logowanie=blad&przez=discord#cfd-gra')
 })
 
 test('nadzór działa tylko z hasłem', async () => {
