@@ -4,14 +4,16 @@ Projekt z 26 grudnia 2026. Decyzje Daniela: robimy wszystko naraz (rywale i dzie
 
 ## Dlaczego Cloudflare
 
-| | Cloudflare Workers i D1 | Vercel Hobby z bazą |
+| | Cloudflare Workers i Durable Objects | Vercel Hobby z bazą |
 | --- | --- | --- |
 | Umowa powierzenia danych (RODO) | [część regulaminu](https://www.cloudflare.com/terms/), punkt 6.1 | [tylko plany Pro i Enterprise](https://vercel.com/legal/dpa) |
 | Użytek | bez zakazu komercyjnego w regulaminie | [osobisty, niekomercyjny](https://vercel.com/docs/plans/hobby) |
-| Limity | [100 000 zapytań dziennie, 10 ms procesora na zapytanie](https://developers.cloudflare.com/workers/platform/limits/), [5 mln odczytów i 100 000 zapisów wierszy dziennie](https://developers.cloudflare.com/d1/platform/pricing/) | [1 mln zapytań i 4 godziny procesora miesięcznie](https://vercel.com/docs/plans/hobby) |
+| Limity | [100 000 zapytań dziennie, 10 ms procesora na zapytanie](https://developers.cloudflare.com/workers/platform/limits/), [5 mln odczytów i 100 000 zapisów wierszy dziennie](https://developers.cloudflare.com/durable-objects/platform/pricing/) | [1 mln zapytań i 4 godziny procesora miesięcznie](https://vercel.com/docs/plans/hobby) |
 | Zadanie co minutę | tak | raz dziennie |
 
 [Turso na darmowym planie nie daje umowy powierzenia](https://turso.tech/pricing.md), dlatego odpadło.
+
+**Baza to jeden obiekt trwały (Durable Object) z SQLite, a nie D1.** Cała gra ma w nim jeden zegar i jedną kolejkę poleceń, więc dwa równoczesne ruchy nie mogą się wyprzedzić. Można mu też nakazać pracę i zapis tylko w Unii (`jurisdiction("eu")`), a zegar sam staje, gdy nikt nie gra.
 
 Strona, serwer i baza stoją pod jednym adresem `*.workers.dev`, więc ciasteczko sesji jest własne i działa w Safari. Kursy z Yahoo dalej podaje funkcja na Vercelu (`api/market-prices.cjs`), bo tam sprawdzone jest, że źródło odpowiada. Nie idą tam żadne dane graczy.
 
@@ -40,15 +42,20 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 
 | Zapytanie | Co robi |
 | --- | --- |
-| `GET /api/konto` | kto jest zalogowany i jakie logowania działają |
-| `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth z `state` i PKCE |
-| `POST /api/konto/nick` | nick dla kont YouTube, bo od Google bierzemy tylko numer konta |
-| `POST /api/wyjscie`, `DELETE /api/konto` | wylogowanie, usunięcie konta |
+| `GET /api/konto/` | kto jest zalogowany i jakie logowania działają |
+| `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth ze `state` i PKCE. Twitch opisuje PKCE tylko dla aplikacji bez serwera, więc tam go nie ma |
+| `POST /api/konto/nick`, `POST /api/konto/warunki` | nick, gdy platforma go nie dała albo jest zajęty, i przyjęcie warunków gry |
+| `POST /api/konto/wyjscie`, `DELETE /api/konto/` | wylogowanie na wszystkich urządzeniach, usunięcie konta |
 | `GET /api/konto/dane` | wszystkie dane gracza w jednym pliku |
-| `GET /api/cfd/rachunek`, `POST /api/cfd/ruch` | rachunek gracza i jego ruchy: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście |
-| `GET /api/cfd/ranking`, `GET /api/cfd/gracz/:id` | wspólny ranking, ruchy, sentyment, karta gracza |
+| `GET /api/cfd/stan` | konto, rachunek i ranking jednym pytaniem, tylko to, czego strona jeszcze nie ma |
+| `POST /api/cfd/ruch` | polecenie: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście, sprawdź cenę |
+| `GET /api/cfd/ranking?runda=`, `GET /api/cfd/gracz/:id` | ranking wybranej rundy i karta gracza, bez logowania |
+| `GET /api/market-prices`, `GET /api/skin-prices` | kursy z funkcji na Vercelu, bez danych gracza |
+| `/api/nadzor/…` | przegląd czołówki i ukrywanie nicków, tylko z hasłem |
 
-**Baza.** `players` (platforma, numer konta, nick, data założenia konta na platformie, wersja sesji), `accounts` (gracz, runda, stan rachunku jako JSON, wolne środki, podejścia, wersja), `positions` (kopia otwartych pozycji do liczenia rankingu w SQL i najbliższe ceny, przy których coś się dzieje), `trades` (historia ruchów), `prices` (ostatni kurs i chwila, do której rynek jest rozliczony), `used` (numery wykonanych poleceń). Zapis rachunku przechodzi tylko przy zgodnej wersji, więc dwa równoczesne ruchy nie wydadzą tych samych pieniędzy.
+**Baza** (`worker/tables.ts`). Gracze, rachunki rund jako JSON, kopia otwartych pozycji do liczenia rankingu w SQL, historia ruchów, ostatnie kursy, gotowe rankingi i skróty usuniętych kont. Numer polecenia jest zapisany razem z rachunkiem, więc powtórzone polecenie nic nie robi.
+
+**Strona** (`src/konto.ts`, `src/cfd/remote.ts`). Buduje się osobno: `npm run build:serwer` zapisuje ją w `dist-serwer`. Zwykły `npm run build` daje stronę bez serwera, taką jak dotąd. Strona pyta serwer co 30 sekund, gdy gra jest na ekranie, rzadziej na innych podstronach i prawie wcale, gdy karta jest schowana. Gdy cena na ekranie przejdzie przez stop loss, prosi serwer o sprawdzenie od razu.
 
 **Zegar.** Co minutę serwer bierze świece minutowe instrumentów, na których ktoś gra, i rozlicza tylko te rachunki, których ceny graniczne zostały dotknięte. Zaległości nadrabia z historii.
 
@@ -67,7 +74,9 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | Obce strony wysyłające polecenia | sprawdzanie `Origin`, ciasteczko `HttpOnly`, `Secure`, `SameSite=Lax` |
 | Podszywanie się pod streamera | zastrzeżone nicki |
 
-Adresów IP nie zapisujemy. Nie ma panelu administratora w sieci: przegląd i ukrywanie nicków to polecenia z komputera Daniela.
+Adresów IP nie zapisujemy. Domyślny dziennik wejść Cloudflare zapisywałby je razem z kodami logowania, więc jest wyłączony w `worker/wrangler.jsonc`. Zostają tylko nasze wpisy o błędach, bez danych graczy.
+
+Nie ma panelu administratora w sieci. Przegląd i ukrywanie nicków to polecenia z komputera Daniela: `npm run serwer przeglad`, `npm run serwer ukryj 12`, `npm run serwer pokaz 12`.
 
 ## Gra bez konta
 
@@ -75,11 +84,24 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 ## Co robi Daniel
 
-Konto Cloudflare, cztery darmowe aplikacje logowania i wpisanie ich kluczy. Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie pokazuje.
+Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie pokazuje, więc platformy można dodawać po jednej.
+
+1. Zakłada darmowe konto na [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) i loguje komputer: `npx --yes wrangler@4.177.0 login`.
+2. `npm run serwer wdroz` buduje stronę, wysyła ją i wypisuje cztery adresy powrotu.
+3. `npm run serwer klucze` losuje sekret sesji i hasło nadzoru.
+4. Zakłada aplikacje, w każdej wpisuje adres powrotu z punktu 2:
+   - Discord: [discord.com/developers/applications](https://discord.com/developers/applications), strona OAuth2.
+   - Twitch: [dev.twitch.tv/console](https://dev.twitch.tv/console), typ **Confidential**. Wymaga włączonego 2FA.
+   - Kick: [kick.com/settings/developer](https://kick.com/settings/developer), zakres `user:read`. Wymaga włączonego 2FA.
+   - YouTube: [Google Cloud Console](https://console.cloud.google.com/auth/clients), klient typu Web application, zakresy `openid` i `profile`.
+5. Dla każdej platformy uruchamia `npm run serwer klucze discord` (albo `twitch`, `kick`, `youtube`). Program pyta o oba klucze i wysyła je prosto na serwer.
+
+Kursy Yahoo podaje funkcja na Vercelu, więc strona na Vercelu musi zostać włączona.
 
 ## Czego jeszcze nie wiemy
 
-- Czy minuta pracy zegara mieści się w 10 ms procesora przy większej liczbie instrumentów. Do zmierzenia.
+- Ile procesora zużyje zegar na Cloudflare. Na komputerze Daniela minuta z 30 instrumentami trwa 0,7 ms przy 50 graczach i 1,9 ms przy 1000, a ranking 1 i 8,5 ms. Najgorszy przypadek to krach: zamknięcie 77 pozycji naraz trwa 7 ms, a 473 pozycji 37 ms, czyli ponad darmowy limit 10 ms.
+- Czy obiekt trwały w Unii działa na darmowym planie. Dokumentacja nie podaje ograniczeń.
 - Czy Kraken odpowiada serwerom Cloudflare. Do sprawdzenia po założeniu konta, w zapasie jest droga przez Vercel.
 - Regulaminu i polityki prywatności nie sprawdzał prawnik.
 - Yahoo nie ma oficjalnego API ani umowy na dalsze pokazywanie kursów. Gra jest darmowa i bez nagród.

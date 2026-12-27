@@ -8,6 +8,7 @@
     "pokaz": "vite --mode pokaz --host 127.0.0.1 --port 5276 --strictPort",
     "build": "node scripts/credits.mjs && tsc --noEmit && vite build && node scripts/portable.mjs",
     "build:serwer": "node scripts/credits.mjs && tsc --noEmit && vite build --mode serwer",
+    "serwer": "node scripts/serwer.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4277 --strictPort",
     "test": "playwright test"
   },

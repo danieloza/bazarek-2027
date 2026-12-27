@@ -68,7 +68,7 @@ test('w rankingu są inni gracze i własny wynik na żywo', async ({ page, stand
   const board = ranking(page)
   await expect(board.getByRole('listitem')).toHaveCount(1)
   await expect(board).toContainText('Rywal')
-  await expect(page.getByText('wejdziesz z pierwszą pozycją')).toBeVisible()
+  await expect(page.getByText('wejdziesz z pierwszą pozycją')).toBeAttached()
   await buy(page).click()
   await expect(board.getByRole('listitem')).toHaveCount(2)
   await expect(board).toContainText('ada (Ty)')

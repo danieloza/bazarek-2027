@@ -15,6 +15,7 @@ playwright-report/
 
 # Serwer gry: próbne ustawienia, stan i wygenerowane typy
 worker/.dev.vars*
+worker/.nadzor.json
 worker/.wrangler/
 .wrangler/
 worker/worker-configuration.d.ts
