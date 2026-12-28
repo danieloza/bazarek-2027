@@ -10,29 +10,38 @@ import {
 } from 'react'
 import {
   ArrowDown,
-  AtSign,
+  ArrowRightToLine,
   EyeOff,
   Flag,
   MessagesSquare,
   MicOff,
-  SendHorizontal,
+  Pin,
+  PinOff,
+  Reply,
+  Settings,
   ShieldCheck,
   Smile,
+  Timer,
   UserRound,
+  Users,
   X,
 } from 'lucide-react'
 import { calm } from '../glide'
 import { konto } from '../konto'
+import { load, percent, store } from '../model'
 import { fold } from '../names'
 import { plural } from '../season'
-import { ProfileLink } from './ProfileLink'
-import { imageOf, partsOf, sets } from './emotes'
-import type { Row } from './rivals'
-import { percent } from '../model'
 import { From } from './Board'
+import { ChatPin, ChatStrip } from './ChatTop'
+import { imageOf, sets } from './emotes'
+import { clock, dayName } from './format'
+import type { Round } from './ledger'
+import { Floating, Item, Menu, useLeave } from './Pop'
+import { ProfileLink } from './ProfileLink'
+import type { Row } from './rivals'
 import { chat, unseen } from './talk'
-import { Floating, Item, useLeave } from './Pop'
 import { RULES, type Post } from './wire'
+import { Emote, Words } from './Words'
 import './chat.css'
 
 const LONG = 300
@@ -44,7 +53,7 @@ const inks = [
   ...['#9db4ff', '#c7a3ff', '#f49bff', '#ff9ad5', '#ffa98a', '#b9e07c', '#8ad8e8'],
 ]
 const inkOf = (id: number) => inks[(id * 5) % inks.length]
-const hour = (t: number) => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+const LOOK = 'czat.wyglad'
 const spell = (ms: number) =>
   ms < 90_000
     ? `${Math.ceil(ms / 1000)} s`
@@ -66,28 +75,6 @@ const why = (powod: string, za?: number) =>
   })[powod] ?? 'Wpis nie przeszedł. Spróbuj jeszcze raz.'
 const onlyEmotes = (text: string) =>
   /^(\p{Extended_Pictographic}|[\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\s])+$/u.test(text)
-
-function Emote({ word }: { word: string }) {
-  const [failed, setFailed] = useState(false)
-  const src = imageOf(word)
-  return !src || failed ? (
-    <>{word}</>
-  ) : (
-    <img
-      alt={word}
-      title={word}
-      src={src}
-      className="stream-emote"
-      referrerPolicy="no-referrer"
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  )
-}
-const Words = ({ text }: { text: string }) =>
-  partsOf(text).map((part, i) =>
-    i % 2 === 0 ? part : part.startsWith('@') ? <b key={i}>{part}</b> : <Emote key={i + part} word={part} />,
-  )
 
 // Przycisk na górnym pasku.
 export function ChatKnob({ open, flip }: { open: boolean; flip: () => void }) {
@@ -130,6 +117,7 @@ export function Chat({
   login,
   rows,
   outside,
+  round,
   show,
 }: {
   open: boolean
@@ -139,6 +127,7 @@ export function Chat({
   // Czy gracz ma kartę, bo gra w tej rundzie.
   rows: Row[]
   outside: Row[]
+  round: Round
   show: (nick: string) => void
 }) {
   const talk = useSyncExternalStore(chat.subscribe, chat.view),
@@ -158,12 +147,19 @@ export function Chat({
   const [picked, setPicked] = useState<{ post: Post; node: { current: HTMLButtonElement } }>()
   // Dopóki okno się rozwija, wpisy wpadają po kolei.
   const [rolling, setRolling] = useState(false)
+  // Na który wpis gracz właśnie odpowiada i który wpis mignie, bo gracz kliknął jego cytat.
+  const [goal, setGoal] = useState<number>()
+  const [lit, setLit] = useState<number>()
+  // Ostatni wpis, który gracz znał, gdy otwierał czat. Po nim stoi kreska „Nowe”.
+  const [mark, setMark] = useState<number>()
+  const [look, setLook] = useState(() => load(LOOK, { hours: true, big: false }))
   // Gracz czyta starsze wpisy: from to ostatni, który był wtedy na dole.
   const [from, setFrom] = useState<number>()
-  const { posts, link, online, mod, fresh } = talk
+  const { posts, pin, link, online, mod, fresh } = talk
   const latest = posts.at(-1)?.id ?? 0,
     left = Math.max(0, until - now),
-    ready = !!me?.nick && me.rules === RULES
+    ready = !!me?.nick && me.rules === RULES,
+    target = posts.find(({ id }) => id === goal)
 
   useEffect(() => chat.run(), [me?.id])
   const down = () => {
@@ -172,10 +168,19 @@ export function Chat({
   }
   useLayoutEffect(() => {
     if (open && from === undefined) down()
-  }, [open, latest, from])
+  }, [open, latest, from, mark, look])
   useEffect(() => {
-    if (open) chat.seenAll()
-  }, [open, latest])
+    if (!open) return setMark(undefined)
+    if (link === 'wait') return
+    const { seen } = chat.view()
+    setMark((known) => known ?? seen)
+    chat.seenAll()
+  }, [open, latest, link])
+  useEffect(() => {
+    if (!lit) return
+    const timer = setTimeout(() => setLit(undefined), 1600)
+    return () => clearTimeout(timer)
+  }, [lit])
   // Zmiana wysokości okna nie może zostawić gracza w połowie listy.
   const stuck = useRef(true)
   stuck.current = from === undefined
@@ -235,10 +240,11 @@ export function Chat({
   const send = async () => {
     if (busy || !text.trim() || until > Date.now()) return
     setBusy(true)
-    const { powod, za } = await chat.say(text)
+    const { powod, za } = await chat.say(text, target?.id)
     setBusy(false)
     if (!powod) {
       setText('')
+      setGoal(undefined)
       setSmiles(false)
       setFrom(undefined)
       wait(PACE)
@@ -261,6 +267,23 @@ export function Chat({
       node.setSelectionRange(a + made.length, a + made.length)
     })
   }
+  const answer = (id: number) => {
+    setGoal(id)
+    requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
+  }
+  // Od odpowiedzi do wpisu, na który odpowiada.
+  const jump = (id: number) => {
+    list.current!.querySelector(`[data-post='${id}']`)?.scrollIntoView({
+      block: 'center',
+      behavior: calm() ? 'instant' : 'smooth',
+    })
+    setLit(id)
+  }
+  const dress = (part: Partial<typeof look>) => {
+    const next = { ...look, ...part }
+    setLook(next)
+    store(LOOK, next)
+  }
   const leave = () => {
     document.querySelector<HTMLElement>('.desk-talk')?.focus({ preventScroll: true })
     close()
@@ -274,7 +297,7 @@ export function Chat({
   const choices = ({ id, who, nick, mod: boss }: Post) => {
     const list: [icon: ReactNode, text: string, run: () => void][] = [],
       own = who === me?.id
-    if (ready) list.push([<AtSign />, 'Odpowiedz', () => insert('@' + nick)])
+    if (ready) list.push([<Reply />, 'Odpowiedz', () => answer(id)])
     if (player) list.push([<UserRound />, 'Karta gracza', () => show(player.nick)])
     if (ready && !own)
       list.push([<Flag />, 'Zgłoś wpis', () => void act(chat.report(id), 'Zgłoszone. Dzięki.')])
@@ -284,6 +307,12 @@ export function Chat({
         own ? 'Usuń wpis' : 'Ukryj wpis',
         () => void act(chat.order(id, 'ukryj'), 'Wpis zniknął z czatu.'),
       ])
+    if (ready && mod)
+      list.push(
+        pin?.id === id
+          ? [<PinOff />, 'Odepnij', () => void act(chat.order(id, 'odepnij'), 'Wpis nie jest już przypięty.')]
+          : [<Pin />, 'Przypnij', () => void act(chat.order(id, 'przypnij'), 'Wpis jest przypięty.')],
+      )
     if (ready && mod && !own && !boss)
       list.push([
         <MicOff />,
@@ -294,8 +323,33 @@ export function Chat({
   }
   const nick = me?.nick ? fold(me.nick) : undefined
   const missed = from === undefined ? 0 : posts.filter(({ id }) => id > from).length
-  const letters = [...text].length
-  let hourOf = 0
+  const letters = [...text].length,
+    // Pierwszy wpis, którego gracz jeszcze nie widział.
+    news = mark === undefined ? -1 : posts.findIndex(({ id, who }) => id > mark && who !== me?.id),
+    medals = new Map(rows.slice(0, 3).map(({ id }, i) => [id, i + 1])),
+    hello = <p className="chat-hello">Siema na czacie graczy!</p>
+  const today = Date.now()
+  let dayOf = dayName(today, today)
+  const gear = (
+    <Menu name="Ustawienia czatu" icon={<Settings />} className="chat-gear" pop="chat-menu">
+      {() => (
+        <>
+          <Item
+            text="Godziny przy wpisach"
+            note={look.hours ? 'Widać' : 'Schowane'}
+            pressed={look.hours}
+            run={() => dress({ hours: !look.hours })}
+          />
+          <Item
+            text="Większe litery"
+            note={look.big ? 'Tak' : 'Nie'}
+            pressed={look.big}
+            run={() => dress({ big: !look.big })}
+          />
+        </>
+      )}
+    </Menu>
+  )
   return (
     <aside
       ref={box}
@@ -313,18 +367,39 @@ export function Chat({
     >
       {open && narrow && <Outside {...{ box, close }} />}
       <header>
-        <h2>Czat</h2>
-        <p data-link={link}>
-          {link === 'on'
-            ? online && `${online} ${plural(online, 'osoba', 'osoby', 'osób')}`
-            : 'Łączę się z czatem'}
-        </p>
-        <button type="button" aria-label="Zamknij: Czat" onClick={leave}>
-          <X />
+        <button type="button" aria-label="Zamknij: Czat" title="Schowaj czat" onClick={leave}>
+          {narrow ? <X /> : <ArrowRightToLine />}
         </button>
+        <h2>Czat</h2>
+        <p data-link={link} title={link === 'on' ? 'Tyle osób ma teraz otwartą grę' : undefined}>
+          {link !== 'on' ? (
+            <>
+              Łączę się<span className="sr-only"> z czatem</span>
+            </>
+          ) : (
+            online && (
+              <>
+                <Users />
+                {online}
+                <span className="sr-only"> {plural(online, 'osoba', 'osoby', 'osób')}</span>
+              </>
+            )
+          )}
+        </p>
       </header>
+      <ChatStrip {...{ rows, outside, round, show }} />
+      <ChatPin
+        key={pin?.id}
+        pin={pin}
+        unpin={
+          pin && ready && mod
+            ? () => void act(chat.order(pin.id, 'odepnij'), 'Wpis nie jest już przypięty.')
+            : undefined
+        }
+      />
       <div
         className="chat-log"
+        data-big={look.big || undefined}
         ref={list}
         role="log"
         aria-label="Wpisy"
@@ -335,48 +410,89 @@ export function Chat({
           else if (from === undefined && !rolling && open) setFrom(latest)
         }}
       >
-        <p className="chat-hello">
-          Siema na czacie graczy! Bez linków i wyzwisk. Po każdym wpisie są 3 sekundy przerwy.
-        </p>
         <ol>
           {posts.map((post, i) => {
-            const pause = post.t - hourOf > 15 * 60_000
-            hourOf = post.t
+            const day = dayName(post.t, today),
+              turn = day !== dayOf
+            dayOf = day
             return (
               <li
                 key={post.id}
+                data-post={post.id}
                 data-new={(post.id > fresh && !rolling) || undefined}
                 data-own={post.who === me?.id || undefined}
-                data-hit={(nick && post.who !== me?.id && fold(post.text).includes('@' + nick)) || undefined}
+                data-hit={
+                  (post.who !== me?.id &&
+                    ((me && post.re?.who === me.id) || (nick && fold(post.text).includes('@' + nick)))) ||
+                  undefined
+                }
+                data-lit={lit === post.id || undefined}
                 data-big={
                   onlyEmotes(post.text) || post.text.split(/\s+/).every((word) => imageOf(word)) || undefined
                 }
                 style={{ '--i': Math.max(0, 14 - (posts.length - i)) } as CSSProperties}
               >
-                {pause && <time dateTime={new Date(post.t).toISOString()}>{hour(post.t)}</time>}
-                <button
-                  type="button"
-                  className="chat-nick"
-                  aria-haspopup="dialog"
-                  title={hour(post.t)}
-                  style={{ color: inkOf(post.who) }}
-                  onClick={(e) => setPicked({ post, node: { current: e.currentTarget } })}
-                >
-                  {post.mod && (
-                    <i className="chat-mod" title="Moderator">
-                      <ShieldCheck role="img" aria-label="Moderator" />
-                    </i>
+                {turn && <p className="chat-day">{day}</p>}
+                {i === news && (
+                  <>
+                    {hello}
+                    <p className="chat-new">Nowe</p>
+                  </>
+                )}
+                <div className="chat-line">
+                  {post.re && (
+                    <button type="button" className="chat-quote" onClick={() => jump(post.re!.id)}>
+                      <Reply /> Odpowiedź do <b>@{post.re.nick}</b>: {post.re.text}
+                    </button>
                   )}
-                  <From platform={post.platform} />
-                  {post.nick}
-                </button>
-                <span>
-                  <Words text={post.text} />
-                </span>
+                  {look.hours && <time dateTime={new Date(post.t).toISOString()}>{clock(post.t)}</time>}
+                  <button
+                    type="button"
+                    className="chat-nick"
+                    aria-haspopup="dialog"
+                    title={`${day}, ${clock(post.t)}`}
+                    style={{ color: inkOf(post.who) }}
+                    onClick={(e) => setPicked({ post, node: { current: e.currentTarget } })}
+                  >
+                    {post.mod && (
+                      <i className="chat-mod" title="Moderator">
+                        <ShieldCheck role="img" aria-label="Moderator" />
+                      </i>
+                    )}
+                    {medals.has(post.who) && (
+                      <i
+                        className="chat-medal"
+                        data-place={medals.get(post.who)}
+                        title={`${medals.get(post.who)}. miejsce w rankingu`}
+                        aria-hidden="true"
+                      >
+                        {medals.get(post.who)}
+                      </i>
+                    )}
+                    <From platform={post.platform} />
+                    {post.nick}
+                  </button>
+                  <span className="chat-words">
+                    <Words text={post.text} />
+                  </span>
+                  {ready && (
+                    <button
+                      type="button"
+                      className="chat-answer"
+                      tabIndex={-1}
+                      aria-label="Odpowiedz"
+                      title="Odpowiedz"
+                      onClick={() => answer(post.id)}
+                    >
+                      <Reply />
+                    </button>
+                  )}
+                </div>
               </li>
             )
           })}
         </ol>
+        {news < 0 && hello}
         {link === 'on' && !posts.length && (
           <p className="chat-none">Nikt jeszcze nic nie napisał. Zacznij!</p>
         )}
@@ -404,6 +520,18 @@ export function Chat({
               void send()
             }}
           >
+            {target && (
+              <div className="chat-goal">
+                <Reply />
+                <span>
+                  Odpowiadasz: <b>@{target.nick}</b>
+                  <small>{target.text}</small>
+                </span>
+                <button type="button" aria-label="Nie odpowiadaj" onClick={() => setGoal(undefined)}>
+                  <X />
+                </button>
+              </div>
+            )}
             <div className="chat-smiles" inert={!smiles}>
               <div>
                 <div className="emote-tabs" role="group" aria-label="Zestawy emotek">
@@ -437,6 +565,10 @@ export function Chat({
                 maxLength={LONG * 2}
                 onChange={(e) => write(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.key === 'Escape' && target) {
+                    e.stopPropagation()
+                    return setGoal(undefined)
+                  }
                   if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
                   e.preventDefault()
                   void send()
@@ -452,21 +584,30 @@ export function Chat({
               >
                 <Smile />
               </button>
+            </div>
+            <div className="chat-bar">
+              <span title="Tryb wolny: po każdym wpisie są 3 sekundy przerwy">
+                <Timer /> co {PACE / 1000} s
+              </span>
+              {gear}
               <button
                 className="chat-send"
-                aria-label={left ? `Wyślij, za ${Math.ceil(left / 1000)} s` : 'Wyślij'}
+                aria-label={left ? `Wyślij na czat, za ${Math.ceil(left / 1000)} s` : 'Wyślij na czat'}
                 aria-disabled={left > 0}
                 disabled={!text.trim() || busy}
                 style={{ '--part': Math.min(1, left / PACE) } as CSSProperties}
               >
-                {left ? <b>{Math.ceil(left / 1000)}</b> : <SendHorizontal />}
+                {left ? `${Math.ceil(left / 1000)} s` : 'Czat'}
               </button>
             </div>
           </form>
         ) : (
-          <button type="button" className="chat-login" onClick={login}>
-            Zaloguj się i pisz
-          </button>
+          <div className="chat-bar">
+            <button type="button" className="chat-login" onClick={login}>
+              Zaloguj się i pisz
+            </button>
+            {gear}
+          </div>
         )}
       </div>
       {picked && (
@@ -482,7 +623,7 @@ export function Chat({
               {picked.post.nick}
             </strong>
             <small>
-              {picked.post.platform} · {picked.post.mod ? 'Moderator' : 'Gracz'} · {hour(picked.post.t)}
+              {picked.post.platform} · {picked.post.mod ? 'Moderator' : 'Gracz'} · {clock(picked.post.t)}
             </small>
             {player && (
               <span>

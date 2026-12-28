@@ -179,7 +179,7 @@ const privacyText: Section[] = [
       'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
       'Hasła nie widzimy, bo wpisujesz je na stronie platformy. Kick dołącza do odpowiedzi adres e-mail, a Google imię i zdjęcie. Nie korzystamy z nich i ich nie zapisujemy.',
       'Z gry: polecenia, pozycje, zlecenia, ruchy i wynik, a do tego dzień pierwszego i ostatniego wejścia.',
-      'Z czatu: Twoje wpisy z godziną, wpisy, które zgłaszasz, i to, czy konto jest wyciszone.',
+      'Z czatu: Twoje wpisy z godziną i to, na który wpis odpowiadasz, wpisy, które zgłaszasz, i to, czy konto jest wyciszone.',
       'Nie zapisujemy adresów IP, nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
     ],
   ],

@@ -25,6 +25,12 @@ dialog .watch-stack {
   right: auto;
   left: 14px;
 }
+/* Na dole otwartego czatu jest pole do pisania, więc powiadomienia stają obok niego. */
+@media (min-width: 1140px) {
+  body:has(.desk-chat[data-open]) .watch-stack {
+    right: calc(21vw + 8px);
+  }
+}
 /* Po margin call prawy dolny róg należy do jego komunikatu. */
 @media (min-width: 820px) {
   body:has(.desk-burn) .watch-stack {

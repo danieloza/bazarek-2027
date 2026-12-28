@@ -219,6 +219,66 @@ test('nowy nick stoi też przy starszych wpisach, a usunięte konto zabiera swoj
   expect(room.dossier(1)).toEqual({ wpisy: [], zgloszoneWpisy: [], ciszaDo: null, moderator: false })
 })
 
+test('odpowiedź niesie początek wpisu, na który odpowiada, dopóki ten wpis jest na czacie', () => {
+  const { room, say, who, wait, heard, sql } = hall()
+  const first = say(1, 'kto gra na złocie? ' + 'a '.repeat(100))
+  wait(MINUTE)
+  const { post } = room.say(who(2), 'ja', first.id)
+  expect(post!.re).toEqual({ id: first.id, who: 1, nick: 'gracz1', text: first.text.slice(0, 120) })
+  expect(heard.at(-1)).toEqual({ k: 'post', post })
+  expect(room.start().posts.at(-1)).toEqual(post)
+  // Odpowiedź na coś, czego nie ma, to zwykły wpis.
+  wait(MINUTE)
+  expect(room.say(who(2), 'halo', 999).post!.re).toBeUndefined()
+  // Schowany wpis znika też z cytatów, a schowany nie da się zacytować na nowo.
+  room.hide(first.id)
+  expect(room.start().posts.map(({ text, re }) => [text, re])).toEqual([
+    ['ja', undefined],
+    ['halo', undefined],
+  ])
+  wait(MINUTE)
+  expect(room.say(who(3), 'co tam było?', first.id).post!.re).toBeUndefined()
+  // Po usunięciu konta nie zostaje nic, także w odpowiedziach innych.
+  room.show(first.id)
+  expect(room.start().posts.find(({ text }) => text === 'ja')!.re!.who).toBe(1)
+  room.forget(1)
+  expect(room.start().posts.find(({ text }) => text === 'ja')!.re).toBeUndefined()
+  room.forget(2)
+  expect(sql.all('SELECT * FROM replies')).toEqual([])
+})
+
+test('moderator przypina jeden wpis, a znika on razem z wpisem', () => {
+  const { room, say, heard, wait, sql } = hall()
+  room.trust(9, true)
+  const [a, b] = [say(1, 'pierwszy'), say(9, 'dziś konkurs')]
+  expect(room.order(1, a.id, 'przypnij')).toBe(false)
+  expect(room.start().pin).toBeUndefined()
+  expect(room.order(9, a.id, 'przypnij')).toBe(true)
+  expect(room.start().pin).toEqual(a)
+  // Nowe przypięcie zastępuje poprzednie.
+  expect(room.order(9, b.id, 'przypnij')).toBe(true)
+  expect(heard.at(-1)).toEqual({ k: 'pin', pin: b })
+  expect(room.order(1, b.id, 'odepnij')).toBe(false)
+  expect(room.order(9, a.id, 'odepnij')).toBe(false)
+  expect(room.order(9, b.id, 'odepnij')).toBe(true)
+  expect(heard.at(-1)).toEqual({ k: 'pin' })
+  expect(room.start().pin).toBeUndefined()
+  // Przypięty nie wypada, gdy przybywa wpisów, ale siódmego dnia nie dożyje jak każdy inny.
+  room.order(9, a.id, 'przypnij')
+  for (let i = 0; i < LIMITS.kept + 5; i++) say((i % 40) + 20, 'wpis ' + i)
+  expect(room.start().pin?.text).toBe('pierwszy')
+  wait(7 * DAY)
+  room.tidy()
+  expect(room.start().pin).toBeUndefined()
+  expect(heard.at(-1)).toEqual({ k: 'pin' })
+  const c = say(1, 'znowu')
+  room.order(9, c.id, 'przypnij')
+  room.hide(c.id)
+  expect(room.start().pin).toBeUndefined()
+  expect(room.order(9, c.id, 'przypnij')).toBe(false)
+  expect(sql.all('SELECT * FROM pins')).toEqual([])
+})
+
 // --- Drogi serwera ---
 
 const HOME = 'https://gra.test'
@@ -301,11 +361,17 @@ test('zgłoszenia i porządki idą przez serwer, a wpisy są w danych gracza i z
   expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'ukryj' })).status).toBe(403)
   const { czat } = await ada.json('/api/konto/dane')
   expect(czat.wpisy).toEqual([{ chwila: expect.any(Number), tekst: 'mój wpis', schowany: false }])
+  expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'przypnij' })).status).toBe(403)
   room.trust(2, true)
+  const answer = await bob.call('/api/czat/wpis', 'POST', { text: 'też tak myślę', na: post.id })
+  expect((await answer.json()).post.re.nick).toBe(post.nick)
+  expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'przypnij' })).status).toBe(200)
+  expect(room.start().pin?.id).toBe(post.id)
+  expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'odepnij' })).status).toBe(200)
   expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'ukryj' })).status).toBe(200)
-  expect(room.start().posts).toEqual([])
+  expect(room.start().posts.map(({ text, re }) => [text, re])).toEqual([['też tak myślę', undefined]])
   expect((await ada.call('/api/konto/', 'DELETE')).status).toBe(200)
-  expect(room.look().wpisy).toEqual([])
+  expect(room.look().wpisy.map(({ tekst }) => tekst)).toEqual(['też tak myślę'])
   expect(arena.table()).toBeTruthy()
 })
 

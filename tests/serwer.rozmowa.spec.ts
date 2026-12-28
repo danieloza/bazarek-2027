@@ -148,11 +148,11 @@ test('tryb wolny odlicza, a odrzucony wpis zostaje w polu z powodem', async ({ p
   await send.click()
   await expect(lines(page)).toHaveCount(1)
   await field(page).fill('drugi')
-  await expect(send).toHaveAccessibleName('Wyślij, za 3 s')
+  await expect(send).toHaveAccessibleName('Wyślij na czat, za 3 s')
   await field(page).press('Enter')
   await expect(field(page)).toHaveValue('drugi')
   await at.pass(page, 4000)
-  await expect(send).toHaveAccessibleName('Wyślij')
+  await expect(send).toHaveAccessibleName('Wyślij na czat')
   await field(page).fill('wejdź na zysk.com')
   await send.click()
   await expect(chat(page).getByRole('alert')).toHaveText('Linków tu nie wysyłamy.')
@@ -217,8 +217,10 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   await nick.click()
   await expect(menu.getByRole('button')).toHaveText(['Odpowiedz', 'Zgłoś wpis'])
   await menu.getByRole('button', { name: 'Odpowiedz' }).click()
-  await expect(field(page)).toHaveValue('@Rywal ')
+  await expect(chat(page).locator('.chat-goal')).toContainText('@Rywalbrzydki wpis')
   await expect(field(page)).toBeFocused()
+  await chat(page).getByRole('button', { name: 'Nie odpowiadaj' }).click()
+  await expect(chat(page).locator('.chat-goal')).toHaveCount(0)
   await nick.click()
   await menu.getByRole('button', { name: 'Zgłoś wpis' }).click()
   await expect(chat(page).getByRole('status')).toHaveText('Zgłoszone. Dzięki.')
@@ -232,10 +234,139 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
     'Odpowiedz',
     'Zgłoś wpis',
     'Ukryj wpis',
+    'Przypnij',
     'Wycisz na godzinę',
   ])
   await menu.getByRole('button', { name: 'Ukryj wpis' }).click()
   await expect(lines(page)).toHaveCount(0)
+})
+
+test('wpis ma godzinę, znak platformy i nick z dwukropkiem, a kreska oddziela to, co nowe', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand()
+  at.write('Rywal', 'stary wpis')
+  await start(page, at)
+  await open(page)
+  const line = lines(page).first()
+  await expect(line.locator('time')).toHaveText(/^\d{2}:\d{2}$/)
+  // Kolejność jak na Twitchu: godzina, znaczki, nick, treść.
+  expect(
+    await line.evaluate((node) =>
+      [...node.querySelectorAll('time, .desk-from, .chat-words')].map(
+        (one) => one.className || one.localName,
+      ),
+    ),
+  ).toEqual(['time', 'desk-from', 'chat-words'])
+  expect(await line.locator('.chat-nick').evaluate((node) => getComputedStyle(node, '::after').content)).toBe(
+    '":"',
+  )
+  await expect(log(page).locator('.chat-new')).toHaveCount(0)
+  await expect(log(page).locator('ol + .chat-hello')).toHaveText('Siema na czacie graczy!')
+  at.write('Druga', 'pierwszy nowy')
+  at.write('Trzeci', 'drugi nowy')
+  await expect(lines(page)).toHaveCount(3)
+  await expect(lines(page).nth(1).locator('.chat-new')).toHaveText('Nowe')
+  await expect(log(page).locator('.chat-new')).toHaveCount(1)
+  // Po ponownym otwarciu wszystko jest już przeczytane.
+  if (phone(page)) await chat(page).getByRole('button', { name: 'Zamknij: Czat' }).click()
+  else await knob(page).click()
+  await open(page)
+  await expect(log(page).locator('.chat-new')).toHaveCount(0)
+  const gear = chat(page).getByRole('button', { name: 'Ustawienia czatu' })
+  await gear.click()
+  const size = () => log(page).evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
+  const before = await size()
+  await page.getByRole('button', { name: /^Godziny przy wpisach/ }).click()
+  await page.getByRole('button', { name: /^Większe litery/ }).click()
+  await expect(log(page).locator('time')).toHaveCount(0)
+  expect(await size()).toBeGreaterThan(before)
+  await page.reload()
+  if (phone(page)) await open(page)
+  await expect(lines(page)).toHaveCount(3)
+  await expect(log(page).locator('time')).toHaveCount(0)
+})
+
+test('odpowiedź stoi pod cytatem, cytat prowadzi do wpisu i znika razem z nim', async ({ page, stand }) => {
+  const at = await stand()
+  const { post } = at.write('Rywal', 'kto gra dziś na złocie?')
+  for (let i = 0; i < 40; i++) at.write('Gracz ' + i, 'wpis numer ' + i, 100 + i)
+  await start(page, at)
+  await open(page)
+  // Własny wpis z odpowiedzią na ostatni.
+  await lines(page).last().getByRole('button', { name: 'Gracz 39' }).click()
+  await page
+    .getByRole('dialog', { name: 'Wpis: Gracz 39' })
+    .getByRole('button', { name: 'Odpowiedz' })
+    .click()
+  await field(page).fill('zgoda')
+  await field(page).press('Enter')
+  const mine = lines(page).last()
+  await expect(mine.locator('.chat-quote')).toHaveText('Odpowiedź do @Gracz 39: wpis numer 39')
+  await expect(chat(page).locator('.chat-goal')).toHaveCount(0)
+  expect(at.room.start().posts.at(-1)!.re!.nick).toBe('Gracz 39')
+  // Odpowiedź na mój wpis się wyróżnia, choć nie ma w niej mojego nicka.
+  const own = at.room.start().posts.at(-1)!
+  at.room.say({ id: 700, nick: 'Znajomy', platform: 'Kick' }, 'ja też', own.id)
+  await expect(lines(page).last()).toHaveAttribute('data-hit')
+  at.room.say({ id: 701, nick: 'Złota', platform: 'YouTube' }, 'ja gram', post!.id)
+  const quote = lines(page).last().locator('.chat-quote')
+  await expect(quote).toHaveText('Odpowiedź do @Rywal: kto gra dziś na złocie?')
+  await expect(lines(page).first()).not.toBeInViewport()
+  await quote.click()
+  await expect(lines(page).first()).toBeInViewport()
+  await expect(lines(page).first()).toHaveAttribute('data-lit')
+  at.room.hide(post!.id)
+  await expect(log(page)).not.toContainText('kto gra dziś na złocie?')
+  await expect(lines(page).last()).toContainText('ja gram')
+  await expect(quote).toHaveCount(0)
+})
+
+test('na górze czatu stoi ranking i przypięty wpis, a bez niego zasady', async ({ page, stand }) => {
+  const at = await stand()
+  at.write(
+    'Rywal',
+    'O 20:00 gramy razem na złocie. Wpadajcie wszyscy, będzie się działo i będzie co wspominać!',
+  )
+  await start(page, at)
+  // Po pierwszej pozycji gracz prowadzi, bo nikt inny jeszcze nie gra.
+  await ticket(page)
+    .getByRole('button', { name: /^Kup ×/ })
+    .click()
+  await open(page)
+  await expect(chat(page).getByRole('region', { name: 'Ranking w skrócie' })).toContainText(
+    'Grudzień: prowadzisz ada',
+  )
+  const pin = chat(page).getByRole('region', { name: 'Przypięte' })
+  await expect(pin).toContainText('Zasady czatu')
+  await expect(pin.getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+  const low = (await pin.boundingBox())!.height
+  await pin.getByRole('button').click()
+  await expect.poll(async () => (await pin.boundingBox())!.height).toBeGreaterThan(low + 10)
+  at.room.trust(1, true)
+  await page.reload()
+  if (phone(page)) await open(page)
+  await lines(page).getByRole('button', { name: 'Rywal' }).click()
+  await page.getByRole('dialog', { name: 'Wpis: Rywal' }).getByRole('button', { name: 'Przypnij' }).click()
+  await expect(pin).toContainText('Przypięty wpis: Rywal')
+  await expect(pin).toContainText('O 20:00 gramy razem')
+  await pin.getByRole('button').click()
+  await pin.getByRole('button', { name: 'Odepnij' }).click()
+  await expect(pin).toContainText('Zasady czatu')
+  expect(at.room.start().pin).toBeUndefined()
+})
+
+test('powiadomienie nie zasłania pola do pisania', async ({ page, stand }) => {
+  test.skip(phone(page), 'na telefonie powiadomienia są na górze')
+  const at = await stand()
+  await start(page, at)
+  await open(page)
+  await page.locator('.desk-quick').getByRole('button', { name: /^Kup/ }).first().click()
+  const note = page.locator('.watch-note').first()
+  await expect(note).toContainText('pozycja otwarta')
+  const [alert, room] = [(await note.boundingBox())!, await boxOf(page, '.desk-chat')]
+  expect(alert.x + alert.width).toBeLessThanOrEqual(room.x)
 })
 
 test('zerwane łącze wraca samo i dogania wpisy', async ({ page, stand }) => {
@@ -313,7 +444,9 @@ test('emotki Twitch i Kick, tekst i link w wizytówce gracza', async ({ page, st
   await expect(page.getByRole('button', { name: 'Ukryj link' })).toBeVisible()
   await page.goto(at.home + '#cfd-gra')
   // Dopiero po pierwszej pozycji gracz ma kartę w tej rundzie.
-  await ticket(page).getByRole('button', { name: /^Kup ×/ }).click()
+  await ticket(page)
+    .getByRole('button', { name: /^Kup ×/ })
+    .click()
   await open(page)
   await chat(page).getByRole('button', { name: 'Emotki' }).click()
   for (const [set, word] of [

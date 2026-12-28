@@ -127,13 +127,20 @@ export type Post = {
   text: string
   t: number
   mod?: boolean
+  // Wpis, na który to jest odpowiedź, z początkiem jego tekstu.
+  re?: { id: number; who: number; nick: string; text: string }
 }
 // Co serwer mówi otwartym oknom czatu. start przychodzi raz, na wejściu.
 export type ChatNews =
-  | { k: 'start'; posts: Post[]; online?: number; mod?: boolean }
+  | { k: 'start'; posts: Post[]; pin?: Post; online?: number; mod?: boolean }
   | { k: 'post'; post: Post }
   | { k: 'gone'; ids: number[] }
+  // Przypięty wpis. Bez niego nic nie jest przypięte.
+  | { k: 'pin'; pin?: Post }
   | { k: 'online'; n: number }
+// Co można kazać zrobić z wpisem. Swój usunie każdy, reszta jest dla moderatora.
+export const chatOrders = ['ukryj', 'cisza', 'przypnij', 'odepnij'] as const
+export type ChatOrder = (typeof chatOrders)[number]
 export type ChatRefusal =
   | 'zaloguj'
   | 'warunki'

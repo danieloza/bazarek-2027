@@ -1,4 +1,4 @@
-import { RULES } from '../src/cfd/wire'
+import { chatOrders, RULES } from '../src/cfd/wire'
 import { nickOf, type Arena, type Ticket } from './arena'
 import { keysOf, loginUrl, platforms, whoIs } from './platforms'
 import type { Room } from './room'
@@ -232,7 +232,9 @@ export async function handle(
   if (route === 'POST czat/wpis') {
     if (!me.nick || me.rules !== RULES) return say({ powod: 'warunki' })
     if (me.hidden) return say({ powod: 'cisza' })
-    return say(await chat.say({ id: me.id, nick: me.nick, platform: me.platform }, body.text))
+    return say(
+      await chat.say({ id: me.id, nick: me.nick, platform: me.platform }, body.text, count(body.na, 0)),
+    )
   }
   if (area === 'czat') {
     const id = count(body.id, 0)
@@ -241,8 +243,9 @@ export async function handle(
       await chat.report(me.id, id)
       return say({ ok: true })
     }
-    if (what === 'porzadek' && (body.co === 'ukryj' || body.co === 'cisza'))
-      return (await chat.order(me.id, id, body.co)) ? say({ ok: true }) : no('nie-wolno', 403)
+    const co = chatOrders.find((one) => one === body.co)
+    if (what === 'porzadek' && co)
+      return (await chat.order(me.id, id, co)) ? say({ ok: true }) : no('nie-wolno', 403)
     return no('bledne', 400)
   }
   if (route === 'POST konto/profil') {

@@ -704,6 +704,7 @@ function Floor({
             login={doors.account}
             rows={view.rows}
             outside={view.outside}
+            round={view.round}
             show={setWho}
           />
         )}

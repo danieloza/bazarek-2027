@@ -272,7 +272,6 @@ export function AccountData() {
   const [state, setState] = useState<'' | 'wait' | 'failed'>('')
   return (
     <>
-      {' '}
       {me && <ShareProfile key={me.id} me={me} />}
       <section className="me-data" aria-labelledby="me-data">
         <h2 id="me-data">Twoje dane</h2>

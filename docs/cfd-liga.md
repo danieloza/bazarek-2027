@@ -39,7 +39,10 @@ Od 28 grudnia 2026 w grze jest 20 par walut zamiast dwóch. Na wspólnej liście
 
 Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak i funkcja rynkowa. W sumie jest 39 akcji GPW, 52 amerykańskich, 19 indeksów giełdowych, 4 kontrakty na indeksy i 11 kontraktów na surowce. Do tego dochodzi 20 par walutowych i 243 kryptowaluty.
 
-- Kontrakty XYZ mają własne identyfikatory i ceny. To kontrakty perpetual na Hyperliquid. W trakcie gry strumień ofert aktualizuje ich kurs środkowy, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny i rozliczenia używają rzeczywistych świec z transakcji. Przy małym obrocie na pełną minutę z transakcją można poczekać dłużej.
+- Kontrakty XYZ mają własne identyfikatory i ceny. To kontrakty perpetual na Hyperliquid. W trakcie gry strumień ofert aktualizuje ich kurs środkowy co sekundę, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny używa świec z transakcji.
+- **Kontrakty wchodzą od ręki**, tak jak krypto (`instant` w `src/cfd/hours.ts`). W chwili polecenia serwer pyta funkcję o `?now=HLGOLD`: ostatnie dwie godziny minuta po minucie i środek ofert z tej sekundy. Pozycja otwiera się po gorszym z dwóch kursów, a gdy ostatnia transakcja za bardzo odstaje od ofert, serwer odmawia. To ważne, bo źródło uzupełnia minuty bez transakcji starą ceną, a na palladzie transakcja jest średnio w co dziesiątej minucie. Przy czekaniu na „pierwszą świecę po kliknięciu” dałoby się więc kupić po kursie, który już minął.
+- **Spready z pomiaru** (`spreads` w `api/instruments.json`). 28 grudnia 2026 każdy instrument przeszedł próbę na pięciu dniach minutowych: miara Rolla i bot, który kupuje na dołku ostatnich pięciu minut i sprzedaje na szczycie. Tam, gdzie bot zarabiał na samym odbijaniu kursu (głównie mniejsze spółki z GPW), spread jest szerszy: od 0,1% do 0,6%. Pilnuje tego test „spread nigdzie nie jest węższy niż szum kursu na giełdzie”.
+- **Ile pytamy źródła.** Pełny katalog idzie ośmioma paczkami i każda ma własne tempo: waluty i najchętniej oglądane instrumenty z Nowego Jorku co 8 sekund, dalsze spółki z USA co 15, kursy i tak opóźnione co 30, a gdy cały rynek z paczki śpi, co minutę. Bez tego Yahoo dostawałoby ponad trzy tysiące pytań na godzinę i mogłoby odciąć kursy wszystkim.
 - Dotychczasowe XAU, XAG i OIL zostają na CME z opóźnieniem 10 minut. Przy wdrożeniu najpierw sprawdzić rozszerzoną odpowiedź na Vercelu. Cloudflare przełączyć w przerwie sesji CME po rozliczeniu kolejki ze starym opóźnieniem 30 minut, żeby nie pominąć ruchu w trakcie zmiany. Sprawdzić stan otwartych pozycji i zleceń.
 - Wykresy minutowe EUR/USD, GBP/USD, AUD/USD i NZD/USD łączą pojedynczą próbkę z zamknięciem poprzedniej minuty, o ile nie ma przerwy. Rozliczenia dostają oryginalne próbki.
 - Link do profilu zewnętrznego gracz włącza lub wyłącza w panelu. Twitch, Kick i Discord korzystają z identyfikatora platformy. Dla YouTube gracz podaje nazwę kanału. Emotki pozostają tekstem w historii czatu.
@@ -68,6 +71,17 @@ Samouczek (`src/cfd/Tour.tsx`) startuje sam po pierwszym wejściu do gry, zaraz 
 
 Jeden wspólny pokój w stylu Twitcha i Kicka. Otwiera go przycisk „Czat” na górnym pasku: kafelki prawej kolumny składają się na bok jak drzwi, a okno rozwija się od góry na całą jej wysokość. Wykres zostaje tej samej szerokości i dalej można z niego kupować. W układzie poziomym czat bierze pas przy prawej krawędzi, a na telefonie wysuwa się od dołu. Kto ma w systemie wyłączone animacje, temu okno pokazuje się od razu.
 
+Okno ma układ czatu z Twitcha (decyzja Daniela z 28 grudnia 2026), w naszych kolorach:
+
+- **Nagłówek:** chowanie po lewej, nazwa na środku, liczba osób po prawej.
+- **Pasek rundy:** kto prowadzi, miejsce gracza albo jego droga do rankingu. Strzałki przewijają, a kliknięcie otwiera kartę gracza.
+- **Przypięte:** wpis przypięty przez moderatora, a bez niego zasady czatu. Kliknięcie rozwija całość.
+- **Wpisy:** godzina, znaczki (moderator, miejsce 1–3 w rankingu, platforma), kolorowy nick z dwukropkiem i treść. Kreska „Nowe” stoi przed pierwszym wpisem, którego gracz jeszcze nie widział.
+- **Odpowiedzi:** z menu po kliknięciu nicka albo strzałką po najechaniu na wpis. Odpowiedź ma nad sobą jeden wiersz cytatu, a kliknięcie cytatu prowadzi do wpisu. Cytat bierze się z tamtego wpisu, więc znika razem z nim.
+- **Dół:** pole z emotkami, tryb wolny, ustawienia (godziny, większe litery) i przycisk „Czat”.
+
+Na komputerze powiadomienia o pozycjach stają obok otwartego czatu, żeby nie zasłaniać pola.
+
 Czyta każdy, także gość. Piszą zalogowani gracze, którzy przyjęli warunki. Strona bez serwera (Vercel, kopia z pliku) czatu nie ma.
 
 | Zasada | Wartość (`worker/room.ts`) |
@@ -76,8 +90,8 @@ Czyta każdy, także gość. Piszą zalogowani gracze, którzy przyjęli warunki
 | Długość wpisu | 300 znaków |
 | Linki i najgorsze wyzwiska | odrzucane, także pisane na okrętkę (`worker/words.ts`) |
 | Zgłoszenia | trzy od różnych graczy chowają wpis, poza wpisem moderatora |
-| Moderator | chowa wpis albo wycisza autora na godzinę, nie rusza innych moderatorów |
-| Jak długo zostają wpisy | 200 ostatnich i najwyżej 7 dni |
+| Moderator | chowa wpis, wycisza autora na godzinę (nie rusza innych moderatorów), przypina i odpina wpis |
+| Jak długo zostają wpisy | 200 ostatnich i najwyżej 7 dni; przypięty nie wypada z powodu liczby, ale siedmiu dni też nie przekracza |
 | Limit dobowy pokoju | 5000 wpisów |
 
 Limit dobowy chroni grę. Darmowy plan daje [100 000 zapisów wierszy dziennie na całe konto](https://developers.cloudflare.com/durable-objects/platform/pricing/), a po jego przekroczeniu do północy czasu UTC stanęłaby też gra.
@@ -107,7 +121,7 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | `POST /api/cfd/ruch` | polecenie: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście, sprawdź cenę |
 | `GET /api/cfd/ranking?runda=`, `GET /api/cfd/gracz/:id` | ranking wybranej rundy i karta gracza, bez logowania |
 | `GET /api/czat/` | łącze WebSocket czatu: ostatnie wpisy, nowe wpisy i liczba osób |
-| `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis, zgłoszenie, schowanie wpisu albo wyciszenie autora |
+| `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis (`na` to numer wpisu, na który odpowiada), zgłoszenie, schowanie, przypięcie wpisu albo wyciszenie autora |
 | `GET /api/market-prices`, `GET /api/skin-prices` | kursy z funkcji na Vercelu, bez danych gracza |
 | `/api/nadzor/…` | przegląd czołówki i czatu, ukrywanie graczy i wpisów, tylko z hasłem |
 
@@ -124,8 +138,8 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | Zmiana rachunku w przeglądarce | rachunek prowadzi serwer, przeglądarka wysyła tylko polecenia |
 | Podanie własnej ceny albo godziny | cenę i czas bierze serwer |
 | Znajomość kursu przed grą (GPW i Xetra 15 minut, kontrakty CME 10 minut) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
-| Granie na stojącym kursie rzadko handlowanej monety | kupno i sprzedaż po gorszym z dwóch kursów: ostatniej transakcji i środka ofert z giełdy; przy dużej różnicy serwer odmawia otwarcia (`fairPrice` w `worker/steps.ts`) |
-| Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
+| Granie na stojącym kursie rzadko handlowanej monety albo kontraktu | kupno i sprzedaż po gorszym z dwóch kursów: ostatniej transakcji i środka ofert z giełdy; przy dużej różnicy serwer odmawia otwarcia (`fairPrice` w `worker/steps.ts`) |
+| Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`, `spreads` w `api/instruments.json`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
 | Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |
 | Granie vabank do skutku | wynik liczony od pieniędzy ze wszystkich podejść |
 | Kilka kont | jedno konto na numer z platformy, oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
