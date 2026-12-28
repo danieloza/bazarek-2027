@@ -288,6 +288,28 @@ test('wpis ma godzinę, znak platformy i nick z dwukropkiem, a kreska oddziela t
   await expect(log(page).locator('time')).toHaveCount(0)
 })
 
+test('przycisk powrotu na dół nie zasłania paska odpowiedzi', async ({ page, stand }) => {
+  const at = await stand()
+  for (let i = 0; i < 40; i++) at.write('Gracz ' + i, 'wpis numer ' + i, 100 + i)
+  await start(page, at)
+  await open(page)
+  await lines(page).last().getByRole('button', { name: 'Gracz 39' }).click()
+  await page
+    .getByRole('dialog', { name: 'Wpis: Gracz 39' })
+    .getByRole('button', { name: 'Odpowiedz' })
+    .click()
+  const goal = chat(page).locator('.chat-goal'),
+    back = chat(page).getByRole('button', { name: /^Najnowsze/ })
+  await expect(goal).toBeVisible()
+  // Pasek odpowiedzi zabiera miejsce, ale czat zostaje przy ostatnim wpisie.
+  await expect(lines(page).last()).toBeInViewport({ ratio: 1 })
+  await expect(back).toHaveCount(0)
+  await log(page).evaluate((node) => node.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(back).toBeVisible()
+  const [over, under] = [(await back.boundingBox())!, (await goal.boundingBox())!]
+  expect(over.y + over.height).toBeLessThanOrEqual(under.y)
+})
+
 test('odpowiedź stoi pod cytatem, cytat prowadzi do wpisu i znika razem z nim', async ({ page, stand }) => {
   const at = await stand()
   const { post } = at.write('Rywal', 'kto gra dziś na złocie?')

@@ -32,10 +32,12 @@ test('spread nie zjada więcej niż dziesiątej części wkładu, bo dźwignia m
       top = levers[levers.length - 1]
     expect(top * asset.spread, asset.id).toBeLessThanOrEqual(0.1 + 1e-9)
     expect(top, asset.id).toBeGreaterThanOrEqual(10)
-    if (!asset.pair) expect(top, asset.id).toBe(100)
+    // Pełna dźwignia jest wszędzie, gdzie spread nie musi być szerszy z powodu szumu w źródle.
+    if (!asset.pair && asset.spread <= 0.001) expect(top, asset.id).toBe(100)
   }
   const top = (id: string) => leversOf(assetOf(id)).at(-1)
   expect([top('BTC'), top('ETH'), top('SUSHI')]).toEqual([100, 100, 20])
+  expect([top('CDR'), top('KTY'), top('DOM'), top('MAB')]).toEqual([100, 50, 20, 10])
 })
 
 test('na monecie z szerokim spreadem najwyższa dźwignia jest niższa, a po powrocie wraca ta wybrana', async ({

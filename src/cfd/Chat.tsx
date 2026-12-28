@@ -497,20 +497,20 @@ export function Chat({
           <p className="chat-none">Nikt jeszcze nic nie napisał. Zacznij!</p>
         )}
       </div>
-      {from !== undefined && (
-        <button
-          type="button"
-          className="chat-back"
-          aria-label={missed ? `Najnowsze wpisy, nowe: ${missed}` : 'Najnowsze wpisy'}
-          onClick={() => {
-            setFrom(undefined)
-            down()
-          }}
-        >
-          <ArrowDown /> {missed ? `Nowe wpisy: ${missed}` : 'Na dół'}
-        </button>
-      )}
       <div className="chat-foot">
+        {from !== undefined && (
+          <button
+            type="button"
+            className="chat-back"
+            aria-label={missed ? `Najnowsze wpisy, nowe: ${missed}` : 'Najnowsze wpisy'}
+            onClick={() => {
+              setFrom(undefined)
+              down()
+            }}
+          >
+            <ArrowDown /> {missed ? `Nowe wpisy: ${missed}` : 'Na dół'}
+          </button>
+        )}
         {refusal && <p role="alert">{refusal}</p>}
         <p role="status">{note}</p>
         {ready ? (

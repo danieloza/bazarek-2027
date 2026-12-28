@@ -405,7 +405,7 @@
 .chat-back {
   position: absolute;
   z-index: 1;
-  bottom: calc(92 * var(--u));
+  bottom: calc(100% + 8 * var(--u));
   left: 50%;
   display: flex;
   align-items: center;
@@ -428,6 +428,7 @@
 
 /* Pisanie */
 .chat-foot {
+  position: relative;
   flex: none;
   padding: 0 calc(7 * var(--u)) calc(7 * var(--u));
 }
@@ -744,7 +745,6 @@
     font-size: calc(21 * var(--u));
   }
   .chat-back {
-    bottom: calc(126 * var(--u));
     height: calc(36 * var(--u));
     border-radius: calc(18 * var(--u));
     font-size: calc(14 * var(--u));

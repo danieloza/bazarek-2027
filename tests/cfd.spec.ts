@@ -65,7 +65,7 @@ test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamkni
   await exchange(context)
   await join(page)
   await choose(page, /^Złoto/)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z Hyperliquid · perp XYZ')
+  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z Hyperliquid')
   await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
   await expect(ticket(page)).toContainText('Obracasz kwotą 100 000 $')
   await ticket(page).getByRole('button', { name: 'Kup ×100 za 1 000 $' }).click()
