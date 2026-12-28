@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ArrowRight, ChevronRight, Download, Trash2, UserRound } from 'lucide-react'
-import { doors, konto, learn, remove, rename, returned, type Door } from './konto'
+import { ask as request, recognize, doors, konto, learn, remove, rename, returned, type Door } from './konto'
 import type { Me } from './cfd/wire'
 import { depart } from './curtain'
 import { calm } from './glide'
@@ -187,53 +187,136 @@ export function Login({
   )
 }
 
+function ShareProfile({ me }: { me: Me }) {
+  const { platform, profile } = me
+  const [channel, setChannel] = useState(profile?.channel ?? '')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const youtube = platform === 'YouTube',
+    discord = platform === 'Discord'
+  const save = async (visible: boolean) => {
+    setBusy(true)
+    try {
+      const { data } = await request<{ ja?: Me; powod?: string }>('konto/profil', 'POST', {
+        visible,
+        channel: youtube ? channel : undefined,
+      })
+      if (!data.ja || data.ja.id !== konto.view().me?.id) {
+        setNote(
+          data.powod === 'bledne' && youtube
+            ? 'Wpisz nazwę kanału, np. @mojkanal.'
+            : 'Nie udało się zapisać ustawienia.',
+        )
+        return
+      }
+      recognize(data.ja)
+      setChannel(data.ja.profile?.channel ?? '')
+      setNote(visible ? 'Profil jest publiczny.' : 'Link został ukryty.')
+    } catch {
+      setNote('Serwer nie odpowiada. Spróbuj ponownie.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="me-data share-profile" aria-label="Profil publiczny CFD">
+      <h2>Profil publiczny CFD · {platform}</h2>
+      <p>
+        Po włączeniu każdy zobaczy link na Twojej karcie gracza i na czacie.{' '}
+        {discord
+          ? 'Adres zawiera Twój numer użytkownika Discord.'
+          : youtube
+            ? 'Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.'
+            : profile?.channel
+              ? 'Twój kanał: ' + profile.channel
+              : 'Zaloguj się ponownie, żeby pobrać nazwę kanału.'}
+      </p>
+      <div>
+        {youtube && (
+          <input
+            aria-label="Kanał YouTube"
+            placeholder="@mojkanal"
+            value={channel}
+            maxLength={31}
+            onChange={(e) => {
+              setChannel(e.target.value)
+              setNote('')
+            }}
+          />
+        )}
+        {(!profile?.visible || youtube) && (
+          <button
+            className="pill"
+            type="button"
+            disabled={busy || (!discord && !channel.trim())}
+            onClick={() => void save(true)}
+          >
+            {profile?.visible ? 'Zapisz kanał' : 'Pokaż link do profilu'}
+          </button>
+        )}
+        {profile?.visible && (
+          <button className="back" type="button" disabled={busy} onClick={() => void save(false)}>
+            Ukryj link
+          </button>
+        )}
+      </div>
+      {note && <p role="status">{note}</p>}
+    </section>
+  )
+}
+
 // Dane na serwerze: gracz może je pobrać i usunąć konto bez pisania do kogokolwiek.
 export function AccountData() {
+  const { me } = useKonto()
   const [asked, ask] = useState(false)
   const [state, setState] = useState<'' | 'wait' | 'failed'>('')
   return (
-    <section className="me-data" aria-labelledby="me-data">
-      <h2 id="me-data">Twoje dane</h2>
-      <p>
-        Na serwerze jest numer i wiek konta z platformy, nick, rachunek i ruchy z gry CFD.{' '}
-        <a href={PRIVACY}>Polityka prywatności</a>
-      </p>
-      {asked ? (
-        <div role="group" aria-label="Usunięcie konta">
-          <p>
-            Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu
-            dopiero w następnym miesiącu.
-          </p>
-          <button
-            type="button"
-            className="pill"
-            disabled={state === 'wait'}
-            onClick={async () => {
-              setState('wait')
-              if (!(await remove())) setState('failed')
-            }}
-          >
-            {state === 'wait' ? 'Usuwam' : 'Usuń na zawsze'} <Trash2 />
-          </button>
-          <button type="button" className="back" onClick={() => ask(false)}>
-            Zostaw konto
-          </button>
-          {state === 'failed' && (
-            <p role="alert" className="error">
-              Serwer gry nie odpowiada, więc konto jeszcze jest. Spróbuj za chwilę.
+    <>
+      {' '}
+      {me && <ShareProfile key={me.id} me={me} />}
+      <section className="me-data" aria-labelledby="me-data">
+        <h2 id="me-data">Twoje dane</h2>
+        <p>
+          Na serwerze jest numer i wiek konta z platformy, nick, rachunek i ruchy z gry CFD.{' '}
+          <a href={PRIVACY}>Polityka prywatności</a>
+        </p>
+        {asked ? (
+          <div role="group" aria-label="Usunięcie konta">
+            <p>
+              Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu
+              dopiero w następnym miesiącu.
             </p>
-          )}
-        </div>
-      ) : (
-        <div>
-          <a className="pill" href="/api/konto/dane" download>
-            Pobierz dane <Download />
-          </a>
-          <button type="button" className="back" onClick={() => ask(true)}>
-            Usuń konto
-          </button>
-        </div>
-      )}
-    </section>
+            <button
+              type="button"
+              className="pill"
+              disabled={state === 'wait'}
+              onClick={async () => {
+                setState('wait')
+                if (!(await remove())) setState('failed')
+              }}
+            >
+              {state === 'wait' ? 'Usuwam' : 'Usuń na zawsze'} <Trash2 />
+            </button>
+            <button type="button" className="back" onClick={() => ask(false)}>
+              Zostaw konto
+            </button>
+            {state === 'failed' && (
+              <p role="alert" className="error">
+                Serwer gry nie odpowiada, więc konto jeszcze jest. Spróbuj za chwilę.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div>
+            <a className="pill" href="/api/konto/dane" download>
+              Pobierz dane <Download />
+            </a>
+            <button type="button" className="back" onClick={() => ask(true)}>
+              Usuń konto
+            </button>
+          </div>
+        )}
+      </section>
+    </>
   )
 }

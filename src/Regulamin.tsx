@@ -106,7 +106,7 @@ const rules: Section[] = [
   [
     'Kursy i ceny',
     [
-      'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów, surowców i walut Yahoo Finance. Część z nich jest opóźniona o 15 albo 30 minut.',
+      'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów, surowców i walut Yahoo Finance. Kontrakty XYZ pochodzą z Hyperliquid i mogą różnić się od rynku bazowego. Część kursów z Yahoo Finance jest opóźniona o 10 albo 15 minut.',
       'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.',
       'To dane innych firm. Mogą się spóźnić, pomylić albo zniknąć. Gdy źródło kursów w grze milknie, gra wstrzymuje handel.',
     ],
@@ -176,7 +176,7 @@ const privacyText: Section[] = [
   [
     'Co zapisujemy',
     [
-      'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick.',
+      'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
       'Hasła nie widzimy, bo wpisujesz je na stronie platformy. Kick dołącza do odpowiedzi adres e-mail, a Google imię i zdjęcie. Nie korzystamy z nich i ich nie zapisujemy.',
       'Z gry: polecenia, pozycje, zlecenia, ruchy i wynik, a do tego dzień pierwszego i ostatniego wejścia.',
       'Z czatu: Twoje wpisy z godziną, wpisy, które zgłaszasz, i to, czy konto jest wyciszone.',
@@ -196,7 +196,7 @@ const privacyText: Section[] = [
     'Kto to widzi',
     [
       'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
-      'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie.',
+      'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
       'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.',
     ],
   ],
@@ -205,7 +205,7 @@ const privacyText: Section[] = [
     [
       'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy i czat działają i zapisują się w Unii Europejskiej.',
       'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
-      'O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
+      'Obrazki emotek na czacie przeglądarka pobiera z Twitcha i Kicka. O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kontraktów XYZ Twoja przeglądarka pobiera też bezpośrednio z Hyperliquid. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
     ],
   ],
   [

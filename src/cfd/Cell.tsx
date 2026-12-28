@@ -388,7 +388,7 @@ export function Cell({
       {offline
         ? 'Wszystkie kursy w grze są prawdziwe, więc bez internetu ich nie ma. Zagrasz na stronie Bazarka.'
         : failed
-          ? `${asset.pair ? 'Giełda Kraken nie podała' : 'Yahoo Finance nie podało'} wykresu. Próbuję ponownie.`
+          ? `${asset.pair ? 'Giełda Kraken nie podała' : asset.market === 'xyz' ? 'Hyperliquid nie podało' : 'Yahoo Finance nie podało'} wykresu. Próbuję ponownie.`
           : 'Wczytuję wykres z giełdy.'}
     </p>
   )

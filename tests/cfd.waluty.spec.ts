@@ -105,7 +105,7 @@ test('instrument, którego strona jeszcze nie zna, nie zatrzymuje kursów', asyn
     const real = window.fetch
     window.fetch = async (...args) => {
       const answer = await real(...args)
-      if (!String(args[0]).endsWith('market-prices?more=1') || !answer.ok) return answer
+      if (!String(args[0]).endsWith('market-prices?more=2') || !answer.ok) return answer
       const json = await answer.json()
       json.quotes = { NOWYXX: { price: 1, t: Date.now(), low: 1, high: 1, day: 0 }, ...json.quotes }
       return Response.json(json)

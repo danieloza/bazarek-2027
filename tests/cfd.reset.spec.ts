@@ -78,7 +78,7 @@ test('zaplątany wykres wraca jednym kliknięciem do tego, co było na początku
   await expect(page.getByRole('button', { name: 'Usuń je' })).toHaveCount(0)
   const look = await kept(page, 'cfd-wyglad')
   expect(look).toMatchObject({ slot: 8.5, scale: 'linear' })
-  expect(look.cells[0]).toEqual({ asset: 'XAU', step: '60000' })
+  expect(look.cells[0]).toEqual({ asset: 'HLGOLD', step: '60000' })
 })
 
 test('reset tuż po kółku myszy też wraca do zwykłego powiększenia', async ({ page, context, isMobile }) => {

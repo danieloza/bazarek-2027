@@ -24,7 +24,17 @@ const ids = Object.keys(symbols)
 for (const pair of `CHFPLN EURUSD GBPUSD USDJPY AUDUSD USDCHF USDCAD NZDUSD EURGBP EURCHF GBPCHF EURAUD EURCAD
   EURHUF EURSEK EURNOK USDMXN USDZAR`.split(/\s+/))
   symbols[pair] = pair + '=X'
-const all = Object.keys(symbols)
+const base = Object.keys(symbols)
+const catalog = require('./instruments.json')
+for (const id of Object.keys(catalog.us)) symbols[id] = id
+// ENA to już kryptowaluta Ethena.
+for (const id of Object.keys(catalog.pl)) symbols[id === 'ENA' ? 'ENAPL' : id] = id + '.WA'
+for (const [market, names] of Object.entries(catalog.indexes))
+  for (const id of Object.keys(names)) symbols[id] = market === 'gpw' ? id + '.WA' : '^' + id
+const added = Object.keys(symbols).filter((id) => !base.includes(id))
+const contracts = new Map(
+  [...Object.keys(catalog.xyz), ...Object.keys(catalog.futures)].map((s) => ['HL' + s, 'xyz:' + s]),
+)
 // Tyle instrumentów źródło podaje w jednej odpowiedzi.
 const PART = 20
 // Krypto idzie do graczy prosto z giełdy Kraken, a stąd tylko długie świece sprzed dwóch lat, których ona nie podaje.
@@ -63,7 +73,7 @@ const COUNT = 720
 // Dziennej historii WIG20 źródło nie prowadzi, więc jego dni powstają z godzin. W miesiącach surowców gubi te,
 // które zaczęły się w niedzielę, więc powstają z dni.
 const sourceOf = (id, step) =>
-  id === 'W20' && step >= DAY
+  (id === 'W20' || Object.hasOwn(catalog.indexes.gpw, id)) && step >= DAY
     ? ['60m', '2y']
     : ['XAU', 'XAG', 'OIL'].includes(id) && step >= MONTH
       ? ['1d', '99y']
@@ -84,6 +94,71 @@ async function ask(path) {
 }
 const good = (...prices) => prices.every((price) => Number.isFinite(price) && price > 0)
 
+// Kontrakty perpetual mają własne identyfikatory. Nigdy nie zastępują cen istniejących pozycji CME.
+async function hyper(body) {
+  const r = await fetch('https://api.hyperliquid.xyz/info', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(4500),
+  })
+  if (!r.ok) throw Error('Brak odpowiedzi Hyperliquid')
+  return r.json()
+}
+async function liveContracts() {
+  const t = Date.now()
+  const [{ universe }, contexts] = await hyper({ type: 'metaAndAssetCtxs', dex: 'xyz' })
+  const made = {}
+  for (const [id, symbol] of contracts) {
+    const i = universe.findIndex((a) => a.name === symbol && !a.isDelisted)
+    const price = Number(contexts[i]?.midPx),
+      prev = Number(contexts[i]?.prevDayPx)
+    if (good(price, prev)) made[id] = { price, t, day: (price / prev - 1) * 100 }
+  }
+  return made
+}
+async function contractHistory(coin, step) {
+  const size = Math.min(step, DAY)
+  const interval = size === 3600 ? '1h' : steps[size][0]
+  const endTime = Date.now()
+  const bars = await hyper({
+    type: 'candleSnapshot',
+    req: {
+      coin,
+      interval,
+      startTime: endTime - (step > DAY ? 4900 : COUNT) * size * 1000,
+      endTime,
+    },
+  })
+  const list = bars
+    .filter(
+      (b) =>
+        b.s === coin &&
+        b.i === interval &&
+        Number.isSafeInteger(b.t) &&
+        b.t <= endTime &&
+        good(+b.o, +b.h, +b.l, +b.c) &&
+        +b.l <= Math.min(+b.o, +b.c) &&
+        +b.h >= Math.max(+b.o, +b.c),
+    )
+    .map((b) => [b.t / 1000, +b.o, +b.h, +b.l, +b.c])
+  if (!list.length) throw Error('Brak świec kontraktu')
+  const rows = step > DAY ? pack(list, step) : list
+  return { candles: rows.slice(-COUNT).map(([t, ...values]) => [t * 1000, ...values]) }
+}
+// Awaria jednego dostawcy lub paczki nie odbiera pozostałym instrumentom notowań.
+async function extended() {
+  const jobs = [liveContracts()]
+  for (const list of [base, added])
+    for (let i = 0; i < list.length; i += PART)
+      jobs.push(quotes(list.slice(i, i + PART)).then((r) => r.quotes))
+  const made = Object.assign(
+    {},
+    ...(await Promise.allSettled(jobs)).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])),
+  )
+  if (!Object.keys(made).length) throw Error('Brak kursów')
+  return { quotes: made }
+}
 async function quotes(ids) {
   const parts = Array.from({ length: Math.ceil(ids.length / PART) }, (_, i) =>
     ids.slice(i * PART, (i + 1) * PART).map((id) => symbols[id]),
@@ -185,15 +260,25 @@ function plan(url) {
   } = Object.fromEntries(new URLSearchParams(url.split('?')[1]))
   if (Object.keys(other).length) return undefined
   if (more !== undefined)
-    return more === '1' && !id && !step && range === undefined
-      ? { key: 'quotes+', seconds: 8, run: () => quotes(all) }
-      : undefined
+    return id !== undefined || step !== undefined || range !== undefined
+      ? undefined
+      : more === '1'
+        ? { key: 'quotes+', seconds: 8, run: () => quotes(base) }
+        : more === '2'
+          ? { key: 'quotes-v2', seconds: 8, run: extended }
+          : undefined
   if (range !== undefined)
     return (range === '3mo' || range === '5d') && !id && !step
       ? { key: range, seconds: range === '5d' ? 60 : 300, run: () => hours(range) }
       : undefined
   if (id === undefined && step === undefined) return { key: 'quotes', seconds: 8, run: () => quotes(ids) }
   if (!Object.hasOwn(steps, step ?? '')) return undefined
+  if (contracts.has(id))
+    return {
+      key: id + '/' + step,
+      seconds: Math.min(300, step / 3),
+      run: () => contractHistory(contracts.get(id), +step),
+    }
   if (!Object.hasOwn(symbols, id ?? '')) {
     if (step < WEEK) return undefined
     // Pusta lista mówi grze, że starszych świec tej monety nie ma.

@@ -51,6 +51,7 @@ export type Mine = {
   past?: { round: string; value: number; trades: number; tries: number; out?: number; ranked: boolean }
 }
 export type Me = {
+  profile?: { visible: boolean; channel?: string }
   id: number
   nick: string | null
   platform: string

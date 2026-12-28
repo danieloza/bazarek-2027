@@ -75,7 +75,7 @@ test('poza grą strona pyta o kursy akcji tylko wtedy, gdy gracz ma coś na gie�
     const market = await exchange(context)
     const page = await context.newPage()
     let count = 0
-    page.on('request', (request) => void (request.url().endsWith('/api/market-prices?more=1') && count++))
+    page.on('request', (request) => void (request.url().endsWith('/api/market-prices?more=2') && count++))
     await visit(page, '/#panel', { cash: 9000, open: [long('a', 2, { asset, entry })] })
     await expect(door(page)).toContainText('1 otwarta pozycja')
     for (let i = 0; i < 3; i++) {

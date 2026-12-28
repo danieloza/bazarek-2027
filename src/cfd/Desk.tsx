@@ -554,7 +554,12 @@ function Floor({
                 <strong>{price ? quote(price, asset) : 'brak kursu'}</strong>
                 {change !== undefined && (
                   <small className={toned(change)}>
-                    {percent(change)} {asset.pair ? 'przez dobę' : trading ? 'dzisiaj' : 'na ostatniej sesji'}
+                    {percent(change)}{' '}
+                    {asset.pair || asset.market === 'xyz'
+                      ? 'przez dobę'
+                      : trading
+                        ? 'dzisiaj'
+                        : 'na ostatniej sesji'}
                   </small>
                 )}
               </p>
@@ -697,7 +702,8 @@ function Floor({
             narrow={narrow}
             close={flipTalk}
             login={doors.account}
-            known={(nick) => [...view.rows, ...view.outside].some((row) => row.nick === nick)}
+            rows={view.rows}
+            outside={view.outside}
             show={setWho}
           />
         )}

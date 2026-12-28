@@ -15,6 +15,8 @@ const now = at('2026-12-22T15:00:00Z')
 const all = assets.filter((asset) => !asset.pair).map((asset) => asset.id)
 // Pierwsza lista. Strony otwarte przed zmianą nie znają niczego spoza niej.
 const own = played.filter((asset) => !asset.pair).map((asset) => asset.id)
+const legacy = [...new Set([...own, ...assets.filter((a) => a.group === 'Waluty').map((a) => a.id)])]
+const xyz = assets.filter((a) => a.market === 'xyz').map((a) => 'xyz:' + a.id.slice(2))
 
 type Candle = [t: number, price: number | null]
 let asked: URL[],
@@ -50,10 +52,25 @@ test.beforeEach(() => {
   down = []
   prices = (i) => 100 + i
   list = () => [[now - HOUR, 100]]
-  globalThis.fetch = async (input) => {
+  globalThis.fetch = async (input, init) => {
     const url = new URL(String(input))
     asked.push(url)
     if (down.includes(url.hostname)) return new Response('Too Many Requests', { status: 429 })
+    if (url.hostname === 'api.hyperliquid.xyz') {
+      const body = JSON.parse(String(init?.body))
+      if (body.type === 'metaAndAssetCtxs' && body.dex === 'xyz') {
+        return Response.json([
+          { universe: xyz.map((name) => ({ name })) },
+          xyz.map(() => ({ midPx: '125', prevDayPx: '100' })),
+        ])
+      }
+      if (body.type === 'candleSnapshot') {
+        const { coin: s, interval: i } = body.req
+        const bar = { s, i, t: 60000, o: '11', h: '12', l: '10', c: '10' }
+        return Response.json([bar, { ...bar, s: 'xyz:other' }, { ...bar, c: '20' }])
+      }
+      throw Error('Nieznane zapytanie XYZ')
+    }
     if (url.pathname.endsWith('/spark'))
       return Response.json({
         spark: { result: url.searchParams.get('symbols')!.split(',').map(spark), error: null },
@@ -93,19 +110,47 @@ test('jedno zapytanie do źródła wystarcza na kursy wszystkich instrumentów i
   expect(first.headers['Cache-Control']).toMatch(/^public, max-age=0, s-maxage=\d$/)
 })
 
-test('pełna lista przychodzi w dwóch częściach, bo źródło bierze najwyżej dwadzieścia naraz', async () => {
+test('lista ze wszystkimi walutami przychodzi w dwóch częściach, bo źródło bierze najwyżej dwadzieścia naraz', async () => {
   const handler = createMarketPricesHandler()
   const { status, json } = await ask(handler, '?more=1')
   expect(status).toBe(200)
-  expect(Object.keys(json.quotes).sort()).toEqual([...all].sort())
+  expect(Object.keys(json.quotes).sort()).toEqual([...legacy].sort())
   const parts = asked.map((url) => url.searchParams.get('symbols')!.split(','))
   expect(parts).toHaveLength(2)
   expect(Math.max(...parts.map((part) => part.length))).toBeLessThanOrEqual(20)
-  expect(parts.flat()).toHaveLength(all.length)
+  expect(parts.flat()).toHaveLength(legacy.length)
   // Stara i nowa strona dostają każda swoją odpowiedź.
   expect(Object.keys((await ask(handler)).json.quotes)).toHaveLength(own.length)
   expect((await ask(handler, '?id=USDJPY&step=60')).status).toBe(200)
   expect(decodeURIComponent(asked.at(-1)!.pathname)).toMatch(/USDJPY=X$/)
+})
+
+test('rozszerzona lista dzieli zapytania i oddziela kontrakty od instrumentów bazowych', async () => {
+  const handler = createMarketPricesHandler()
+  const { status, json } = await ask(handler, '?more=2')
+  expect(status).toBe(200)
+  expect(Object.keys(json.quotes).sort()).toEqual([...all].sort())
+  expect(new Set(assets.map((a) => a.id)).size).toBe(assets.length)
+  expect(json.quotes.HLGOLD).toMatchObject({ price: 125, day: 25 })
+  expect(json.quotes.XAU.price).not.toBe(json.quotes.HLGOLD.price)
+  const parts = asked
+    .filter((u) => u.searchParams.has('symbols'))
+    .map((u) => u.searchParams.get('symbols')!.split(','))
+  expect(Math.max(...parts.map((p) => p.length))).toBeLessThanOrEqual(20)
+  expect(parts.flat()).toContain('ENA.WA')
+  expect((await ask(handler, '?id=HLGOLD&step=60')).json.candles).toEqual([[60000, 11, 12, 10, 10]])
+})
+test('awaria jednego źródła nie dopisuje mu cen z drugiego', async () => {
+  down = ['api.hyperliquid.xyz']
+  const first = await ask(createMarketPricesHandler(), '?more=2')
+  expect(first.json.quotes.XAU.price).toBeGreaterThan(0)
+  expect(first.json.quotes.HLGOLD).toBeUndefined()
+  down = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']
+  const second = await ask(createMarketPricesHandler(), '?more=2')
+  expect(second.json.quotes.XAU).toBeUndefined()
+  expect(second.json.quotes.HLGOLD.price).toBe(125)
+  down.push('api.hyperliquid.xyz')
+  expect((await ask(createMarketPricesHandler(), '?more=2')).status).toBe(503)
 })
 
 test('gdy przyjdzie tylko połowa listy, nikt nie dostaje kursów, które mogły się zestarzeć', async () => {
@@ -257,7 +302,8 @@ test('obce pytania nie docierają do źródła', async () => {
     '?id=CDR&step=61',
     '?id=CDR',
     '?hours=10y',
-    '?more=2',
+    '?more=3',
+    '?more=2&id=CDR&step=60',
     '?more=1&id=CDR&step=60',
     '?more=1&hours=5d',
     '?step=60',

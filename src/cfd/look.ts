@@ -153,7 +153,7 @@ export const usual: Look = {
   scale: 'linear',
   plan: 'usual',
   count: 1,
-  cells: ['BTC', 'XAU', 'SPX', 'EURPLN'].map((asset) => ({ asset, step: '60000' })),
+  cells: ['BTC', 'HLGOLD', 'SPX', 'EURPLN'].map((asset) => ({ asset, step: '60000' })),
   studies: [],
   strategy: '',
   sets: [],

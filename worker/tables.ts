@@ -8,6 +8,11 @@ export type Sql = {
 }
 
 export const tables = [
+  `CREATE TABLE IF NOT EXISTS profiles (
+    player INTEGER PRIMARY KEY,
+    channel TEXT,
+    visible INTEGER NOT NULL DEFAULT 0
+  )`,
   // subject to stały numer konta na platformie. wanted: nick z platformy, którego nie dało się przyjąć.
   `CREATE TABLE IF NOT EXISTS players (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

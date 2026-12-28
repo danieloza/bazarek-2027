@@ -40,7 +40,15 @@ export function around(w: ReturnType<typeof world>) {
     people: Record<string, object> = {
       'https://discord.com/api/users/@me': { id: '175928847299117063', username: 'ada', email: 'a@x.test' },
       'https://api.twitch.tv/helix/users': {
-        data: [{ id: '44', display_name: 'BobTV', created_at: '2013-06-03T19:12:02Z', email: 'b@x.test' }],
+        data: [
+          {
+            id: '44',
+            login: 'bob_live',
+            display_name: 'BobTV',
+            created_at: '2013-06-03T19:12:02Z',
+            email: 'b@x.test',
+          },
+        ],
       },
       'https://api.kick.com/public/v1/users': { data: [{ user_id: 77, name: 'cyd', email: 'c@x.test' }] },
     }

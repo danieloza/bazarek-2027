@@ -1,3 +1,4 @@
+import { socialUrl } from '../src/cfd/social'
 import { isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
 import {
   again,
@@ -44,7 +45,7 @@ const LIMITS = { items: 60, wait: 20, pace: 40 }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
 // Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
-const OWN = ['accounts', 'positions', 'trades', 'entries', 'feed']
+const OWN = ['profiles', 'accounts', 'positions', 'trades', 'entries', 'feed']
 // Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
 const FIRST = '2026-12'
 
@@ -110,7 +111,10 @@ export class Arena {
     return !this.sql.all('SELECT 1 FROM players WHERE handle = ? AND id <> ?', fold(nick), own).length
   }
   // Wejście z platformy. hash to skrót numeru konta, po którym poznajemy konta usunięte w tej rundzie.
-  enter(who: { platform: string; subject: string; nick?: string; born?: number }, hash: string) {
+  enter(
+    who: { channel?: string; platform: string; subject: string; nick?: string; born?: number },
+    hash: string,
+  ) {
     const now = this.clock()
     if (this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', hash, now).length)
       return 'usuniete' as const
@@ -120,7 +124,17 @@ export class Arena {
         who.platform,
         who.subject,
       )[0]
+    const remember = (id: number) => {
+      if (who.platform !== 'Twitch' && who.platform !== 'Kick') return
+      const channel = who.channel && socialUrl(who.platform, who.channel) ? who.channel : null
+      this.sql.all(
+        'INSERT INTO profiles (player,channel) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET channel=excluded.channel',
+        id,
+        channel,
+      )
+    }
     if (old) {
+      remember(old.id)
       // Gracz zmienił nick na platformie. Wybranego u nas nie ruszamy.
       if (nick && nick !== old.nick && !old.wanted && this.free(nick, old.id))
         this.sql.all('UPDATE players SET nick = ?, handle = ? WHERE id = ?', nick, fold(nick), old.id)
@@ -142,6 +156,7 @@ export class Arena {
         now,
       ],
     )
+    remember(made.id)
     return made
   }
   me(id: number, session: number): Me | undefined {
@@ -150,7 +165,52 @@ export class Arena {
     const now = this.clock()
     if (now - player.seen > DAY) this.sql.all('UPDATE players SET seen = ? WHERE id = ?', now, id)
     const { nick, platform, wanted, rules, joined, hidden } = player
-    return { id, nick, platform, wanted: wanted ?? undefined, rules, joined, hidden: !!hidden || undefined }
+    const { visible, channel } = this.details(player)
+    return {
+      profile: { visible, channel: platform === 'Discord' ? undefined : channel },
+      id,
+      nick,
+      platform,
+      wanted: wanted ?? undefined,
+      rules,
+      joined,
+      hidden: !!hidden || undefined,
+    }
+  }
+  private details(player: Player) {
+    const [row] = this.sql.all<{ channel: string | null; visible: number }>(
+      'SELECT channel,visible FROM profiles WHERE player=?',
+      player.id,
+    )
+    const channel = player.platform === 'Discord' ? player.subject : row?.channel
+    return { visible: !!row?.visible, channel: channel ?? undefined }
+  }
+  profile(id: number) {
+    const player = this.player(id)
+    if (!player?.nick || player.hidden || !player.rules) return
+    const { channel, visible } = this.details(player)
+    if (visible && channel && socialUrl(player.platform, channel))
+      return { platform: player.platform, channel }
+  }
+  share(id: number, visible: unknown, handle: unknown) {
+    const player = this.player(id)
+    if (!player || typeof visible !== 'boolean') return false
+    const platform = player.platform
+    const channel =
+      platform === 'YouTube'
+        ? typeof handle === 'string'
+          ? handle.trim().replace(/^@/, '')
+          : ''
+        : this.details(player).channel
+    if (visible && (!channel || !socialUrl(platform, channel))) return false
+    const save = platform === 'Discord' || (platform === 'YouTube' && !visible) ? null : (channel ?? null)
+    this.sql.all(
+      'INSERT OR REPLACE INTO profiles (player,channel,visible) VALUES (?,?,?)',
+      id,
+      save,
+      +visible,
+    )
+    return true
   }
   // Nick wybiera się raz: na YouTube zawsze, a na innych platformach tylko wtedy, gdy ten z platformy jest zajęty.
   name(id: number, text: unknown): 'zly' | 'zajety' | 'zastrzezony' | undefined {
@@ -178,7 +238,7 @@ export class Arena {
   dossier(id: number) {
     const { subject, ...player } = this.player(id)!
     return {
-      konto: { ...player, numer: subject },
+      konto: { ...player, numer: subject, profil: this.details(this.player(id)!) },
       rachunki: this.sql
         .all<{ round: string; state: string }>('SELECT round, state FROM accounts WHERE player = ?', id)
         .map(({ round, state }) => ({ runda: round, ...(JSON.parse(state) as State) })),

@@ -234,3 +234,33 @@ test('pytanie o kursy idzie dalej bez danych gracza', async () => {
   expect(asked[0].url).toBe('https://kursy.test/api/market-prices?id=CDR&step=60')
   expect([...asked[0].headers.keys()]).toEqual([])
 })
+
+test('link do platformy tylko za zgodą, nie z nicku ani z dowolnego adresu', async () => {
+  const { visitor, sql } = server()
+  const guest = visitor()
+  expect((await guest.call('/api/konto/profil', 'POST', { visible: true })).status).toBe(401)
+  for (const [key, platform, channel] of [
+    ['discord', 'Discord', '175928847299117063'],
+    ['twitch', 'Twitch', 'bob_live'],
+    ['kick', 'Kick', 'cyd'],
+    ['youtube', 'YouTube', 'testfilm'],
+  ] as const) {
+    const user = visitor()
+    await user.enter(key)
+    if (key === 'youtube') await user.json('/api/konto/nick', 'POST', { nick: 'Gracz YT' })
+    const { ja } = await user.json('/api/konto/warunki', 'POST', { rules: RULES })
+    const view = () => guest.json('/api/cfd/profil/' + ja.id)
+    expect(await view()).toBeNull()
+    const change = (visible: boolean, channel?: string) =>
+      user.json('/api/konto/profil', 'POST', { visible, channel })
+    if (key === 'youtube') expect(await change(true, 'https://evil.test')).toEqual({ powod: 'bledne' })
+    await change(true, key === 'youtube' ? '@testfilm' : 'podmiana')
+    expect(await view()).toEqual({ platform, channel })
+    await change(false)
+    expect(await view()).toBeNull()
+    await change(true, channel)
+    await user.call('/api/konto/', 'DELETE')
+    expect(await view()).toBeNull()
+  }
+  expect(sql.all('SELECT * FROM profiles')).toHaveLength(0)
+})

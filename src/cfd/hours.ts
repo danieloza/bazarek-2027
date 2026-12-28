@@ -4,10 +4,10 @@ import { lastUpTo } from './math'
 // Sesje i dni wolne są takie jak na prawdziwych giełdach. Surowce i waluty mają godziny uproszczone.
 const HOUR = 36e5
 const DAY = 24 * HOUR
-export type Market = 'gpw' | 'xetra' | 'usa' | 'goods' | 'money'
+export type Market = 'gpw' | 'xetra' | 'usa' | 'goods' | 'xyz' | 'money'
 // O ile minut po giełdzie dociera do nas darmowy kurs. O tyle później niż na giełdzie zaczyna się i kończy handel
 // w grze. Inaczej rano widać byłoby wczorajszą cenę, a po zamknięciu kurs jeszcze by się ruszał.
-const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 30, usa: 0, money: 0 }
+const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 10, xyz: 0, usa: 0, money: 0 }
 export const lagOf = ({ market }: { market?: Market }) => (market ? late[market] * 60_000 : 0)
 export const markets: Record<Market, { name: string; open: string; shut: string }> = {
   gpw: {
@@ -25,6 +25,7 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     open: 'Giełda w Nowym Jorku jest otwarta',
     shut: 'Giełda w Nowym Jorku jest zamknięta',
   },
+  xyz: { name: 'Kontrakty XYZ', open: 'Rynek XYZ jest otwarty', shut: 'Rynek XYZ jest zamknięty' },
   goods: {
     name: 'Rynek surowców',
     open: 'Rynek surowców jest otwarty',
@@ -122,6 +123,7 @@ const rules: Record<Market, (day: number) => Session | null> = {
   usa: (day) =>
     states(day) ? null : { from: at(day, 9.5, america), to: at(day, half(day) ? 13 : 16, america) },
   // Prawie całą dobę, z godziną przerwy. Sesja zaczyna się wieczorem poprzedniego dnia.
+  xyz: (day) => ({ from: day, to: day + DAY }),
   goods: (day) =>
     newYear(day) || goodFriday(day)
       ? null
@@ -130,7 +132,7 @@ const rules: Record<Market, (day: number) => Session | null> = {
   money: (day) => (newYear(day) ? null : { from: at(day - DAY, 17, america), to: at(day, 17, america) }),
 }
 const sessionOn = (market: Market, day: number): Session | null => {
-  const session = weekday(day) % 6 ? rules[market](day) : null
+  const session = market === 'xyz' || weekday(day) % 6 ? rules[market](day) : null
   const lag = lagOf({ market })
   return session && { from: session.from + lag, to: session.to + lag }
 }

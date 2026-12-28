@@ -230,8 +230,9 @@ const usual: Record<Market, string> = {
   gpw: 'W dni robocze od 9:15 do 17:15, bo kursy są opóźnione o 15 minut.',
   xetra: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   usa: 'W dni robocze od 15:30 do 22:00 czasu polskiego.',
+  xyz: 'Kontrakty perpetual na Hyperliquid. Handel przez całą dobę, również w weekendy.',
   goods:
-    'Od nocy z niedzieli na poniedziałek do piątku wieczorem, z godziną przerwy na dobę. Kursy są opóźnione o 30 minut.',
+    'Od nocy z niedzieli na poniedziałek do piątku wieczorem, z godziną przerwy na dobę. Kursy są opóźnione o 10 minut.',
   money: 'Bez przerwy od niedzieli wieczorem do piątku wieczorem.',
 }
 export function Hours({ now }: { now: number }) {
@@ -251,9 +252,11 @@ export function Hours({ now }: { now: number }) {
             <b>{markets[market].name}</b>
             <em>{open ? 'otwarte' : 'zamknięte'}</em>
             <p>
-              {open
-                ? `Zamknięcie ${when(stretch(market, now).to, now)}.`
-                : `Otwarcie ${when(nextOpen(market, now), now)}.`}
+              {market === 'xyz'
+                ? '24/7'
+                : open
+                  ? `Zamknięcie ${when(stretch(market, now).to, now)}.`
+                  : `Otwarcie ${when(nextOpen(market, now), now)}.`}
             </p>
             <small>
               {usual[market]}

@@ -31,7 +31,18 @@ const plain = (text: string) =>
 const also: Record<string, string> = {
   XAU: 'gold',
   XAG: 'silver',
-  OIL: 'oil wti brent',
+  OIL: 'oil wti cme',
+  HLGOLD: 'gold xau',
+  HLSILVER: 'silver xag',
+  HLCL: 'oil wti',
+  HLBRENTOIL: 'ropa oil brent',
+  HLCOPPER: 'copper',
+  HLNATGAS: 'natural gas',
+  HLPLATINUM: 'platinum',
+  HLPALLADIUM: 'palladium',
+  NDX: 'nasdaq100 tech',
+  DJI: 'djia dow jones',
+  GOOGL: 'google',
   SPX: 'sp500 usa ameryka',
   W20: 'gpw polska wig',
   DAX: 'niemcy',
@@ -67,9 +78,9 @@ const names: Record<string, string> = {
   ...{ MXN: 'peso meksykanskie', ZAR: 'rand poludniowoafrykanski' },
 }
 const about = new Map(
-  assets.map(({ id, name, group }) => {
+  assets.map(({ id, name, group, market }) => {
     const words = group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [also[id]]
-    return [id, plain([name, id, group, ...words].join(' '))]
+    return [id, plain([name, id, group, market === 'gpw' ? 'polska gpw' : market, ...words].join(' '))]
   }),
 )
 // Całe słowo jest lepszym trafieniem niż jego początek, a początek lepszym niż środek.
@@ -77,10 +88,16 @@ const fit = (id: string, word: string) => {
   const own = about.get(id)!.split(' ')
   return own.includes(word) ? 2 : own.some((one) => one.startsWith(word)) ? 1 : 0
 }
-// Tyle kryptowalut i walut stoi na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
+// Skrót na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
 const membersOf = (group: Group) => assets.filter((asset) => asset.group === group)
 const long: Partial<Record<Group, string>> = { Krypto: 'krypto', Waluty: 'waluty' }
-const few = [...membersOf('Krypto').slice(0, 8), ...membersOf('Waluty').slice(0, 2)].map(({ id }) => id)
+const few = [
+  ...membersOf('Akcje').slice(0, 6),
+  ...membersOf('Indeksy').slice(0, 3),
+  ...membersOf('Surowce').slice(0, 3),
+  ...membersOf('Krypto').slice(0, 8),
+  ...membersOf('Waluty').slice(0, 2),
+].map(({ id }) => id)
 // Te waluty dochodzą, gdy okno jest dość wysokie, żeby lista dalej mieściła się bez przewijania.
 const spare = membersOf('Waluty')
   .slice(2, 6)
@@ -89,17 +106,31 @@ const spare = membersOf('Waluty')
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
   Akcje: 'USA na żywo, GPW po 15 min',
-  Indeksy: 'USA na żywo, reszta po 15 min',
-  Surowce: 'opóźnione o 30 min',
+  Indeksy: 'USA i XYZ live · UE 15 min',
+  Surowce: 'XYZ na żywo · CME 10 min',
   Waluty: 'na żywo',
 }
-const places: Partial<Record<Market, string>> = { gpw: 'GPW', usa: 'USA', xetra: 'Frankfurt' }
+const places: Partial<Record<Market, string>> = {
+  gpw: 'GPW',
+  usa: 'USA',
+  xetra: 'Frankfurt',
+  xyz: 'XYZ',
+  goods: 'CME',
+}
 const reopens = ({ market }: Asset, { now }: View) => 'zamknięte do ' + soon(nextOpen(market!, now), now)
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
 function stateOf(group: Group, view: View) {
   const own = membersOf(group),
     up = own.filter(({ id }) => view.quotes.get(id)!.open)
   if (up.length === own.length) return { open: true, text: pace[group] }
+  if (group === 'Surowce' && up.length) return { open: true, text: 'XYZ na żywo · CME zamk.' }
+  if (group === 'Indeksy' && up.length)
+    return {
+      open: true,
+      text:
+        'otwarte: ' +
+        [...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', '),
+    }
   if (up.length)
     return {
       open: true,
@@ -233,8 +264,19 @@ export function Watch({
   change: (part: Partial<Look>) => void
 }) {
   const [text, setText] = useState('')
-  const [, learned] = useState(0)
   const { sort, stars, watch } = look
+  const [venue, setVenue] = useState<Market>()
+  useEffect(() => setVenue(undefined), [sort])
+  const venues = groups.includes(sort as Group)
+    ? [
+        ...new Set(
+          membersOf(sort as Group)
+            .map((a) => a.market)
+            .filter((m): m is Market => !!m),
+        ),
+      ]
+    : []
+  const [, learned] = useState(0)
   const strip = useStrip(sort)
   const { days } = watch,
     shown = watch.order.filter((name) => watch.shown.includes(name))
@@ -248,7 +290,7 @@ export function Watch({
     return long + short ? long / (long + short) : undefined
   }
   const words = plain(text.trim()).split(/\s+/)
-  // Kryptowaluty i waluty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
+  // Instrumenty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
   const near = new Set([
     ...few,
     ...stars,
@@ -258,14 +300,16 @@ export function Watch({
   let list = text.trim()
     ? assets.filter(({ id }) => words.every((word) => about.get(id)!.includes(word)))
     : groups.includes(sort as Group)
-      ? assets.filter((asset) => asset.group === sort)
+      ? assets.filter(
+          (asset) => asset.group === sort && (!venue || !venues.includes(venue) || venue === asset.market),
+        )
       : sort === 'stars'
         ? assets.filter((asset) => stars.includes(asset.id))
         : sample && (sort === 'mood' || sort === 'popular')
           ? played
           : sort === 'hot'
             ? assets
-            : assets.filter(({ id, group }) => !long[group] || near.has(id) || spare.includes(id))
+            : assets.filter(({ id }) => near.has(id) || spare.includes(id))
   // Zmiana przez tydzień i dłużej wymaga świec dziennych. Pobieramy tylko te instrumenty, które są na liście.
   const far = days > 1 && shown.includes('change') ? list.map(({ id }) => id).join() : ''
   useEffect(() => {
@@ -298,7 +342,7 @@ export function Watch({
     )
   }
   const row = (asset: Asset) => {
-    const { price, open } = view.quotes.get(asset.id)!,
+    const { price, open, feed } = view.quotes.get(asset.id)!,
       star = stars.includes(asset.id),
       pulse = pulseOf(asset),
       up = bullish(asset)
@@ -319,7 +363,11 @@ export function Watch({
         >
           <Icon asset={asset} />
           {/* Długa nazwa nie zmieściłaby się obok kursu z wieloma cyframi. Pełna stoi nad wykresem. */}
-          <b>{asset.pair && asset.name.length + asset.digits > 17 ? asset.id : asset.name}</b>
+          <b>
+            {asset.pair && asset.name.length + asset.digits > 17 ? asset.id : asset.name}
+            {asset.market === 'goods' && <sup> 10 min</sup>}
+            {open && price && feed !== 'on' && <sup> · stary kurs</sup>}
+          </b>
           {!open && <MoonStar aria-label="Rynek zamknięty" />}
           {shown.slice(0, 2).map((name) => (
             <span key={name} className="cell">
@@ -362,7 +410,7 @@ export function Watch({
   // Opis pod filtrem jednej grupy.
   const story = (group: Group) => {
     const { text } = stateOf(group, view),
-      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : 'Yahoo Finance'}, ${pace[group]}.`
+      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : group === 'Surowce' || group === 'Indeksy' ? 'Yahoo Finance i Hyperliquid (kontrakty XYZ)' : 'Yahoo Finance'}, ${pace[group]}.`
     return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [
@@ -414,7 +462,20 @@ export function Watch({
             return (
               <section key={group} aria-label={group}>
                 <h2>
-                  {group}
+                  {long[group] ? (
+                    group
+                  ) : (
+                    <button
+                      className="market-expand"
+                      type="button"
+                      aria-label={
+                        'Pokaż wszystkie ' + group.toLowerCase() + ' (' + membersOf(group).length + ')'
+                      }
+                      onClick={() => change({ sort: group })}
+                    >
+                      {group} <span>{membersOf(group).length}</span>
+                    </button>
+                  )}
                   <small className={open ? 'open' : undefined}>
                     {!open && <MoonStar />}
                     {text}
@@ -441,6 +502,20 @@ export function Watch({
                   ? `Nie ma instrumentu „${text.trim()}”.`
                   : (hints[sort] ?? story(sort as Group))}
               </p>
+            )}
+            {!text && venues.length > 1 && (
+              <div className="venue-filters" role="group" aria-label="Rynek">
+                {[undefined, ...venues].map((m) => (
+                  <button
+                    type="button"
+                    key={m ?? 'all'}
+                    aria-pressed={venue === m}
+                    onClick={() => setVenue(m)}
+                  >
+                    {m ? places[m] : 'Wszystkie'}
+                  </button>
+                ))}
+              </div>
             )}
             <ul>{list.map(row)}</ul>
           </section>

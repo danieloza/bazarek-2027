@@ -1,10 +1,11 @@
+import { followContracts } from './xyz'
 import { isOpen, lagOf, markets, nextOpen, stretch, type Market } from './hours'
 import { assetOf, played, type Asset, type Candle } from './market'
 import { clamp } from './math'
 import { insist, offline, wait, type Hours, type Status } from './net'
 
-// Prawdziwe kursy akcji, indeksów, surowców i walut z Yahoo Finance. Źródło nie wpuszcza przeglądarek, więc
-// pośredniczy nasz serwer (api/market-prices.cjs). Jedno pytanie przynosi bieżące kursy wszystkiego naraz.
+// Prawdziwe kursy akcji, indeksów, surowców i walut z Yahoo Finance i Hyperliquid.
+// Pośredniczy nasz serwer (api/market-prices.cjs). Jedno pytanie przynosi bieżące kursy wszystkiego naraz.
 const API = './api/market-prices'
 const MINUTE = 60_000
 const kinds = Object.keys(markets) as Market[]
@@ -17,9 +18,27 @@ async function ask<T>(query: string): Promise<T> {
   return (await answer.json()) as T
 }
 
-// t to chwila ostatniej transakcji na giełdzie.
-type Tick = { price: number; t: number; low: number; high: number; day: number }
+// t to chwila ostatniej transakcji na giełdzie lub aktualizacji ofert na XYZ.
+type Tick = { price: number; t: number; low?: number; high?: number; day: number }
 const ticks = new Map<string, Tick>()
+const missing = new Set<string>()
+let stopStream: (() => void) | undefined
+function syncStream() {
+  if (!eager || !listeners.size || offline || document.hidden) {
+    stopStream?.()
+    stopStream = undefined
+    return
+  }
+  stopStream ??= followContracts(
+    (id, price, base) => {
+      const prior = ticks.get(id)
+      // Tylko aktywne kontrakty potwierdzone w ostatniej migawce. Giełda nadaje też stare symbole.
+      if (!prior || missing.has(id)) return
+      ticks.set(id, { ...prior, t: Date.now(), price, day: (price / base - 1) * 100 })
+    },
+    () => listeners.forEach((notify) => notify()),
+  )
+}
 export const lastTick = (id: string) => ticks.get(id)
 // O ile kurs jest w grze późniejszy niż na giełdzie. Gdyby źródło okazało się szybsze, niż samo podaje, liczy się
 // to, co widać. Inaczej ruch sprzed otwarcia pozycji wyglądałby na późniejszy i mógłby ją zamknąć.
@@ -44,10 +63,11 @@ export const quotesStatus = () => status
 // Czy po tym kursie można teraz handlować. W czasie sesji musi być z niej i świeży. Inaczej gracz kupiłby
 // po cenie, o której wiadomo już, że się zmieniła. Poza sesją cena i tak stoi.
 export function tickStatus(asset: Asset, now: number): Status {
+  if (missing.has(asset.id)) return 'wait'
   const seen = seenAt(asset, now)
   if (status !== 'on' || seen === undefined) return status === 'on' ? 'wait' : status
   if (!isOpen(asset, now)) return 'on'
-  const fresh = now - answered < 1.5 * MINUTE && now - seen < 20 * MINUTE
+  const fresh = now - answered < 1.5 * MINUTE && now - seen < (asset.market === 'xyz' ? 1 : 20) * MINUTE
   return fresh && seen >= stretch(asset.market!, now).from ? 'on' : 'wait'
 }
 
@@ -67,7 +87,7 @@ async function poll() {
   const turn = ++serial
   let quotes: Record<string, Tick> | undefined
   try {
-    quotes = (await ask<{ quotes: Record<string, Tick> }>('?more=1')).quotes
+    quotes = (await ask<{ quotes: Record<string, Tick> }>('?more=2')).quotes
   } catch {
     // Spróbujemy znowu za chwilę.
   }
@@ -77,10 +97,22 @@ async function poll() {
     // Jedna zgubiona odpowiedź nic nie znaczy, bo kurs ma dopiero kilka sekund.
     if (++misses > 1) status = 'off'
   } else {
+    // Awaria jednej paczki nie odświeża pozostałych cen z poprzedniego zapytania.
+    missing.clear()
+    // Ostatnia znana wycena zostaje dla otwartych pozycji, a handel czeka na świeże dane.
+    for (const id of ticks.keys()) if (!Object.hasOwn(quotes, id)) missing.add(id)
     for (const [id, tick] of Object.entries(quotes)) {
       const asset = assetOf(id)
       // Strona otwarta przed zmianą listy nie zna nowych instrumentów.
       if (!asset) continue
+      // Późna odpowiedź HTTP nie może cofnąć kursu ze strumienia.
+      const newer = ticks.get(id)
+      if (asset.market === 'xyz' && newer && newer.t > tick.t) {
+        // Punkt odniesienia dla zmiany 24h przesuwa się nawet przy aktywnym strumieniu.
+        const base = tick.price / (1 + tick.day / 100)
+        ticks.set(id, { ...newer, day: (newer.price / base - 1) * 100 })
+        continue
+      }
       ticks.set(id, tick)
       if (now - tick.t < lagSeen(asset) - MINUTE) lags.set(id, Math.max(0, now - tick.t))
     }
@@ -92,6 +124,7 @@ async function poll() {
   listeners.forEach((notify) => notify())
 }
 const wake = () => {
+  syncStream()
   if (listeners.size && !document.hidden && Date.now() - answered > 5000) void poll()
 }
 // Pytamy, dopóki ktoś z tego korzysta.
@@ -102,8 +135,10 @@ export function joinQuotes(notify: () => void, wanted: () => boolean) {
     void poll()
   }
   listeners.add(notify)
+  syncStream()
   return () => {
     listeners.delete(notify)
+    syncStream()
     if (listeners.size || offline) return
     document.removeEventListener('visibilitychange', wake)
     clearTimeout(timer)
@@ -115,6 +150,7 @@ export function joinQuotes(notify: () => void, wanted: () => boolean) {
 // W otwartej grze kursy przychodzą częściej niż na innych stronach.
 export function hurry(on: boolean) {
   eager = on
+  syncStream()
   if (on) wake()
 }
 
@@ -130,8 +166,9 @@ export async function shareHistory(id: string, step: number): Promise<Candle[]> 
 const past: Hours = new Map()
 let learned = 0
 export async function learnShares(hours: Hours) {
+  // Rywale nie mają instrumentów XYZ. Ich historii nie odświeżamy w dni wolne.
   const now = Date.now(),
-    shut = lastShut(now)
+    shut = Math.max(...own.map((a) => stretch(a.market!, now).to))
   // Od ostatniego razu nikt nie handlował, więc nie ma o co pytać.
   const still = now > shut && learned > shut + 20 * MINUTE
   const learn = async () => {

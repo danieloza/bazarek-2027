@@ -18,11 +18,14 @@ const later: Record<string, number> = {
   ...{ EURSEK: 11.2, EURNOK: 10.6, USDMXN: 19.9, USDZAR: 17.6 },
 }
 const coins: Record<string, number> = { BTC: 100_000, ETH: 3400, SOL: 180, XRP: 2.2, DOGE: 0.32, ADA: 0.9 }
+for (const asset of assets)
+  if (asset.market && !levels[asset.id] && !later[asset.id])
+    later[asset.id] = asset.id === 'HLGOLD' ? 3600 : 100
 const first = Object.keys(levels)
 export const shares = [...first, ...Object.keys(later)]
 const names = [...first, ...Object.keys(coins), ...Object.keys(later)]
 // Ile minut po giełdzie źródło podaje kurs.
-const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 30, usa: 0, money: 0 }
+const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 10, xyz: 0, usa: 0, money: 0 }
 export const lateOf = (id: string) => (late[assetOf(id).market!] ?? 0) * MINUTE
 
 // Fale od minuty do dwóch tygodni, tym większe, im dłuższe.

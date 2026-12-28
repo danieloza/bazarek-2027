@@ -1,0 +1,175 @@
+{
+  "us": {
+    "MSFT": "Microsoft",
+    "AMZN": "Amazon",
+    "GOOGL": "Alphabet",
+    "META": "Meta Platforms",
+    "AMD": "AMD",
+    "INTC": "Intel",
+    "NFLX": "Netflix",
+    "PLTR": "Palantir",
+    "AVGO": "Broadcom",
+    "ORCL": "Oracle",
+    "MU": "Micron",
+    "QCOM": "Qualcomm",
+    "CRM": "Salesforce",
+    "ADBE": "Adobe",
+    "IBM": "IBM",
+    "CSCO": "Cisco",
+    "DELL": "Dell",
+    "ARM": "Arm Holdings",
+    "TSM": "TSMC",
+    "ASML": "ASML",
+    "COIN": "Coinbase",
+    "MSTR": "Strategy",
+    "HOOD": "Robinhood",
+    "JPM": "JPMorgan",
+    "BAC": "Bank of America",
+    "GS": "Goldman Sachs",
+    "V": "Visa",
+    "MA": "Mastercard",
+    "AXP": "American Express",
+    "WMT": "Walmart",
+    "COST": "Costco",
+    "HD": "Home Depot",
+    "NKE": "Nike",
+    "MCD": "McDonald’s",
+    "KO": "Coca-Cola",
+    "PEP": "PepsiCo",
+    "DIS": "Disney",
+    "SBUX": "Starbucks",
+    "UBER": "Uber",
+    "ABNB": "Airbnb",
+    "BA": "Boeing",
+    "CAT": "Caterpillar",
+    "XOM": "Exxon Mobil",
+    "LLY": "Eli Lilly",
+    "JNJ": "Johnson & Johnson",
+    "PFE": "Pfizer",
+    "MRK": "Merck",
+    "UNH": "UnitedHealth",
+    "PG": "Procter & Gamble"
+  },
+  "pl": {
+    "PKO": "PKO BP",
+    "PEO": "Bank Pekao",
+    "PZU": "PZU",
+    "ALE": "Allegro",
+    "LPP": "LPP",
+    "DNP": "Dino Polska",
+    "ZAB": "Żabka",
+    "KRU": "Kruk",
+    "ACP": "Asseco Poland",
+    "BDX": "Budimex",
+    "KTY": "Grupa Kęty",
+    "MBK": "mBank",
+    "CPS": "Cyfrowy Polsat",
+    "JSW": "JSW",
+    "BHW": "Bank Handlowy",
+    "ING": "ING Bank Śląski",
+    "MIL": "Millennium",
+    "XTB": "XTB",
+    "TPE": "Tauron",
+    "PGE": "PGE",
+    "ENA": "Enea",
+    "ALR": "Alior Bank",
+    "ASB": "Asbis",
+    "GPW": "GPW",
+    "LWB": "Bogdanka",
+    "CAR": "Inter Cars",
+    "ATT": "Grupa Azoty",
+    "NEU": "Neuca",
+    "BFT": "Benefit Systems",
+    "MBR": "Mo-Bruk",
+    "PCO": "Pepco",
+    "DVL": "Develia",
+    "11B": "11 bit studios",
+    "WPL": "Wirtualna Polska",
+    "DOM": "Dom Development",
+    "MAB": "Mabion"
+  },
+  "indexes": {
+    "usa": {
+      "NDX": "Nasdaq 100",
+      "DJI": "Dow Jones",
+      "IXIC": "Nasdaq Composite",
+      "SOX": "PHLX Semiconductor",
+      "DJT": "Dow Transport",
+      "DJU": "Dow Utilities",
+      "SP100": "S&P 100",
+      "SP400": "S&P 400",
+      "SP600": "S&P 600"
+    },
+    "gpw": {
+      "WIG": "WIG",
+      "WIG30": "WIG30",
+      "MWIG40": "mWIG40",
+      "SWIG80": "sWIG80"
+    },
+    "xetra": {
+      "MDAXI": "MDAX",
+      "SDAXI": "SDAX",
+      "TECDAX": "TecDAX"
+    }
+  },
+  "xyz": {
+    "GOLD": [
+      "Złoto XYZ",
+      "metal:Au",
+      2
+    ],
+    "SILVER": [
+      "Srebro XYZ",
+      "metal:Ag",
+      3
+    ],
+    "CL": [
+      "Ropa WTI XYZ",
+      "oil",
+      2
+    ],
+    "BRENTOIL": [
+      "Brent XYZ",
+      "oil",
+      2
+    ],
+    "COPPER": [
+      "Miedź XYZ",
+      "metal:Cu",
+      4
+    ],
+    "NATGAS": [
+      "Gaz ziemny XYZ",
+      "oil",
+      4
+    ],
+    "PLATINUM": [
+      "Platyna XYZ",
+      "metal:Pt",
+      2
+    ],
+    "PALLADIUM": [
+      "Pallad XYZ",
+      "metal:Pd",
+      2
+    ]
+  },
+  "futures": {
+    "XYZ100": [
+      "XYZ 100",
+      "US"
+    ],
+    "SP500": [
+      "S&P 500 XYZ",
+      "US"
+    ],
+    "JP225": [
+      "Japonia 225 XYZ",
+      "JP"
+    ],
+    "KR200": [
+      "Korea 200 XYZ",
+      "KR"
+    ]
+  }
+}

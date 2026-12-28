@@ -55,7 +55,7 @@ export const whole = (n: number) => dollars(n, n % 1 ? 2 : 0)
 
 const opening = ({ market }: Asset, { now }: Scene) => when(nextOpen(market!, now), now)
 // Co jest nie tak ze źródłem kursu. Krypto idzie z innego miejsca niż reszta.
-const trouble = ({ pair }: Asset, off: boolean) =>
+const trouble = ({ pair, market }: Asset, off: boolean) =>
   offline
     ? 'Kopia bez internetu nie zna kursów'
     : pair
@@ -63,7 +63,9 @@ const trouble = ({ pair }: Asset, off: boolean) =>
         ? 'Giełda Kraken nie odpowiada'
         : 'Łączę się z giełdą Kraken'
       : off
-        ? 'Yahoo Finance nie odpowiada'
+        ? market === 'xyz'
+          ? 'Hyperliquid nie odpowiada'
+          : 'Yahoo Finance nie odpowiada'
         : 'Czekam na świeży kurs z giełdy'
 // Jednym zdaniem, dlaczego nie da się teraz kupić ani sprzedać.
 export function whyClosed(asset: Asset, view: Scene) {
@@ -71,7 +73,8 @@ export function whyClosed(asset: Asset, view: Scene) {
   if (!open && !offline) return `${markets[asset.market!].shut}. Otwarcie ${opening(asset, view)}.`
   return feed === 'on' ? '' : trouble(asset, feed === 'off') + '.'
 }
-export const sourceOf = ({ pair }: { pair?: string }) => (pair ? 'giełdy Kraken' : 'Yahoo Finance')
+export const sourceOf = ({ pair, market }: Pick<Asset, 'pair' | 'market'>) =>
+  market === 'xyz' ? 'Hyperliquid · perp XYZ' : pair ? 'giełdy Kraken' : 'Yahoo Finance'
 // Skąd jest kurs, który gracz widzi nad wykresem.
 export function originOf(asset: Asset, view: View) {
   const { price, open, feed } = view.quotes.get(asset.id)!,

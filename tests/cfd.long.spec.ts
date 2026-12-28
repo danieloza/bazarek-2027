@@ -161,7 +161,8 @@ test('wykres ma świece tygodniowe, miesięczne i roczne, a oś mówi, który to
   const { now } = await exchange(context, { still: true })
   await listen(page)
   await join(page)
-  await choose(page, /^Złoto/)
+  await page.getByRole('button', { name: 'Surowce', exact: true }).click()
+  await choose(page, /^Złoto 10 min/)
   const { digits } = assetOf('XAU'),
     { price } = quoteAt('XAU', now)
   for (const [name, step, label] of [
@@ -236,7 +237,8 @@ test('ropa poniżej zera nie rozciąga skali logarytmicznej', async ({ page, con
       }),
   )
   await join(page)
-  await choose(page, /^Ropa/)
+  await page.getByRole('button', { name: 'Surowce', exact: true }).click()
+  await choose(page, /^Ropa 10 min/)
   await pace(page, '1 miesiąc')
   await page.getByRole('button', { name: 'Skala logarytmiczna' }).click()
   const prices = async () =>

@@ -304,3 +304,38 @@ test('litery w przycisku konta nie są ucięte od dołu', async ({ page, stand }
   const spare = await text.evaluate((node) => node.clientHeight / parseFloat(getComputedStyle(node).fontSize))
   expect(spare).toBeGreaterThan(1.3)
 })
+
+test('emotki Twitch i Kick, tekst i link w wizytówce gracza', async ({ page, stand }) => {
+  const at = await stand()
+  await start(page, at)
+  await page.goto(at.home + '#panel')
+  await page.getByRole('button', { name: 'Pokaż link do profilu' }).click()
+  await expect(page.getByRole('button', { name: 'Ukryj link' })).toBeVisible()
+  await page.goto(at.home + '#cfd-gra')
+  // Dopiero po pierwszej pozycji gracz ma kartę w tej rundzie.
+  await ticket(page).getByRole('button', { name: /^Kup ×/ }).click()
+  await open(page)
+  await chat(page).getByRole('button', { name: 'Emotki' }).click()
+  for (const [set, word] of [
+    ['Twitch', 'Kappa'],
+    ['Kick', 'KEKW'],
+  ]) {
+    await chat(page).getByRole('button', { name: set, exact: true }).click()
+    await chat(page).getByRole('button', { name: word, exact: true }).click()
+  }
+  await expect(field(page)).toHaveValue('Kappa KEKW ')
+  await field(page).press('Enter')
+  const line = lines(page).last()
+  await expect(line.locator('img.stream-emote')).toHaveCount(2)
+  expect(at.room.start().posts.at(-1)?.text).toBe('Kappa KEKW')
+  await line.locator('.chat-nick').click()
+  const link = page.getByRole('dialog', { name: 'Wpis: ada' }).getByRole('link')
+  await expect(link).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
+  await page.getByRole('dialog', { name: 'Wpis: ada' }).getByRole('button', { name: 'Karta gracza' }).click()
+  const card = page.locator('.desk-card')
+  await expect(card.getByRole('link')).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
+  await card.getByRole('button', { name: 'Zamknij', exact: true }).click()
+  if (!(await chat(page).isVisible())) await open(page)
+  at.write('Testowy', '@Kappa antyKappa cmonBruh!')
+  await expect(lines(page).last().locator('img.stream-emote')).toHaveCount(1)
+})

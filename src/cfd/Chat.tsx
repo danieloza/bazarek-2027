@@ -25,6 +25,10 @@ import { calm } from '../glide'
 import { konto } from '../konto'
 import { fold } from '../names'
 import { plural } from '../season'
+import { ProfileLink } from './ProfileLink'
+import { imageOf, partsOf, sets } from './emotes'
+import type { Row } from './rivals'
+import { percent } from '../model'
 import { From } from './Board'
 import { chat, unseen } from './talk'
 import { Floating, Item, useLeave } from './Pop'
@@ -63,9 +67,27 @@ const why = (powod: string, za?: number) =>
 const onlyEmotes = (text: string) =>
   /^(\p{Extended_Pictographic}|[\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\s])+$/u.test(text)
 
-// Wspomnienia (@nick) wyróżniają się w tekście, a całość zostaje zwykłym tekstem.
+function Emote({ word }: { word: string }) {
+  const [failed, setFailed] = useState(false)
+  const src = imageOf(word)
+  return !src || failed ? (
+    <>{word}</>
+  ) : (
+    <img
+      alt={word}
+      title={word}
+      src={src}
+      className="stream-emote"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 const Words = ({ text }: { text: string }) =>
-  text.split(/(@[\p{L}\p{N}_]+)/u).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
+  partsOf(text).map((part, i) =>
+    i % 2 === 0 ? part : part.startsWith('@') ? <b key={i}>{part}</b> : <Emote key={i + part} word={part} />,
+  )
 
 // Przycisk na górnym pasku.
 export function ChatKnob({ open, flip }: { open: boolean; flip: () => void }) {
@@ -106,7 +128,8 @@ export function Chat({
   narrow,
   close,
   login,
-  known,
+  rows,
+  outside,
   show,
 }: {
   open: boolean
@@ -114,7 +137,8 @@ export function Chat({
   close: () => void
   login: () => void
   // Czy gracz ma kartę, bo gra w tej rundzie.
-  known: (nick: string) => boolean
+  rows: Row[]
+  outside: Row[]
   show: (nick: string) => void
 }) {
   const talk = useSyncExternalStore(chat.subscribe, chat.view),
@@ -125,6 +149,7 @@ export function Chat({
   const [text, setText] = useState('')
   const [refusal, setRefusal] = useState('')
   const [note, setNote] = useState('')
+  const [category, setCategory] = useState<'Twitch' | 'Kick' | 'Emoji'>('Emoji')
   const [smiles, setSmiles] = useState(false)
   const [busy, setBusy] = useState(false)
   // Kiedy tryb wolny pozwoli na następny wpis.
@@ -244,11 +269,13 @@ export function Chat({
     setNote((await job) ? done : 'Serwer nie odpowiada. Spróbuj jeszcze raz.')
 
   // Co można zrobić z wpisem po kliknięciu nicka.
+  const place = picked ? rows.findIndex((row) => row.id === picked.post.who) : -1
+  const player = rows[place] ?? (picked && outside.find((row) => row.id === picked.post.who))
   const choices = ({ id, who, nick, mod: boss }: Post) => {
     const list: [icon: ReactNode, text: string, run: () => void][] = [],
       own = who === me?.id
     if (ready) list.push([<AtSign />, 'Odpowiedz', () => insert('@' + nick)])
-    if (known(nick)) list.push([<UserRound />, 'Karta gracza', () => show(nick)])
+    if (player) list.push([<UserRound />, 'Karta gracza', () => show(player.nick)])
     if (ready && !own)
       list.push([<Flag />, 'Zgłoś wpis', () => void act(chat.report(id), 'Zgłoszone. Dzięki.')])
     if (ready && (own || (mod && !boss)))
@@ -321,7 +348,9 @@ export function Chat({
                 data-new={(post.id > fresh && !rolling) || undefined}
                 data-own={post.who === me?.id || undefined}
                 data-hit={(nick && post.who !== me?.id && fold(post.text).includes('@' + nick)) || undefined}
-                data-big={onlyEmotes(post.text) || undefined}
+                data-big={
+                  onlyEmotes(post.text) || post.text.split(/\s+/).every((word) => imageOf(word)) || undefined
+                }
                 style={{ '--i': Math.max(0, 14 - (posts.length - i)) } as CSSProperties}
               >
                 {pause && <time dateTime={new Date(post.t).toISOString()}>{hour(post.t)}</time>}
@@ -377,9 +406,21 @@ export function Chat({
           >
             <div className="chat-smiles" inert={!smiles}>
               <div>
-                {emotes.map((word) => (
-                  <button key={word} type="button" onClick={() => insert(word)}>
-                    {word}
+                <div className="emote-tabs" role="group" aria-label="Zestawy emotek">
+                  {(['Emoji', 'Twitch', 'Kick'] as const).map((name) => (
+                    <button
+                      type="button"
+                      aria-pressed={category === name}
+                      key={name}
+                      onClick={() => setCategory(name)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                {(category === 'Emoji' ? emotes : sets[category]).map((word) => (
+                  <button key={word} type="button" title={word} onClick={() => insert(word)}>
+                    <Emote word={word} />
                   </button>
                 ))}
               </div>
@@ -435,6 +476,22 @@ export function Chat({
           className="chat-menu"
           close={() => setPicked(undefined)}
         >
+          <div className="chat-identity" style={{ '--nick': inkOf(picked.post.who) } as CSSProperties}>
+            <strong>
+              <From platform={picked.post.platform} />
+              {picked.post.nick}
+            </strong>
+            <small>
+              {picked.post.platform} · {picked.post.mod ? 'Moderator' : 'Gracz'} · {hour(picked.post.t)}
+            </small>
+            {player && (
+              <span>
+                {place >= 0 ? '#' + (place + 1) : 'Poza rankingiem'} · {percent(player.result)} · Transakcje:{' '}
+                {player.trades}
+              </span>
+            )}
+            <ProfileLink key={picked.post.who} id={picked.post.who} platform={picked.post.platform} />
+          </div>
           {choices(picked.post).map(([icon, text, run]) => (
             <Item
               key={text}

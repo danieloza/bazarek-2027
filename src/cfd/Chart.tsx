@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ChevronsRight, Minus, Plus, Trash2, X } from 'lucide-react'
+import { chartMinutes } from './chartMinutes'
 import { calm } from '../glide'
 import { Signature } from '../Powered'
 import { startOf, WEEK } from './calendar'
@@ -39,7 +40,8 @@ import type { Hand } from './Tools'
 
 const COUNT = 720
 const keyOf = (asset: Asset, step: number) => asset.id + '/' + step
-const recent = (asset: Asset, step: number) => history(asset, step / 1000, Date.now() - COUNT * step)
+const recent = (asset: Asset, step: number) =>
+  history(asset, step / 1000, Date.now() - COUNT * step).then((rows) => chartMinutes(asset.id, step, rows))
 
 // Świece wczytane, zanim wykres się pokaże. Dzięki nim po wejściu do gry stoi od razu gotowy.
 const primed = new Map<string, Candle[]>()

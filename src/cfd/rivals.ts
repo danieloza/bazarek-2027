@@ -290,6 +290,7 @@ export function pulseOf(accounts: Account[], now: number) {
 }
 
 export type Row = {
+  id?: number
   nick: string
   platform?: string
   self: boolean

@@ -83,7 +83,7 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
   const story = offline
     ? 'Kopia bez internetu nie zna historii kursów.'
     : found && !tape
-      ? `${asset.pair ? 'Giełda Kraken nie podała' : 'Yahoo Finance nie podało'} historii.`
+      ? `${asset.pair ? 'Giełda Kraken nie podała' : asset.market === 'xyz' ? 'Hyperliquid nie podało' : 'Yahoo Finance nie podało'} historii.`
       : tape && !span
         ? 'Ten instrument ma za krótką historię na takich świecach. Wybierz krótszą świecę.'
         : tape && span

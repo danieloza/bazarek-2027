@@ -87,13 +87,13 @@ for (const [when, now, heads, shut] of [
   [
     'w niedzielę',
     '2026-12-27T17:44:00+01:00',
-    ['na żywo', 'zamknięte do pon. 9:15', 'zamknięte do pon. 9:15', /^zamknięte do /, /^zamknięte do /],
-    18,
+    ['na żywo', 'zamknięte do pon. 9:15', 'otwarte: XYZ', 'XYZ na żywo · CME zamk.', /^zamknięte do /],
+    15,
   ],
   [
     'we wtorek rano',
     '2026-12-22T10:00:00+01:00',
-    ['na żywo', 'otwarte: GPW', 'otwarte: GPW i Frankfurt', 'opóźnione o 30 min', 'na żywo'],
+    ['na żywo', 'otwarte: GPW', 'otwarte: GPW, DE, XYZ', 'XYZ na żywo · CME 10 min', 'na żywo'],
     4,
   ],
   [
@@ -102,8 +102,8 @@ for (const [when, now, heads, shut] of [
     [
       'na żywo',
       'USA na żywo, GPW po 15 min',
-      'USA na żywo, reszta po 15 min',
-      'opóźnione o 30 min',
+      'USA i XYZ live · UE 15 min',
+      'XYZ na żywo · CME 10 min',
       'na żywo',
     ],
     0,
@@ -136,7 +136,7 @@ for (const [when, now, heads, shut] of [
     // Po kliknięciu filtra grupy opis mówi to samo.
     await page.getByRole('button', { name: 'Akcje', exact: true }).click()
     await expect(page.locator('.desk-hint')).toContainText(
-      shut === 18 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
+      shut === 15 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
     )
   })
 
@@ -359,7 +359,7 @@ test('cztery wykresy mają własne instrumenty, świece i przyciski', async ({ p
   await page.getByRole('button', { name: 'Cztery wykresy naraz' }).click()
   await expect(chart(page)).toHaveCount(4)
   await page.getByRole('button', { name: 'Wybierz wykres: Złoto' }).click()
-  await expect(page.locator('#desk-asset')).toHaveText('Złoto')
+  await expect(page.locator('#desk-asset')).toHaveText('Złoto XYZ')
   await choose(page, /^Srebro/)
   const second = page.locator('.desk-cell').nth(1)
   await expect(second.getByRole('button', { name: 'Wybierz wykres: Srebro' })).toHaveAttribute(
@@ -487,17 +487,17 @@ test.describe('z rywalami', () => {
     // Krypto i walut jest dużo, więc na wspólnej liście stoi osiem i sześć.
     await expect(rows).toHaveCount(26)
     await find.fill('zloto')
-    await expect(rows).toHaveCount(1)
+    await expect(rows).toHaveCount(2)
     await find.press('Enter')
-    await expect(page.locator('#desk-asset')).toHaveText('Złoto')
+    await expect(page.locator('#desk-asset')).toHaveText('Złoto XYZ')
     await find.fill('nie ma takiego')
     await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
     await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
     await expect(rows).toHaveCount(26)
 
     await sort('Indeksy').click()
-    await expect(rows).toHaveCount(3)
-    await list(page).getByRole('button', { name: 'Ulubione: WIG20' }).click()
+    await expect(rows).toHaveCount(23)
+    await list(page).getByRole('button', { name: 'Ulubione: WIG20', exact: true }).click()
     await sort('Ulubione').click()
     await expect(rows).toHaveCount(1)
     await expect(rows).toContainText('WIG20')
@@ -615,7 +615,7 @@ test('rysunek zostaje po odświeżeniu, da się go zablokować, schować, usuną
   const kit = page.getByRole('toolbar', { name: 'Narzędzia do rysowania' }),
     press = (name: string) => kit.getByRole('button', { name, exact: true }).click(),
     item = (group: string, name: RegExp) => sheet(page, group).getByRole('button', { name }).click(),
-    shapes = () => kept(page, 'cfd-rysunki.XAU')
+    shapes = () => kept(page, 'cfd-rysunki.HLGOLD')
   const pencil = () => page.getByRole('button', { name: 'Rysowanie' }).click()
   if (isMobile) await pencil()
   await press('Linie')

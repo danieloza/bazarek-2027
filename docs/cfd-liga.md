@@ -30,10 +30,19 @@ Strona, serwer i baza stoją pod jednym adresem `*.workers.dev`, więc ciasteczk
 
 Od 28 grudnia 2026 w grze jest 20 par walut zamiast dwóch. Na wspólnej liście stoi sześć, a resztę pokazuje „Pokaż wszystkie waluty” i wyszukiwarka, która zna też nazwy („jen”, „frank”, „peso”).
 
-- **Skąd kursy.** Z Yahoo Finance przez funkcję na Vercelu, tak jak akcje. Yahoo nie odpowiada serwerom Cloudflare (429), więc każda nowa para wymaga wdrożenia Vercela **przed** Cloudflare. Funkcja bez dopisku podaje dawną listę, a z `more=1` całą. Dzięki temu strony otwarte przed zmianą dalej działają.
+- **Skąd kursy.** Z Yahoo Finance przez funkcję na Vercelu, tak jak akcje. Yahoo nie odpowiada serwerom Cloudflare (429), więc każda nowa para wymaga wdrożenia Vercela **przed** Cloudflare. Funkcja bez dopisku podaje dawną listę, z `more=1` dodaje 18 par, a z `more=2` podaje pełny katalog. Dzięki temu strony otwarte przed zmianą dalej działają.
 - **Dlaczego nie Kraken.** Też handluje walutami, ale przez cienki rynek przechodzą wybicia: w miesiąc 19% na EUR/USD w świecy godzinnej i 44% na GBP/USD w czterogodzinnej. Przy dźwigni ×100 to margin call albo zysk za nic.
 - **Które pary odpadły.** Kurs GBP/PLN, EUR/JPY, GBP/JPY, AUD/JPY i CHF/JPY miewa w źródle minutowe knoty ponad 0,2%, choć prawdziwa cena stoi. EUR/CZK co minutę przeskakuje między ceną kupna i sprzedaży, więc na samym odbijaniu dało się zarabiać. Lira traci tak równo, że short byłby pewnym zyskiem.
 - **Spready.** 0,02% na najczęściej handlowanych, 0,04% na pozostałych parach głównych walut, 0,08% na forincie, koronach, peso i randzie. Każdy jest szerszy niż szum danej pary w danych (miara Rolla), więc gra „odwrotnie do ostatniej minuty” traci.
+
+## Rozszerzony katalog CFD
+
+Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak i funkcja rynkowa. W sumie jest 39 akcji GPW, 52 amerykańskich, 19 indeksów giełdowych, 4 kontrakty na indeksy i 11 kontraktów na surowce. Do tego dochodzi 20 par walutowych i 243 kryptowaluty.
+
+- Kontrakty XYZ mają własne identyfikatory i ceny. To kontrakty perpetual na Hyperliquid. W trakcie gry strumień ofert aktualizuje ich kurs środkowy, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny i rozliczenia używają rzeczywistych świec z transakcji. Przy małym obrocie na pełną minutę z transakcją można poczekać dłużej.
+- Dotychczasowe XAU, XAG i OIL zostają na CME z opóźnieniem 10 minut. Przy wdrożeniu najpierw sprawdzić rozszerzoną odpowiedź na Vercelu. Cloudflare przełączyć w przerwie sesji CME po rozliczeniu kolejki ze starym opóźnieniem 30 minut, żeby nie pominąć ruchu w trakcie zmiany. Sprawdzić stan otwartych pozycji i zleceń.
+- Wykresy minutowe EUR/USD, GBP/USD, AUD/USD i NZD/USD łączą pojedynczą próbkę z zamknięciem poprzedniej minuty, o ile nie ma przerwy. Rozliczenia dostają oryginalne próbki.
+- Link do profilu zewnętrznego gracz włącza lub wyłącza w panelu. Twitch, Kick i Discord korzystają z identyfikatora platformy. Dla YouTube gracz podaje nazwę kanału. Emotki pozostają tekstem w historii czatu.
 
 ## Rywale z rynku
 
@@ -114,7 +123,7 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | --- | --- |
 | Zmiana rachunku w przeglądarce | rachunek prowadzi serwer, przeglądarka wysyła tylko polecenia |
 | Podanie własnej ceny albo godziny | cenę i czas bierze serwer |
-| Znajomość kursu przed grą (GPW i Xetra 15 minut, surowce 30) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
+| Znajomość kursu przed grą (GPW i Xetra 15 minut, kontrakty CME 10 minut) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
 | Granie na stojącym kursie rzadko handlowanej monety | kupno i sprzedaż po gorszym z dwóch kursów: ostatniej transakcji i środka ofert z giełdy; przy dużej różnicy serwer odmawia otwarcia (`fairPrice` w `worker/steps.ts`) |
 | Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
 | Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |

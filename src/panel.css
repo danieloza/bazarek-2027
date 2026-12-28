@@ -1922,3 +1922,13 @@ button.me-stock[aria-expanded='true'] {
 .me-data .error {
   color: #ff9fb4;
 }
+
+.share-profile input {
+  padding: 10px 14px;
+  color: white;
+  background: #23232c;
+  border: 1px solid #625a78;
+  border-radius: 12px;
+  min-width: 0;
+  max-width: 100%;
+}

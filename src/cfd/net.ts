@@ -20,4 +20,4 @@ export async function insist<T>(job: () => Promise<T>): Promise<T> {
 // Na nich liczą się ruchy wymyślonych graczy.
 export type Hours = Map<string, { last: number; opens: Map<number, number>; times?: number[] }>
 // Najniższa i najwyższa cena oraz zmiana w procentach: na krypto z doby, na innych rynkach z sesji.
-export type Stats = { low: number; high: number; change: number }
+export type Stats = { low?: number; high?: number; change: number }

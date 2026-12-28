@@ -2,7 +2,7 @@ import { sha256 } from './session'
 
 // Logowanie przez cztery platformy. Z każdej bierzemy tylko stały numer konta, nick i, jeśli platforma ją podaje,
 // datę założenia konta. Klucz dostępu służy do jednego odczytu i nigdzie nie zostaje.
-export type Who = { subject: string; nick?: string; born?: number }
+export type Who = { channel?: string; subject: string; nick?: string; born?: number }
 type Tokens = { access_token?: string; id_token?: string }
 type Platform = {
   name: string
@@ -46,8 +46,13 @@ export const platforms: Record<string, Platform> = {
       const { data } = await json(
         await ask('https://api.twitch.tv/helix/users', { headers: { ...bearer(tokens), 'Client-Id': id } }),
       )
-      const [me] = data as { id: string; display_name: string; created_at: string }[]
-      return { subject: me.id, nick: me.display_name, born: Date.parse(me.created_at) || undefined }
+      const [me] = data as { id: string; login?: string; display_name: string; created_at: string }[]
+      return {
+        subject: me.id,
+        channel: me.login,
+        nick: me.display_name,
+        born: Date.parse(me.created_at) || undefined,
+      }
     },
   },
   kick: {
@@ -62,7 +67,7 @@ export const platforms: Record<string, Platform> = {
       )
       // Odpowiedź zawiera też e-mail. Nie czytamy go i nie zapisujemy.
       const [me] = data as { user_id: number; name: string }[]
-      return { subject: String(me.user_id), nick: me.name }
+      return { subject: String(me.user_id), channel: me.name, nick: me.name }
     },
   },
   youtube: {

@@ -14,14 +14,12 @@ const DAY = 86_400_000
 test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', async ({ page, context }) => {
   const { now } = await exchange(context, { still: true })
   await join(page)
-  // Najpierw wspólna lista, potem same waluty, bo ona pokazuje tylko część z nich.
-  const money = shares.filter((id) => assetOf(id).group === 'Waluty'),
-    rest = shares.filter((id) => !money.includes(id))
-  for (const id of [...rest, ...money]) {
-    if (id === money[0]) await list(page).getByRole('button', { name: 'Waluty', exact: true }).click()
-    const { name, digits } = assetOf(id)
-    const row = list(page).getByRole('listitem').filter({ hasText: name })
-    await expect(row, name).toContainText(amount(quoteAt(id, now).price, digits))
+  for (const group of ['Akcje', 'Indeksy', 'Surowce', 'Waluty']) {
+    await list(page).getByRole('button', { name: group, exact: true }).click()
+    const ids = shares.filter((id) => assetOf(id).group === group)
+    const actual = await list(page).locator('.desk-asset .price').allTextContents()
+    const expected = ids.map((id) => amount(quoteAt(id, now).price, assetOf(id).digits))
+    expect(actual.sort()).toEqual(expected.sort())
   }
   await expect(page.locator('#cfd-gra')).not.toContainText(/kursy? wymyślon/i)
   const head = page.locator('.desk-chart > header')
@@ -31,8 +29,9 @@ test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', 
   // Darmowe kursy z Warszawy, Frankfurtu i surowców są opóźnione i gra mówi o tym wprost.
   await choose(page, /^CD Projekt/)
   await expect(head).toContainText('Prawdziwy kurs, opóźniony o 15 min')
-  await choose(page, /^Złoto/)
-  await expect(head).toContainText('Prawdziwy kurs, opóźniony o 30 min')
+  await list(page).getByRole('button', { name: 'Surowce', exact: true }).click()
+  await choose(page, /^Złoto 10 min/)
+  await expect(head).toContainText('Prawdziwy kurs, opóźniony o 10 min')
 })
 
 test('zmiana z tygodnia jest przy każdym instrumencie na liście', async ({ page, context }) => {

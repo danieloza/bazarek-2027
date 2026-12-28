@@ -86,6 +86,7 @@ export async function exchange(
       json: { error: [], result: { [query.get('pair')!]: list, last } },
     })
   })
+  await context.routeWebSocket(/api\.hyperliquid\.xyz/, () => {})
   await context.routeWebSocket(/ws\.kraken\.com/, (ws) => {
     state.asked++
     state.lines++

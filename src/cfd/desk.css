@@ -2200,3 +2200,43 @@ button.desk-nick:hover {
 .desk-mine .queued .desk-what {
   opacity: 0.72;
 }
+
+.desk-assets .market-expand {
+  font: inherit;
+  white-space: nowrap;
+}
+.market-expand span {
+  margin-inline-start: 4px;
+}
+.market-expand span,
+.desk-asset sup {
+  font-size: 0.82em;
+  color: var(--quiet);
+  vertical-align: baseline;
+}
+.market-expand:hover span {
+  color: var(--acid);
+}
+.desk-assets h2 small {
+  overflow: hidden;
+  min-width: 0;
+  font-size: calc(10.3 * var(--u));
+}
+
+.venue-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(61px, 1fr));
+  gap: 4px;
+  padding: 4px 0 7px;
+}
+.venue-filters button {
+  font-weight: 650;
+  font-size: calc(12 * var(--u));
+  padding: 6px;
+  border-radius: 7px;
+  background: var(--well);
+}
+.venue-filters button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--lilac);
+}

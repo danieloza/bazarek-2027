@@ -1,3 +1,4 @@
+import catalog from '../../api/instruments.json' with { type: 'json' }
 import { coins } from './coins'
 import type { Market } from './hours'
 
@@ -40,6 +41,9 @@ const polish = made('Akcje', 0.0008, 'gpw'),
   money = made('Waluty', 0.0002, 'money'),
   cross = made('Waluty', 0.0004, 'money'),
   exotic = made('Waluty', 0.0008, 'money')
+const contracts = made('Surowce', 0.0008, 'xyz')
+const index = (market: Market, flag: string, names: Record<string, string>) =>
+  Object.entries(names).map(([id, name]) => made('Indeksy', 0.0003, market)(id, name, flag, 'pkt', 1))
 export const assets: Asset[] = [
   ...coins.map(crypto),
   polish('CDR', 'CD Projekt', 'PL:CDR', 'zł', 2),
@@ -51,6 +55,9 @@ export const assets: Asset[] = [
   made('Indeksy', 0.0003, 'usa')('SPX', 'S&P 500', 'US', 'pkt', 1),
   made('Indeksy', 0.0003, 'gpw')('W20', 'WIG20', 'PL', 'pkt', 1),
   made('Indeksy', 0.0003, 'xetra')('DAX', 'DAX', 'DE', 'pkt', 1),
+  ...Object.entries(catalog.xyz).map(([id, [name, icon, digits]]) =>
+    contracts('HL' + id, String(name), String(icon), '$', Number(digits)),
+  ),
   good('XAU', 'Złoto', 'metal:Au', '$', 1),
   good('XAG', 'Srebro', 'metal:Ag', '$', 3),
   good('OIL', 'Ropa', 'oil', '$', 2),
@@ -74,6 +81,16 @@ export const assets: Asset[] = [
   exotic('EURNOK', 'EUR/NOK', 'EU,NO', 'NOK', 3),
   exotic('USDMXN', 'USD/MXN', 'US,MX', 'MXN', 3),
   exotic('USDZAR', 'USD/ZAR', 'US,ZA', 'ZAR', 3),
+  ...Object.entries(catalog.pl).map(([id, name]) =>
+    polish(id === 'ENA' ? 'ENAPL' : id, name, 'PL:' + id, 'zł', 2),
+  ),
+  ...Object.entries(catalog.us).map(([id, name]) => american(id, name, 'US:' + id, '$', 2)),
+  ...index('usa', 'US', catalog.indexes.usa),
+  ...index('gpw', 'PL', catalog.indexes.gpw),
+  ...index('xetra', 'DE', catalog.indexes.xetra),
+  ...Object.entries(catalog.futures).map(([id, [name, flag]]) =>
+    made('Indeksy', 0.0008, 'xyz')('HL' + id, name, flag, 'pkt', 1),
+  ),
 ]
 const known = new Map(assets.map((a) => [a.id, a]))
 export const assetOf = (id: string) => known.get(id)!

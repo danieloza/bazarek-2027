@@ -821,7 +821,7 @@ function createDesk(nick: string, me?: Me) {
           ? [
               {
                 ...rowOf({ ...account, nick }, livePrice, true),
-                ...{ platform: me?.platform, entry: entryOf(account.closed) },
+                ...{ id: me?.id, platform: me?.platform, entry: entryOf(account.closed) },
               },
             ]
           : [],

@@ -13,6 +13,8 @@ export type Game = Later<
   Pick<
     Arena,
     | 'enter'
+    | 'profile'
+    | 'share'
     | 'me'
     | 'name'
     | 'accept'
@@ -164,6 +166,8 @@ export async function handle(
     const table = await game.table(round ?? undefined)
     return table ? say(table) : no('nie-ma', 404)
   }
+  if (route === 'GET cfd/profil' && /^\d{1,12}$/.test(more ?? ''))
+    return say((await game.profile(Number(more))) ?? null)
   if (route === 'GET cfd/gracz' && /^\d{1,12}$/.test(more ?? '')) {
     const card = await game.card(Number(more))
     return card ? say(card) : no('nie-ma', 404)
@@ -240,6 +244,10 @@ export async function handle(
     if (what === 'porzadek' && (body.co === 'ukryj' || body.co === 'cisza'))
       return (await chat.order(me.id, id, body.co)) ? say({ ok: true }) : no('nie-wolno', 403)
     return no('bledne', 400)
+  }
+  if (route === 'POST konto/profil') {
+    if (!(await game.share(me.id, body.visible, body.channel))) return no('bledne', 400)
+    return say({ ja: await game.me(...ticket) })
   }
   if (route === 'POST konto/nick') {
     const why = await game.name(me.id, nickOf(body.nick))
