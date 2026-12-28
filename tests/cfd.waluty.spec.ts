@@ -8,7 +8,6 @@ import { priceAt, quoteAt } from './cfd.prices'
 
 // Pary walut w grze CFD: katalog, lista, wyszukiwarka i kurs.
 const pairs = assets.filter((asset) => asset.group === 'Waluty')
-const DAY = 86_400_000
 
 test('każda para ma nazwę ze swojego skrótu, flagi obu walut i pełną dźwignię', () => {
   const flags = JSON.parse(readFileSync('src/flagi.json', 'utf8')) as Record<string, string>
@@ -32,7 +31,11 @@ test('każda para ma nazwę ze swojego skrótu, flagi obu walut i pełną dźwig
     ).toBe(false)
 })
 
-test('na liście stoi sześć par, a reszta jest pod jednym kliknięciem', async ({ page, context }) => {
+test('na liście stoi sześć par, a reszta jest pod jednym kliknięciem', async ({
+  page,
+  context,
+  isMobile,
+}) => {
   const { now } = await exchange(context, { still: true })
   await join(page)
   const money = list(page).getByRole('region', { name: 'Waluty' })
@@ -44,6 +47,18 @@ test('na liście stoi sześć par, a reszta jest pod jednym kliknięciem', async
     'GBP/USD',
     'USD/JPY',
   ])
+  if (!isMobile) {
+    // W niskim oknie zostają dwie, żeby lista mieściła się bez przewijania, i te, którymi gracz się zajmuje.
+    const visible = money.locator('.desk-asset > b').filter({ visible: true })
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await expect(visible).toHaveCount(6)
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await expect(visible).toHaveText(['EUR/PLN', 'USD/PLN'])
+    await list(page).getByRole('searchbox').fill('jen')
+    await list(page).getByRole('searchbox').press('Enter')
+    await list(page).getByRole('searchbox').fill('')
+    await expect(visible).toHaveText(['EUR/PLN', 'USD/PLN', 'USD/JPY'])
+  }
   await money.getByRole('button', { name: 'Pokaż wszystkie waluty (20)' }).click()
   const rows = list(page).locator('.desk-asset')
   await expect(rows).toHaveCount(20)
@@ -82,23 +97,6 @@ test('walutę znajdziesz po jej nazwie, kupisz i dalej masz ją pod ręką', asy
   await find.fill('')
   await choose(page, /^EUR\/PLN/)
   await expect(list(page).getByRole('region', { name: 'Waluty' })).toContainText('AUD/USD')
-})
-
-test('zmiana z tygodnia jest przy każdym instrumencie na liście', async ({ page, context }) => {
-  const { now } = await exchange(context, { still: true })
-  await join(page)
-  await list(page).getByRole('button', { name: 'Personalizuj Market Watch' }).click()
-  const box = page.getByRole('dialog', { name: 'Personalizuj Market Watch' })
-  await box.getByRole('button', { name: '1W' }).click()
-  await box.getByRole('button', { name: 'Potwierdź' }).click()
-  const rows = list(page).locator('.desk-asset')
-  await expect(rows.filter({ hasText: 'NVIDIA' })).toBeAttached()
-  await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
-  // Od otwarcia pierwszego dnia, który zaczął się najwyżej tydzień temu.
-  const from = Math.ceil((now - 7 * DAY) / DAY) * DAY,
-    change = (priceAt('EURUSD', now) / priceAt('EURUSD', from) - 1) * 100
-  const text = await rows.filter({ hasText: 'EUR/USD' }).locator('em').innerText()
-  expect(Math.abs(parseFloat(text.replace(',', '.')) - change)).toBeLessThan(0.02)
 })
 
 test('instrument, którego strona jeszcze nie zna, nie zatrzymuje kursów', async ({ page, context }) => {

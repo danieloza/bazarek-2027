@@ -88,7 +88,7 @@ for (const [when, now, heads, shut] of [
     'w niedzielę',
     '2026-12-27T17:44:00+01:00',
     ['na żywo', 'zamknięte do pon. 9:15', 'zamknięte do pon. 9:15', /^zamknięte do /, /^zamknięte do /],
-    14,
+    18,
   ],
   [
     'we wtorek rano',
@@ -136,7 +136,7 @@ for (const [when, now, heads, shut] of [
     // Po kliknięciu filtra grupy opis mówi to samo.
     await page.getByRole('button', { name: 'Akcje', exact: true }).click()
     await expect(page.locator('.desk-hint')).toContainText(
-      shut === 14 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
+      shut === 18 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
     )
   })
 
@@ -484,8 +484,8 @@ test.describe('z rywalami', () => {
       find = list(page).getByRole('searchbox', { name: 'Szukaj instrumentu' }),
       sort = (name: string) =>
         list(page).getByRole('group', { name: 'Sortowanie i filtry' }).getByRole('button', { name })
-    // Krypto jest dużo, więc na wspólnej liście stoi osiem.
-    await expect(rows).toHaveCount(22)
+    // Krypto i walut jest dużo, więc na wspólnej liście stoi osiem i sześć.
+    await expect(rows).toHaveCount(26)
     await find.fill('zloto')
     await expect(rows).toHaveCount(1)
     await find.press('Enter')
@@ -493,7 +493,7 @@ test.describe('z rywalami', () => {
     await find.fill('nie ma takiego')
     await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
     await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
-    await expect(rows).toHaveCount(22)
+    await expect(rows).toHaveCount(26)
 
     await sort('Indeksy').click()
     await expect(rows).toHaveCount(3)

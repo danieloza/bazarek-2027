@@ -28,7 +28,11 @@ test('na komputerze cała gra mieści się w oknie', async ({ page, isMobile }) 
   for (const [width, height] of [
     [1178, 700],
     [1366, 650],
+    [1366, 768],
     [1483, 856],
+    [1536, 864],
+    [1600, 900],
+    [1920, 950],
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height })

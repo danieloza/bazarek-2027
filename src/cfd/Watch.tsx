@@ -80,7 +80,11 @@ const fit = (id: string, word: string) => {
 // Tyle kryptowalut i walut stoi na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
 const membersOf = (group: Group) => assets.filter((asset) => asset.group === group)
 const long: Partial<Record<Group, string>> = { Krypto: 'krypto', Waluty: 'waluty' }
-const few = [...membersOf('Krypto').slice(0, 8), ...membersOf('Waluty').slice(0, 6)].map(({ id }) => id)
+const few = [...membersOf('Krypto').slice(0, 8), ...membersOf('Waluty').slice(0, 2)].map(({ id }) => id)
+// Te waluty dochodzą, gdy okno jest dość wysokie, żeby lista dalej mieściła się bez przewijania.
+const spare = membersOf('Waluty')
+  .slice(2, 6)
+  .map(({ id }) => id)
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
@@ -261,7 +265,7 @@ export function Watch({
           ? played
           : sort === 'hot'
             ? assets
-            : assets.filter((asset) => !long[asset.group] || near.has(asset.id))
+            : assets.filter(({ id, group }) => !long[group] || near.has(id) || spare.includes(id))
   // Zmiana przez tydzień i dłużej wymaga świec dziennych. Pobieramy tylko te instrumenty, które są na liście.
   const far = days > 1 && shown.includes('change') ? list.map(({ id }) => id).join() : ''
   useEffect(() => {
@@ -299,7 +303,13 @@ export function Watch({
       pulse = pulseOf(asset),
       up = bullish(asset)
     return (
-      <li key={asset.id} className={open ? undefined : 'closed'}>
+      <li
+        key={asset.id}
+        className={
+          `${open ? '' : 'closed'} ${grouped && spare.includes(asset.id) && !near.has(asset.id) ? 'spare' : ''}`.trim() ||
+          undefined
+        }
+      >
         <button
           type="button"
           className="desk-asset"
