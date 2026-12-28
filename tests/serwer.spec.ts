@@ -296,20 +296,26 @@ test('koniec miesiąca zamyka pozycje po ostatnim kursie rundy i zaczyna nową',
 })
 
 test('tabela zna wszystkie dawne rundy, w których ktoś grał', async () => {
-  const { market, run, player, open, table } = world(),
+  const { market, run, player, open, act, account, table } = world(),
     ada = player('Ada')
   expect(table().rounds).toEqual([])
-  // W grudniu i w lutym Ada gra, a w styczniu tylko zagląda.
+  // W grudniu i w lutym Ada ma miejsce w rankingu, a w styczniu tylko otwiera pozycję.
   await open(ada)
   await run(2 * MINUTE)
-  for (const [day, played] of [
-    ['2027-01-12', false],
-    ['2027-02-09', true],
-    ['2027-03-09', false],
+  for (const [day, count] of [
+    ['2027-01-12', 0],
+    ['2027-02-09', 2],
+    ['2027-02-10', 2],
+    ['2027-02-11', 1],
+    ['2027-03-09', 0],
   ] as const) {
     market.now = Date.parse(day + 'T16:00:00+01:00')
     await run(2 * MINUTE)
-    if (played) await open(ada)
+    for (let i = 0; i < count; i++) {
+      await open(ada)
+      await act(ada, { kind: 'close', id: account(ada).open[0].id })
+    }
+    if (day === '2027-01-12') await open(ada)
     await run(2 * MINUTE)
   }
   expect(table().round).toBe('2027-03')
