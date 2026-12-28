@@ -14,7 +14,7 @@ const mail = 'danielusz.99@gmail.com'
 const write = <a href={'mailto:' + mail}>{mail}</a>
 // Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
 // wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
-const DATE = '27 grudnia 2026'
+const DATE = '28 grudnia 2026'
 type Section = [title: string, points: ReactNode[]]
 const rules: Section[] = [
   [
@@ -87,6 +87,19 @@ const rules: Section[] = [
             </>,
           ],
         ],
+        [
+          'Czat graczy',
+          [
+            'Na wspólnym czacie piszą zalogowani gracze, którzy przyjęli warunki gry. Czyta go każdy, także bez konta. Za swoje wpisy odpowiadasz Ty.',
+            'Nie wolno obrażać, grozić, szczuć na innych, podawać cudzych danych, wysyłać linków i reklam ani namawiać do transakcji za prawdziwe pieniądze.',
+            'Program odrzuca linki, najgorsze wyzwiska i wpisy wysyłane za szybko. Wpis, który zgłosi trzech graczy, znika od razu, a my możemy go przywrócić.',
+            'Moderator może schować wpis i wyciszyć jego autora na godzinę. Kto łamie zasady dalej, traci głos na dłużej.',
+            <>
+              Nie zgadzasz się ze schowaniem wpisu albo wyciszeniem? Napisz na {write}. Sprawdzi to człowiek i
+              odpowie w ciągu 14 dni. Pod ten sam adres zgłosisz też wpis, który łamie prawo.
+            </>,
+          ],
+        ],
       ] satisfies Section[])
     : []),
   [
@@ -108,8 +121,8 @@ const rules: Section[] = [
     'Twoje dane',
     live
       ? [
-          'Konto, rachunek i ruchy z gry CFD są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.',
-          'Nick, platformę, przez którą się logujesz, wynik, otwarte pozycje i ruchy z gry CFD widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
+          'Konto, rachunek i ruchy z gry CFD oraz wpisy na czacie są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.',
+          'Nick, platformę, przez którą się logujesz, wynik, otwarte pozycje i ruchy z gry CFD oraz wpisy na czacie widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
           <>
             Co dokładnie zapisujemy, po co i na jak długo, opisuje <a href={PRIVACY}>polityka prywatności</a>.
           </>,
@@ -165,6 +178,7 @@ const privacyText: Section[] = [
       'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick.',
       'Hasła nie widzimy, bo wpisujesz je na stronie platformy. Kick dołącza do odpowiedzi adres e-mail, a Google imię i zdjęcie. Nie korzystamy z nich i ich nie zapisujemy.',
       'Z gry: polecenia, pozycje, zlecenia, ruchy i wynik, a do tego dzień pierwszego i ostatniego wejścia.',
+      'Z czatu: Twoje wpisy z godziną, wpisy, które zgłaszasz, i to, czy konto jest wyciszone.',
       'Nie zapisujemy adresów IP, nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
     ],
   ],
@@ -173,21 +187,22 @@ const privacyText: Section[] = [
     [
       'Żeby prowadzić Twoje konto, rachunek i ranking, czyli grę, na którą zgadzasz się w regulaminie. Podstawą jest umowa (art. 6 ust. 1 lit. b RODO).',
       'Żeby ranking był uczciwy: szukamy kilku kont jednej osoby i umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).',
+      'Żeby na czacie dało się rozmawiać: chowamy wpisy i wyciszamy konta, które łamią zasady. Podstawą też jest nasz uzasadniony interes.',
       'Podajesz dane dobrowolnie. Bez nich zagrasz tylko bez konta, a wtedy rachunek nie opuszcza przeglądarki.',
     ],
   ],
   [
     'Kto to widzi',
     [
-      'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy i dzień, od którego grasz w tej rundzie.',
-      'Tylko Ty i my: stop lossy, take profity, zlecenia i numer konta na platformie.',
+      'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
+      'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie.',
       'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.',
     ],
   ],
   [
     'Gdzie leżą',
     [
-      'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy działa i zapisuje się w Unii Europejskiej.',
+      'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy i czat działają i zapisują się w Unii Europejskiej.',
       'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
       'O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
     ],
@@ -196,7 +211,8 @@ const privacyText: Section[] = [
     'Jak długo',
     [
       'Dopóki masz konto. Konto, na które nikt nie wchodził przez rok, usuwa się samo.',
-      'Po usunięciu konta dane znikają od razu, także z dawnych rankingów. Do końca miesiąca zostaje tylko skrót numeru konta, po którym poznamy, że ktoś próbuje wrócić w tej samej rundzie.',
+      'Wpisy na czacie znikają najpóźniej po 7 dniach. Trzymamy też tylko 200 ostatnich, więc zwykle znikają szybciej. Wpis, który usuniesz, inni przestają widzieć od razu, a z bazy znika w tym samym terminie.',
+      'Po usunięciu konta dane znikają od razu, także z dawnych rankingów i z czatu. Do końca miesiąca zostaje tylko skrót numeru konta, po którym poznamy, że ktoś próbuje wrócić w tej samej rundzie.',
       'Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.',
     ],
   ],
@@ -213,12 +229,13 @@ const privacyText: Section[] = [
       'W swoim panelu pobierzesz wszystkie dane i usuniesz konto, bez pisania do nas.',
       <>
         Możesz też poprosić nas o dostęp do danych, poprawienie ich, ograniczenie albo przeniesienie i
-        sprzeciwić się szukaniu nieuczciwych kont. Napisz na {write}, a odpowiemy najpóźniej w ciągu miesiąca.
+        sprzeciwić się szukaniu nieuczciwych kont i porządkowaniu czatu. Napisz na {write}, a odpowiemy
+        najpóźniej w ciągu miesiąca.
       </>,
       <>
         Jeśli uznasz, że łamiemy prawo, możesz złożyć skargę do {out('https://uodo.gov.pl/', 'Prezesa UODO')}.
       </>,
-      'O ukryciu gracza w rankingu decyduje człowiek. Żaden automat nie podejmuje decyzji o Tobie.',
+      'O ukryciu gracza w rankingu i o wyciszeniu na czacie decyduje człowiek. Automat najwyżej odrzuci albo schowa pojedynczy wpis, a Ty możesz poprosić, żeby sprawdził go człowiek.',
     ],
   ],
 ]

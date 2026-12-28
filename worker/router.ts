@@ -1,5 +1,7 @@
+import { RULES } from '../src/cfd/wire'
 import { nickOf, type Arena, type Ticket } from './arena'
 import { keysOf, loginUrl, platforms, whoIs } from './platforms'
+import type { Room } from './room'
 import { cookie, cookieOf, random, seal, sha256, stamp, unseal } from './session'
 import { commandOf } from './steps'
 
@@ -25,6 +27,16 @@ export type Game = Later<
     | 'review'
   >
 >
+// Pokój czatu to osobny obiekt trwały, więc tłok na czacie nie spowalnia gry.
+export type Chat = Later<
+  Pick<
+    Room,
+    'say' | 'report' | 'order' | 'look' | 'hide' | 'show' | 'sweep' | 'mute' | 'trust' | 'dossier' | 'forget'
+  >
+> & {
+  // Otwiera łącze dla jednego okna. Gość nie ma numeru.
+  join: (player?: number) => Promise<Response>
+}
 export type Settings = {
   // Losowy ciąg do podpisywania ciasteczek.
   SESJA: string
@@ -81,6 +93,7 @@ export async function handle(
   request: Request,
   env: Settings & Record<string, unknown>,
   game: Game,
+  chat: Chat,
   ask: typeof fetch = (...a) => fetch(...a),
   now = Date.now(),
 ): Promise<Response> {
@@ -101,7 +114,7 @@ export async function handle(
       headers: { ...headers, 'Cache-Control': 'public, max-age=5' },
     })
   }
-  if (area === 'nadzor') return watch(request, env, game, what, more)
+  if (area === 'nadzor') return watch(request, env, game, chat, what, more)
   // Zmiany przyjmujemy tylko z własnej strony. Obca strona nie ustawi tego nagłówka na nasz adres.
   if (method !== 'GET' && request.headers.get('Origin') !== url.origin) return no('obca-strona', 403)
 
@@ -178,19 +191,30 @@ export async function handle(
     const done = await game.move(ticket, body.n, step, ...known(new Map(Object.entries(body))))
     return say(done, done.powod === 'zaloguj' ? 401 : 200)
   }
+  // Przeglądarka nie pilnuje, z czyjej strony otwiera się łącze, więc pilnuje tego serwer.
+  if (route === 'GET czat/' && !more) {
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return no('lacze', 426)
+    if (request.headers.get('Origin') !== url.origin) return no('obca-strona', 403)
+    return chat.join((ticket && (await game.me(...ticket)))?.id)
+  }
   const me = ticket && (await game.me(...ticket))
   if (route === 'GET konto/' && !more) return say({ ja: me ?? null, platformy: Object.keys(keys) })
   if (!me) return no('zaloguj', 401)
 
   if (route === 'GET konto/dane' && !more)
-    return say(JSON.stringify(await game.dossier(me.id), null, 2), 200, {
-      'Content-Disposition': 'attachment; filename="moje-dane-z-gry.json"',
-    })
+    return say(
+      JSON.stringify({ ...(await game.dossier(me.id)), czat: await chat.dossier(me.id) }, null, 2),
+      200,
+      {
+        'Content-Disposition': 'attachment; filename="moje-dane-z-gry.json"',
+      },
+    )
   if (method === 'GET') return no('nie-ma', 404)
 
   if (route === 'DELETE konto/' && !more) {
     const subject = (await game.dossier(me.id)).konto.numer,
       key = Object.keys(platforms).find((key) => platforms[key].name === me.platform)!
+    await chat.forget(me.id)
     await game.leave(me.id, await stamp(env.SESJA, key + subject))
     return say({ ok: true }, 200, { 'Set-Cookie': cookie(pass, '', 0, safe) })
   }
@@ -201,6 +225,22 @@ export async function handle(
   }
   const body = await bodyOf(request)
   if (!body) return no('bledne', 400)
+  if (route === 'POST czat/wpis') {
+    if (!me.nick || me.rules !== RULES) return say({ powod: 'warunki' })
+    if (me.hidden) return say({ powod: 'cisza' })
+    return say(await chat.say({ id: me.id, nick: me.nick, platform: me.platform }, body.text))
+  }
+  if (area === 'czat') {
+    const id = count(body.id, 0)
+    if (id < 1) return no('bledne', 400)
+    if (what === 'zgloszenie') {
+      await chat.report(me.id, id)
+      return say({ ok: true })
+    }
+    if (what === 'porzadek' && (body.co === 'ukryj' || body.co === 'cisza'))
+      return (await chat.order(me.id, id, body.co)) ? say({ ok: true }) : no('nie-wolno', 403)
+    return no('bledne', 400)
+  }
   if (route === 'POST konto/nick') {
     const why = await game.name(me.id, nickOf(body.nick))
     return why ? no(why, 409) : say({ ja: await game.me(...ticket) })
@@ -210,14 +250,24 @@ export async function handle(
   return no('nie-ma', 404)
 }
 
-// Przegląd czołówki i ukrywanie nicków. Działa tylko z hasłem, które zna komputer Daniela.
-async function watch(request: Request, env: Settings, game: Game, what: string, more?: string) {
+// Przegląd czołówki i czatu, ukrywanie nicków i wpisów. Działa tylko z hasłem, które zna komputer Daniela.
+async function watch(request: Request, env: Settings, game: Game, chat: Chat, what: string, more?: string) {
   const given = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1]
   if (!env.NADZOR || !given || !(await same(given, env.NADZOR))) return no('nie-ma', 404)
   if (request.method === 'GET' && what === 'przeglad') return say(await game.review(more))
-  if (request.method === 'POST' && /^(ukryj|pokaz)$/.test(what) && /^\d+$/.test(more ?? '')) {
-    await game.hide(Number(more), what === 'ukryj')
-    return say({ ok: true })
-  }
-  return no('nie-ma', 404)
+  if (request.method === 'GET' && what === 'czat') return say(await chat.look())
+  if (request.method !== 'POST' || !/^\d+$/.test(more ?? '')) return no('nie-ma', 404)
+  const id = Number(more)
+  if (what === 'ukryj' || what === 'pokaz') {
+    await game.hide(id, what === 'ukryj')
+    if (what === 'ukryj') await chat.sweep(id)
+  } else if (what === 'schowaj') await chat.hide(id)
+  else if (what === 'przywroc') await chat.show(id)
+  else if (what === 'cisza') {
+    const days = count(new URL(request.url).searchParams.get('dni'), 1)
+    await chat.mute(id, 1440 * Math.min(Math.max(days, 1), 365))
+  } else if (what === 'glos') await chat.mute(id, 0)
+  else if (what === 'moderator' || what === 'gracz') await chat.trust(id, what === 'moderator')
+  else return no('nie-ma', 404)
+  return say({ ok: true })
 }

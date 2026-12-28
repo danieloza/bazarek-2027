@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import type { WebSocketRoute } from '@playwright/test'
 import { test as base, expect, type Page } from './base'
 import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
@@ -31,12 +32,29 @@ async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
       now,
       first: { BTC: price, ...Object.fromEntries(['CDR', 'AAPL'].map((id) => [id, quoteAt(id, now).price])) },
     }),
-    { game, ask, people, breakIt } = around(w),
+    { game, chat, room, windows, ask, people, breakIt } = around(w),
     asked: string[] = []
   // Serwer i strona mają jeden zegar.
   Object.defineProperty(w.market, 'now', { get: market.clock })
-  const state = { down: false, lost: false },
-    shield = await shields()
+  // deaf: łącze czatu się nie otwiera.
+  const state = { down: false, lost: false, deaf: false },
+    shield = await shields(),
+    lines = new Set<WebSocketRoute>()
+  await page.context().routeWebSocket(/\/api\/czat\/$/, (ws) => {
+    if (state.deaf) return void ws.close()
+    const hear = (news: object) => ws.send(JSON.stringify(news))
+    windows.add(hear)
+    const count = () => windows.forEach((hear) => hear({ k: 'online', n: windows.size }))
+    hear({ ...room.start(1), online: windows.size })
+    count()
+    lines.add(ws)
+    ws.onMessage((text) => text === '.' && ws.send('.'))
+    ws.onClose(() => {
+      windows.delete(hear)
+      lines.delete(ws)
+      count()
+    })
+  })
   const site = createServer(async (request, response) => {
     const url = new URL(request.url!, 'http://' + request.headers.host)
     // Strona platformy, na której gracz od razu się zgadza i wraca z kodem.
@@ -67,6 +85,7 @@ async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
       }),
       env,
       game,
+      chat,
       ask,
       w.market.now,
     )
@@ -88,6 +107,12 @@ async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
   const old = { price: w.price }
   return {
     ...w,
+    room,
+    // Ktoś inny pisze na czacie.
+    write: (nick: string, text: string, id = 50 + [...nick].reduce((n, c) => n + c.charCodeAt(0), 0)) =>
+      room.say({ id, nick, platform: 'Twitch' }, text),
+    // Łącze czatu pada.
+    cut: () => Promise.all([...lines].map((ws) => ws.close())),
     ...{ asked, people, breakIt, state, home, exchange: market },
     // Bitcoin zmienia cenę na giełdzie, więc widzi to i strona, i serwer.
     trade(to: number) {

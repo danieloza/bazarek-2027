@@ -1,23 +1,25 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Arena } from './arena'
 import { middleFrom, sourceFrom } from './prices'
-import { handle, type Settings } from './router'
-import type { Value } from './tables'
+import type { ChatNews } from '../src/cfd/wire'
+import { Room } from './room'
+import { handle, type Chat, type Game, type Settings } from './router'
+import type { Sql, Value } from './tables'
 
 type Env = Cloudflare.Env & Settings
 const MINUTE = 60_000
+const sqlOf = (storage: DurableObjectStorage): Sql => ({
+  all: <T>(query: string, ...values: Value[]) => storage.sql.exec(query, ...values).toArray() as T[],
+  atomic: (job) => storage.transactionSync(job),
+})
 
 // Cała gra mieszka w jednym obiekcie trwałym: jeden rynek, jeden zegar i jedna kolejka poleceń.
 export class Gra extends DurableObject<Env> {
   private arena: Arena
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
-    const { storage } = ctx
     this.arena = new Arena(
-      {
-        all: <T>(query: string, ...values: Value[]) => storage.sql.exec(query, ...values).toArray() as T[],
-        atomic: (job) => storage.transactionSync(job),
-      },
+      sqlOf(ctx.storage),
       sourceFrom(env.DANE + 'market-prices', env.KRAKEN),
       middleFrom(env.KRAKEN),
     )
@@ -42,24 +44,98 @@ export class Gra extends DurableObject<Env> {
   }
 }
 
+// Najwięcej okien naraz. Więcej to już nie gracze.
+const WINDOWS = 3000
+// Wspólny czat. Okna słuchają przez łącza, które nie budzą obiektu, więc pusty czat nic nie kosztuje. Pisanie idzie
+// zwykłą drogą, przez router, bo tam za każdym razem sprawdza się, kto pisze.
+export class Czat extends DurableObject<Env> {
+  private room: Room
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    this.room = new Room(sqlOf(ctx.storage), (news) => this.tell(news))
+    // Okno co jakiś czas pyta, czy łącze żyje. Na to odpowiada sam Cloudflare.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'))
+  }
+  async call(name: string, ...values: unknown[]): Promise<unknown> {
+    return (this.room[name as keyof Room] as (...values: unknown[]) => unknown)(...values)
+  }
+  private tell(news: ChatNews, except?: WebSocket) {
+    const text = JSON.stringify(news)
+    for (const window of this.ctx.getWebSockets())
+      if (window !== except)
+        try {
+          window.send(text)
+        } catch {
+          // Okno zamknęło się w tej samej chwili.
+        }
+  }
+  // Ten sam gracz w dwóch oknach to jedna osoba, a każdy gość jest osobno.
+  private online(except?: WebSocket) {
+    const people = new Set<unknown>()
+    for (const window of this.ctx.getWebSockets())
+      if (window !== except) people.add((window.deserializeAttachment() as number | null) ?? window)
+    return people.size
+  }
+  async fetch(request: Request) {
+    if (this.ctx.getWebSockets().length >= WINDOWS) return new Response(null, { status: 503 })
+    const { 0: theirs, 1: ours } = new WebSocketPair(),
+      player = Number(request.headers.get('X-Gracz')) || undefined
+    this.ctx.acceptWebSocket(ours)
+    ours.serializeAttachment(player ?? null)
+    const n = this.online()
+    ours.send(JSON.stringify({ ...this.room.start(player), online: n } satisfies ChatNews))
+    this.tell({ k: 'online', n }, ours)
+    return new Response(null, { status: 101, webSocket: theirs })
+  }
+  // Okno niczego tą drogą nie wysyła.
+  async webSocketMessage(window: WebSocket) {
+    window.close(1008, 'tylko do słuchania')
+  }
+  async webSocketClose(window: WebSocket) {
+    this.tell({ k: 'online', n: this.online(window) }, window)
+  }
+  async webSocketError(window: WebSocket) {
+    await this.webSocketClose(window)
+  }
+}
+
 // Dane graczy zostają w Unii. Próbny serwer na komputerze tego nie umie, więc tam jest to wyłączone.
 function gameOf({ GRA, UNIA }: Env) {
   const space = UNIA === 'nie' ? GRA : GRA.jurisdiction('eu')
   return space.get(space.idFromName('gra'))
 }
+function chatOf({ CZAT, UNIA }: Env) {
+  const space = UNIA === 'nie' ? CZAT : CZAT.jurisdiction('eu')
+  return space.get(space.idFromName('czat'))
+}
+// Router woła metody po nazwie, a wywołanie idzie do obiektu trwałego.
+const far = <T extends object>(
+  stub: { call: (name: string, ...values: unknown[]) => Promise<unknown> },
+  own?: Partial<T>,
+) =>
+  new Proxy({} as T, {
+    get: (_, name: string) =>
+      own?.[name as keyof T] ?? ((...values: unknown[]) => stub.call(name, ...values)),
+  })
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (!pathname.startsWith('/api/')) return env.STRONA.fetch(request)
-    const stub = gameOf(env)
-    const game = new Proxy({} as Parameters<typeof handle>[2], {
-      get:
-        (_, name: string) =>
-        (...values: unknown[]) =>
-          stub.call(name, ...values),
+    const room = chatOf(env)
+    const chat = far<Chat>(room, {
+      // Nagłówki z przeglądarki tu nie dochodzą, więc nikt nie poda się za innego gracza.
+      join: (player) =>
+        room.fetch('https://czat/', {
+          headers: { Upgrade: 'websocket', ...(player && { 'X-Gracz': String(player) }) },
+        }) as Promise<Response>,
     })
     try {
-      return await handle(request, env as unknown as Parameters<typeof handle>[1], game)
+      return await handle(
+        request,
+        env as unknown as Parameters<typeof handle>[1],
+        far<Game>(gameOf(env)),
+        chat,
+      )
     } catch (error) {
       console.error(JSON.stringify({ adres: pathname, blad: String(error) }))
       return new Response('{"powod":"blad"}', {
@@ -70,6 +146,6 @@ export default {
   },
   // Raz dziennie, także gdy nikt nie gra: porządki i pewność, że zegar chodzi.
   async scheduled(_: ScheduledController, env: Env) {
-    await gameOf(env).call('tick')
+    await Promise.all([gameOf(env).call('tick'), chatOf(env).call('tidy')])
   },
 } satisfies ExportedHandler<Env>

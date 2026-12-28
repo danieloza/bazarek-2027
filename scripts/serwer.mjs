@@ -3,7 +3,11 @@
 //   npm run serwer klucze                   losuje sekret sesji i hasło nadzoru (raz)
 //   npm run serwer klucze discord           pyta o klucze platformy i wysyła je prosto na serwer
 //   npm run serwer przeglad [2026-12]       czołówka, wiek kont i pary, które grają przeciwnie
-//   npm run serwer ukryj 12 | pokaz 12      zdejmuje gracza z rankingu albo go przywraca
+//   npm run serwer ukryj 12 | pokaz 12      zdejmuje gracza z rankingu i czatu albo go przywraca
+//   npm run serwer czat                     ostatnie wpisy z numerami graczy, zgłoszenia, wyciszeni i moderatorzy
+//   npm run serwer schowaj 345 | przywroc 345       jeden wpis
+//   npm run serwer cisza 12 [dni] | glos 12         odbiera graczowi głos na czacie (zwykle na dobę) albo go oddaje
+//   npm run serwer moderator 12 | gracz 12          mianuje moderatora czatu albo go odwołuje
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
@@ -72,7 +76,17 @@ async function ask(route, method = 'GET') {
   return answer.json()
 }
 
-const [what, which] = process.argv.slice(2)
+const [what, which, long] = process.argv.slice(2)
+const orders = {
+  ukryj: 'Gracz # zniknął z rankingu i z czatu.',
+  pokaz: 'Gracz # wrócił do rankingu.',
+  schowaj: 'Wpis # zniknął z czatu.',
+  przywroc: 'Wpis # wrócił na czat.',
+  cisza: 'Gracz # nie może pisać na czacie.',
+  glos: 'Gracz # znowu może pisać.',
+  moderator: 'Gracz # jest moderatorem czatu.',
+  gracz: 'Gracz # nie jest już moderatorem.',
+}
 if (what === 'wdroz') {
   run('npm run build:serwer')
   // Przy pierwszym razie Cloudflare pyta w terminalu o nazwę subdomeny. Adres strony zapisuje do pliku.
@@ -121,7 +135,21 @@ if (what === 'wdroz') {
   )
   if (pary.length) console.table(pary.map(({ a, b, count }) => ({ gracz: a, przeciw: b, razy: count })))
   if (ukryci.length) console.table(ukryci)
-} else if ((what === 'ukryj' || what === 'pokaz') && /^\d+$/.test(which ?? '')) {
-  await ask(`${what}/${which}`, 'POST')
-  console.log(what === 'ukryj' ? `Gracz ${which} zniknął z rankingu.` : `Gracz ${which} wrócił do rankingu.`)
-} else stop('Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | ukryj <id> | pokaz <id>')
+} else if (what === 'czat') {
+  const { wpisy, moderatorzy, wyciszeni } = await ask('czat')
+  const time = (t) => new Date(t).toLocaleString('pl-PL')
+  console.table(
+    wpisy.map(({ id, gracz, nick, platform, tekst, chwila, zgloszenia, schowany }) => ({
+      ...{ wpis: id, kiedy: time(chwila), gracz, nick, platforma: platform, tekst: tekst.slice(0, 80) },
+      ...{ zgłoszenia: zgloszenia, schowany: schowany ? 'tak' : '' },
+    })),
+  )
+  console.log('Moderatorzy: ' + (moderatorzy.join(', ') || 'brak'))
+  for (const mute of wyciszeni) console.log(`Gracz ${mute.gracz} milczy do ${time(mute.do)}`)
+} else if (Object.hasOwn(orders, what ?? '') && /^\d+$/.test(which ?? '') && /^\d*$/.test(long ?? '')) {
+  await ask(`${what}/${which}${what === 'cisza' && long ? '?dni=' + long : ''}`, 'POST')
+  console.log(orders[what].replace('#', which))
+} else
+  stop(
+    'Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | czat | ukryj, pokaz, cisza, glos, moderator, gracz <numer gracza> | schowaj, przywroc <numer wpisu>',
+  )

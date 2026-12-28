@@ -63,7 +63,7 @@ export function Tabs<T extends string>({
 }
 
 // Znak platformy przy nicku. Czytnik ekranu dostaje jej nazwę na karcie gracza.
-const From = ({ platform }: { platform?: string }) =>
+export const From = ({ platform }: { platform?: string }) =>
   platform ? (
     <i className="desk-from" title={platform} aria-hidden="true">
       <Mark name={platform} />

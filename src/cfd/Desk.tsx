@@ -21,10 +21,11 @@ import { fireworks } from '../components/ui/fireworks'
 import { dip } from '../dip'
 import { calm } from '../glide'
 import { GUEST, konto, live } from '../konto'
-import { percent } from '../model'
+import { load, percent, store } from '../model'
 import { Arrange, plainTiles } from './Arrange'
 import { Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
+import { Chat, ChatKnob } from './Chat'
 import { primeCandles } from './Chart'
 import { moneyOf, originOf, sourceOf, useDeals, type Deal } from './deal'
 import { Alarms, Hours, News, Sheet } from './Drawers'
@@ -168,6 +169,12 @@ function Floor({
   const [trial, setTrial] = useState<Report>()
   const on = (panel: Panel) => !look.off.includes(panel)
   const narrow = useSyncExternalStore(onSlim, () => slim.matches)
+  // Czat na komputerze zostaje otwarty do następnego razu, a na telefonie zawsze zaczyna schowany.
+  const [talk, setTalk] = useState<boolean>(() => live && !slim.matches && load('czat', false))
+  const flipTalk = () => {
+    setTalk(!talk)
+    if (!narrow) store('czat', !talk)
+  }
   // Tryb przesuwania kafelków.
   const [arranging, setArranging] = useState(false)
   // Zwinięte zlecenie wysuwa się, gdy gracz zaczyna coś ustawiać na wykresie, i chowa po transakcji.
@@ -227,6 +234,8 @@ function Floor({
   const reveal = (panel: 'mine' | 'rank') => {
     dress({ off: latest.current.off.filter((p) => p !== panel) })
     setWide(false)
+    // Czat stoi na prawej kolumnie, więc oddaje ją panelowi, który w niej leży.
+    if (!narrow && document.querySelector('.desk-side .desk-' + panel)) setTalk(false)
     requestAnimationFrame(() => {
       const node = document.querySelector<HTMLElement>('.desk-' + panel)
       node?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
@@ -240,6 +249,7 @@ function Floor({
     setDrawer('')
     setDressing(false)
     setArranging(false)
+    setTalk(false)
     setWho('')
     setTour(from)
   }
@@ -276,6 +286,10 @@ function Floor({
   useEffect(() => {
     if (burn) setTour(undefined)
   }, [burn])
+  // Nowe podejście zaczyna się przyciskiem w miejscu zlecenia, więc czat go nie zasłania.
+  useEffect(() => {
+    if (account.out && !narrow) setTalk(false)
+  }, [account.out])
   const place = view.rows.findIndex((row) => row.self) + 1
   // Na serwerze do rankingu wchodzi się z pierwszą pozycją.
   const idle =
@@ -350,12 +364,17 @@ function Floor({
     )
   }
   // Puste miejsce znika i oddaje wykresowi swoją przestrzeń, a przy przesuwaniu czeka na kafelek.
-  const zone = (name: Zone, css: string) =>
-    has(name) ? (
-      <div className={css}>{seats[name].map(tile)}</div>
+  const zone = (name: Zone, css: string) => {
+    // Na prawej kolumnie stoi teraz czat.
+    const away = name === 'right' && talk && !narrow
+    return has(name) ? (
+      <div className={css} inert={away} data-away={away || undefined}>
+        {seats[name].map(tile)}
+      </div>
     ) : (
       arranging && !narrow && look.plan !== 'flat' && <div className={css + ' desk-void'} data-zone={name} />
     )
+  }
   const order = Object.fromEntries(look.pile.map((name: Block, i) => ['--at-' + name, i + 1]))
   return (
     <main
@@ -420,6 +439,7 @@ function Floor({
           </div>
         </dl>
         <div className="desk-status">
+          {live && <ChatKnob open={talk} flip={flipTalk} />}
           <p className={'desk-link-state ' + link.tone} title={link.text}>
             <Signal link={link} />
             <span className="sr-only">{link.text}</span>
@@ -459,6 +479,7 @@ function Floor({
                     setWide(false)
                     setDrawer('')
                     setDressing(false)
+                    setTalk(false)
                     setArranging(true)
                   }}
                 />
@@ -668,6 +689,16 @@ function Floor({
           {zone('low', 'desk-low')}
         </div>
         {zone('right', 'desk-side')}
+        {live && (
+          <Chat
+            open={talk}
+            narrow={narrow}
+            close={flipTalk}
+            login={doors.account}
+            known={(nick) => view.rows.some((row) => row.nick === nick)}
+            show={setWho}
+          />
+        )}
         {drawer === 'news' && <News {...{ notices, box, now }} pick={choose} close={() => setDrawer('')} />}
         {drawer && drawer !== 'news' && (
           <Sheet key={drawer} name={drawers[drawer]} goal={drawer} close={() => setDrawer('')}>

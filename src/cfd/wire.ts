@@ -1,7 +1,7 @@
 import type { Account, Closed, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-export const RULES = 4
+export const RULES = 5
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
 
@@ -111,3 +111,32 @@ export type Card = {
   done: number
   wins: number
 }
+
+// --- Czat ---
+
+export type Post = {
+  id: number
+  who: number
+  nick: string
+  platform: string
+  text: string
+  t: number
+  mod?: boolean
+}
+// Co serwer mówi otwartym oknom czatu. start przychodzi raz, na wejściu.
+export type ChatNews =
+  | { k: 'start'; posts: Post[]; online?: number; mod?: boolean }
+  | { k: 'post'; post: Post }
+  | { k: 'gone'; ids: number[] }
+  | { k: 'online'; n: number }
+export type ChatRefusal =
+  | 'zaloguj'
+  | 'warunki'
+  | 'cisza' // gracz jest wyciszony
+  | 'pusto'
+  | 'dlugie'
+  | 'linki'
+  | 'slowa'
+  | 'wolniej' // pisze szybciej, niż pozwala pokój
+  | 'powtorka'
+  | 'pelny' // pokój przyjął już dzisiaj tyle, ile może

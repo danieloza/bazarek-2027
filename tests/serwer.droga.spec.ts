@@ -8,7 +8,7 @@ import { around, env } from './serwer.wejscia'
 const HOME = 'https://gra.test'
 function server({ settings = env as Record<string, string> } = {}) {
   const w = world(),
-    { game, ask, asked, people, breakIt } = around(w)
+    { game, chat, ask, asked, people, breakIt } = around(w)
   // Przeglądarka z ciasteczkami.
   function visitor() {
     const jar = new Map<string, string>()
@@ -27,7 +27,7 @@ function server({ settings = env as Record<string, string> } = {}) {
           ...headers,
         },
       })
-      const answer = await handle(request, settings as typeof env, game, ask, w.market.now)
+      const answer = await handle(request, settings as typeof env, game, chat, ask, w.market.now)
       for (const line of answer.headers.getSetCookie()) {
         const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!
         expect(line).toMatch(/HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/)

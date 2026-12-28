@@ -1,6 +1,8 @@
+import type { ChatNews } from '../src/cfd/wire'
 import type { Arena } from '../worker/arena'
-import type { Game } from '../worker/router'
-import type { world } from './serwer.base'
+import { Room } from '../worker/room'
+import type { Chat, Game } from '../worker/router'
+import { memory, type world } from './serwer.base'
 
 // Otoczenie serwera w testach: ustawienia, gra na bazie w pamięci i cztery podstawione platformy.
 export const env = {
@@ -16,6 +18,23 @@ export function around(w: ReturnType<typeof world>) {
         (_, name: keyof Arena) =>
         async (...values: unknown[]) =>
           (w.arena[name] as (...values: unknown[]) => unknown)(...values),
+    }),
+    // Otwarte okna czatu i to, kto do nich wszedł.
+    windows = new Set<(news: ChatNews) => void>(),
+    room = new Room(
+      memory(),
+      (news) => windows.forEach((hear) => hear(news)),
+      () => w.market.now,
+    ),
+    joined: (number | undefined)[] = [],
+    chat = new Proxy({} as Chat, {
+      get:
+        (_, name: keyof Room | 'join') =>
+        async (...values: unknown[]) => {
+          if (name !== 'join') return (room[name] as (...values: unknown[]) => unknown)(...values)
+          joined.push(values[0] as number | undefined)
+          return new Response('lacze')
+        },
     }),
     asked: { url: string; body: Record<string, string>; headers: Headers }[] = [],
     people: Record<string, object> = {
@@ -42,5 +61,5 @@ export function around(w: ReturnType<typeof world>) {
       }),
     })
   }) as typeof fetch
-  return { game, ask, asked, people, breakIt: () => void (broken = true) }
+  return { game, chat, room, windows, joined, ask, asked, people, breakIt: () => void (broken = true) }
 }

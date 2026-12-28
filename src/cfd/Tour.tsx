@@ -65,6 +65,11 @@ const stops: Stop[] = [
     text: 'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.',
   },
   {
+    ...{ at: '.desk-talk', mood: 'hi', tone: '#d3c8ff' },
+    title: 'Pogadaj z resztą',
+    text: 'Tu jest wspólny czat wszystkich graczy. Kliknij i już jesteś. Pochwal się longiem albo wypłacz stratę.',
+  },
+  {
     ...{ at: '.desk-plan', mood: 'wink', tone: '#ffffff' },
     title: 'Ułóż to po swojemu',
     text: 'Tutaj schowasz, przywrócisz i przesuniesz kafelki. Gdyby coś uciekło, samouczek czeka w menu gry. Powodzenia!',

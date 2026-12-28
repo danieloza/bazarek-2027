@@ -43,7 +43,35 @@ Każdy kafelek gry (lista instrumentów, zlecenie, pozycje, ranking, ruchy gracz
 
 Zlecenie jest domyślnie złożone do paska i wysuwa się na czas zawierania transakcji. Pinezka trzyma je otwarte na stałe.
 
-Samouczek (`src/cfd/Tour.tsx`) startuje sam po pierwszym wejściu do gry, zaraz po przyjęciu warunków. Prowadzi przez dziewięć miejsc, pamięta krok po odświeżeniu, a „Wyłącz samouczek” kończy go na dobre. Z lewego paska można go włączyć ponownie.
+Samouczek (`src/cfd/Tour.tsx`) startuje sam po pierwszym wejściu do gry, zaraz po przyjęciu warunków. Prowadzi przez dziewięć miejsc, a na stronie z serwerem przez dziesięć, bo dochodzi czat. Pamięta krok po odświeżeniu, a „Wyłącz samouczek” kończy go na dobre. Z lewego paska można go włączyć ponownie.
+
+## Czat graczy
+
+Jeden wspólny pokój w stylu Twitcha i Kicka. Otwiera go przycisk „Czat” na górnym pasku: kafelki prawej kolumny składają się na bok jak drzwi, a okno rozwija się od góry na całą jej wysokość. Wykres zostaje tej samej szerokości i dalej można z niego kupować. W układzie poziomym czat bierze pas przy prawej krawędzi, a na telefonie wysuwa się od dołu. Kto ma w systemie wyłączone animacje, temu okno pokazuje się od razu.
+
+Czyta każdy, także gość. Piszą zalogowani gracze, którzy przyjęli warunki. Strona bez serwera (Vercel, kopia z pliku) czatu nie ma.
+
+| Zasada | Wartość (`worker/room.ts`) |
+| --- | --- |
+| Przerwa między wpisami | 3 sekundy, najwyżej 12 wpisów na minutę |
+| Długość wpisu | 300 znaków |
+| Linki i najgorsze wyzwiska | odrzucane, także pisane na okrętkę (`worker/words.ts`) |
+| Zgłoszenia | trzy od różnych graczy chowają wpis, poza wpisem moderatora |
+| Moderator | chowa wpis albo wycisza autora na godzinę, nie rusza innych moderatorów |
+| Jak długo zostają wpisy | 200 ostatnich i najwyżej 7 dni |
+| Limit dobowy pokoju | 5000 wpisów |
+
+Limit dobowy chroni grę. Darmowy plan daje [100 000 zapisów wierszy dziennie na całe konto](https://developers.cloudflare.com/durable-objects/platform/pricing/), a po jego przekroczeniu do północy czasu UTC stanęłaby też gra.
+
+Pokój to osobny obiekt trwały `Czat`, więc ruch na czacie nie zajmuje kolejki poleceń gry. Łącza WebSocket zostają, gdy obiekt śpi, i wtedy nic nie kosztują. Okno przez łącze tylko słucha, a wpisy idą zwykłym zapytaniem.
+
+Moderowanie z komputera Daniela:
+
+- `npm run serwer czat` pokazuje wpisy z numerami, zgłoszenia, wyciszonych i moderatorów.
+- `npm run serwer schowaj 345` i `przywroc 345` dotyczą jednego wpisu.
+- `npm run serwer cisza 12 7` odbiera graczowi głos na 7 dni (bez liczby na dobę), a `glos 12` go oddaje.
+- `npm run serwer moderator 12` mianuje moderatora, a `gracz 12` go odwołuje.
+- `npm run serwer ukryj 12` zdejmuje gracza z rankingu i chowa wszystkie jego wpisy.
 
 ## Serwer (`worker/`)
 
@@ -59,8 +87,10 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | `GET /api/cfd/stan` | konto, rachunek i ranking jednym pytaniem, tylko to, czego strona jeszcze nie ma |
 | `POST /api/cfd/ruch` | polecenie: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście, sprawdź cenę |
 | `GET /api/cfd/ranking?runda=`, `GET /api/cfd/gracz/:id` | ranking wybranej rundy i karta gracza, bez logowania |
+| `GET /api/czat/` | łącze WebSocket czatu: ostatnie wpisy, nowe wpisy i liczba osób |
+| `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis, zgłoszenie, schowanie wpisu albo wyciszenie autora |
 | `GET /api/market-prices`, `GET /api/skin-prices` | kursy z funkcji na Vercelu, bez danych gracza |
-| `/api/nadzor/…` | przegląd czołówki i ukrywanie nicków, tylko z hasłem |
+| `/api/nadzor/…` | przegląd czołówki i czatu, ukrywanie graczy i wpisów, tylko z hasłem |
 
 **Baza** (`worker/tables.ts`). Gracze, rachunki rund jako JSON, kopia otwartych pozycji do liczenia rankingu w SQL, historia ruchów, ostatnie kursy, gotowe rankingi i skróty usuniętych kont. Numer polecenia jest zapisany razem z rachunkiem, więc powtórzone polecenie nic nie robi.
 
@@ -97,7 +127,7 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
 
-Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Warunki mają wersję 4 (doszło piramidowanie), więc po wdrożeniu każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Warunki na żywo mają wersję 4 (doszło piramidowanie), a w kodzie czeka wersja 5 (doszedł czat), więc po wdrożeniu każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
 
 ## Co robi Daniel
 
