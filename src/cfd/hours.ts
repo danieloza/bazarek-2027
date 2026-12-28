@@ -8,6 +8,9 @@ export type Market = 'gpw' | 'xetra' | 'usa' | 'goods' | 'xyz' | 'money'
 // O ile minut po giełdzie dociera do nas darmowy kurs. O tyle później niż na giełdzie zaczyna się i kończy handel
 // w grze. Inaczej rano widać byłoby wczorajszą cenę, a po zamknięciu kurs jeszcze by się ruszał.
 const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 10, xyz: 0, usa: 0, money: 0 }
+// Krypto i kontrakty mają kurs z tej samej chwili, więc polecenie wykonuje się od ręki. Na giełdach czeka na pierwszą
+// cenę po kliknięciu.
+export const instant = ({ market }: { market?: Market }) => !market || market === 'xyz'
 export const lagOf = ({ market }: { market?: Market }) => (market ? late[market] * 60_000 : 0)
 export const markets: Record<Market, { name: string; open: string; shut: string }> = {
   gpw: {

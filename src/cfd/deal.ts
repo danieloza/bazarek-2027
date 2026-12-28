@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
-import { lagOf, markets, nextOpen } from './hours'
+import { instant, lagOf, markets, nextOpen } from './hours'
 import { burnOf, entryFor, freeOf, levelFor, leversOf, type Mid, type Order } from './ledger'
 import { assetOf, type Asset } from './market'
 
@@ -128,7 +128,7 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
     return {
       ...{ asset, price, closed, draft: own },
       asleep: !open,
-      later: view.server && asset.market ? laterOf(asset) : '',
+      later: view.server && !instant(asset) ? laterOf(asset) : '',
       live: !closed && !view.waiting.has(id),
       cash: free,
       own: cash,

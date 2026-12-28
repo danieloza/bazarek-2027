@@ -1,5 +1,5 @@
 import { socialUrl } from '../src/cfd/social'
-import { isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
+import { instant, isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
 import {
   again,
   closePosition,
@@ -447,7 +447,7 @@ export class Arena {
       const { open, cash } = book.state.account,
         bold = 'order' in step && step.order.stake > cash,
         held = bold ? open.map((p) => assetOf(p.asset)).filter((other) => awake(other, now)) : []
-      const trade = !asset.market && (step.kind === 'open' || step.kind === 'close') && step,
+      const trade = instant(asset) && (step.kind === 'open' || step.kind === 'close') && step,
         [done, middle] = await Promise.all([
           this.roll([...new Set([asset, ...held])].slice(0, 12)),
           trade ? this.middle(asset).catch(() => undefined) : undefined,
@@ -464,7 +464,7 @@ export class Arena {
         return 'limit'
       const { price, at } = this.known.get(id)!,
         pen = writer(book, this.rate)
-      if (!asset.market) {
+      if (instant(asset)) {
         const fair = trade && middle ? fairPrice(trade, account, price, middle) : price
         // Pozycję wycenia ostatnia transakcja. Przy dużej różnicy nowa pozycja od razu straciłaby sporą część wkładu.
         if (step.kind === 'open' && Math.abs(fair / price - 1) * step.order.lever > 0.25) return 'stoi'
@@ -482,7 +482,7 @@ export class Arena {
         return finish(pen)
       }
       if (step.kind === 'open' || step.kind === 'close') return 'zamkniete'
-      if (isOpen(asset, time) || time - stretch(asset.market, time).to < 4 * MINUTE) return 'pozniej'
+      if (isOpen(asset, time) || time - stretch(asset.market!, time).to < 4 * MINUTE) return 'pozniej'
       return pen.carry(step, price, time) ?? finish(pen)
     })
   }

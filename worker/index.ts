@@ -21,7 +21,7 @@ export class Gra extends DurableObject<Env> {
     this.arena = new Arena(
       sqlOf(ctx.storage),
       sourceFrom(env.DANE + 'market-prices', env.KRAKEN),
-      middleFrom(env.KRAKEN),
+      middleFrom(env.DANE + 'market-prices', env.KRAKEN),
     )
   }
   // Router woła metody gry po nazwie. Listę dozwolonych nazw pilnuje typ Game.

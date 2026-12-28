@@ -1,4 +1,4 @@
-import { isOpen, lagOf, stretch } from '../src/cfd/hours'
+import { instant, isOpen, lagOf, stretch } from '../src/cfd/hours'
 import type { Asset, Candle, Span } from '../src/cfd/market'
 import { API, codeOf, krakenCandles, stepFor } from '../src/cfd/ohlc'
 
@@ -10,7 +10,7 @@ export type Bar = Span & { open: number; close: number }
 export type Price = { price: number; at: number; minute: number; high: number; low: number }
 export type Path = { bars: Bar[]; next: Price }
 export type Source = (asset: Asset, step: number, from: number) => Promise<Candle[]>
-// Środek między najlepszą ofertą kupna i sprzedaży kryptowaluty, bez czekania na transakcję.
+// Środek między najlepszą ofertą kupna i sprzedaży kryptowaluty albo kontraktu, bez czekania na transakcję.
 export type Middle = (asset: Asset) => Promise<number>
 
 // Droga ceny od ostatniego rozliczenia do teraz. Bez last oddaje sam bieżący kurs.
@@ -23,7 +23,7 @@ export async function pathOf(source: Source, asset: Asset, last: Price | undefin
     now = clock()
   let list = found.map((c) => ({ ...c, t: c.t + lag }))
   // Na giełdach liczą się tylko pełne minuty. Ostatnia z listy bywa jeszcze w trakcie.
-  if (asset.market)
+  if (!instant(asset))
     list = list.filter(({ t }, i) => t + size <= now && (i + 1 < list.length || t + size + MINUTE < now))
   const tail = list[list.length - 1]
   if (!tail) {
@@ -32,7 +32,7 @@ export async function pathOf(source: Source, asset: Asset, last: Price | undefin
   }
   const next: Price = {
     ...{ price: tail.c, minute: tail.t, high: tail.h, low: tail.l },
-    at: asset.market ? tail.t + size : now,
+    at: instant(asset) ? now : tail.t + size,
   }
   if (!last) return { bars: [], next }
   if (next.at <= last.at) return { bars: [], next: last }
@@ -60,20 +60,38 @@ export async function pathOf(source: Source, asset: Asset, last: Price | undefin
 export const awake = (asset: Asset, now: number) =>
   isOpen(asset, now) || now - stretch(asset.market!, now).to < 6 * MINUTE
 
+// Nasza funkcja na Vercelu.
+async function ask(url: string) {
+  const answer = await fetch(url, { signal: AbortSignal.timeout(9000) })
+  if (!answer.ok) throw Error('Źródło kursów nie odpowiada')
+  const { candles, middle } = (await answer.json()) as {
+    candles: [number, number, number, number, number][]
+    middle?: number
+  }
+  return { candles: candles.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), middle }
+}
 // Krypto prosto z Krakena. Resztę podaje funkcja na Vercelu, bo Yahoo nie wpuszcza przeglądarek.
 export const sourceFrom =
   (kursy: string, kraken?: string): Source =>
   async (asset, step, from) => {
     if (asset.pair) return krakenCandles(asset.pair, step, from, kraken || undefined)
-    const answer = await fetch(`${kursy}?id=${asset.id}&step=${step}`, { signal: AbortSignal.timeout(9000) })
-    if (!answer.ok) throw Error('Źródło kursów nie odpowiada')
-    const { candles } = (await answer.json()) as { candles: [number, number, number, number, number][] }
-    return candles.map(([t, o, h, l, c]) => ({ t, o, h, l, c }))
+    const past = () => ask(`${kursy}?id=${asset.id}&step=${step}`)
+    if (asset.market !== 'xyz' || step !== 60) return (await past()).candles
+    // Zwykła historia ma do 20 sekund, a tu liczy się każda. Ostatnie minuty przychodzą więc osobno.
+    const { candles: recent } = await ask(`${kursy}?now=${asset.id}`),
+      [{ t: start }] = recent
+    if (from >= start) return recent
+    return [...(await past()).candles.filter(({ t }) => t < start), ...recent]
   }
 export const middleFrom =
-  (kraken?: string): Middle =>
-  async ({ pair }) => {
-    const answer = await fetch(`${kraken || API}Ticker?pair=${codeOf(pair!)}`, {
+  (kursy: string, kraken?: string): Middle =>
+  async ({ id, pair }) => {
+    if (!pair) {
+      const { middle } = await ask(`${kursy}?now=${id}`)
+      if (!(middle! > 0)) throw Error('Giełda nie podała ofert.')
+      return middle!
+    }
+    const answer = await fetch(`${kraken || API}Ticker?pair=${codeOf(pair)}`, {
         signal: AbortSignal.timeout(9000),
       }),
       { result = {} } = (await answer.json()) as { result?: Record<string, { a: [string]; b: [string] }> },

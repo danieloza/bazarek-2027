@@ -3,6 +3,7 @@ import { reasons, side, Tabs } from './Board'
 import { midIn, part, whole, type Acts, type Scene } from './deal'
 import { orderName, type Queued } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
+import { instant } from './hours'
 import { Icon, toned } from './Icon'
 import { LEAST, burnOf, levelFor, profit, shareAt, type Position } from './ledger'
 import { assetOf } from './market'
@@ -199,7 +200,7 @@ export function Mine({
         />
         <small className="desk-far">
           <span>
-            {leaving && asset.market
+            {leaving && !instant(asset)
               ? 'Serwer zamknie pozycję po pierwszym kursie po kliknięciu.'
               : !trading
                 ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'

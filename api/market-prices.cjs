@@ -31,12 +31,34 @@ for (const id of Object.keys(catalog.us)) symbols[id] = id
 for (const id of Object.keys(catalog.pl)) symbols[id === 'ENA' ? 'ENAPL' : id] = id + '.WA'
 for (const [market, names] of Object.entries(catalog.indexes))
   for (const id of Object.keys(names)) symbols[id] = market === 'gpw' ? id + '.WA' : '^' + id
-const added = Object.keys(symbols).filter((id) => !base.includes(id))
 const contracts = new Map(
   [...Object.keys(catalog.xyz), ...Object.keys(catalog.futures)].map((s) => ['HL' + s, 'xyz:' + s]),
 )
 // Tyle instrumentów źródło podaje w jednej odpowiedzi.
 const PART = 20
+// Pełny katalog idzie paczkami i nie każda jest potrzebna co 8 sekund. Kursy z Warszawy, Frankfurtu i surowców są
+// i tak opóźnione, a dalsze spółki z Nowego Jorku ogląda mało kto.
+const american = [
+  'SPX',
+  'NVDA',
+  'TSLA',
+  'AAPL',
+  ...Object.keys(catalog.indexes.usa),
+  ...Object.keys(catalog.us),
+]
+const money = Object.keys(symbols).filter((id) => symbols[id].endsWith('=X'))
+const late = Object.keys(symbols).filter((id) => !american.includes(id) && !money.includes(id))
+const batches = [
+  [8, american.slice(0, PART)],
+  [15, american.slice(PART)],
+  [8, money],
+  [30, late],
+].flatMap(([seconds, list]) =>
+  Array.from({ length: Math.ceil(list.length / PART) }, (_, i) => ({
+    seconds,
+    ids: list.slice(i * PART, (i + 1) * PART),
+  })),
+)
 // Krypto idzie do graczy prosto z giełdy Kraken, a stąd tylko długie świece sprzed dwóch lat, których ona nie podaje.
 // Symbol to skrót monety, a gdy w źródle jest ich kilka, skrót z numerem. Każdy zgadza się miesiąc po miesiącu
 // z innymi giełdami. Pozostałych monet tu nie ma, bo ich skrót należał do czego innego albo mają za mało cyfr
@@ -117,20 +139,14 @@ async function liveContracts() {
   }
   return made
 }
-async function contractHistory(coin, step) {
-  const size = Math.min(step, DAY)
+async function contractBars(coin, size, count) {
   const interval = size === 3600 ? '1h' : steps[size][0]
   const endTime = Date.now()
   const bars = await hyper({
     type: 'candleSnapshot',
-    req: {
-      coin,
-      interval,
-      startTime: endTime - (step > DAY ? 4900 : COUNT) * size * 1000,
-      endTime,
-    },
+    req: { coin, interval, startTime: endTime - count * size * 1000, endTime },
   })
-  const list = bars
+  return bars
     .filter(
       (b) =>
         b.s === coin &&
@@ -142,22 +158,48 @@ async function contractHistory(coin, step) {
         +b.h >= Math.max(+b.o, +b.c),
     )
     .map((b) => [b.t / 1000, +b.o, +b.h, +b.l, +b.c])
+}
+const inMs = (rows) => rows.map(([t, ...values]) => [t * 1000, ...values])
+async function contractHistory(coin, step) {
+  const list = await contractBars(coin, Math.min(step, DAY), step > DAY ? 4900 : COUNT)
   if (!list.length) throw Error('Brak świec kontraktu')
   const rows = step > DAY ? pack(list, step) : list
-  return { candles: rows.slice(-COUNT).map(([t, ...values]) => [t * 1000, ...values]) }
+  return { candles: inMs(rows.slice(-COUNT)) }
 }
-// Awaria jednego dostawcy lub paczki nie odbiera pozostałym instrumentom notowań.
-async function extended() {
-  const jobs = [liveContracts()]
-  for (const list of [base, added])
-    for (let i = 0; i < list.length; i += PART)
-      jobs.push(quotes(list.slice(i, i + PART)).then((r) => r.quotes))
-  const made = Object.assign(
-    {},
-    ...(await Promise.allSettled(jobs)).flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])),
-  )
-  if (!Object.keys(made).length) throw Error('Brak kursów')
-  return { quotes: made }
+// Kontrakt w chwili polecenia: ostatnie dwie godziny minuta po minucie i środek między najlepszymi ofertami. Świece
+// powstają z transakcji, a na spokojnym kontrakcie ostatnia bywa sprzed godziny.
+async function contractNow(coin) {
+  const [recent, book] = await Promise.all([contractBars(coin, 60, 120), hyper({ type: 'l2Book', coin })])
+  const [bid, ask] = book.levels.map(([best]) => Number(best?.px))
+  const list = recent.length ? recent : await contractBars(coin, 60, COUNT)
+  if (!good(bid, ask) || !list.length) throw Error('Brak ofert kontraktu')
+  return { middle: (bid + ask) / 2, candles: inMs(list) }
+}
+// Zapamiętuje każdą paczkę osobno. Gdy cały rynek śpi, wystarczy zajrzeć co minutę, a pojedynczą wpadkę źródła
+// przykrywa poprzednia odpowiedź.
+function catalogue() {
+  const kept = new Map()
+  const batch = async ({ seconds, ids }) => {
+    const old = kept.get(ids),
+      now = Date.now()
+    if (old && now < old.until) return old.made
+    try {
+      const { quotes: made } = await quotes(ids)
+      const asleep = now - Math.max(...Object.values(made).map(({ t }) => t)) > 40 * 60_000
+      kept.set(ids, { made, at: now, until: now + (asleep ? 60 : seconds) * 1000 - 500 })
+      return made
+    } catch (error) {
+      if (old && now - old.at < 100_000) return old.made
+      throw error
+    }
+  }
+  // Awaria jednego dostawcy lub paczki nie odbiera pozostałym instrumentom notowań.
+  return async () => {
+    const answers = await Promise.allSettled([liveContracts(), ...batches.map(batch)])
+    const made = Object.assign({}, ...answers.flatMap(({ value }) => value ?? []))
+    if (!Object.keys(made).length) throw Error('Brak kursów')
+    return { quotes: made }
+  }
 }
 async function quotes(ids) {
   const parts = Array.from({ length: Math.ceil(ids.length / PART) }, (_, i) =>
@@ -250,15 +292,20 @@ async function hours(range) {
 }
 
 // Co odpowiedzieć i ile sekund ta odpowiedź jest dobra dla wszystkich.
-function plan(url) {
+function plan(url, extended) {
   const {
     id,
     step,
     hours: range,
     more,
+    now,
     ...other
   } = Object.fromEntries(new URLSearchParams(url.split('?')[1]))
   if (Object.keys(other).length) return undefined
+  if (now !== undefined)
+    return contracts.has(now) && [id, step, range, more].every((other) => other === undefined)
+      ? { key: 'now/' + now, seconds: 1, run: () => contractNow(contracts.get(now)) }
+      : undefined
   if (more !== undefined)
     return id !== undefined || step !== undefined || range !== undefined
       ? undefined
@@ -291,9 +338,10 @@ function plan(url) {
 function createMarketPricesHandler() {
   // Dwa równoczesne pytania o to samo czekają na jedną odpowiedź.
   const kept = new Map()
+  const extended = catalogue()
   return async (request, response) => {
     if (request.method !== 'GET') return void response.writeHead(405, { Allow: 'GET' }).end()
-    const job = plan(request.url)
+    const job = plan(request.url, extended)
     if (!job) return void response.writeHead(400, { 'Cache-Control': 'no-store' }).end()
     const { key, seconds, run } = job
     let entry = kept.get(key)

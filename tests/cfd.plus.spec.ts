@@ -3,6 +3,8 @@ import { exchange, join, list } from './cfd.base'
 import { chartMinutes } from '../src/cfd/chartMinutes'
 import { assetOf, assets } from '../src/cfd/market'
 import { isOpen, lagOf } from '../src/cfd/hours'
+import { leversOf } from '../src/cfd/ledger'
+import { sourceFrom, middleFrom } from '../worker/prices'
 import { world, MINUTE } from './serwer.base'
 test('tylko na minutowym wykresie czterech walut łączymy sąsiednie próbki', () => {
   const rows = [10, 12, 8, 7].map((c, i) => ({ t: (i === 3 ? 4 : i) * 60000, o: c, h: c, l: c, c }))
@@ -27,6 +29,8 @@ test('rachunki osobno rozliczają kontrakt XYZ i CME', async () => {
   expect(isOpen(xyz, Date.parse('2026-12-26T12:00Z'))).toBe(true)
   await w.open(ada, { asset: xyz.id })
   await w.open(ada, { asset: gold.id })
+  // Kontrakt ma kurs z tej samej chwili, więc wchodzi od ręki. CME czeka na pierwszą cenę po kliknięciu.
+  expect(w.account(ada).open.map((x) => x.asset)).toEqual([xyz.id])
   await w.run(3 * MINUTE)
   expect(w.account(ada).open.map((x) => x.asset)).toEqual([xyz.id])
   await w.run(10 * MINUTE)
@@ -36,6 +40,62 @@ test('rachunki osobno rozliczają kontrakt XYZ i CME', async () => {
       .open.map((x) => x.asset)
       .sort(),
   ).toEqual([xyz.id, gold.id])
+})
+test('na kontrakcie, którym nikt akurat nie handluje, nie da się wejść po starej cenie', async () => {
+  const w = world({ first: { HLPALLADIUM: 1000 } }),
+    ada = w.player('Adek'),
+    { spread } = assetOf('HLPALLADIUM'),
+    order = { asset: 'HLPALLADIUM', stake: 1000, lever: 5 }
+  // Oferty odjechały o 2%, a ostatnia transakcja jest sprzed kilku minut. Gracz widzi oferty na ekranie.
+  w.wait(5 * MINUTE)
+  w.offer('HLPALLADIUM', 1020)
+  await w.open(ada, order)
+  expect(w.account(ada).open[0].entry).toBeCloseTo(1020 * (1 + spread / 2), 6)
+  await w.open(ada, { ...order, long: false })
+  expect(w.account(ada).open.find((p) => !p.long)!.entry).toBeCloseTo(1000 * (1 - spread / 2), 6)
+  // Bez ofert z tej chwili nie ma transakcji, a przy dużej dźwigni różnica zabrałaby za dużo wkładu.
+  expect(await w.open(ada, { ...order, lever: 50 })).toBe('stoi')
+  w.market.offers = false
+  expect(await w.open(ada, order)).toBe('gielda')
+  expect(w.account(ada).open).toHaveLength(2)
+})
+test('serwer bierze ostatnie minuty kontraktu osobno i dokleja je do starszej historii', async () => {
+  const real = globalThis.fetch,
+    asked: string[] = []
+  globalThis.fetch = async (input) => {
+    const url = String(input)
+    asked.push(url)
+    const bar = (minute: number, price: number) => [minute * MINUTE, price, price, price, price]
+    return Response.json(
+      url.includes('now=')
+        ? { middle: 7, candles: [bar(100, 5), bar(101, 6)] }
+        : { candles: [bar(98, 3), bar(99, 4), bar(100, 1)] },
+    )
+  }
+  try {
+    const gold = assetOf('HLGOLD'),
+      source = sourceFrom('https://kursy.test/k')
+    const closes = async (from: number) => (await source(gold, 60, from * MINUTE)).map(({ c }) => c)
+    expect(await closes(100)).toEqual([5, 6])
+    expect(asked).toEqual(['https://kursy.test/k?now=HLGOLD'])
+    expect(await closes(98)).toEqual([3, 4, 5, 6])
+    expect(await middleFrom('https://kursy.test/k')(gold)).toBe(7)
+    await source(assetOf('XAU'), 60, 0)
+    expect(asked.at(-1)).toBe('https://kursy.test/k?id=XAU&step=60')
+  } finally {
+    globalThis.fetch = real
+  }
+})
+test('spread nigdzie nie jest węższy niż szum kursu na giełdzie', () => {
+  // Zmierzone 28.12.2026 na pięciu dniach minutowych: ile zarabiał bot, który łapie samo odbijanie kursu, w procentach.
+  const noise = {
+    ...{ DOM: 0.306, MAB: 0.235, MBR: 0.204, NEU: 0.196, LWB: 0.175, BHW: 0.172, DVL: 0.171, '11B': 0.118 },
+    ...{ KTY: 0.099, WPL: 0.092, ENAPL: 0.092, CAR: 0.081, ING: 0.069, ASB: 0.068, GPW: 0.065, MIL: 0.064 },
+    ...{ BFT: 0.062, CDR: 0.059, CPS: 0.052, PEO: 0.051, HLJP225: 0.053, HLKR200: 0.028, COIN: 0.027 },
+  }
+  for (const [id, percent] of Object.entries(noise))
+    expect(assetOf(id).spread * 100, id).toBeGreaterThan(percent * 1.25)
+  expect(Math.max(...leversOf(assetOf('MAB')))).toBeLessThan(20)
 })
 test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) => {
   await exchange(context)

@@ -42,9 +42,12 @@ const polish = made('Akcje', 0.0008, 'gpw'),
   cross = made('Waluty', 0.0004, 'money'),
   exotic = made('Waluty', 0.0008, 'money')
 const contracts = made('Surowce', 0.0008, 'xyz')
+// Spread w procentach tam, gdzie kurs w źródle skacze szerzej, niż wynosi spread całej grupy. Inaczej na samym
+// odbijaniu między kupnem a sprzedażą dałoby się zarabiać. Pomiary: docs/cfd-liga.md.
+const wider: Record<string, number | undefined> = catalog.spreads
 const index = (market: Market, flag: string, names: Record<string, string>) =>
   Object.entries(names).map(([id, name]) => made('Indeksy', 0.0003, market)(id, name, flag, 'pkt', 1))
-export const assets: Asset[] = [
+const every: Asset[] = [
   ...coins.map(crypto),
   polish('CDR', 'CD Projekt', 'PL:CDR', 'zł', 2),
   polish('PKN', 'Orlen', 'PL:PKN', 'zł', 2),
@@ -92,6 +95,10 @@ export const assets: Asset[] = [
     made('Indeksy', 0.0008, 'xyz')('HL' + id, name, flag, 'pkt', 1),
   ),
 ]
+export const assets = every.map((asset) => {
+  const own = wider[asset.id]
+  return own ? { ...asset, spread: own / 100 } : asset
+})
 const known = new Map(assets.map((a) => [a.id, a]))
 export const assetOf = (id: string) => known.get(id)!
 // Na tym grają wymyśleni rywale. Kolejność bierze udział w losowaniu, więc każda zmiana tej listy przeliczyłaby

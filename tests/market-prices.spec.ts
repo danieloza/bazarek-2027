@@ -22,7 +22,9 @@ type Candle = [t: number, price: number | null]
 let asked: URL[],
   down: string[],
   list: (symbol: string, interval: string) => Candle[],
-  prices: (n: number) => number | null
+  prices: (n: number) => number | null,
+  // Kiedy była ostatnia transakcja, w sekundach.
+  traded: () => number
 const spark = (symbol: string, i: number) => ({
   symbol,
   response: [
@@ -30,7 +32,7 @@ const spark = (symbol: string, i: number) => ({
       meta: {
         symbol,
         regularMarketPrice: prices(i),
-        regularMarketTime: now - 5,
+        regularMarketTime: traded(),
         regularMarketDayLow: 90,
         regularMarketDayHigh: 110,
         regularMarketChangePercent: 1.25,
@@ -51,6 +53,7 @@ test.beforeEach(() => {
   asked = []
   down = []
   prices = (i) => 100 + i
+  traded = () => now - 5
   list = () => [[now - HOUR, 100]]
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input))
@@ -69,6 +72,13 @@ test.beforeEach(() => {
         const bar = { s, i, t: 60000, o: '11', h: '12', l: '10', c: '10' }
         return Response.json([bar, { ...bar, s: 'xyz:other' }, { ...bar, c: '20' }])
       }
+      if (body.type === 'l2Book')
+        return Response.json({
+          levels: [
+            [{ px: '9.9' }, { px: '9' }],
+            [{ px: '10.3' }, { px: '11' }],
+          ],
+        })
       throw Error('Nieznane zapytanie XYZ')
     }
     if (url.pathname.endsWith('/spark'))
@@ -139,6 +149,46 @@ test('rozszerzona lista dzieli zapytania i oddziela kontrakty od instrumentów b
   expect(Math.max(...parts.map((p) => p.length))).toBeLessThanOrEqual(20)
   expect(parts.flat()).toContain('ENA.WA')
   expect((await ask(handler, '?id=HLGOLD&step=60')).json.candles).toEqual([[60000, 11, 12, 10, 10]])
+})
+test('w chwili polecenia kontrakt ma świeże minuty i środek między najlepszymi ofertami', async () => {
+  const { status, headers, json } = await ask(createMarketPricesHandler(), '?now=HLGOLD')
+  expect(status).toBe(200)
+  expect(json.middle).toBeCloseTo(10.1, 9)
+  expect(json.candles).toEqual([[60000, 11, 12, 10, 10]])
+  // Kurs sprzed kilkunastu sekund pozwalałby grać po cenie, która już minęła.
+  expect(headers['Cache-Control']).toBe('public, max-age=0, s-maxage=1')
+})
+test('każda paczka katalogu ma własne tempo, a śpiący rynek pytamy raz na minutę', async () => {
+  const handler = createMarketPricesHandler(),
+    real = Date.now
+  let clock = now * 1000
+  Date.now = () => clock
+  const count = async (ms: number) => {
+    clock += ms
+    asked = []
+    expect((await ask(handler, '?more=2')).status).toBe(200)
+    return asked.filter((url) => url.searchParams.has('symbols')).length
+  }
+  try {
+    traded = () => clock / 1000 - MINUTE
+    const whole = await count(0)
+    expect(whole).toBeGreaterThan(6)
+    // Po 8 sekundach tylko waluty i najchętniej oglądane instrumenty z Nowego Jorku.
+    expect(await count(8000)).toBe(2)
+    expect(await count(8000)).toBeLessThan(whole)
+    traded = () => clock / 1000 - HOUR
+    expect(await count(60_000)).toBe(whole)
+    expect(await count(30_000)).toBe(0)
+    expect(await count(30_000)).toBe(whole)
+    // Pojedyncza wpadka źródła nie zabiera kursów z ekranu, ale dłuższa cisza już tak.
+    down = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']
+    clock += 61_000
+    expect(Object.keys((await ask(handler, '?more=2')).json.quotes).sort()).toEqual([...all].sort())
+    clock += 61_000
+    expect(Object.keys((await ask(handler, '?more=2')).json.quotes)).toHaveLength(xyz.length)
+  } finally {
+    Date.now = real
+  }
 })
 test('awaria jednego źródła nie dopisuje mu cen z drugiego', async () => {
   down = ['api.hyperliquid.xyz']
@@ -304,6 +354,10 @@ test('obce pytania nie docierają do źródła', async () => {
     '?hours=10y',
     '?more=3',
     '?more=2&id=CDR&step=60',
+    '?now=CDR',
+    '?now=XYZXYZ',
+    '?now=HLGOLD&step=60',
+    '?now=HLGOLD&more=2',
     '?more=1&id=CDR&step=60',
     '?more=1&hours=5d',
     '?step=60',
