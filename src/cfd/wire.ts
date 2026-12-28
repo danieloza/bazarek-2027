@@ -1,4 +1,4 @@
-import type { Account, Closed, Event, Order, Position } from './ledger'
+import type { Account, Closed, Entry, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
 export const RULES = 5
@@ -47,8 +47,8 @@ export type Mine = {
   closed: number
   wait: Waiting[]
   news: News[]
-  // Wynik z poprzedniej rundy, jeśli gracz w niej grał.
-  past?: { round: string; value: number; trades: number; tries: number; out?: number }
+  // Wynik z poprzedniej rundy, jeśli gracz w niej grał. ranked: czy miał w niej miejsce w rankingu.
+  past?: { round: string; value: number; trades: number; tries: number; out?: number; ranked: boolean }
 }
 export type Me = {
   id: number
@@ -80,6 +80,8 @@ export type Standing = {
   out?: number
   trades: number
   busy: boolean
+  // Ile gracz ma już z tego, co daje miejsce w rankingu.
+  entry: Entry
 }
 export type PublicMove = { id: number; who: number; nick: string; platform: string; t: number } & (
   | { kind: 'open'; trade: Seen }
@@ -92,6 +94,8 @@ export type Table = {
   // Chwila policzenia. Rośnie z każdą nową tabelą.
   at: number
   rows: Standing[]
+  // Grają, ale nie mają jeszcze miejsca w rankingu. Pierwszy jest ten, komu brakuje najmniej.
+  waiting: Standing[]
   // Ilu graczy stawia na wzrost i spadek i ile ruchów było w ciągu doby.
   pulse: Record<string, [long: number, short: number, trades: number]>
   moves: PublicMove[]

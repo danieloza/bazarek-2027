@@ -4,7 +4,7 @@ import { fireworks } from '../components/ui/fireworks'
 import { calm } from '../glide'
 import { load, store } from '../model'
 import { dollars } from './format'
-import { START } from './ledger'
+import { ENTRY, START } from './ledger'
 import './tour.css'
 
 // Samouczek. Po grze oprowadza świeca z wykresu: skacze z panelu na panel i mówi dymkami.
@@ -18,6 +18,8 @@ type Stop = {
   tone: string
   title: string
   text: string
+  // Tekst dla gracza, który musi najpierw wejść do rankingu.
+  gate?: string
   // Co gra ma na ten czas wysunąć.
   open?: Spot
   // Dymek stoi na elemencie, a nie obok niego.
@@ -63,6 +65,7 @@ const stops: Stop[] = [
     ...{ at: '.desk-rank', mood: 'crown', tone: '#ffd166' },
     title: 'Wyprzedź resztę',
     text: 'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.',
+    gate: `Miejsce dostajesz po ${ENTRY.closed} zamkniętych pozycjach w ${ENTRY.days} różnych dniach. Kropki pokazują, ile już masz. Potem liczy się wynik w procentach na koniec miesiąca.`,
   },
   {
     ...{ at: '.desk-talk', mood: 'hi', tone: '#d3c8ff' },
@@ -323,7 +326,7 @@ export function Tour({ from, show, close }: { from: number; show: (spot: Spot) =
           </svg>
           <div aria-live="polite">
             <h2>{stop.title}</h2>
-            <p>{stop.text}</p>
+            <p>{(document.querySelector('.desk-gate') && stop.gate) || stop.text}</p>
           </div>
           <div className="tour-end">
             <span className="sr-only">

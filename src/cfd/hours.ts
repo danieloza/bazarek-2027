@@ -65,6 +65,9 @@ const nightsBy = (t: number) => {
 }
 export const nights = (from: number, to: number) => Math.max(0, nightsBy(to) - nightsBy(from))
 
+// Numer dnia w kalendarzu w Polsce.
+export const dayIn = (t: number) => Math.floor((t + europe(Math.floor(t / DAY) * DAY) * HOUR) / DAY)
+
 // Wielkanoc według wzoru Gaussa, dobrego do 2048 roku.
 const easter = (year: number) => {
   const d = (19 * (year % 19) + 24) % 30

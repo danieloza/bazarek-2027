@@ -66,6 +66,15 @@ export const tables = [
     trade TEXT NOT NULL,
     PRIMARY KEY (round, player, number)
   ) WITHOUT ROWID`,
+  // Droga do rankingu: zamknięte pozycje i różne dni, w których się zamykały. dates to numery tych dni.
+  `CREATE TABLE IF NOT EXISTS entries (
+    round TEXT NOT NULL,
+    player INTEGER NOT NULL,
+    closed INTEGER NOT NULL,
+    days INTEGER NOT NULL,
+    dates TEXT NOT NULL,
+    PRIMARY KEY (round, player)
+  ) WITHOUT ROWID`,
   // Ostatnie ruchy wszystkich graczy.
   `CREATE TABLE IF NOT EXISTS feed (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

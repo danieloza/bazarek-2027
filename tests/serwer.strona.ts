@@ -16,7 +16,7 @@ const kinds: Record<string, string> = {
   ...{ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' },
   ...{ '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' },
 }
-type Start = { price?: number; now?: number }
+type Start = { price?: number; now?: number; tour?: boolean }
 export type Stage = Awaited<ReturnType<typeof stage>>
 
 // Nagłówki, które Cloudflare dokłada do każdego pliku strony. Bierze je z pliku w zbudowanym katalogu.
@@ -26,8 +26,8 @@ async function shields() {
   return Object.fromEntries(lines.map((line) => line.split(/: (.*)/).slice(0, 2)))
 }
 
-async function stage(page: Page, { price = 50_000, now = DAY }: Start = {}) {
-  const market = await exchange(page.context(), { price, now }),
+async function stage(page: Page, { price = 50_000, now = DAY, tour }: Start = {}) {
+  const market = await exchange(page.context(), { price, now, tour }),
     w = world({
       now,
       first: { BTC: price, ...Object.fromEntries(['CDR', 'AAPL'].map((id) => [id, quoteAt(id, now).price])) },

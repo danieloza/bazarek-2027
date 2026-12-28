@@ -23,7 +23,7 @@ import { calm } from '../glide'
 import { GUEST, konto, live } from '../konto'
 import { load, percent, store } from '../model'
 import { Arrange, plainTiles } from './Arrange'
-import { Moves, Ranking, Tabs, TraderCard } from './Board'
+import { lacking, Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
 import { Chat, ChatKnob } from './Chat'
 import { primeCandles } from './Chart'
@@ -291,15 +291,17 @@ function Floor({
     if (account.out && !narrow) setTalk(false)
   }, [account.out])
   const place = view.rows.findIndex((row) => row.self) + 1
-  // Na serwerze do rankingu wchodzi się z pierwszą pozycją.
+  // Na serwerze do rankingu wchodzi się po kilku zamkniętych pozycjach, a do końca 2026 roku z pierwszą otwartą.
   const idle =
     !view.server || !view.synced
       ? undefined
       : konto.view().me?.hidden
         ? 'nick ukryty przez organizatora'
-        : !account.open.length && !account.closed.length
-          ? 'wejdziesz z pierwszą pozycją'
-          : undefined
+        : view.road
+          ? 'jeszcze ' + lacking(view.road.lack)
+          : !account.open.length && !account.closed.length
+            ? 'wejdziesz z pierwszą pozycją'
+            : undefined
   const { own, free } = moneyOf(view)
   const tied = account.open.reduce((sum, p) => sum + p.stake, 0)
   const news = unread(box)
@@ -695,7 +697,7 @@ function Floor({
             narrow={narrow}
             close={flipTalk}
             login={doors.account}
-            known={(nick) => view.rows.some((row) => row.nick === nick)}
+            known={(nick) => [...view.rows, ...view.outside].some((row) => row.nick === nick)}
             show={setWho}
           />
         )}

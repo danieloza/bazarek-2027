@@ -13,6 +13,7 @@ import {
   worth,
   type Account,
   type Closed,
+  type Entry,
   type Position,
   type Round,
 } from './ledger'
@@ -299,6 +300,8 @@ export type Row = {
   tries: number
   trades: number
   busy: boolean
+  // Tylko na serwerze: ile gracz ma już z tego, co daje miejsce w rankingu.
+  entry?: Entry
 }
 // Ranking po zwrocie. Wyzerowani są na końcu, a kto odpadł później, stoi wyżej.
 export const rank = (rows: Row[]) =>

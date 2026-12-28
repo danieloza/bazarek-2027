@@ -68,6 +68,7 @@ const rules: Section[] = [
         ? [
             'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Resztę kupujesz i sprzedajesz po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
             'Stop lossy, take profity, margin calle i zlecenia serwer sprawdza co minutę na podstawie świec minutowych, także gdy strona jest zamknięta.',
+            'Od rundy styczniowej 2027 miejsce w rankingu dostaje, kto w danym miesiącu zamknie 5 pozycji w co najmniej 3 różnych dniach według czasu w Polsce. Zamknięcie części pozycji się nie liczy, dopiero całej. Do tego czasu gra poza rankingiem i widzi, ile mu brakuje.',
             'Nagród za miejsce w rankingu nie ma.',
           ]
         : []),

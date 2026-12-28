@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
+import { plural } from '../season'
 import { live } from '../konto'
 import { Mark } from '../Mark'
 import { sample } from '../stage'
 import { called, type Desk, type Filter, type View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, monthYear, quote } from './format'
-import { roundOf, type Closed, type Position } from './ledger'
+import { ENTRY, lackOf, roundOf, type Closed, type Entry, type Position } from './ledger'
 import { Icon } from './Icon'
 import { assetOf } from './market'
 import { Item, Menu } from './Pop'
@@ -183,7 +184,41 @@ export function Moves({
   )
 }
 
-function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick: string) => void }) {
+const RULE = `dostaje, kto zamknie ${ENTRY.closed} pozycji w co najmniej ${ENTRY.days} różnych dniach.`
+const positions = (n: number) => `${n} ${plural(n, 'pozycja', 'pozycje', 'pozycji')}`
+// Ile brakuje do rankingu, w kilku słowach.
+export const lacking = ({ closed, days }: Entry) =>
+  positions(closed) + (days ? ` i ${days} ${plural(days, 'dzień', 'dni', 'dni')}` : '')
+// To samo jako rada, co zrobić.
+function advice({ closed, days }: Entry, started: boolean) {
+  const what = 'Zamknij jeszcze ' + (closed === 1 ? 'jedną pozycję' : positions(closed))
+  if (!days) return what + '.'
+  if (days === 1) return what + (closed > 1 ? ', w tym jedną innego dnia.' : ', innego dnia.')
+  if (closed <= days) return what + ', każdą innego dnia.'
+  return `${what}, w ${days} ${started ? 'kolejnych' : 'różnych'} dniach.`
+}
+// Kropki: ile już jest, a ile brakuje.
+const Pips = ({ name, have, all }: { name: string; have: number; all: number }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd aria-label={`${have} z ${all}`}>
+      {Array.from({ length: all }, (_, i) => (
+        <i key={i} className={i < have ? 'on' : undefined} />
+      ))}
+    </dd>
+  </div>
+)
+const Gate = ({ entry, lack }: { entry: Entry; lack: Entry }) => (
+  <div className="desk-gate" role="group" aria-label="Droga do rankingu">
+    <dl>
+      <Pips name="Pozycje" have={Math.min(entry.closed, ENTRY.closed)} all={ENTRY.closed} />
+      <Pips name="Dni" have={Math.min(entry.days, ENTRY.days)} all={ENTRY.days} />
+    </dl>
+    <p>{advice(lack, entry.days > 0)}</p>
+  </div>
+)
+
+function RankLine({ row, place, show }: { row: Row; place?: number; show?: (nick: string) => void }) {
   const who = (
     <>
       <From platform={row.platform} />
@@ -203,6 +238,11 @@ function RankLine({ row, place, show }: { row: Row; place: number; show?: (nick:
       {row.out ? (
         <small>
           {day(row.out)}, {clock(row.out)}
+        </small>
+      ) : row.entry && !place ? (
+        <small>
+          {Math.min(row.entry.closed, ENTRY.closed)}/{ENTRY.closed} pozycji,{' '}
+          {Math.min(row.entry.days, ENTRY.days)}/{ENTRY.days} dni
         </small>
       ) : (
         <small>
@@ -263,7 +303,8 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
     shown = past ? roundOf(past.id) : round,
     rows = past ? old : view.rows,
     ready = past ? !!old : view.ready
-  const dead = rows?.filter((row) => row.out) ?? []
+  // Kto wyzerował rachunek, zanim wszedł do rankingu, też tu jest, tylko bez miejsca.
+  const dead = [...(rows ?? []), ...(past ? [] : view.outside)].filter((row) => row.out)
   const rowsOf = tab === 'out' ? dead : rows
   const places = new Map(rows?.map((row, i) => [row, i + 1]))
   const list = whole ? rowsOf : rowsOf?.slice(0, SHORT)
@@ -332,6 +373,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
         </Tabs>
       </header>
       <div className="desk-scroll">
+        {!past && tab === 'all' && view.road && <Gate {...view.road} />}
         {past && tab === 'all' && old && old.length > 1 && (
           <p className="desk-winner">
             <Crown /> Zwycięzca {monthOf(shown.from)}: <From platform={old[0].platform} />
@@ -341,10 +383,10 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
         {list?.length ? (
           <ol>
             {list.map((row) => (
-              <RankLine key={row.nick} row={row} place={places.get(row)!} show={past ? undefined : show} />
+              <RankLine key={row.nick} row={row} place={places.get(row)} show={past ? undefined : show} />
             ))}
             {self && !list.includes(self) && (
-              <RankLine row={self} place={places.get(self)!} show={past ? undefined : show} />
+              <RankLine row={self} place={places.get(self)} show={past ? undefined : show} />
             )}
           </ol>
         ) : (
@@ -357,7 +399,9 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
                   ? past
                     ? 'Nikt nie wyzerował wtedy rachunku.'
                     : 'Nikt jeszcze nie wyzerował rachunku.'
-                  : 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'}
+                  : view.server && round.id >= ENTRY.from
+                    ? 'W tej rundzie nikt nie ma jeszcze miejsca.'
+                    : 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'}
           </p>
         )}
         {!!rowsOf && rowsOf.length > SHORT && (
@@ -365,13 +409,25 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
             {whole ? 'Zwiń listę' : `Pokaż wszystkich (${rowsOf.length})`}
           </button>
         )}
+        {!past && tab === 'all' && view.outside.length > 0 && (
+          <div className="desk-queue">
+            <h3>W drodze do rankingu</h3>
+            <ul>
+              {view.outside
+                .filter((row, i) => i < SHORT || row.self)
+                .map((row) => (
+                  <RankLine key={row.nick} {...{ row, show }} />
+                ))}
+            </ul>
+          </div>
+        )}
         {!past && tab === 'all' && view.marks.length > 0 && <Marks view={view} />}
       </div>
       <p className="desk-note">
         {sample
           ? 'Rywale są wymyśleni, a ich ruchy liczy program.'
           : view.server
-            ? 'Wynik każdego gracza liczy serwer gry, po tych samych kursach.'
+            ? `${round.id < ENTRY.from ? 'Od stycznia miejsce' : 'Miejsce'} ${RULE} Wyniki liczy serwer gry, po tych samych kursach.`
             : live
               ? 'Grasz bez konta, więc widzisz tylko swój wynik. Po zalogowaniu wejdziesz do wspólnego rankingu.'
               : 'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.'}
@@ -396,8 +452,9 @@ export function TraderCard({
   useEffect(() => dialog.current?.showModal(), [])
   const trader = desk.trader(who)
   const place = view.rows.findIndex((row) => row.nick === who)
-  const row = view.rows[place]
+  const row = view.rows[place] ?? view.outside.find((row) => row.nick === who)
   if (!row) return null
+  const lack = place < 0 && row.entry && lackOf(view.round.id, row.entry)
   const moves: Move[] = !trader
     ? []
     : [
@@ -437,7 +494,8 @@ export function TraderCard({
         <p>
           {row.out
             ? `Rachunek wyzerowany ${date(row.out)} o ${clock(row.out)}.`
-            : `${view.rows.length > 1 ? `${place + 1}. miejsce, na` : 'Na'} rachunku ${dollars(row.value)}.`}{' '}
+            : `${place >= 0 && view.rows.length > 1 ? `${place + 1}. miejsce, na` : 'Na'} rachunku ${dollars(row.value)}.`}{' '}
+          {lack && `Do rankingu brakuje: ${lacking(lack)}. `}
           {!trader
             ? 'Wczytuję pozycje i ruchy.'
             : done

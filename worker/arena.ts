@@ -2,13 +2,19 @@ import { isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
 import {
   again,
   closePosition,
+  dayOfEnd,
+  ENTRY,
   freeOf,
   fresh,
+  lackOf,
+  nearest,
   returnOf,
   roundAt,
   roundOf,
   triesOf,
+  wholes,
   type Closed,
+  type Entry,
   type Mid,
 } from '../src/cfd/ledger'
 import { assetOf, type Asset } from '../src/cfd/market'
@@ -37,6 +43,8 @@ const DAY = 1440 * MINUTE
 const LIMITS = { items: 60, wait: 20, pace: 40 }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
+// Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
+const OWN = ['accounts', 'positions', 'trades', 'entries', 'feed']
 // Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
 const FIRST = '2026-12'
 
@@ -177,6 +185,9 @@ export class Arena {
       ruchy: this.sql
         .all<{ trade: string }>('SELECT trade FROM trades WHERE player = ? ORDER BY round, number', id)
         .map(({ trade }) => JSON.parse(trade) as Closed),
+      droga: this.sql
+        .all<{ round: string } & Entry>('SELECT round, closed, days FROM entries WHERE player = ?', id)
+        .map(({ round, closed, days }) => ({ runda: round, zamkniete: closed, dni: days })),
     }
   }
   // Usuwa konto od razu. Do końca rundy zostaje sam skrót numeru, żeby nikt nie wrócił z czystym rachunkiem.
@@ -184,8 +195,7 @@ export class Arena {
     this.inLine(async () => {
       const now = this.clock()
       this.sql.atomic(() => {
-        for (const table of ['accounts', 'positions', 'trades', 'feed'])
-          this.sql.all(`DELETE FROM ${table} WHERE player = ?`, id)
+        for (const table of OWN) this.sql.all(`DELETE FROM ${table} WHERE player = ?`, id)
         this.sql.all('DELETE FROM players WHERE id = ?', id)
         // Nick stał też w gotowych rankingach.
         this.sql.all('DELETE FROM boards')
@@ -233,6 +243,7 @@ export class Arena {
         ...[round, player, book.closed++, trade.asset, +trade.long, trade.at, trade.end, trade.pnl],
         JSON.stringify(trade),
       )
+    this.count(player, round, account.closed)
     state.account = { ...account, closed: [] }
     this.sql.all(
       'INSERT OR REPLACE INTO accounts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -272,6 +283,29 @@ export class Arena {
     for (const id of old.keys()) this.sql.all('DELETE FROM positions WHERE player = ? AND id = ?', player, id)
     for (const { t, ...move } of shouts)
       this.sql.all('INSERT INTO feed (player, t, move) VALUES (?, ?, ?)', player, t, JSON.stringify(move))
+  }
+
+  // Droga do rankingu. Po wejściu do niego nie ma już czego liczyć.
+  private entry(player: number, round: string): Entry & { dates: string } {
+    const [found] = this.sql.all<Entry & { dates: string }>(
+      'SELECT closed, days, dates FROM entries WHERE round = ? AND player = ?',
+      ...[round, player],
+    )
+    return found ?? { closed: 0, days: 0, dates: '' }
+  }
+  private count(player: number, round: string, closed: Closed[]) {
+    const whole = round >= ENTRY.from ? wholes(closed) : []
+    if (!whole.length) return
+    const old = this.entry(player, round)
+    if (!lackOf(round, old)) return
+    const dates = new Set([
+      ...old.dates.split(' ').filter(Boolean),
+      ...whole.map((one) => String(dayOfEnd(one))),
+    ])
+    this.sql.all(
+      'INSERT OR REPLACE INTO entries VALUES (?, ?, ?, ?, ?)',
+      ...[round, player, old.closed + whole.length, dates.size, [...dates].join(' ')],
+    )
   }
 
   // Jedno pytanie strony: kim jestem, co nowego na rachunku i co nowego w rankingu. Jedno, bo darmowy serwer liczy
@@ -316,6 +350,7 @@ export class Arena {
       past: past && {
         ...{ round: before, value: past.cash, trades: past.trades, tries: past.tries },
         out: past.out ?? undefined,
+        ranked: past.trades > 0 && !lackOf(before, this.entry(player, before)),
       },
     }
   }
@@ -545,10 +580,7 @@ export class Arena {
       now - 365 * DAY,
     )
     for (const { id } of gone)
-      for (const [table, key] of [
-        ...['accounts', 'positions', 'trades', 'feed'].map((name) => [name, 'player']),
-        ['players', 'id'],
-      ])
+      for (const [table, key] of [...OWN.map((name) => [name, 'player']), ['players', 'id']])
         this.sql.all(`DELETE FROM ${table} WHERE ${key} = ?`, id)
     // Nick stał też w gotowych rankingach. Policzą się od nowa, już bez niego.
     if (gone.length) this.sql.all('DELETE FROM boards')
@@ -578,9 +610,13 @@ export class Arena {
       trades: number
       worth: number | null
       busy: number | null
+      closed: number
+      days: number
     }>(
-      `SELECT p.id, p.nick, p.platform, a.cash, a.tries, a.out, a.trades, o.worth, o.busy
+      `SELECT p.id, p.nick, p.platform, a.cash, a.tries, a.out, a.trades, o.worth, o.busy,
+       COALESCE(e.closed, 0) closed, COALESCE(e.days, 0) days
        FROM accounts a JOIN players p ON p.id = a.player
+       LEFT JOIN entries e ON e.round = a.round AND e.player = a.player
        LEFT JOIN (
          SELECT s.player, SUM(ROUND(MAX(0, s.a + s.b * COALESCE(f.price, q.price)), 2)) worth, COUNT(*) busy
          FROM positions s LEFT JOIN prices q ON q.asset = s.asset
@@ -591,16 +627,21 @@ export class Arena {
       ...[round, round],
     )
     if (old && !list.length) return
-    const rows: Standing[] = list.map(({ out, worth, busy, cash, ...row }) => {
+    const everyone: Standing[] = list.map(({ out, worth, busy, cash, closed, days, ...row }) => {
       const value = Math.max(0, Math.round((cash + (worth ?? 0)) * 100) / 100)
-      return { ...row, value, result: returnOf(value, row.tries), out: out ?? undefined, busy: !!busy }
+      return {
+        ...{ ...row, value, result: returnOf(value, row.tries), out: out ?? undefined, busy: !!busy },
+        entry: { closed, days },
+      }
     })
+    const rows = everyone.filter(({ entry }) => !lackOf(round, entry)),
+      waiting = nearest(everyone.filter(({ entry }) => lackOf(round, entry)))
     // Tak samo jak w przeglądarce: kto wyzerował rachunek, jest na dole, a im wcześniej, tym niżej.
     rows.sort((a, b) =>
       a.out || b.out ? (b.out ?? Infinity) - (a.out ?? Infinity) || b.result - a.result : b.result - a.result,
     )
     const pulse: Table['pulse'] = {}
-    let reads = list.length * 4
+    let reads = list.length * 5
     if (!old) {
       const sides = this.sql.all<{ asset: string; up: number; down: number; fresh: number }>(
         `SELECT asset, SUM(b > 0) up, SUM(b < 0) down, 0 fresh FROM positions WHERE round = ? AND b IS NOT NULL
@@ -616,10 +657,9 @@ export class Arena {
     const rounds: string[] = []
     for (let { id, from } = roundOf(round); id > FIRST;) {
       ;({ id, from } = roundAt(from - DAY))
-      if (this.sql.all('SELECT 1 FROM accounts WHERE round = ? AND trades > 0 LIMIT 1', id).length)
-        rounds.push(id)
+      if (this.ranked(id)) rounds.push(id)
     }
-    const table: Table = { round, at: now, rows, pulse, moves: old ? [] : this.shown(60), rounds }
+    const table: Table = { round, at: now, rows, waiting, pulse, moves: old ? [] : this.shown(60), rounds }
     const body = JSON.stringify(table),
       still = old && !this.sql.all('SELECT 1 FROM positions WHERE round = ? LIMIT 1', round).length
     // Mniej więcej 3 mln odczytów na dobę przy ciągłym oglądaniu.
@@ -627,6 +667,16 @@ export class Arena {
     this.sql.all('INSERT OR REPLACE INTO boards VALUES (?, ?, ?, ?)', round, now, until, body)
     return { at: now, body }
   }
+  // Czy w tej rundzie ktoś miał miejsce w rankingu.
+  private ranked = (round: string) =>
+    !!(
+      round < ENTRY.from
+        ? this.sql.all('SELECT 1 FROM accounts WHERE round = ? AND trades > 0 LIMIT 1', round)
+        : this.sql.all(
+            'SELECT 1 FROM entries WHERE round = ? AND closed >= ? AND days >= ? LIMIT 1',
+            ...[round, ENTRY.closed, ENTRY.days],
+          )
+    ).length
   private moves = (count: number, since: number) =>
     this.sql
       .all<{ move: string }>('SELECT move FROM feed WHERE t > ? ORDER BY id DESC LIMIT ?', since, count)

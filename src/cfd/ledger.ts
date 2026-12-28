@@ -1,5 +1,5 @@
 import { midnight } from '../midnight'
-import { nights } from './hours'
+import { dayIn, nights } from './hours'
 import { assetOf, entryPrice, exitPrice, type Asset, type Span } from './market'
 import { clamp } from './math'
 
@@ -102,6 +102,32 @@ export const fresh = (round: Round, now: number): Account => ({
   orders: [],
   closed: [],
 })
+
+// Miejsce we wspólnym rankingu dostaje, kto w rundzie zamknie tyle pozycji w tylu różnych dniach. Jeden szczęśliwy
+// strzał z dużą dźwignią ani konto założone na chwilę nie wystarczą. Próg działa od pierwszej rundy, która zaczyna się
+// po jego ogłoszeniu.
+export const ENTRY = { closed: 5, days: 3, from: '2027-01' }
+export type Entry = { closed: number; days: number }
+// Część pozycji ma w numerze ukośnik i się nie liczy, dopiero zamknięcie reszty.
+export const wholes = <T extends Pick<Closed, 'id'>>(closed: T[]) =>
+  closed.filter(({ id }) => !id.includes('/'))
+// Runda kończy się równo o północy, ale jej ostatnie zamknięcia należą jeszcze do kończącego się dnia.
+export const dayOfEnd = ({ end }: Pick<Closed, 'end'>) => dayIn(end - 1)
+export function entryOf(closed: Pick<Closed, 'id' | 'end'>[]): Entry {
+  const whole = wholes(closed)
+  return { closed: whole.length, days: new Set(whole.map(dayOfEnd)).size }
+}
+// Ile pozycji i ile nowych dni jeszcze brakuje. Nowy dzień to co najmniej jedna pozycja.
+export function lackOf(round: string, { closed, days }: Entry): Entry | undefined {
+  const more = Math.max(0, ENTRY.days - days),
+    lack = { closed: Math.max(ENTRY.closed - closed, more), days: more }
+  return round >= ENTRY.from && lack.closed > 0 ? lack : undefined
+}
+// Kolejka do rankingu: najpierw ci, którym brakuje najmniej.
+export const nearest = <T extends { result: number; entry?: Entry }>(rows: T[]) =>
+  rows.sort(
+    (a, b) => b.entry!.days - a.entry!.days || b.entry!.closed - a.entry!.closed || b.result - a.result,
+  )
 
 // Kto wyzerował rachunek, może w tej samej rundzie zacząć od nowa. Wynik liczy się wtedy od pieniędzy ze wszystkich
 // podejść, więc granie vabank aż do skutku się nie opłaca.

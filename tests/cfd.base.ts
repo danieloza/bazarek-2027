@@ -134,6 +134,11 @@ export async function exchange(
         await beat()
       }
     },
+    // Przeskakuje cały dzień naraz, jak uśpiony komputer. Potem strona łączy się z giełdą od nowa.
+    async leap(page: Page, ms: number) {
+      ahead += ms
+      await page.clock.fastForward(ms)
+    },
     // Transakcja na bitcoinie po nowej cenie.
     trade(price: number) {
       state.price = price

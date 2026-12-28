@@ -29,12 +29,16 @@ import {
   again,
   bill,
   closePosition,
+  ENTRY,
   entryFor,
+  entryOf,
   firstTouch,
   fresh,
   guardPosition,
   isStop,
+  lackOf,
   levelFor,
+  nearest,
   openPosition,
   placeOrder,
   profit,
@@ -48,6 +52,7 @@ import {
   type Account,
   type Alert,
   type Closed,
+  type Entry,
   type Guard,
   type Mid,
   type Order,
@@ -82,6 +87,7 @@ import {
   type News,
   type PublicMove,
   type Refusal,
+  type Standing,
   type Step,
   type Table,
   type Waiting,
@@ -92,7 +98,15 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 // Wynik gracza z poprzedniej rundy.
-export type Past = { round: string; value: number; trades: number; out?: number; tries?: number }
+// ranked: czy miał w niej miejsce. Poza serwerem progu nie ma.
+export type Past = {
+  round: string
+  value: number
+  trades: number
+  out?: number
+  tries?: number
+  ranked?: boolean
+}
 type Saved = {
   accepted?: string
   rules?: number
@@ -140,6 +154,9 @@ export type View = {
   // Czy wszyscy gracze są już policzeni. Dopiero wtedy pojawia się ranking.
   ready: boolean
   rows: Row[]
+  // Gracze, którzy nie mają jeszcze miejsca w rankingu, i to, ile brakuje do niego temu graczowi.
+  outside: Row[]
+  road?: { entry: Entry; lack: Entry }
   // Rywale z rynku: ile dałoby trzymanie Bitcoina, WIG20 albo złota i co zrobił robot.
   marks: Mark[]
   notes: Record<string, string>
@@ -255,6 +272,7 @@ function createDesk(nick: string, me?: Me) {
   let people: Crowd | undefined,
     recounted = 0,
     rows: Row[] = [],
+    outside: Row[] = [],
     pulse = new Map<string, Pulse>(),
     turn = 0,
     generation = 0,
@@ -394,7 +412,7 @@ function createDesk(nick: string, me?: Me) {
         topic: 'rank',
         tone: 'plain',
         title: 'Nowa runda',
-        text: `${monthName(round.from - DAY)} kończysz z wynikiem ${percent(returnOf(mine.past.value, mine.past.tries))}. Znowu masz 10 000 $.`,
+        text: `${monthName(round.from - DAY)} kończysz z wynikiem ${percent(returnOf(mine.past.value, mine.past.tries))}${mine.past.trades && !mine.past.ranked ? ', bez miejsca w rankingu' : ''}. Znowu masz 10 000 $.`,
       })
     past = mine.past
     // Na nowym urządzeniu wcześniejsze zdarzenia trafiają na listę bez dymków.
@@ -694,6 +712,7 @@ function createDesk(nick: string, me?: Me) {
     before.clear()
     people = undefined
     rows = []
+    outside = []
     notes = {}
     pacers.clear()
     pace = 0
@@ -778,6 +797,13 @@ function createDesk(nick: string, me?: Me) {
     pace = Date.now() + (found.every(Boolean) ? 15 : 2) * MINUTE
     publish()
   }
+  // Wspólny ranking ma próg. Kto go jeszcze nie przeszedł, ten wie, ile mu brakuje.
+  function roadNow() {
+    if (!remote || !synced || konto.view().me?.hidden) return
+    const entry = entryOf(account.closed),
+      lack = lackOf(round.id, entry)
+    return lack && { entry, lack }
+  }
   function recount(now: number) {
     if (sample && !people) return
     recounted = now
@@ -790,12 +816,32 @@ function createDesk(nick: string, me?: Me) {
           return [id, { long, short, trades }]
         }),
       )
-      // Własny wiersz liczy strona, bo zna kursy na żywo. Do rankingu wchodzi się z pierwszą pozycją.
-      const own = synced && !me?.hidden && (account.open.length || account.closed.length)
-      rows = rank([
-        ...(now?.rows ?? []).filter(({ id }) => id !== me?.id).map((row) => ({ ...row, self: false })),
-        ...(own ? [{ ...rowOf({ ...account, nick }, livePrice, true), platform: me?.platform }] : []),
-      ])
+      // Własny wiersz liczy strona, bo zna kursy na żywo.
+      const plays = synced && !me?.hidden && (account.open.length || account.closed.length),
+        own: Row[] = plays
+          ? [
+              {
+                ...rowOf({ ...account, nick }, livePrice, true),
+                ...{ platform: me?.platform, entry: entryOf(account.closed) },
+              },
+            ]
+          : [],
+        road = roadNow(),
+        others = (list: Standing[] = []): Row[] =>
+          list.filter(({ id }) => id !== me?.id).map((row) => ({ ...row, self: false })),
+        waited = outside.some(({ self }) => self)
+      rows = rank([...others(now?.rows), ...(road ? [] : own)])
+      outside = nearest([...others(now?.waiting), ...(road ? own : [])])
+      if (waited && plays && !road && round.id >= ENTRY.from) {
+        const place = rows.findIndex((row) => row.self) + 1
+        notices.push({
+          id: 'wejscie-' + round.id,
+          topic: 'rank',
+          tone: 'good',
+          title: 'Jesteś w rankingu',
+          text: `${place}. miejsce z wynikiem ${percent(own[0].result)}`,
+        })
+      }
     } else {
       people?.advance(now)
       const rivals = people?.traders() ?? []
@@ -924,6 +970,8 @@ function createDesk(nick: string, me?: Me) {
       quotes: new Map(assets.map((asset) => [asset.id, quoteOf(asset, now)])),
       ready: remote ? !!table : !sample || !!people,
       rows,
+      outside,
+      road: roadNow(),
       rounds: roundsNow(),
       turn,
       pulse,
@@ -997,7 +1045,7 @@ function createDesk(nick: string, me?: Me) {
   // Poza serwerem znamy tylko własny wynik z poprzedniej rundy.
   function roundsNow() {
     const last = roundAt(round.from - DAY).id
-    const own = sample || past?.round === last ? [last] : []
+    const own = sample || (past?.round === last && past.ranked !== false) ? [last] : []
     return [...new Set([...own, ...(table?.rounds ?? [])])]
   }
   // Karta innego gracza. Świeża wystarcza na pół minuty, a w tym czasie widać poprzednią.
@@ -1196,6 +1244,7 @@ function createDesk(nick: string, me?: Me) {
       if (!remote) return people?.traders().find((t) => t.nick === who)
       const id = [
         ...(table?.rows ?? []),
+        ...(table?.waiting ?? []),
         ...(table?.moves ?? []).map(({ who: id, nick }) => ({ id, nick })),
       ].find((row) => row.nick === who)?.id
       return id ? cardOf(id) : undefined
@@ -1226,7 +1275,12 @@ function createDesk(nick: string, me?: Me) {
       const made = (async () => {
         const old = roundOf(id)
         const list = sample ? await rivalsOf(old) : remote ? await pastTable(old) : []
-        if (past?.round === old.id && !list.some(({ self }) => self) && !konto.view().me?.hidden)
+        if (
+          past?.round === old.id &&
+          past.ranked !== false &&
+          !list.some(({ self }) => self) &&
+          !konto.view().me?.hidden
+        )
           list.push({
             nick,
             self: true,

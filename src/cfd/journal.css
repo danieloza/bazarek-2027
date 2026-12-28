@@ -164,6 +164,65 @@
   height: calc(16 * var(--u));
 }
 
+/* Droga do rankingu: kropki za zamknięte pozycje i za dni. */
+.desk-gate {
+  margin: 0 calc(2 * var(--u)) calc(8 * var(--u));
+  padding: calc(8 * var(--u)) calc(10 * var(--u));
+  border: 1px dashed #6d6980;
+  border-radius: calc(9 * var(--u));
+}
+.desk-gate dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u)) calc(16 * var(--u));
+}
+.desk-gate dl > div {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+}
+.desk-gate dt {
+  font-weight: 700;
+}
+.desk-gate dd {
+  display: flex;
+  gap: calc(4 * var(--u));
+}
+.desk-gate i {
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  border: 1.5px solid var(--acid);
+  border-radius: 50%;
+}
+.desk-gate i.on {
+  background: var(--acid);
+}
+.desk-gate > p {
+  margin-top: calc(4 * var(--u));
+  text-wrap: pretty;
+}
+.desk-queue {
+  margin-top: calc(8 * var(--u));
+  padding-top: calc(6 * var(--u));
+  border-top: 1px dashed #55525f;
+}
+.desk-queue > h3 {
+  padding: 0 0 calc(3 * var(--u)) calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+}
+/* Zamiast numeru miejsca stoi tu to, ile gracz już zrobił. */
+.desk-rank .desk-queue li {
+  grid-template-columns: minmax(0, 1fr) auto calc(58 * var(--u));
+  padding-left: calc(6 * var(--u));
+}
+.desk-rank .desk-queue li > i {
+  display: none;
+}
+.desk-rank .desk-queue li > small {
+  display: block;
+}
+
 /* Rywale z rynku pod rankingiem */
 .desk-marks {
   margin-top: calc(8 * var(--u));
