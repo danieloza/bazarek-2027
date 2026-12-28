@@ -26,7 +26,7 @@ import {
 // Wszystkie kursy w grze są prawdziwe. Krypto idzie prosto z giełdy Kraken, a akcje, indeksy, surowce i waluty
 // z Yahoo Finance. Reszta gry pyta o instrument i nie musi wiedzieć, skąd jest jego kurs.
 export { keptHours, takeRanges } from './kraken'
-export { hurry, openAt } from './quotes'
+export { hurry } from './quotes'
 export { insist, offline, type Hours, type Status } from './net'
 
 export const livePrice = ({ pair, id }: Asset) => (pair ? pairPrice(pair) : lastTick(id)?.price)

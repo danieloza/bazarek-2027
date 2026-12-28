@@ -14,7 +14,6 @@ import {
   learnHours,
   listen,
   livePrice,
-  openAt,
   priceTime,
   sources,
   takeRanges,
@@ -1334,6 +1333,6 @@ export async function learnDays(ids: string[], tell: () => void) {
 }
 export function changeOver(asset: Asset, days: number, price: number | undefined, now: number) {
   const from = now - days * DAY,
-    old = asset.pair ? far.get(asset.id)?.find((c) => c.t >= from)?.o : openAt(asset.id, from)
+    old = far.get(asset.id)?.find((c) => c.t >= from)?.o
   return price && old ? (price / old - 1) * 100 : undefined
 }

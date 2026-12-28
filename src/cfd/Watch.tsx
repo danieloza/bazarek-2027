@@ -253,9 +253,8 @@ export function Watch({
           : sort === 'hot'
             ? assets
             : assets.filter((asset) => !asset.pair || near.has(asset.id))
-  // Zmiana przez tydzień i dłużej wymaga na krypto świec dziennych z giełdy. Pobieramy tylko te z listy.
-  const far =
-    days > 1 && shown.includes('change') ? list.flatMap(({ pair, id }) => (pair ? id : [])).join() : ''
+  // Zmiana przez tydzień i dłużej wymaga świec dziennych. Pobieramy tylko te instrumenty, które są na liście.
+  const far = days > 1 && shown.includes('change') ? list.map(({ id }) => id).join() : ''
   useEffect(() => {
     if (far) void learnDays(far.split(','), () => learned((n) => n + 1))
   }, [far])

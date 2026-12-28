@@ -9,6 +9,7 @@ const at = (time: string) => Date.parse(time)
 const buy = (page: Parameters<typeof ticket>[0]) => ticket(page).getByRole('button', { name: /^Kup ×/ })
 // Tyle czeka strona gry, zanim znowu zapyta o kursy.
 const PACE = 11_000
+const DAY = 86_400_000
 
 test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', async ({ page, context }) => {
   const { now } = await exchange(context, { still: true })
@@ -27,6 +28,23 @@ test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', 
   await expect(head).toContainText('Prawdziwy kurs, opóźniony o 15 min')
   await choose(page, /^Złoto/)
   await expect(head).toContainText('Prawdziwy kurs, opóźniony o 30 min')
+})
+
+test('zmiana z tygodnia jest przy każdym instrumencie na liście', async ({ page, context }) => {
+  const { now } = await exchange(context, { still: true })
+  await join(page)
+  await list(page).getByRole('button', { name: 'Personalizuj Market Watch' }).click()
+  const box = page.getByRole('dialog', { name: 'Personalizuj Market Watch' })
+  await box.getByRole('button', { name: '1W' }).click()
+  await box.getByRole('button', { name: 'Potwierdź' }).click()
+  const rows = list(page).locator('.desk-asset')
+  await expect(rows.filter({ hasText: 'NVIDIA' })).toBeAttached()
+  await expect(rows.filter({ hasText: '…' })).toHaveCount(0)
+  // Od otwarcia pierwszego dnia, który zaczął się najwyżej tydzień temu.
+  const from = Math.ceil((now - 7 * DAY) / DAY) * DAY,
+    change = (priceAt('EURPLN', now) / priceAt('EURPLN', from) - 1) * 100
+  const text = await rows.filter({ hasText: 'EUR/PLN' }).locator('em').innerText()
+  expect(Math.abs(parseFloat(text.replace(',', '.')) - change)).toBeLessThan(0.02)
 })
 
 test('kurs ze źródła prowadzi pozycję na akcjach aż do margin call', async ({ page, context }) => {

@@ -1,6 +1,6 @@
 import { isOpen, lagOf, markets, nextOpen, stretch, type Market } from './hours'
 import { assetOf, assets, type Asset, type Candle } from './market'
-import { clamp, lastUpTo } from './math'
+import { clamp } from './math'
 import { insist, offline, wait, type Hours, type Status } from './net'
 
 // Prawdziwe kursy akcji, indeksów, surowców i walut z Yahoo Finance. Źródło nie wpuszcza przeglądarek, więc
@@ -148,9 +148,4 @@ export async function learnShares(hours: Hours) {
   if (!still) await Promise.race([wait(8000), insist(learn).catch(() => {})])
   for (const [id, list] of past) hours.set(id, list)
   return own.every((asset) => past.has(asset.id)) && (still || learned >= now)
-}
-// Kurs otwarcia godziny, w której wypada chwila t.
-export function openAt(id: string, t: number) {
-  const list = past.get(id)
-  return list && list.opens.get(list.times![lastUpTo(list.times!, t)])
 }
