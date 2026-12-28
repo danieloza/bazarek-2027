@@ -3,14 +3,32 @@
   position: relative;
   background: #dcd8f4;
   color: var(--ink);
-  /* Wysokość chowanego paska adresu na telefonie. */
-  --bar: calc(100lvh - 100svh);
+  /* Pas pod dolnym paskiem Safari na iPhonie. Leży niżej niż koniec 100lvh. */
+  --under: 0px;
+  /* Wysokość scen na cały ekran, razem z tym pasem. */
+  --tall: calc(100lvh + var(--under));
+  /* Ile dołu sceny potrafią zasłonić paski przeglądarki na telefonie. */
+  --bar: calc(100lvh - 100svh + var(--under));
   /* Wysokość przezroczystego nagłówka strony, taka jak w hero.css. */
   --head: clamp(76px, 10svh, 115px);
 }
 @media (max-width: 900px) {
   .cfd {
     --head: 74px;
+  }
+}
+/* Pasek Safari na iPhonie unosi się nad stroną. Gdy przyklejona scena kończy się równo z ekranem, Safari zakrywa
+   pas pod paskiem jednolitym kolorem. Scena wyższa od ekranu o ponad 5% wypełnia ten pas sama (tests/pasek.ts). */
+@supports (-webkit-touch-callout: none) {
+  @media (orientation: portrait) and (max-width: 600px) {
+    .cfd {
+      --under: 110px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .cfd {
+      --under: 36px;
+    }
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -97,12 +115,12 @@
 }
 .cfd-film {
   position: relative;
-  height: 500lvh;
+  height: calc(5 * var(--tall));
 }
 .cfd-stage {
   position: sticky;
   top: 0;
-  height: 100lvh;
+  height: var(--tall);
   overflow: hidden;
   background: radial-gradient(110% 95% at 50% 12%, #efedfd, #dcd8f4 58%, #c9c2ea);
   --u: min(100vw / 1440, 100vh / 668);
@@ -154,14 +172,14 @@
 .cfd-ringwrap {
   position: relative;
   z-index: 2;
-  height: 200lvh;
-  margin-top: -200lvh;
+  height: calc(2 * var(--tall));
+  margin-top: calc(-2 * var(--tall));
   pointer-events: none;
 }
 .cfd-ring {
   position: sticky;
   top: 0;
-  height: 100lvh;
+  height: var(--tall);
   overflow: hidden;
   background: #b3abd6;
   clip-path: circle(0);

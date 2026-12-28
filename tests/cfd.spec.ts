@@ -15,6 +15,7 @@ import {
   title,
   watchCircle,
 } from './cfd.base'
+import { asPhone, covers } from './pasek'
 
 test('przycisk na stronie głównej prowadzi przez animację i konto do warunków gry', async ({
   page,
@@ -299,6 +300,34 @@ test('film kończy się okręgiem z pojęciami, a nagłówek wraca', async ({ pa
   })
 })
 
+test('na iPhonie scena CFD sięga pod dolny pasek Safari', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Taki pasek ma tylko telefon.')
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#cfd')
+  await expect(page.locator('.cfd-splash')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.cfd-splash')).toBeHidden({ timeout: 45_000 })
+  // Bez stylów iPhone'a scena kończy się równo z ekranem, więc Safari zakryłoby pas pod paskiem.
+  expect(await covers(page)).toEqual(['cfd-stage'])
+  expect(await asPhone(page)).toBeGreaterThan(0)
+  // Kolejno: wir, wnętrze filmu, otwieranie okręgu i gotowy okrąg.
+  for (const screens of [0, 1.5, 3.3, 4]) {
+    const bottoms = await page.evaluate((screens) => {
+      const tall = document.querySelector('.cfd-stage')!.clientHeight
+      scrollTo({ top: tall * screens, behavior: 'instant' })
+      return ['.cfd-stage', '.cfd-scene', '.cfd-ring', '.cfd-ring > canvas']
+        .slice(0, screens < 3 ? 2 : 4)
+        .map((query) => document.querySelector(query)!.getBoundingClientRect().bottom - innerHeight)
+    }, screens)
+    expect(await covers(page), `${screens}`).toEqual([])
+    // Pas pod paskiem ma na iPhonie około 90 punktów.
+    for (const under of bottoms) expect(under, `${screens}`).toBeGreaterThan(95)
+  }
+  // Opis i przycisk pod okręgiem zostają nad paskiem.
+  await expect(page.locator('.cfd-cta')).toHaveCSS('opacity', '1', { timeout: 40_000 })
+  const { y, height } = (await page.locator('.cfd-cta').boundingBox())!
+  expect(y + height).toBeLessThan(await page.evaluate(() => innerHeight))
+})
 test('bez grafiki 3D strona CFD od razu pokazuje wszystkie pojęcia', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
