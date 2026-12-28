@@ -127,7 +127,7 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
 
-Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Warunki na żywo mają wersję 4 (doszło piramidowanie), a w kodzie czeka wersja 5 (doszedł czat), więc po wdrożeniu każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Od 28 grudnia 2026 warunki mają wersję 5 (doszedł czat), więc każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
 
 ## Co robi Daniel
 

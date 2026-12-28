@@ -584,6 +584,7 @@
     max-width: 35vw;
   }
   .mast .login span {
+    line-height: 1.5;
     overflow: hidden;
     text-overflow: ellipsis;
   }

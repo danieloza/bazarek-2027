@@ -293,3 +293,14 @@ test('animacja kończy się na swoim miejscu, także przy szybkim klikaniu', asy
   await expect(chat(page)).toHaveCount(0)
   await expect(page.locator('.desk-order')).toBeVisible()
 })
+
+test('litery w przycisku konta nie są ucięte od dołu', async ({ page, stand }) => {
+  const at = await stand()
+  await page.goto(at.home + '#cfd')
+  const text = page.locator('.mast .login span').first()
+  await expect(text).toHaveText('Zaloguj się')
+  test.skip(!phone(page), 'tylko na telefonie napis jest przycinany do szerokości przycisku')
+  // Ogonki liter g, j i ę schodzą poniżej linii, więc wiersz musi być wyższy od samego pisma.
+  const spare = await text.evaluate((node) => node.clientHeight / parseFloat(getComputedStyle(node).fontSize))
+  expect(spare).toBeGreaterThan(1.3)
+})
