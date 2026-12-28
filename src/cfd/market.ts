@@ -34,7 +34,12 @@ const made =
 const polish = made('Akcje', 0.0008, 'gpw'),
   american = made('Akcje', 0.0008, 'usa'),
   good = made('Surowce', 0.0005, 'goods'),
-  money = made('Waluty', 0.0002, 'money')
+  // Trzy grupy walut, od najczęściej handlowanych. Spread jest szerszy od szumu, jaki dana para ma w źródle, więc nie
+  // da się zarabiać na samym szumie. Nie ma tu par, których kurs w źródle skacze sam z siebie (GBP/PLN, EUR/CZK
+  // i pary z jenem poza USD/JPY), ani liry, która traci tak równo, że zysk byłby pewny. Pomiary: docs/cfd-liga.md.
+  money = made('Waluty', 0.0002, 'money'),
+  cross = made('Waluty', 0.0004, 'money'),
+  exotic = made('Waluty', 0.0008, 'money')
 export const assets: Asset[] = [
   ...coins.map(crypto),
   polish('CDR', 'CD Projekt', 'PL:CDR', 'zł', 2),
@@ -51,6 +56,24 @@ export const assets: Asset[] = [
   good('OIL', 'Ropa', 'oil', '$', 2),
   money('EURPLN', 'EUR/PLN', 'EU,PL', 'zł', 4),
   money('USDPLN', 'USD/PLN', 'US,PL', 'zł', 4),
+  cross('CHFPLN', 'CHF/PLN', 'CH,PL', 'zł', 4),
+  money('EURUSD', 'EUR/USD', 'EU,US', '$', 4),
+  money('GBPUSD', 'GBP/USD', 'GB,US', '$', 4),
+  money('USDJPY', 'USD/JPY', 'US,JP', '¥', 2),
+  money('AUDUSD', 'AUD/USD', 'AU,US', '$', 4),
+  cross('USDCHF', 'USD/CHF', 'US,CH', 'CHF', 4),
+  cross('USDCAD', 'USD/CAD', 'US,CA', 'CAD', 4),
+  cross('NZDUSD', 'NZD/USD', 'NZ,US', '$', 4),
+  cross('EURGBP', 'EUR/GBP', 'EU,GB', '£', 4),
+  cross('EURCHF', 'EUR/CHF', 'EU,CH', 'CHF', 4),
+  cross('GBPCHF', 'GBP/CHF', 'GB,CH', 'CHF', 4),
+  cross('EURAUD', 'EUR/AUD', 'EU,AU', 'AUD', 4),
+  cross('EURCAD', 'EUR/CAD', 'EU,CA', 'CAD', 4),
+  exotic('EURHUF', 'EUR/HUF', 'EU,HU', 'Ft', 2),
+  exotic('EURSEK', 'EUR/SEK', 'EU,SE', 'SEK', 3),
+  exotic('EURNOK', 'EUR/NOK', 'EU,NO', 'NOK', 3),
+  exotic('USDMXN', 'USD/MXN', 'US,MX', 'MXN', 3),
+  exotic('USDZAR', 'USD/ZAR', 'US,ZA', 'ZAR', 3),
 ]
 const known = new Map(assets.map((a) => [a.id, a]))
 export const assetOf = (id: string) => known.get(id)!

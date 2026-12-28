@@ -26,6 +26,15 @@ Strona, serwer i baza stoją pod jednym adresem `*.workers.dev`, więc ciasteczk
 - **Część pozycji.** Można zamknąć 25, 50 albo 75%. Reszta gra dalej na tych samych warunkach. Gdy zostałoby mniej niż 10 $, zamyka się całość.
 - **Kroczący stop loss.** Podąża za najlepszą ceną w stałym odstępie i nigdy się nie cofa. W obrębie jednej świecy najpierw sprawdzamy stary poziom, dopiero potem go przesuwamy, bo nie wiemy, co było wcześniej.
 
+## Waluty (`src/cfd/market.ts`, `api/market-prices.cjs`)
+
+Od 28 grudnia 2026 w grze jest 20 par walut zamiast dwóch. Na wspólnej liście stoi sześć, a resztę pokazuje „Pokaż wszystkie waluty” i wyszukiwarka, która zna też nazwy („jen”, „frank”, „peso”).
+
+- **Skąd kursy.** Z Yahoo Finance przez funkcję na Vercelu, tak jak akcje. Yahoo nie odpowiada serwerom Cloudflare (429), więc każda nowa para wymaga wdrożenia Vercela **przed** Cloudflare. Funkcja bez dopisku podaje dawną listę, a z `more=1` całą. Dzięki temu strony otwarte przed zmianą dalej działają.
+- **Dlaczego nie Kraken.** Też handluje walutami, ale przez cienki rynek przechodzą wybicia: w miesiąc 19% na EUR/USD w świecy godzinnej i 44% na GBP/USD w czterogodzinnej. Przy dźwigni ×100 to margin call albo zysk za nic.
+- **Które pary odpadły.** Kurs GBP/PLN, EUR/JPY, GBP/JPY, AUD/JPY i CHF/JPY miewa w źródle minutowe knoty ponad 0,2%, choć prawdziwa cena stoi. EUR/CZK co minutę przeskakuje między ceną kupna i sprzedaży, więc na samym odbijaniu dało się zarabiać. Lira traci tak równo, że short byłby pewnym zyskiem.
+- **Spready.** 0,02% na najczęściej handlowanych, 0,04% na pozostałych parach głównych walut, 0,08% na forincie, koronach, peso i randzie. Każdy jest szerszy niż szum danej pary w danych (miara Rolla), więc gra „odwrotnie do ostatniej minuty” traci.
+
 ## Rywale z rynku
 
 Punkty odniesienia liczone z prawdziwych kursów od początku rundy: „Kup i trzymaj” Bitcoina, WIG20 i złoto oraz robot, który gra przecięcie średnich na Bitcoinie. W rankingu mają podpis „punkt odniesienia” i inny wygląd. Nie zajmują miejsc: gracz widzi, kogo z nich wyprzedza.

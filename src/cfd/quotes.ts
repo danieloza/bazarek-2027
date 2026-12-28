@@ -1,5 +1,5 @@
 import { isOpen, lagOf, markets, nextOpen, stretch, type Market } from './hours'
-import { assetOf, assets, type Asset, type Candle } from './market'
+import { assetOf, played, type Asset, type Candle } from './market'
 import { clamp } from './math'
 import { insist, offline, wait, type Hours, type Status } from './net'
 
@@ -8,7 +8,7 @@ import { insist, offline, wait, type Hours, type Status } from './net'
 const API = './api/market-prices'
 const MINUTE = 60_000
 const kinds = Object.keys(markets) as Market[]
-const own = assets.filter((asset) => asset.market)
+const own = played.filter((asset) => asset.market)
 
 async function ask<T>(query: string): Promise<T> {
   if (offline) throw Error('Bez internetu nie ma kursów.')
@@ -67,7 +67,7 @@ async function poll() {
   const turn = ++serial
   let quotes: Record<string, Tick> | undefined
   try {
-    quotes = (await ask<{ quotes: Record<string, Tick> }>('')).quotes
+    quotes = (await ask<{ quotes: Record<string, Tick> }>('?more=1')).quotes
   } catch {
     // Spróbujemy znowu za chwilę.
   }
@@ -78,8 +78,11 @@ async function poll() {
     if (++misses > 1) status = 'off'
   } else {
     for (const [id, tick] of Object.entries(quotes)) {
+      const asset = assetOf(id)
+      // Strona otwarta przed zmianą listy nie zna nowych instrumentów.
+      if (!asset) continue
       ticks.set(id, tick)
-      if (now - tick.t < lagSeen(assetOf(id)) - MINUTE) lags.set(id, Math.max(0, now - tick.t))
+      if (now - tick.t < lagSeen(asset) - MINUTE) lags.set(id, Math.max(0, now - tick.t))
     }
     answered = now
     misses = 0

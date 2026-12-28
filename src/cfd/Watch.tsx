@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, GripVertical, MoonStar, RotateCcw, Search, Settings, Star, X } from 'lucide-react'
 import { percent } from '../model'
 import { sample } from '../stage'
-import { coins } from './coins'
 import { changeOver, learnDays, type View } from './engine'
 import { amount, quote, soon } from './format'
 import { nextOpen, type Market } from './hours'
@@ -36,8 +35,6 @@ const also: Record<string, string> = {
   SPX: 'sp500 usa ameryka',
   W20: 'gpw polska wig',
   DAX: 'niemcy',
-  EURPLN: 'euro zloty',
-  USDPLN: 'dolar zloty',
   CDR: 'cdprojekt wiedzmin cyberpunk',
   PKN: 'pkn',
   KGH: 'miedz',
@@ -62,16 +59,28 @@ const also: Record<string, string> = {
   EGLD: 'elrond',
   CRO: 'cryptocom',
 }
+// Nazwy walut, po których szuka się par.
+const names: Record<string, string> = {
+  ...{ EUR: 'euro', USD: 'dolar amerykanski', PLN: 'zloty', CHF: 'frank szwajcarski', GBP: 'funt brytyjski' },
+  ...{ JPY: 'jen japonski', AUD: 'dolar australijski', CAD: 'dolar kanadyjski', NZD: 'dolar nowozelandzki' },
+  ...{ HUF: 'forint wegierski', SEK: 'korona szwedzka', NOK: 'korona norweska' },
+  ...{ MXN: 'peso meksykanskie', ZAR: 'rand poludniowoafrykanski' },
+}
 const about = new Map(
-  assets.map(({ id, name, group }) => [id, plain(`${name} ${id} ${group} ${also[id] ?? ''}`)]),
+  assets.map(({ id, name, group }) => {
+    const words = group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [also[id]]
+    return [id, plain([name, id, group, ...words].join(' '))]
+  }),
 )
 // Całe słowo jest lepszym trafieniem niż jego początek, a początek lepszym niż środek.
 const fit = (id: string, word: string) => {
   const own = about.get(id)!.split(' ')
   return own.includes(word) ? 2 : own.some((one) => one.startsWith(word)) ? 1 : 0
 }
-// Tyle kryptowalut stoi na wspólnej liście. Resztę pokazuje filtr „Krypto” i wyszukiwarka.
-const few = coins.slice(0, 8).map(([id]) => id)
+// Tyle kryptowalut i walut stoi na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
+const membersOf = (group: Group) => assets.filter((asset) => asset.group === group)
+const long: Partial<Record<Group, string>> = { Krypto: 'krypto', Waluty: 'waluty' }
+const few = [...membersOf('Krypto').slice(0, 8), ...membersOf('Waluty').slice(0, 6)].map(({ id }) => id)
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
@@ -84,7 +93,7 @@ const places: Partial<Record<Market, string>> = { gpw: 'GPW', usa: 'USA', xetra:
 const reopens = ({ market }: Asset, { now }: View) => 'zamknięte do ' + soon(nextOpen(market!, now), now)
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
 function stateOf(group: Group, view: View) {
-  const own = assets.filter((asset) => asset.group === group),
+  const own = membersOf(group),
     up = own.filter(({ id }) => view.quotes.get(id)!.open)
   if (up.length === own.length) return { open: true, text: pace[group] }
   if (up.length)
@@ -235,7 +244,7 @@ export function Watch({
     return long + short ? long / (long + short) : undefined
   }
   const words = plain(text.trim()).split(/\s+/)
-  // Kryptowaluty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
+  // Kryptowaluty i waluty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
   const near = new Set([
     ...few,
     ...stars,
@@ -252,7 +261,7 @@ export function Watch({
           ? played
           : sort === 'hot'
             ? assets
-            : assets.filter((asset) => !asset.pair || near.has(asset.id))
+            : assets.filter((asset) => !long[asset.group] || near.has(asset.id))
   // Zmiana przez tydzień i dłużej wymaga świec dziennych. Pobieramy tylko te instrumenty, które są na liście.
   const far = days > 1 && shown.includes('change') ? list.map(({ id }) => id).join() : ''
   useEffect(() => {
@@ -403,10 +412,10 @@ export function Watch({
                 </h2>
                 <ul>
                   {list.filter((asset) => asset.group === group).map(row)}
-                  {group === 'Krypto' && (
+                  {long[group] && (
                     <li className="desk-more">
                       <button type="button" onClick={() => change({ sort: group })}>
-                        Pokaż wszystkie krypto ({coins.length})
+                        Pokaż wszystkie {long[group]} ({membersOf(group).length})
                       </button>
                     </li>
                   )}

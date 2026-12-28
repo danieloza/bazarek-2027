@@ -123,6 +123,26 @@ test('polecenie na akcje czeka na pierwszą cenę po kliknięciu, więc znajomo�
   expect(account(ada).closed[0].exit).toBeCloseTo(exitPrice(assetOf('CDR'), 210, true), 6)
 })
 
+test('serwer zna też waluty dołożone później i liczy je po kursie z następnej minuty', async () => {
+  const { price, wait, run, player, open, account } = world({ now: TUESDAY + 20_000 }),
+    ada = player('Ada')
+  price('USDZAR', 17.6)
+  await run(5 * MINUTE)
+  expect(await open(ada, { asset: 'USDZAR', lever: 100 })).toBeUndefined()
+  // Kurs, który wszyscy już widzieli, nie wystarczy. Liczy się pierwszy po kliknięciu.
+  expect(account(ada).open).toEqual([])
+  wait(10_000)
+  price('USDZAR', 17.7)
+  await run(4 * MINUTE)
+  expect(account(ada).open).toHaveLength(1)
+  expect(account(ada).open[0].entry).toBeCloseTo(entryPrice(assetOf('USDZAR'), 17.7, true), 6)
+  // Półtora procent w dół przy dźwigni ×100 zjada cały wkład.
+  price('USDZAR', 17.43)
+  await run(4 * MINUTE)
+  expect(account(ada).open).toEqual([])
+  expect(account(ada).closed[0]).toMatchObject({ asset: 'USDZAR', pnl: -1000 })
+})
+
 test('po zamknięciu giełdy nie da się handlować, a zlecenie wejdzie dopiero po otwarciu', async () => {
   // 17:05: sesja w Warszawie się skończyła, choć w grze widać jeszcze jej ostatni kwadrans.
   const { market, player, open, act, account, price, run } = world({ now: TUESDAY + 65 * MINUTE }),

@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
 import { MONTH, WEEK, YEAR } from '../src/cfd/calendar'
-import { assets } from '../src/cfd/market'
+import { assets, played } from '../src/cfd/market'
 
 // Funkcja serwera, która podaje prawdziwe kursy. Źródło jest podstawione, więc nic nie wychodzi do internetu.
 test.skip(({ isMobile, browserName }) => isMobile || browserName === 'webkit', 'Bez przeglądarki.')
@@ -12,7 +12,9 @@ const MINUTE = 60,
 // Wtorek 22 grudnia 2026, 16:00 w Polsce.
 const at = (moment: string) => Date.parse(moment) / 1000
 const now = at('2026-12-22T15:00:00Z')
-const own = assets.filter((asset) => !asset.pair).map((asset) => asset.id)
+const all = assets.filter((asset) => !asset.pair).map((asset) => asset.id)
+// Pierwsza lista. Strony otwarte przed zmianą nie znają niczego spoza niej.
+const own = played.filter((asset) => !asset.pair).map((asset) => asset.id)
 
 type Candle = [t: number, price: number | null]
 let asked: URL[],
@@ -84,11 +86,33 @@ test('jedno zapytanie do źródła wystarcza na kursy wszystkich instrumentów i
   expect(asked).toHaveLength(1)
   expect(first.status).toBe(200)
   expect(second.json).toEqual(first.json)
-  // Lista po stronie serwera zgadza się z instrumentami w grze.
+  // Bez dopisku przychodzi tylko to, co znały strony otwarte przed dołożeniem walut.
   expect(Object.keys(first.json.quotes).sort()).toEqual([...own].sort())
   expect(first.json.quotes.CDR).toEqual({ price: 100, t: (now - 5) * 1000, low: 90, high: 110, day: 1.25 })
   // Wspólna pamięć przed serwerem oddycha co kilka sekund, a przeglądarka niczego nie trzyma.
   expect(first.headers['Cache-Control']).toMatch(/^public, max-age=0, s-maxage=\d$/)
+})
+
+test('pełna lista przychodzi w dwóch częściach, bo źródło bierze najwyżej dwadzieścia naraz', async () => {
+  const handler = createMarketPricesHandler()
+  const { status, json } = await ask(handler, '?more=1')
+  expect(status).toBe(200)
+  expect(Object.keys(json.quotes).sort()).toEqual([...all].sort())
+  const parts = asked.map((url) => url.searchParams.get('symbols')!.split(','))
+  expect(parts).toHaveLength(2)
+  expect(Math.max(...parts.map((part) => part.length))).toBeLessThanOrEqual(20)
+  expect(parts.flat()).toHaveLength(all.length)
+  // Stara i nowa strona dostają każda swoją odpowiedź.
+  expect(Object.keys((await ask(handler)).json.quotes)).toHaveLength(own.length)
+  expect((await ask(handler, '?id=USDJPY&step=60')).status).toBe(200)
+  expect(decodeURIComponent(asked.at(-1)!.pathname)).toMatch(/USDJPY=X$/)
+})
+
+test('gdy przyjdzie tylko połowa listy, nikt nie dostaje kursów, które mogły się zestarzeć', async () => {
+  const real = globalThis.fetch
+  globalThis.fetch = async (input) =>
+    String(input).includes('USDZAR') ? new Response('', { status: 500 }) : real(input)
+  expect((await ask(createMarketPricesHandler(), '?more=1')).status).toBe(503)
 })
 
 test('instrument bez kursu wypada z odpowiedzi, a reszta zostaje', async () => {
@@ -233,6 +257,9 @@ test('obce pytania nie docierają do źródła', async () => {
     '?id=CDR&step=61',
     '?id=CDR',
     '?hours=10y',
+    '?more=2',
+    '?more=1&id=CDR&step=60',
+    '?more=1&hours=5d',
     '?step=60',
   ])
     expect((await ask(handler, query)).status, query).toBe(400)

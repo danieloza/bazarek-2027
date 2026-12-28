@@ -18,7 +18,15 @@ const symbols = {
   EURPLN: 'EURPLN=X',
   USDPLN: 'USDPLN=X',
 }
+// Te instrumenty mają też godziny i przychodzą zawsze. Strona otwarta przed dołożeniem następnych zna tylko je.
 const ids = Object.keys(symbols)
+// Waluty dołożone później. Nowa strona prosi o nie dopiskiem more=1.
+for (const pair of `CHFPLN EURUSD GBPUSD USDJPY AUDUSD USDCHF USDCAD NZDUSD EURGBP EURCHF GBPCHF EURAUD EURCAD
+  EURHUF EURSEK EURNOK USDMXN USDZAR`.split(/\s+/))
+  symbols[pair] = pair + '=X'
+const all = Object.keys(symbols)
+// Tyle instrumentów źródło podaje w jednej odpowiedzi.
+const PART = 20
 // Krypto idzie do graczy prosto z giełdy Kraken, a stąd tylko długie świece sprzed dwóch lat, których ona nie podaje.
 // Symbol to skrót monety, a gdy w źródle jest ich kilka, skrót z numerem. Każdy zgadza się miesiąc po miesiącu
 // z innymi giełdami. Pozostałych monet tu nie ma, bo ich skrót należał do czego innego albo mają za mało cyfr
@@ -76,10 +84,21 @@ async function ask(path) {
 }
 const good = (...prices) => prices.every((price) => Number.isFinite(price) && price > 0)
 
-async function quotes() {
-  const list = encodeURIComponent(Object.values(symbols).join(','))
-  const { spark } = await ask(`/v7/finance/spark?symbols=${list}&range=1d&interval=1d&indicators=close`)
-  const found = new Map(spark.result.map(({ symbol, response }) => [symbol, response[0].meta]))
+async function quotes(ids) {
+  const parts = Array.from({ length: Math.ceil(ids.length / PART) }, (_, i) =>
+    ids.slice(i * PART, (i + 1) * PART).map((id) => symbols[id]),
+  )
+  // Bez jednej części nie ma całej odpowiedzi. Inaczej gra uznałaby stary kurs za świeży.
+  const answers = await Promise.all(
+    parts.map((part) =>
+      ask(
+        `/v7/finance/spark?symbols=${encodeURIComponent(part.join(','))}&range=1d&interval=1d&indicators=close`,
+      ),
+    ),
+  )
+  const found = new Map(
+    answers.flatMap(({ spark }) => spark.result).map(({ symbol, response }) => [symbol, response[0].meta]),
+  )
   const made = {}
   for (const id of ids) {
     const meta = found.get(symbols[id])
@@ -157,13 +176,23 @@ async function hours(range) {
 
 // Co odpowiedzieć i ile sekund ta odpowiedź jest dobra dla wszystkich.
 function plan(url) {
-  const { id, step, hours: range, ...other } = Object.fromEntries(new URLSearchParams(url.split('?')[1]))
+  const {
+    id,
+    step,
+    hours: range,
+    more,
+    ...other
+  } = Object.fromEntries(new URLSearchParams(url.split('?')[1]))
   if (Object.keys(other).length) return undefined
+  if (more !== undefined)
+    return more === '1' && !id && !step && range === undefined
+      ? { key: 'quotes+', seconds: 8, run: () => quotes(all) }
+      : undefined
   if (range !== undefined)
     return (range === '3mo' || range === '5d') && !id && !step
       ? { key: range, seconds: range === '5d' ? 60 : 300, run: () => hours(range) }
       : undefined
-  if (id === undefined && step === undefined) return { key: 'quotes', seconds: 8, run: quotes }
+  if (id === undefined && step === undefined) return { key: 'quotes', seconds: 8, run: () => quotes(ids) }
   if (!Object.hasOwn(steps, step ?? '')) return undefined
   if (!Object.hasOwn(symbols, id ?? '')) {
     if (step < WEEK) return undefined

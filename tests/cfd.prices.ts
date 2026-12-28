@@ -11,9 +11,16 @@ const levels: Record<string, number> = {
   ...{ CDR: 300, PKN: 120, KGH: 240, NVDA: 140, TSLA: 390, AAPL: 340 },
   ...{ SPX: 7400, W20: 4100, DAX: 26_000, XAU: 3600, XAG: 42, OIL: 80, EURPLN: 4.4, USDPLN: 4.1 },
 }
+// Waluty dołożone później. Stoją na końcu, żeby reszta zachowała swoje fale.
+const later: Record<string, number> = {
+  ...{ CHFPLN: 4.8, EURUSD: 1.07, GBPUSD: 1.28, USDJPY: 162, AUDUSD: 0.65, USDCHF: 0.86, USDCAD: 1.43 },
+  ...{ NZDUSD: 0.54, EURGBP: 0.84, EURCHF: 0.92, GBPCHF: 1.1, EURAUD: 1.64, EURCAD: 1.53, EURHUF: 365 },
+  ...{ EURSEK: 11.2, EURNOK: 10.6, USDMXN: 19.9, USDZAR: 17.6 },
+}
 const coins: Record<string, number> = { BTC: 100_000, ETH: 3400, SOL: 180, XRP: 2.2, DOGE: 0.32, ADA: 0.9 }
-export const shares = Object.keys(levels)
-const names = [...shares, ...Object.keys(coins)]
+const first = Object.keys(levels)
+export const shares = [...first, ...Object.keys(later)]
+const names = [...first, ...Object.keys(coins), ...Object.keys(later)]
 // Ile minut po giełdzie źródło podaje kurs.
 const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 30, usa: 0, money: 0 }
 export const lateOf = (id: string) => (late[assetOf(id).market!] ?? 0) * MINUTE
@@ -27,7 +34,7 @@ export function priceAt(id: string, t: number) {
       sum + Math.sqrt(period / 86_400) * Math.sin(((t / 1000 / period) * 2 + own * (i + 1) * 0.55) * Math.PI),
     0,
   )
-  return (levels[id] ?? coins[id] ?? 1) * Math.exp(0.012 * sum)
+  return (levels[id] ?? later[id] ?? coins[id] ?? 1) * Math.exp(0.012 * sum)
 }
 // Czy na giełdzie trwa wtedy handel. x to czas giełdy, czyli wcześniejszy niż w grze.
 function trades(id: string, x: number) {
@@ -98,11 +105,14 @@ export function answer(query: URLSearchParams, now: number) {
     return {
       candles: candlesAt(id, Number(query.get('step')), now).map((c) => [c.t, c.o, c.h, c.l, c.c]),
     }
-  if (!range) return { quotes: Object.fromEntries(shares.map((id) => [id, quoteAt(id, now)])) }
+  if (!range)
+    return {
+      quotes: Object.fromEntries((query.get('more') ? shares : first).map((id) => [id, quoteAt(id, now)])),
+    }
   const since = now - (range === '5d' ? 7 : 92) * DAY
   const hours = (id: string) =>
     candlesAt(id, 3600, now, 2300)
       .filter((c) => c.t > since)
       .map((c) => [c.t, c.o])
-  return { hours: Object.fromEntries(shares.map((id) => [id, hours(id)])) }
+  return { hours: Object.fromEntries(first.map((id) => [id, hours(id)])) }
 }

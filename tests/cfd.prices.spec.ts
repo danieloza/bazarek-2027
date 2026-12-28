@@ -14,13 +14,18 @@ const DAY = 86_400_000
 test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', async ({ page, context }) => {
   const { now } = await exchange(context, { still: true })
   await join(page)
-  for (const id of shares) {
+  // Najpierw wspólna lista, potem same waluty, bo ona pokazuje tylko część z nich.
+  const money = shares.filter((id) => assetOf(id).group === 'Waluty'),
+    rest = shares.filter((id) => !money.includes(id))
+  for (const id of [...rest, ...money]) {
+    if (id === money[0]) await list(page).getByRole('button', { name: 'Waluty', exact: true }).click()
     const { name, digits } = assetOf(id)
     const row = list(page).getByRole('listitem').filter({ hasText: name })
     await expect(row, name).toContainText(amount(quoteAt(id, now).price, digits))
   }
   await expect(page.locator('#cfd-gra')).not.toContainText(/kursy? wymyślon/i)
   const head = page.locator('.desk-chart > header')
+  await list(page).getByRole('button', { name: 'Wszystkie', exact: true }).click()
   await choose(page, /^NVIDIA/)
   await expect(head.locator('small').first()).toHaveText('Prawdziwy kurs z Yahoo Finance')
   // Darmowe kursy z Warszawy, Frankfurtu i surowców są opóźnione i gra mówi o tym wprost.

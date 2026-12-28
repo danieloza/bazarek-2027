@@ -534,7 +534,7 @@
 .desk-rows .closed .desk-asset[aria-current='true'] > b {
   color: inherit;
 }
-/* Reszta kryptowalut: wiersz pod ostatnią z nich, równo z nazwami. */
+/* Reszta kryptowalut i walut: wiersz pod ostatnią z listy, równo z nazwami. */
 .desk-more button {
   flex: 1;
   min-height: calc(18 * var(--u));
