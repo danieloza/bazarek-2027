@@ -102,7 +102,7 @@ export function world({ now = TUESDAY, sql = memory(), first = {} as Record<stri
     },
     player(nick: string, platform = 'Discord') {
       const found = arena.enter({ platform, subject: 'nr-' + nick, nick }, 'skrot-' + nick)
-      if (found === 'usuniete') throw Error('usunięte')
+      if (typeof found === 'string' || 'masz' in found) throw Error('nie wchodzi')
       arena.accept(found.id, RULES)
       return found.id
     },

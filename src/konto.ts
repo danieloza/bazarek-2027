@@ -116,11 +116,14 @@ export const nickAt = (provider: string) => (live ? (session.me?.nick ?? GUEST) 
 export const serverKey = (id: number) => 'cfd.konto.' + id
 
 // Z czym gracz wrócił ze strony platformy. Adres od razu wraca do zwykłej postaci.
-export type Returned = '' | 'ok' | 'wygaslo' | 'przerwane' | 'usuniete' | 'blad'
-function takeReturn(): Returned {
-  if (!live) return ''
-  const found = new URLSearchParams(location.search).get('logowanie') ?? ''
+export type Returned = '' | 'ok' | 'wygaslo' | 'przerwane' | 'usuniete' | 'masz' | 'mail' | 'blad'
+function takeReturn(): { why: Returned; twin?: Door } {
+  if (!live) return { why: '' }
+  const from = new URLSearchParams(location.search),
+    found = from.get('logowanie') ?? '',
+    door = from.get('konto') ?? ''
   if (found) history.replaceState(history.state, '', location.pathname + location.hash)
-  return found as Returned
+  return { why: found as Returned, twin: Object.hasOwn(doors, door) ? (door as Door) : undefined }
 }
-export const returned = takeReturn()
+// twin: platforma, przez którą ta osoba ma już konto.
+export const { why: returned, twin } = takeReturn()

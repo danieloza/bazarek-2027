@@ -4,6 +4,7 @@
 //   npm run serwer klucze discord           pyta o klucze platformy i wysyła je prosto na serwer
 //   npm run serwer przeglad [2026-12]       czołówka, wiek kont i pary, które grają przeciwnie
 //   npm run serwer ukryj 12 | pokaz 12      zdejmuje gracza z rankingu i czatu albo go przywraca
+//   npm run serwer wspolny 12 | osobny 12   pozwala na drugie konto na urządzeniu gracza (np. dla brata) albo cofa zgodę
 //   npm run serwer czat                     ostatnie wpisy z numerami graczy, zgłoszenia, wyciszeni i moderatorzy
 //   npm run serwer schowaj 345 | przywroc 345       jeden wpis
 //   npm run serwer cisza 12 [dni] | glos 12         odbiera graczowi głos na czacie (zwykle na dobę) albo go oddaje
@@ -80,6 +81,8 @@ const [what, which, long] = process.argv.slice(2)
 const orders = {
   ukryj: 'Gracz # zniknął z rankingu i z czatu.',
   pokaz: 'Gracz # wrócił do rankingu.',
+  wspolny: 'Na urządzeniu gracza # może powstać drugie konto.',
+  osobny: 'Na urządzeniu gracza # znowu jest miejsce na jedno konto.',
   schowaj: 'Wpis # zniknął z czatu.',
   przywroc: 'Wpis # wrócił na czat.',
   cisza: 'Gracz # nie może pisać na czacie.',
@@ -122,7 +125,7 @@ if (what === 'wdroz') {
   send({ [name + '_ID']: id, [name + '_SECRET']: secret })
   console.log(`Gotowe. Przycisk ${which} pojawi się w oknie logowania.`)
 } else if (what === 'przeglad') {
-  const { runda, gracze, pary, czolowka, ukryci } = await ask(which ? 'przeglad/' + which : 'przeglad')
+  const { runda, gracze, pary, czolowka, ukryci, podobne } = await ask(which ? 'przeglad/' + which : 'przeglad')
   console.log(`Runda ${runda}, kont: ${gracze}`)
   console.table(
     czolowka.map(({ id, nick, platform, result, trades, tries, wiekKonta }) => ({
@@ -134,6 +137,15 @@ if (what === 'wdroz') {
     pary.length ? 'Pary, które grały przeciwnie w tej samej chwili:' : 'Żadna para nie grała przeciwnie.',
   )
   if (pary.length) console.table(pary.map(({ a, b, count }) => ({ gracz: a, przeciw: b, razy: count })))
+  if (podobne.length) {
+    console.log('Konta, które mogą należeć do jednej osoby (samo łącze to tylko poszlaka):')
+    console.table(
+      podobne.map(({ a, b, nickA, nickB, po }) => ({
+        ...{ gracz: a, nick: nickA, drugi: b, 'nick drugiego': nickB },
+        ...{ wspólne: po === 'mail' ? 'adres e-mail' : 'łącze' },
+      })),
+    )
+  }
   if (ukryci.length) console.table(ukryci)
 } else if (what === 'czat') {
   const { wpisy, moderatorzy, wyciszeni } = await ask('czat')

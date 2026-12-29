@@ -1,6 +1,6 @@
 import { chatOrders, RULES } from '../src/cfd/wire'
 import { nickOf, type Arena, type Ticket } from './arena'
-import { keysOf, loginUrl, platforms, whoIs } from './platforms'
+import { keysOf, loginUrl, mailbox, netOf, platforms, whoIs } from './platforms'
 import type { Room } from './room'
 import { cookie, cookieOf, random, seal, sha256, stamp, unseal } from './session'
 import { commandOf } from './steps'
@@ -26,6 +26,7 @@ export type Game = Later<
     | 'table'
     | 'card'
     | 'hide'
+    | 'shared'
     | 'review'
   >
 >
@@ -50,6 +51,8 @@ export type Settings = {
 
 const DAY = 864e5
 const MONTH = 30 * DAY
+const YEAR = 365 * DAY
+const keyOf = (name: string) => Object.keys(platforms).find((key) => platforms[key].name === name)!
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -88,6 +91,11 @@ function known(from: { get: (key: string) => unknown }): [version: number, close
   return version >= 0 && closed >= 0 ? [version, closed] : [-1, 0]
 }
 const same = async (a: string, b: string) => (await sha256(a)) === (await sha256(b))
+// Którym kontem ktoś ostatnio grał na tym urządzeniu. Wylogowanie tego nie zmienia.
+async function deviceOf({ SESJA }: Settings, request: Request, [known, pass]: string[], now: number) {
+  const id = await unseal<number>(SESJA, 'kto', cookieOf(request, known), now)
+  return id ?? (await unseal<Ticket>(SESJA, 'gra', cookieOf(request, pass), now))?.[0]
+}
 // Powrót po logowaniu tylko na naszą stronę i tylko pod kotwicę.
 const placeOf = (value: string | null) => (value && /^#[\w-]{0,40}$/.test(value) ? value : '')
 
@@ -105,7 +113,8 @@ export async function handle(
     { method } = request,
     route = `${method} ${area}/${what}`,
     safe = url.protocol === 'https:',
-    [pass, trip] = safe ? ['__Host-gra', '__Host-droga'] : ['gra', 'droga']
+    // Bilet gracza, droga przez platformę i konto, którym ktoś grał na tym urządzeniu.
+    [pass, trip, kept] = safe ? ['__Host-gra', '__Host-droga', '__Host-kto'] : ['gra', 'droga', 'kto']
   if (rest.length) return no('nie-ma', 404)
   // Kursy z Yahoo i ceny skórek dla przeglądarki. Pytanie idzie dalej bez żadnych danych gracza.
   if ((area === 'market-prices' || area === 'skin-prices') && !what) {
@@ -137,22 +146,35 @@ export async function handle(
       ...([env.SESJA, 'droga', cookieOf(request, trip), now] as const),
     )
     const clear = cookie(trip, '', 0, safe),
-      address = (why: string) => `/?logowanie=${why}&przez=${what}${note?.place ?? ''}`,
-      home = (why: string) => go(address(why), [clear])
+      address = (why: string, more = '') => `/?logowanie=${why}&przez=${what}${more}${note?.place ?? ''}`,
+      home = (why: string, more?: string) => go(address(why, more), [clear])
     const { code, state, error } = Object.fromEntries(url.searchParams)
     if (!note || note.platform !== what || !state || !(await same(state, note.state))) return home('wygaslo')
     // Gracz nacisnął „Anuluj” na stronie platformy.
     if (error || !code) return home('przerwane')
     try {
       const back = `${url.origin}/api/powrot/${what}`,
-        who = await whoIs(what, keys[what], { code, back, verifier: note.verifier }, ask),
+        { mail, ...who } = await whoIs(what, keys[what], { code, back, verifier: note.verifier }, ask),
+        // Dalej idą już tylko skróty. Bez sekretu serwera nie da się sprawdzić nawet, czy pasują do zgadywanego adresu.
+        mark = async (kind: string, value?: string) =>
+          value ? stamp(env.SESJA, kind + '.' + value) : undefined,
         found = await game.enter(
           { platform: platforms[what].name, ...who },
           await stamp(env.SESJA, what + who.subject),
+          {
+            mail: await mark('mail', mailbox(mail)),
+            net: await mark('siec', netOf(request.headers.get('CF-Connecting-IP'))),
+            device: await deviceOf(env, request, [kept, pass], now),
+            strict: platforms[what].strict,
+          },
         )
-      if (found === 'usuniete') return home('usuniete')
+      if (typeof found === 'string') return home(found)
+      if ('masz' in found) return home('masz', '&konto=' + keyOf(found.masz))
       const ticket = await seal(env.SESJA, 'gra', [found.id, found.session], now + MONTH)
-      return go(address('ok'), [clear, cookie(pass, ticket, MONTH / 1000, safe)])
+      return go(address('ok'), [
+        ...[clear, cookie(pass, ticket, MONTH / 1000, safe)],
+        cookie(kept, await seal(env.SESJA, 'kto', found.id, now + YEAR), YEAR / 1000, safe),
+      ])
     } catch (error) {
       console.error(JSON.stringify({ logowanie: what, blad: String(error) }))
       return home('blad')
@@ -202,7 +224,14 @@ export async function handle(
     return chat.join((ticket && (await game.me(...ticket)))?.id)
   }
   const me = ticket && (await game.me(...ticket))
-  if (route === 'GET konto/' && !more) return say({ ja: me ?? null, platformy: Object.keys(keys) })
+  if (route === 'GET konto/' && !more) {
+    // Kto wszedł przed wprowadzeniem tego ciasteczka, dostaje je teraz.
+    const mark = me && !cookieOf(request, kept) && (await seal(env.SESJA, 'kto', me.id, now + YEAR))
+    return say(
+      ...([{ ja: me ?? null, platformy: Object.keys(keys) }, 200] as const),
+      mark ? { 'Set-Cookie': cookie(kept, mark, YEAR / 1000, safe) } : {},
+    )
+  }
   if (!me) return no('zaloguj', 401)
 
   if (route === 'GET konto/dane' && !more)
@@ -217,9 +246,9 @@ export async function handle(
 
   if (route === 'DELETE konto/' && !more) {
     const subject = (await game.dossier(me.id)).konto.numer,
-      key = Object.keys(platforms).find((key) => platforms[key].name === me.platform)!
-    await chat.forget(me.id)
-    await game.leave(me.id, await stamp(env.SESJA, key + subject))
+      key = keyOf(me.platform),
+      banned = await chat.forget(me.id)
+    await game.leave(me.id, await stamp(env.SESJA, key + subject), banned)
     return say({ ok: true }, 200, { 'Set-Cookie': cookie(pass, '', 0, safe) })
   }
   if (method !== 'POST' || more) return no('nie-ma', 404)
@@ -272,7 +301,8 @@ async function watch(request: Request, env: Settings, game: Game, chat: Chat, wh
   if (what === 'ukryj' || what === 'pokaz') {
     await game.hide(id, what === 'ukryj')
     if (what === 'ukryj') await chat.sweep(id)
-  } else if (what === 'schowaj') await chat.hide(id)
+  } else if (what === 'wspolny' || what === 'osobny') await game.shared(id, what === 'wspolny')
+  else if (what === 'schowaj') await chat.hide(id)
   else if (what === 'przywroc') await chat.show(id)
   else if (what === 'cisza') {
     const days = count(new URL(request.url).searchParams.get('dni'), 1)

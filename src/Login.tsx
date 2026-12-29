@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ArrowRight, ChevronRight, Download, Trash2, UserRound } from 'lucide-react'
-import { ask as request, recognize, doors, konto, learn, remove, rename, returned, type Door } from './konto'
+import {
+  ask as request,
+  recognize,
+  doors,
+  konto,
+  learn,
+  remove,
+  rename,
+  returned,
+  twin,
+  type Door,
+} from './konto'
 import type { Me } from './cfd/wire'
 import { depart } from './curtain'
 import { calm } from './glide'
@@ -14,9 +25,13 @@ const troubles: Record<string, string> = {
   wygaslo: 'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.',
   przerwane: 'Logowanie zostało przerwane. Nic się nie zmieniło.',
   usuniete: 'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.',
+  mail: 'Ta platforma nie ma Twojego potwierdzonego adresu e-mail. Potwierdź go w jej ustawieniach i wróć albo wybierz inną.',
   blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
 }
 
+const through: Record<Door, string> = {
+  ...{ discord: 'Discorda', twitch: 'Twitcha', kick: 'Kicka', youtube: 'YouTube' },
+}
 // Klik w platformę. Otwieranie w nowej karcie i ograniczony ruch zostają przy zwykłym linku.
 function leave(e: MouseEvent<HTMLAnchorElement>, word: string) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || calm()) return
@@ -28,7 +43,7 @@ function leave(e: MouseEvent<HTMLAnchorElement>, word: string) {
   )
 }
 // Drogi do prawdziwego logowania. Każda prowadzi na stronę platformy, a stamtąd z powrotem pod adres place.
-export function Entrances({ place }: { place: string }) {
+export function Entrances({ place, only }: { place: string; only?: Door }) {
   const { platforms, down } = useKonto()
   if (!platforms.length)
     return down ? (
@@ -44,7 +59,7 @@ export function Entrances({ place }: { place: string }) {
   return (
     <div className="providers">
       {(Object.entries(doors) as [Door, string][])
-        .filter(([door]) => platforms.includes(door))
+        .filter(([door]) => platforms.includes(door) && (!only || door === only))
         .map(([door, name]) => (
           <a
             href={`/api/wejscie/${door}?dalej=${encodeURIComponent(place)}`}
@@ -142,12 +157,15 @@ export function Login({
 }) {
   const { me } = useKonto()
   const trouble = !me && troubles[returned]
+  // Ta osoba ma już konto, więc droga jest jedna. Resztę platform pokazuje dopiero na prośbę.
+  const [all, setAll] = useState(false)
+  const only = !me && !all && returned === 'masz' ? twin : undefined
   return (
     <div className="account-body">
       <small className="kicker">
         <UserRound size={15} /> Twoje konto
       </small>
-      <h2>{me ? 'Jeszcze nick' : 'Zaloguj się'}</h2>
+      <h2>{me ? 'Jeszcze nick' : only ? 'Masz już konto' : 'Zaloguj się'}</h2>
       {trouble && (
         <p role="alert" className="error">
           {trouble}
@@ -157,11 +175,23 @@ export function Login({
         <NickForm platform={me.platform} wanted={me.wanted} named={named} />
       ) : (
         <>
-          <p>
-            Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy tylko numer
-            konta, jego wiek i nick.
-          </p>
-          <Entrances place={place} />
+          {only ? (
+            <p role="alert">
+              Grasz już przez {through[only]}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.
+            </p>
+          ) : (
+            <p>
+              Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy numer konta,
+              jego wiek, nick i skrót adresu e-mail, bo jedna osoba ma jedno konto. Samego adresu nie
+              trzymamy.
+            </p>
+          )}
+          <Entrances place={place} only={only} />
+          {only && (
+            <button type="button" className="back" onClick={() => setAll(true)}>
+              Pokaż inne platformy
+            </button>
+          )}
           {guest && (
             <button type="button" className="pill solid w-full" onClick={guest}>
               Zagraj bez konta <ArrowRight />
@@ -276,8 +306,8 @@ export function AccountData() {
       <section className="me-data" aria-labelledby="me-data">
         <h2 id="me-data">Twoje dane</h2>
         <p>
-          Na serwerze jest numer i wiek konta z platformy, nick, rachunek i ruchy z gry CFD.{' '}
-          <a href={PRIVACY}>Polityka prywatności</a>
+          Na serwerze jest numer i wiek konta z platformy, nick, skrót adresu e-mail, rachunek, ruchy z gry
+          CFD i wiadomości z czatu. <a href={PRIVACY}>Polityka prywatności</a>
         </p>
         {asked ? (
           <div role="group" aria-label="Usunięcie konta">

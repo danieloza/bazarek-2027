@@ -2,7 +2,8 @@ import { sha256 } from './session'
 
 // Logowanie przez cztery platformy. Z każdej bierzemy tylko stały numer konta, nick i, jeśli platforma ją podaje,
 // datę założenia konta. Klucz dostępu służy do jednego odczytu i nigdzie nie zostaje.
-export type Who = { channel?: string; subject: string; nick?: string; born?: number }
+// mail to potwierdzony adres. Router robi z niego skrót, żeby jedna osoba miała jedno konto, i zaraz o nim zapomina.
+export type Who = { channel?: string; subject: string; nick?: string; born?: number; mail?: string }
 type Tokens = { access_token?: string; id_token?: string }
 type Platform = {
   name: string
@@ -11,6 +12,8 @@ type Platform = {
   scope: string
   // Dodatkowe zabezpieczenie kodu logowania. Twitch opisuje je tylko dla aplikacji bez serwera.
   pkce: boolean
+  // Czy bez potwierdzonego adresu e-mail nie da się założyć konta. Kick nie mówi, czy adres jest potwierdzony.
+  strict: boolean
   // Dodatkowe pola w adresie logowania.
   extra?: Record<string, string>
   who: (tokens: Tokens, id: string, ask: typeof fetch) => Promise<Who>
@@ -18,6 +21,26 @@ type Platform = {
 const json = async (answer: Response) => {
   if (!answer.ok) throw Error('Platforma odpowiedziała ' + answer.status)
   return (await answer.json()) as Record<string, unknown>
+}
+const textOf = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+// Jeden adres w kilku zapisach to dalej jedna skrzynka: wielkość liter, dopisek po plusie, a w Gmailu także kropki.
+export function mailbox(mail?: string) {
+  const [, name, host] = /^\s*([^@\s]+)@([^@\s]+)\s*$/.exec(mail?.toLowerCase() ?? '') ?? []
+  if (!name) return
+  const short = name.replace(/(?!^)\+.*$/, '')
+  return /^(gmail|googlemail)\.com$/.test(host)
+    ? short.replaceAll('.', '') + '@gmail.com'
+    : short + '@' + host
+}
+// Łącze, z którego ktoś przychodzi. W IPv6 jedno łącze to cała pula, a jej początek to cztery pierwsze grupy.
+export function netOf(ip: string | null) {
+  if (!ip?.includes(':')) return ip || undefined
+  const [head, tail] = ip.split('::').map((part) => part.split(':').filter(Boolean)),
+    gap = tail ? Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0') : []
+  return [...head, ...gap, ...(tail ?? [])]
+    .slice(0, 4)
+    .map((group) => parseInt(group, 16).toString(16))
+    .join(':')
 }
 const plain = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; GraCFD/1.0)' }
 const bearer = ({ access_token }: Tokens) => ({ ...plain, Authorization: 'Bearer ' + access_token })
@@ -27,31 +50,36 @@ export const platforms: Record<string, Platform> = {
     name: 'Discord',
     login: 'https://discord.com/oauth2/authorize',
     token: 'https://discord.com/api/oauth2/token',
-    scope: 'identify',
+    scope: 'identify email',
     pkce: true,
+    strict: true,
     async who(tokens, _, ask) {
       const me = await json(await ask('https://discord.com/api/users/@me', { headers: bearer(tokens) }))
       // W numerze konta Discorda jest zapisana chwila jego założenia.
       const born = Number(BigInt(String(me.id)) >> 22n) + 1_420_070_400_000
-      return { subject: String(me.id), nick: String(me.username), born }
+      const mail = me.verified === true ? textOf(me.email) : undefined
+      return { subject: String(me.id), nick: String(me.username), born, mail }
     },
   },
   twitch: {
     name: 'Twitch',
     login: 'https://id.twitch.tv/oauth2/authorize',
     token: 'https://id.twitch.tv/oauth2/token',
-    scope: '',
+    scope: 'user:read:email',
     pkce: false,
+    strict: true,
     async who(tokens, id, ask) {
       const { data } = await json(
         await ask('https://api.twitch.tv/helix/users', { headers: { ...bearer(tokens), 'Client-Id': id } }),
       )
-      const [me] = data as { id: string; login?: string; display_name: string; created_at: string }[]
+      const [me] = data as Record<'id' | 'login' | 'display_name' | 'created_at' | 'email', string>[]
       return {
         subject: me.id,
         channel: me.login,
         nick: me.display_name,
         born: Date.parse(me.created_at) || undefined,
+        // Twitch podaje tylko potwierdzony adres.
+        mail: textOf(me.email),
       }
     },
   },
@@ -61,13 +89,13 @@ export const platforms: Record<string, Platform> = {
     token: 'https://id.kick.com/oauth/token',
     scope: 'user:read',
     pkce: true,
+    strict: false,
     async who(tokens, _, ask) {
       const { data } = await json(
         await ask('https://api.kick.com/public/v1/users', { headers: bearer(tokens) }),
       )
-      // Odpowiedź zawiera też e-mail. Nie czytamy go i nie zapisujemy.
-      const [me] = data as { user_id: number; name: string }[]
-      return { subject: String(me.user_id), channel: me.name, nick: me.name }
+      const [me] = data as { user_id: number; name: string; email?: string }[]
+      return { subject: String(me.user_id), channel: me.name, nick: me.name, mail: textOf(me.email) }
     },
   },
   youtube: {
@@ -75,9 +103,10 @@ export const platforms: Record<string, Platform> = {
     login: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
     // Bierzemy sam numer konta Google. Nazwa kanału wymagałaby zgody na odczyt YouTube, więc nick gracz wybiera sam.
-    // Google każe prosić także o profil, ale imienia i zdjęcia nie czytamy.
-    scope: 'openid profile',
+    // O imię i zdjęcie nie prosimy.
+    scope: 'openid email',
     pkce: true,
+    strict: true,
     extra: { prompt: 'select_account' },
     async who({ id_token = '' }, id) {
       // Token przyszedł prosto od Google, po szyfrowanym połączeniu, więc podpisu nie trzeba sprawdzać osobno.
@@ -85,9 +114,14 @@ export const platforms: Record<string, Platform> = {
         sub: string
         aud: string
         iss: string
+        email?: string
+        email_verified?: boolean | string
       }
       if (body.aud !== id || !/^(https:\/\/)?accounts\.google\.com$/.test(body.iss)) throw Error('Obcy token')
-      return { subject: body.sub }
+      return {
+        subject: body.sub,
+        mail: String(body.email_verified) === 'true' ? textOf(body.email) : undefined,
+      }
     },
   },
 }

@@ -273,7 +273,7 @@ export class Room {
       moderator: !!mod,
     }
   }
-  forget(player: number) {
+  forget(player: number): boolean {
     const ids = this.sql
       .all<{ id: number }>('SELECT id FROM posts WHERE player = ? ORDER BY id', player)
       .map(({ id }) => id)
@@ -283,5 +283,6 @@ export class Room {
       this.sql.all('DELETE FROM people WHERE player = ?', player)
     })
     if (ids.length) this.tell({ k: 'gone', ids })
+    return false
   }
 }

@@ -38,7 +38,9 @@ export function around(w: ReturnType<typeof world>) {
     }),
     asked: { url: string; body: Record<string, string>; headers: Headers }[] = [],
     people: Record<string, object> = {
-      'https://discord.com/api/users/@me': { id: '175928847299117063', username: 'ada', email: 'a@x.test' },
+      'https://discord.com/api/users/@me': {
+        ...{ id: '175928847299117063', username: 'ada', email: 'a@x.test', verified: true },
+      },
       'https://api.twitch.tv/helix/users': {
         data: [
           {
@@ -66,6 +68,8 @@ export function around(w: ReturnType<typeof world>) {
         aud: 'y-id',
         iss: 'https://accounts.google.com',
         name: 'Prawdziwe Imię',
+        email: 'd@x.test',
+        email_verified: true,
       }),
     })
   }) as typeof fetch

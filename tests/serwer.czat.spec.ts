@@ -307,7 +307,11 @@ function server() {
           state = new URL(out.headers.get('Location')!).searchParams.get('state')
         jar = out.headers.getSetCookie()[0].split(';')[0]
         const back = await call(`/api/powrot/${platform}?code=kod&state=${state}`)
-        jar = back.headers.getSetCookie().at(-1)!.split(';')[0]
+        jar = back.headers
+          .getSetCookie()
+          .map((line) => line.split(';')[0])
+          .filter((pair) => !pair.endsWith('='))
+          .join('; ')
         if (rules) await call('/api/konto/warunki', 'POST', { rules: RULES })
       },
       say: (text: string) => json('/api/czat/wpis', 'POST', { text }),

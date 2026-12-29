@@ -1,4 +1,4 @@
-import { assets } from '../src/cfd/market'
+import { offered } from '../src/cfd/market'
 import { expect, pokaz, test, type Page } from './base'
 import {
   chart,
@@ -499,7 +499,7 @@ test.describe('z rywalami', () => {
     const rates = (await rows.locator('em').allTextContents()).map((text) =>
       Math.abs(Number(text.replace('%', '').replace(',', '.'))),
     )
-    expect(rates).toHaveLength(assets.length)
+    expect(rates).toHaveLength(offered.length)
     expect(rates).toEqual([...rates].sort((a, b) => b - a))
     await sort('Sentyment').click()
     await expect(rows.first()).toContainText(/\d+% na wzrost, \d+% na spadek/)

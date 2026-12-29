@@ -45,7 +45,10 @@ const LIMITS = { items: 60, wait: 20, pace: 40 }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
 // Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
-const OWN = ['profiles', 'accounts', 'positions', 'trades', 'entries', 'feed']
+const OWN = ['profiles', 'accounts', 'positions', 'trades', 'entries', 'feed', 'seals']
+// Ślady osoby przy wejściu: skróty adresu e-mail i łącza oraz konto, którym ktoś grał już na tym urządzeniu.
+// strict: bez potwierdzonego adresu nie ma nowego konta.
+export type Marks = { mail?: string; net?: string; device?: number; strict?: boolean }
 // Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
 const FIRST = '2026-12'
 
@@ -110,14 +113,43 @@ export class Arena {
     if (taken(nick)) return false
     return !this.sql.all('SELECT 1 FROM players WHERE handle = ? AND id <> ?', fold(nick), own).length
   }
-  // Wejście z platformy. hash to skrót numeru konta, po którym poznajemy konta usunięte w tej rundzie.
+  private sealed(id: number, kind: string, hash?: string) {
+    if (hash) this.sql.all('INSERT OR REPLACE INTO seals VALUES (?, ?, ?, ?)', id, kind, hash, this.clock())
+  }
+  private wipe(id: number) {
+    for (const table of OWN) this.sql.all(`DELETE FROM ${table} WHERE player = ?`, id)
+    this.sql.all('DELETE FROM players WHERE id = ?', id)
+  }
+  // Konto, które ta osoba już ma. Takie bez przyjętych warunków nigdy nie zagrało, więc ustępuje nowemu.
+  private twin({ mail, device = 0 }: Marks) {
+    const found = this.sql.all<Player>(
+      `SELECT * FROM players WHERE id IN (SELECT player FROM seals WHERE kind = 'mail' AND hash = ?)
+       OR (id = ? AND id NOT IN (SELECT player FROM seals WHERE kind = 'wspolny')) ORDER BY id`,
+      ...[mail ?? '', device],
+    )
+    for (const player of found) if (!player.rules) this.wipe(player.id)
+    return found.find(({ rules }) => rules)
+  }
+  // Organizator wpuszcza na to samo urządzenie drugą osobę, na przykład brata.
+  shared(id: number, on: boolean) {
+    if (on) this.sealed(id, 'wspolny', 'tak')
+    else this.sql.all("DELETE FROM seals WHERE player = ? AND kind = 'wspolny'", id)
+  }
+  // Wejście z platformy. hash to skrót numeru konta, po którym poznajemy konta usunięte w tej rundzie. Jedna osoba ma
+  // jedno konto: kto już gra, dostaje nazwę platformy, przez którą ma wejść.
   enter(
     who: { channel?: string; platform: string; subject: string; nick?: string; born?: number },
     hash: string,
-  ) {
+    marks: Marks = {},
+  ): { id: number; session: number } | { masz: string } | 'usuniete' | 'mail' {
     const now = this.clock()
-    if (this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', hash, now).length)
-      return 'usuniete' as const
+    const gone = (...hashes: string[]) =>
+      hashes.some((one) => this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', one, now).length)
+    if (gone(hash)) return 'usuniete'
+    const seal = (id: number) => {
+      this.sealed(id, 'mail', marks.mail)
+      this.sealed(id, 'siec', marks.net)
+    }
     const nick = nickOf(who.nick),
       old = this.sql.all<Player>(
         'SELECT * FROM players WHERE platform = ? AND subject = ?',
@@ -139,8 +171,14 @@ export class Arena {
       if (nick && nick !== old.nick && !old.wanted && this.free(nick, old.id))
         this.sql.all('UPDATE players SET nick = ?, handle = ? WHERE id = ?', nick, fold(nick), old.id)
       this.sql.all('UPDATE players SET seen = ? WHERE id = ?', now, old.id)
+      seal(old.id)
       return { id: old.id, session: old.session }
     }
+    if (marks.strict && !marks.mail) return 'mail'
+    // Usunięte konto nie wraca do końca rundy także przez inną platformę.
+    if (gone(marks.mail ?? '', 'gracz:' + marks.device)) return 'usuniete'
+    const twin = this.twin(marks)
+    if (twin) return { masz: twin.platform }
     const ok = nick && this.free(nick) ? nick : null
     const [made] = this.sql.all<{ id: number; session: number }>(
       `INSERT INTO players (platform, subject, nick, handle, wanted, born, joined, seen)
@@ -157,6 +195,7 @@ export class Arena {
       ],
     )
     remember(made.id)
+    seal(made.id)
     return made
   }
   me(id: number, session: number): Me | undefined {
@@ -248,18 +287,31 @@ export class Arena {
       droga: this.sql
         .all<{ round: string } & Entry>('SELECT round, closed, days FROM entries WHERE player = ?', id)
         .map(({ round, closed, days }) => ({ runda: round, zamkniete: closed, dni: days })),
+      // Skróty, z których nie da się odczytać ani adresu e-mail, ani adresu łącza.
+      skroty: this.sql
+        .all<{ kind: string; hash: string; at: number }>(
+          'SELECT kind, hash, at FROM seals WHERE player = ? ORDER BY kind',
+          id,
+        )
+        .map(({ kind, hash, at }) => ({ rodzaj: kind, skrot: hash, chwila: at })),
     }
   }
-  // Usuwa konto od razu. Do końca rundy zostaje sam skrót numeru, żeby nikt nie wrócił z czystym rachunkiem.
-  leave = (id: number, hash: string) =>
+  // Usuwa konto od razu. Do końca rundy zostają same skróty, żeby nikt nie wrócił z czystym rachunkiem, a po banie na
+  // czacie zostają na rok, żeby usunięcie konta go nie zdejmowało.
+  leave = (id: number, hash: string, banned = false) =>
     this.inLine(async () => {
-      const now = this.clock()
+      const now = this.clock(),
+        until = banned ? now + 365 * DAY : roundAt(now).to
       this.sql.atomic(() => {
-        for (const table of OWN) this.sql.all(`DELETE FROM ${table} WHERE player = ?`, id)
-        this.sql.all('DELETE FROM players WHERE id = ?', id)
+        const [seal] = this.sql.all<{ hash: string }>(
+          "SELECT hash FROM seals WHERE player = ? AND kind = 'mail'",
+          id,
+        )
+        this.wipe(id)
         // Nick stał też w gotowych rankingach.
         this.sql.all('DELETE FROM boards')
-        this.sql.all('INSERT OR REPLACE INTO gone VALUES (?, ?)', hash, roundAt(now).to)
+        for (const one of [hash, 'gracz:' + id, seal?.hash])
+          if (one) this.sql.all('INSERT OR REPLACE INTO gone VALUES (?, ?)', one, until)
       })
     })
 
@@ -634,6 +686,8 @@ export class Arena {
     this.swept = now
     this.sql.all('DELETE FROM feed WHERE id <= (SELECT MAX(id) FROM feed) - 300')
     this.sql.all('DELETE FROM gone WHERE until < ?', now)
+    // Łącza zmieniają się co kilka dni, więc stary skrót niczego już nie mówi.
+    this.sql.all("DELETE FROM seals WHERE kind = 'siec' AND at < ?", now - 30 * DAY)
     // Kto nie zaglądał przez rok, tego dane znikają.
     const gone = this.sql.all<{ id: number }>(
       'SELECT id FROM players WHERE seen < ? LIMIT 20',
@@ -794,6 +848,14 @@ export class Arena {
       runda: round,
       gracze: this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM players')[0].n,
       pary: pairs,
+      // Konta, które mogą należeć do jednej osoby. Ten sam adres e-mail to pewność, a to samo łącze tylko poszlaka:
+      // tak samo wyglądają domownicy i sieci komórkowe.
+      podobne: this.sql.all<{ a: number; b: number; nickA: string | null; nickB: string | null; po: string }>(
+        `SELECT x.player a, y.player b, p.nick nickA, q.nick nickB, x.kind po FROM seals x
+         JOIN seals y ON y.kind = x.kind AND y.hash = x.hash AND y.player > x.player
+         JOIN players p ON p.id = x.player JOIN players q ON q.id = y.player
+         WHERE x.kind IN ('mail', 'siec') ORDER BY x.kind, x.player LIMIT 50`,
+      ),
       czolowka: table.rows.slice(0, 20).map((row) => {
         const { born, joined, platform } = this.player(row.id)!
         // Ile dni miało konto na platformie, gdy weszło do gry. Kick i YouTube tego nie podają.

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { RULES } from '../src/cfd/wire'
+import { mailbox, netOf } from '../worker/platforms'
 import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
 import { around, env } from './serwer.wejscia'
@@ -48,7 +49,7 @@ function server({ settings = env as Record<string, string> } = {}) {
   return { ...w, asked, people, visitor, breakIt }
 }
 
-test('każda platforma loguje, a serwer nie bierze e-maila ani imienia', async () => {
+test('każda platforma loguje, a serwer nie zapisuje e-maila ani imienia', async () => {
   const { visitor, asked, sql } = server()
   const seen: Record<string, unknown> = {}
   for (const platform of ['discord', 'twitch', 'kick', 'youtube']) {
@@ -65,8 +66,12 @@ test('każda platforma loguje, a serwer nie bierze e-maila ani imienia', async (
     ...{ discord: ['ada', 'Discord'], twitch: ['BobTV', 'Twitch'], kick: ['cyd', 'Kick'] },
     youtube: [null, 'YouTube'],
   })
-  const kept = JSON.stringify(sql.all('SELECT * FROM players'))
+  const kept = JSON.stringify(
+    ['players', 'seals', 'profiles'].map((name) => sql.all('SELECT * FROM ' + name)),
+  )
   expect(kept).not.toMatch(/x\.test|Prawdziwe|klucz/)
+  // Zostaje skrót, po którym poznajemy tę samą osobę.
+  expect(sql.all("SELECT hash FROM seals WHERE kind = 'mail'")).toHaveLength(4)
   expect(kept).toContain('1370286722000')
   // Sekret aplikacji idzie tylko do wymiany kodu.
   for (const { url, body } of asked) expect(!!body.client_secret).toBe(/token$/.test(url))
@@ -162,8 +167,86 @@ test('usunięcie konta czyści ciasteczko, a powrót tym samym kontem czeka do n
   const ada = visitor()
   await ada.enter('discord')
   expect(await ada.json('/api/konto/', 'DELETE')).toEqual({ ok: true })
-  expect(ada.jar.size).toBe(0)
+  // Zostaje tylko znak urządzenia, żeby nikt nie zaczął od nowa przez inną platformę.
+  expect([...ada.jar.keys()]).toEqual(['__Host-kto'])
   expect((await visitor().enter('discord')).back).toBe('/?logowanie=usuniete&przez=discord#cfd-gra')
+  expect((await ada.enter('twitch')).back).toBe('/?logowanie=usuniete&przez=twitch#cfd-gra')
+})
+
+test('jedna osoba ma jedno konto: ten sam e-mail na innej platformie nie zakłada drugiego', async () => {
+  const { visitor, people, sql } = server()
+  const ada = visitor()
+  await ada.enter('discord')
+  await ada.json('/api/konto/warunki', 'POST', { rules: RULES })
+  // Telefon nie zna komputera, więc rozstrzyga adres. Inny zapis tej samej skrzynki niczego nie zmienia.
+  const [bob] = (people['https://api.twitch.tv/helix/users'] as { data: object[] }).data
+  people['https://api.twitch.tv/helix/users'] = { data: [{ ...bob, email: 'A+twitch@X.test' }] }
+  const phone = visitor()
+  expect((await phone.enter('twitch')).back).toBe('/?logowanie=masz&przez=twitch&konto=discord#cfd-gra')
+  expect((await phone.json('/api/konto/')).ja).toBeNull()
+  expect(sql.all('SELECT id FROM players')).toHaveLength(1)
+  // Ta sama platforma dalej wpuszcza, także z nowego urządzenia.
+  expect((await phone.enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
+  expect(sql.all('SELECT id FROM players')).toHaveLength(1)
+})
+
+test('na urządzeniu, na którym ktoś już gra, nie da się założyć drugiego konta, chyba że organizator pozwoli', async () => {
+  const { visitor, sql } = server(),
+    desk = visitor()
+  await desk.enter('discord')
+  const { ja } = await desk.json('/api/konto/warunki', 'POST', { rules: RULES })
+  await desk.json('/api/konto/wyjscie', 'POST', {})
+  expect((await desk.enter('kick')).back).toBe('/?logowanie=masz&przez=kick&konto=discord#cfd-gra')
+  const chief = { Authorization: 'Bearer haslo' }
+  expect((await desk.call('/api/nadzor/wspolny/' + ja.id, 'POST', undefined, chief)).status).toBe(200)
+  expect((await desk.enter('kick')).back).toBe('/?logowanie=ok&przez=kick#cfd-gra')
+  expect(sql.all('SELECT id FROM players')).toHaveLength(2)
+})
+
+test('konto bez przyjętych warunków ustępuje temu, którym ktoś naprawdę chce grać', async () => {
+  const { visitor, sql } = server(),
+    desk = visitor()
+  await desk.enter('youtube')
+  expect((await desk.enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
+  expect(sql.all('SELECT platform FROM players')).toEqual([{ platform: 'Discord' }])
+})
+
+test('bez potwierdzonego adresu nie ma nowego konta, a dawne konta wchodzą dalej', async () => {
+  const { visitor, people } = server(),
+    me = 'https://discord.com/api/users/@me'
+  people[me] = { ...people[me], verified: false }
+  expect((await visitor().enter('discord')).back).toBe('/?logowanie=mail&przez=discord#cfd-gra')
+  people[me] = { ...people[me], verified: true }
+  await visitor().enter('discord')
+  people[me] = { ...people[me], verified: false }
+  expect((await visitor().enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
+})
+
+test('organizator widzi konta z tym samym adresem albo łączem', async () => {
+  const w = world(),
+    enter = (nick: string, mail: string, net: string) =>
+      w.arena.enter({ platform: 'Kick', subject: nick, nick }, 'n' + nick, { mail, net })
+  enter('Ada', 'm1', 's1')
+  enter('Bob', 'm2', 's1')
+  enter('Cyd', 'm3', 's3')
+  expect(w.arena.review().podobne).toEqual([{ a: 1, b: 2, nickA: 'Ada', nickB: 'Bob', po: 'siec' }])
+  // Po miesiącu skrót łącza znika.
+  await w.run(0)
+  w.wait(31 * 1440 * MINUTE)
+  await w.arena.tick()
+  expect(w.arena.review().podobne).toEqual([])
+  expect(w.sql.all("SELECT 1 FROM seals WHERE kind = 'mail'")).toHaveLength(3)
+})
+
+test('skrzynka i łącze mają jeden zapis', () => {
+  for (const same of ['Jan.Kowal@gmail.com', 'jankowal+cfd@googlemail.com', ' j.a.n.kowal@GMAIL.com '])
+    expect(mailbox(same)).toBe('jankowal@gmail.com')
+  expect(mailbox('jan.kowal+x@wp.test')).toBe('jan.kowal@wp.test')
+  expect([mailbox(undefined), mailbox('brak')]).toEqual([undefined, undefined])
+  expect(netOf('83.12.0.7')).toBe('83.12.0.7')
+  expect(netOf('2A02:a31b:0:7::1')).toBe(netOf('2a02:a31b:0:7:aaaa:bbbb:cccc:dddd'))
+  expect(netOf('2a02::1')).toBe('2a02:0:0:0')
+  expect(netOf(null)).toBeUndefined()
 })
 
 test('obca strona, za duże i zepsute zapytania odpadają', async () => {
