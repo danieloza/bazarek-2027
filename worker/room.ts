@@ -336,7 +336,7 @@ export class Room {
       return news()
     }
     // Moderator nie rusza innych moderatorów. Może to właściciel czatu i organizator.
-    if (this.rank(who.id) >= rank || (rank < 2 && this.rank(who.id))) return { powod: 'nie-wolno' }
+    if (this.rank(who.id) >= rank) return { powod: 'nie-wolno' }
     if (what === 'odban' || what === 'glos') {
       const [gone] = this.sql.all('DELETE FROM blocks WHERE player = ? RETURNING player', who.id)
       return gone ? news() : { powod: 'bez-zmian' }
