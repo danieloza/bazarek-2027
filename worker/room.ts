@@ -268,7 +268,9 @@ export class Room {
     this.sql.all('DELETE FROM blocks WHERE until < ?', now)
     this.sql.all('DELETE FROM letters WHERE t < ?', now - POST_LIMITS.age)
     this.sql.all('DELETE FROM complaints WHERE t < ?', now - POST_LIMITS.age)
-    this.sql.all('DELETE FROM faces WHERE player NOT IN (SELECT a FROM letters UNION SELECT b FROM letters)')
+    this.sql.all(
+      'DELETE FROM faces WHERE player NOT IN (SELECT a FROM letters UNION SELECT b FROM letters UNION SELECT other FROM walls)',
+    )
   }
 
   // --- Porządek ---
@@ -491,7 +493,7 @@ export class Room {
           unread,
         })),
       zamkniete: !!closed,
-      mury: walls,
+      mury: walls.map(this.face),
     }
   }
   // Jedna rozmowa. Otwarcie oznacza ją jako przeczytaną, także w innych oknach gracza.
@@ -512,12 +514,14 @@ export class Room {
         .map(this.letterOf),
     }
   }
-  // Blokada osoby albo, przy 0, wszystkich.
-  wall(player: number, other: number, on: boolean) {
+  // Blokada osoby albo, przy 0, wszystkich. Nick zostaje, żeby było widać, kogo można odblokować.
+  wall(player: number, other: number, on: boolean, face?: Face) {
     if (player === other) return
     if (!on) return void this.sql.all('DELETE FROM walls WHERE player = ? AND other = ?', player, other)
     const [{ n }] = this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM walls WHERE player = ?', player)
-    if (n < 500) this.sql.all('INSERT OR IGNORE INTO walls VALUES (?, ?)', player, other)
+    if (n >= 500) return
+    this.sql.all('INSERT OR IGNORE INTO walls VALUES (?, ?)', player, other)
+    if (face) this.sql.all('INSERT OR REPLACE INTO faces VALUES (?, ?, ?)', other, face.nick, face.platform)
   }
   // Zgłosić można tylko wiadomość, którą się dostało. Organizator widzi jej kopię, reszty rozmowy nie.
   complain(player: number, id: number) {

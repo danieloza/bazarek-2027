@@ -11,7 +11,7 @@ test('logowanie przez platformę prowadzi do gry, a rachunek leży na serwerze',
   const at = await stand()
   await enter(page, at)
   await expect(title(page)).toHaveText('Warunki gry')
-  await expect(page.getByText(/^Rachunek prowadzi serwer gry/)).toBeVisible()
+  await expect(page.getByText(/^Mam jedno konto, a rachunek prowadzi serwer gry/)).toBeVisible()
   // Adres po powrocie nie nosi śladu logowania.
   expect(page.url()).toBe(at.home + '#cfd-gra')
   await page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
@@ -278,7 +278,8 @@ test('z nowym miesiącem serwer zakłada nowy rachunek, a poprzedni ranking zost
   await expect(ranking(page)).toContainText('Rywal')
   await chip('Grudzień 2026').click()
   await months.getByRole('button', { name: /^Styczeń/ }).click()
-  await expect(ranking(page)).not.toContainText('Rywal')
+  // „Rywale z rynku” to punkty odniesienia, a nie ten gracz.
+  await expect(ranking(page)).not.toContainText(/Rywal(?!e z rynku)/)
 })
 
 test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przeglądarce', async ({
@@ -295,6 +296,11 @@ test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przegl
     'numer Twojego konta i nick',
     'Twój nick, platforma, przez którą się logujesz',
     'Nie zapisujemy adresów IP',
+    'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go',
+    'Prywatne wiadomości: tylko Ty i druga osoba',
+    'Prywatne wiadomości znikają po 30 dniach',
+    'trzech własnych plików cookie',
+    'BetterTTV',
     'Cloudflare',
     'art. 6 ust. 1 lit. b RODO',
     'przez 30 dni',
@@ -302,10 +308,10 @@ test('regulamin i polityka prywatności mówią o serwerze, a nie o samej przegl
   ])
     await expect(text).toContainText(fact)
   await expect(text.getByText(/^Tylko Ty i my/)).not.toContainText('platforma')
-  // Ciasteczka są dokładnie te, o których mówi tekst.
+  // Ciasteczka są dokładnie te, o których mówi tekst. Trzecie żyje tylko w czasie logowania.
   await start(page, at)
   const cookies = await page.context().cookies()
-  expect(cookies.map(({ name }) => name)).toEqual(['gra'])
+  expect(cookies.map(({ name }) => name).sort()).toEqual(['gra', 'kto'])
   await page.goto(at.home + '#regulamin')
   await expect(title(page)).toHaveText('Regulamin')
   await expect(page.getByRole('heading', { name: 'Uczciwa gra' })).toBeVisible()

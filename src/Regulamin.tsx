@@ -14,7 +14,7 @@ const mail = 'danielusz.99@gmail.com'
 const write = <a href={'mailto:' + mail}>{mail}</a>
 // Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
 // wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
-const DATE = '28 grudnia 2026'
+const DATE = '29 grudnia 2026'
 type Section = [title: string, points: ReactNode[]]
 const rules: Section[] = [
   [
@@ -37,7 +37,11 @@ const rules: Section[] = [
       ...(live
         ? [
             'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez Discord, Twitch, Kick albo YouTube, na stronie tej platformy.',
-            'Jedna osoba gra w rankingu jednym kontem.',
+            <>
+              Jedna osoba ma jedno konto. Program nie założy drugiego na ten sam adres e-mail ani na tym samym
+              urządzeniu, także przez inną platformę. Gracie w domu na jednym komputerze? Napisz na {write}, a
+              odblokujemy konto drugiej osobie.
+            </>,
             'Nick widzą wszyscy. Nie może obrażać, udawać kogoś innego ani zdradzać czyichś danych.',
             'Konto usuniesz w swoim panelu, kiedy zechcesz. Ta sama platforma wpuści Cię znowu od następnej rundy, żeby nikt nie zaczynał po stracie z czystym rachunkiem.',
           ]
@@ -93,12 +97,20 @@ const rules: Section[] = [
           [
             'Na wspólnym czacie piszą zalogowani gracze, którzy przyjęli warunki gry. Czyta go każdy, także bez konta. Za swoje wpisy odpowiadasz Ty.',
             'Nie wolno obrażać, grozić, szczuć na innych, podawać cudzych danych, wysyłać linków i reklam ani namawiać do transakcji za prawdziwe pieniądze.',
-            'Program odrzuca linki, najgorsze wyzwiska i wpisy wysyłane za szybko. Wpis, który zgłosi trzech graczy, znika od razu, a my możemy go przywrócić.',
-            'Moderator może schować wpis i wyciszyć jego autora na godzinę. Kto łamie zasady dalej, traci głos na dłużej.',
+            'Program odrzuca linki, skrajne wulgaryzmy, najgorsze wyzwiska i wpisy wysyłane za szybko. Wpis, który zgłosi trzech graczy, znika od razu, a my możemy go przywrócić.',
+            'Moderator może schować wpis, wyciszyć gracza najwyżej na 14 dni albo dać mu bana, który trwa, dopóki ktoś go nie cofnie. Znikają wtedy też wpisy tej osoby. Każde takie polecenie widać na czacie. Gry blokada nie dotyczy.',
             <>
-              Nie zgadzasz się ze schowaniem wpisu albo wyciszeniem? Napisz na {write}. Sprawdzi to człowiek i
-              odpowie w ciągu 14 dni. Pod ten sam adres zgłosisz też wpis, który łamie prawo.
+              Nie zgadzasz się ze schowaniem wpisu, wyciszeniem albo banem? Napisz na {write}. Sprawdzi to
+              człowiek i odpowie w ciągu 14 dni. Pod ten sam adres zgłosisz też wpis, który łamie prawo.
             </>,
+          ],
+        ],
+        [
+          'Prywatne wiadomości',
+          [
+            'Zalogowani gracze mogą pisać do siebie prywatnie. Obowiązują te same zasady i ten sam filtr co na czacie, a kto ma bana albo wyciszenie, ten prywatnie też nie napisze.',
+            'Każdą osobę możesz zablokować, a skrzynkę zamknąć dla wszystkich.',
+            'Zgłoszoną wiadomość czyta organizator, bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.',
           ],
         ],
       ] satisfies Section[])
@@ -177,18 +189,20 @@ const privacyText: Section[] = [
     'Co zapisujemy',
     [
       'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
-      'Hasła nie widzimy, bo wpisujesz je na stronie platformy. Kick dołącza do odpowiedzi adres e-mail, a Google imię i zdjęcie. Nie korzystamy z nich i ich nie zapisujemy.',
+      'Hasła nie widzimy, bo wpisujesz je na stronie platformy.',
+      'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go i nic na niego nie wysyłamy. Zostaje sam skrót, z którego nie da się odczytać adresu. Po nim poznajemy, że ta sama osoba zakłada drugie konto.',
       'Z gry: polecenia, pozycje, zlecenia, ruchy i wynik, a do tego dzień pierwszego i ostatniego wejścia.',
-      'Z czatu: Twoje wpisy z godziną i to, na który wpis odpowiadasz, wpisy, które zgłaszasz, i to, czy konto jest wyciszone.',
-      'Nie zapisujemy adresów IP, nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
+      'Z czatu: Twoje wpisy z godziną i to, na który wpis odpowiadasz, wpisy, które zgłaszasz, i to, czy konto ma bana albo wyciszenie.',
+      'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana i kogo blokujesz.',
+      'Nie zapisujemy adresów IP. Przy logowaniu zostaje na 30 dni skrót adresu, który podpowiada nam, że kilka kont gra z jednego łącza. Nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
     ],
   ],
   [
     'Po co',
     [
       'Żeby prowadzić Twoje konto, rachunek i ranking, czyli grę, na którą zgadzasz się w regulaminie. Podstawą jest umowa (art. 6 ust. 1 lit. b RODO).',
-      'Żeby ranking był uczciwy: szukamy kilku kont jednej osoby i umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).',
-      'Żeby na czacie dało się rozmawiać: chowamy wpisy i wyciszamy konta, które łamią zasady. Podstawą też jest nasz uzasadniony interes.',
+      'Żeby ranking był uczciwy: jedna osoba ma jedno konto, a my szukamy umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).',
+      'Żeby na czacie dało się rozmawiać: chowamy wpisy, wyciszamy i banujemy konta, które łamią zasady. Podstawą też jest nasz uzasadniony interes.',
       'Podajesz dane dobrowolnie. Bez nich zagrasz tylko bez konta, a wtedy rachunek nie opuszcza przeglądarki.',
     ],
   ],
@@ -197,6 +211,8 @@ const privacyText: Section[] = [
     [
       'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
       'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
+      'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.',
+      'Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my.',
       'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.',
     ],
   ],
@@ -205,7 +221,7 @@ const privacyText: Section[] = [
     [
       'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy i czat działają i zapisują się w Unii Europejskiej.',
       'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
-      'Obrazki emotek na czacie przeglądarka pobiera z Twitcha i Kicka. O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kontraktów z Hyperliquid Twoja przeglądarka pobiera też bezpośrednio z Hyperliquid. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
+      'Obrazki emotek na czacie przeglądarka pobiera z Twitcha, Kicka i BetterTTV. O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kontraktów z Hyperliquid Twoja przeglądarka pobiera też bezpośrednio z Hyperliquid. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
     ],
   ],
   [
@@ -213,14 +229,15 @@ const privacyText: Section[] = [
     [
       'Dopóki masz konto. Konto, na które nikt nie wchodził przez rok, usuwa się samo.',
       'Wpisy na czacie znikają najpóźniej po 7 dniach. Trzymamy też tylko 200 ostatnich, więc zwykle znikają szybciej. Wpis, który usuniesz, inni przestają widzieć od razu, a z bazy znika w tym samym terminie.',
-      'Po usunięciu konta dane znikają od razu, także z dawnych rankingów i z czatu. Do końca miesiąca zostaje tylko skrót numeru konta, po którym poznamy, że ktoś próbuje wrócić w tej samej rundzie.',
+      'Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich.',
+      'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numeru konta i adresu e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.',
       'Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.',
     ],
   ],
   [
     'Pliki cookie i pamięć przeglądarki',
     [
-      'Używamy dwóch własnych plików cookie i oba są potrzebne do logowania. Jeden pamięta przez 30 dni, że to Ty, a drugi żyje 10 minut i pilnuje, żeby nikt nie podszył się pod Twoje logowanie.',
+      'Używamy trzech własnych plików cookie. Jeden pamięta przez 30 dni, że to Ty. Drugi żyje 10 minut i pilnuje, żeby nikt nie podszył się pod Twoje logowanie. Trzeci pamięta przez rok, które konto gra na tym urządzeniu, i pilnuje, żeby nie powstało obok niego następne.',
       'W pamięci przeglądarki zostają skład, alarmy, notatki, rysunki, powiadomienia, ustawienia i rachunek z gry bez konta. Nie wysyłamy ich nigdzie. Skasujesz je razem z danymi tej strony.',
     ],
   ],
@@ -236,7 +253,7 @@ const privacyText: Section[] = [
       <>
         Jeśli uznasz, że łamiemy prawo, możesz złożyć skargę do {out('https://uodo.gov.pl/', 'Prezesa UODO')}.
       </>,
-      'O ukryciu gracza w rankingu i o wyciszeniu na czacie decyduje człowiek. Automat najwyżej odrzuci albo schowa pojedynczy wpis, a Ty możesz poprosić, żeby sprawdził go człowiek.',
+      'O ukryciu gracza w rankingu, o banie i o wyciszeniu na czacie decyduje człowiek. Automat najwyżej odrzuci albo schowa pojedynczy wpis i odmówi założenia drugiego konta. Możesz poprosić, żeby sprawdził to człowiek.',
     ],
   ],
 ]

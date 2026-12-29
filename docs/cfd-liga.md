@@ -39,11 +39,12 @@ Od 28 grudnia 2026 w grze jest 20 par walut zamiast dwóch. Na wspólnej liście
 
 Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak i funkcja rynkowa. W sumie jest 39 akcji GPW, 52 amerykańskich, 19 indeksów giełdowych, 4 kontrakty na indeksy i 11 kontraktów na surowce. Do tego dochodzi 20 par walutowych i 243 kryptowaluty.
 
-- Kontrakty XYZ mają własne identyfikatory i ceny. To kontrakty perpetual na Hyperliquid. W trakcie gry strumień ofert aktualizuje ich kurs środkowy co sekundę, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny używa świec z transakcji.
+- **Surowce i US100 na żywo** (Daniel, 29 grudnia 2026). Złoto, srebro, ropa i reszta surowców to kontrakty perpetual z Hyperliquid bez opóźnienia. Dawne XAU, XAG i OIL z CME (10 minut opóźnienia) są wycofane (`old` w `src/cfd/market.ts`): nowej pozycji nie da się otworzyć, a stare grają do zamknięcia. Nazwy są bez „XYZ”: Złoto, US100, US500.
+- **GPW i Xetra dalej 15 minut.** Kursy na żywo z GPW wymagają płatnej licencji, a darmowego kontraktu na DAX ani WIG20 nie ma na żadnej z sieci, które sprawdziliśmy. Przewagi z tego nie ma: polecenie czeka na pierwszy kurs, który powstał po kliknięciu.
+- Kontrakty z Hyperliquid mają własne identyfikatory i ceny. W trakcie gry strumień ofert aktualizuje ich kurs środkowy co sekundę, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny używa świec z transakcji.
 - **Kontrakty wchodzą od ręki**, tak jak krypto (`instant` w `src/cfd/hours.ts`). W chwili polecenia serwer pyta funkcję o `?now=HLGOLD`: ostatnie dwie godziny minuta po minucie i środek ofert z tej sekundy. Pozycja otwiera się po gorszym z dwóch kursów, a gdy ostatnia transakcja za bardzo odstaje od ofert, serwer odmawia. To ważne, bo źródło uzupełnia minuty bez transakcji starą ceną, a na palladzie transakcja jest średnio w co dziesiątej minucie. Przy czekaniu na „pierwszą świecę po kliknięciu” dałoby się więc kupić po kursie, który już minął.
 - **Spready z pomiaru** (`spreads` w `api/instruments.json`). 28 grudnia 2026 każdy instrument przeszedł próbę na pięciu dniach minutowych: miara Rolla i bot, który kupuje na dołku ostatnich pięciu minut i sprzedaje na szczycie. Tam, gdzie bot zarabiał na samym odbijaniu kursu (głównie mniejsze spółki z GPW), spread jest szerszy: od 0,1% do 0,6%. Pilnuje tego test „spread nigdzie nie jest węższy niż szum kursu na giełdzie”.
 - **Ile pytamy źródła.** Pełny katalog idzie ośmioma paczkami i każda ma własne tempo: waluty i najchętniej oglądane instrumenty z Nowego Jorku co 8 sekund, dalsze spółki z USA co 15, kursy i tak opóźnione co 30, a gdy cały rynek z paczki śpi, co minutę. Bez tego Yahoo dostawałoby ponad trzy tysiące pytań na godzinę i mogłoby odciąć kursy wszystkim.
-- Dotychczasowe XAU, XAG i OIL zostają na CME z opóźnieniem 10 minut. Przy wdrożeniu najpierw sprawdzić rozszerzoną odpowiedź na Vercelu. Cloudflare przełączyć w przerwie sesji CME po rozliczeniu kolejki ze starym opóźnieniem 30 minut, żeby nie pominąć ruchu w trakcie zmiany. Sprawdzić stan otwartych pozycji i zleceń.
 - Wykresy minutowe EUR/USD, GBP/USD, AUD/USD i NZD/USD łączą pojedynczą próbkę z zamknięciem poprzedniej minuty, o ile nie ma przerwy. Rozliczenia dostają oryginalne próbki.
 - Link do profilu zewnętrznego gracz włącza lub wyłącza w panelu. Twitch, Kick i Discord korzystają z identyfikatora platformy. Dla YouTube gracz podaje nazwę kanału. Emotki pozostają tekstem w historii czatu.
 
@@ -73,12 +74,20 @@ Jeden wspólny pokój w stylu Twitcha i Kicka. Otwiera go przycisk „Czat” na
 
 Okno ma układ czatu z Twitcha (decyzja Daniela z 28 grudnia 2026), w naszych kolorach:
 
-- **Nagłówek:** chowanie po lewej, nazwa na środku, liczba osób po prawej.
+- **Nagłówek:** chowanie po lewej, nazwa na środku, liczba osób i koperta prywatnych wiadomości po prawej.
+- **Tytuł:** „Stream Chat”, tak jak na Twitchu (Daniel, 29 grudnia 2026).
 - **Pasek rundy:** kto prowadzi, miejsce gracza albo jego droga do rankingu. Strzałki przewijają, a kliknięcie otwiera kartę gracza.
 - **Przypięte:** wpis przypięty przez moderatora, a bez niego zasady czatu. Kliknięcie rozwija całość.
 - **Wpisy:** godzina, znaczki (moderator, miejsce 1–3 w rankingu, platforma), kolorowy nick z dwukropkiem i treść. Kreska „Nowe” stoi przed pierwszym wpisem, którego gracz jeszcze nie widział.
 - **Odpowiedzi:** z menu po kliknięciu nicka albo strzałką po najechaniu na wpis. Odpowiedź ma nad sobą jeden wiersz cytatu, a kliknięcie cytatu prowadzi do wpisu. Cytat bierze się z tamtego wpisu, więc znika razem z nim.
-- **Dół:** pole z emotkami, tryb wolny, ustawienia (godziny, większe litery) i przycisk „Czat”.
+- **Dół:** pole z emotkami (emoji, Twitch, Kick, BetterTTV), tryb wolny, ustawienia (godziny, większe litery) i przycisk „Czat”.
+- **Komendy** (`src/cfd/commands.ts`): `/w`, `/me`, a dla moderatora `/timeout`, `/untimeout`, `/ban`, `/unban`, `/slow`, `/slowoff`, `/clear`. Właściciel czatu ma jeszcze `/mod` i `/unmod`. Po ukośniku pokazuje się lista, a po małpie nicki.
+
+**Moderacja jak na Twitchu i Kicku** (Daniel, 29 grudnia 2026). Role to gracz, moderator i właściciel czatu. Moderator wycisza na czas (do 14 dni), banuje do odwołania i cofa jedno i drugie: z karty gracza, ikonami po najechaniu na wpis, komendą, z wiersza na czacie albo z listy „Zablokowani” w ustawieniach. Nie rusza innych moderatorów, właściciel rusza każdego i sam mianuje moderatorów. Każde polecenie widzą wszyscy jako osobny wiersz, a zablokowany zamiast pola widzi powód i odliczanie. Ban obejmuje też prywatne wiadomości, ale nie grę, i przechodzi na nowe konto tej samej osoby (skróty zostają na rok).
+
+**Emotki BetterTTV** to globalna lista z publicznego API i trzynaście najpopularniejszych wspólnych (`src/cfd/emotes.ts`), każda obejrzana na arkuszu. Wyszukiwarka wspólnych emotek w ich API odpowiada 403 bez klucza, więc następne trzeba dopisywać po numerze. Na liście nie ma `TwaT` ani znaczników przekształceń (`w!`, `h!`).
+
+**Prywatne wiadomości** (`src/cfd/Private.tsx`, `mail.ts`, tabela `letters`) stoją w tym samym oknie, pod kopertą. Rozmowę zaczyna się z karty gracza, komendą `/w nick tekst` albo wpisując nick. Zgłoszona wiadomość trafia do `npm run serwer czat`, reszty rozmowy nikt poza dwojgiem graczy nie widzi.
 
 Na komputerze powiadomienia o pozycjach stają obok otwartego czatu, żeby nie zasłaniać pola.
 
@@ -88,9 +97,10 @@ Czyta każdy, także gość. Piszą zalogowani gracze, którzy przyjęli warunki
 | --- | --- |
 | Przerwa między wpisami | 3 sekundy, najwyżej 12 wpisów na minutę |
 | Długość wpisu | 300 znaków |
-| Linki i najgorsze wyzwiska | odrzucane, także pisane na okrętkę (`worker/words.ts`) |
+| Linki, najgorsze wyzwiska i skrajne wulgaryzmy | odrzucane także z cyframi, spacjami i przeciąganymi literami (`worker/words.ts`), w nickach też; lżejsze słowa zostają. Filtr przeszedł próbę na 50 000 najczęstszych słów polskich i angielskich |
 | Zgłoszenia | trzy od różnych graczy chowają wpis, poza wpisem moderatora |
-| Moderator | chowa wpis, wycisza autora na godzinę (nie rusza innych moderatorów), przypina i odpina wpis |
+| Moderator | chowa i przypina wpis, wycisza, banuje, cofa blokady, ustawia tryb wolny (do 2 minut), czyści czat |
+| Prywatne wiadomości | przerwa 1,5 s, 15 na minutę, 200 na dobę, 10 rozmów dziennie z osobami, które nie odpisały; 200 ostatnich z rozmowy, 30 dni; 5000 na dobę na serwer |
 | Jak długo zostają wpisy | 200 ostatnich i najwyżej 7 dni; przypięty nie wypada z powodu liczby, ale siedmiu dni też nie przekracza |
 | Limit dobowy pokoju | 5000 wpisów |
 
@@ -102,6 +112,7 @@ Moderowanie z komputera Daniela:
 
 - `npm run serwer czat` pokazuje wpisy z numerami, zgłoszenia, wyciszonych i moderatorów.
 - `npm run serwer schowaj 345` i `przywroc 345` dotyczą jednego wpisu.
+- `npm run serwer wlasciciel 12` robi z gracza właściciela czatu. Ban to `ban 12`, a jego cofnięcie `odban 12`.
 - `npm run serwer cisza 12 7` odbiera graczowi głos na 7 dni (bez liczby na dobę), a `glos 12` go oddaje.
 - `npm run serwer moderator 12` mianuje moderatora, a `gracz 12` go odwołuje.
 - `npm run serwer ukryj 12` zdejmuje gracza z rankingu i chowa wszystkie jego wpisy.
@@ -121,6 +132,8 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | `POST /api/cfd/ruch` | polecenie: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście, sprawdź cenę |
 | `GET /api/cfd/ranking?runda=`, `GET /api/cfd/gracz/:id` | ranking wybranej rundy i karta gracza, bez logowania |
 | `GET /api/czat/` | łącze WebSocket czatu: ostatnie wpisy, nowe wpisy i liczba osób |
+| `POST /api/czat/moderacja`, `GET /api/czat/blokady` | polecenia moderatora po numerze albo nicku i lista zablokowanych |
+| `GET /api/czat/listy`, `listy/:id`, `POST /api/czat/list`, `mur`, `skarga` | prywatne rozmowy, nowa wiadomość, zablokowanie osoby albo całej skrzynki, zgłoszenie |
 | `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis (`na` to numer wpisu, na który odpowiada), zgłoszenie, schowanie, przypięcie wpisu albo wyciszenie autora |
 | `GET /api/market-prices`, `GET /api/skin-prices` | kursy z funkcji na Vercelu, bez danych gracza |
 | `/api/nadzor/…` | przegląd czołówki i czatu, ukrywanie graczy i wpisów, tylko z hasłem |
@@ -137,12 +150,12 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | --- | --- |
 | Zmiana rachunku w przeglądarce | rachunek prowadzi serwer, przeglądarka wysyła tylko polecenia |
 | Podanie własnej ceny albo godziny | cenę i czas bierze serwer |
-| Znajomość kursu przed grą (GPW i Xetra 15 minut, kontrakty CME 10 minut) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
+| Znajomość kursu przed grą (GPW i Xetra 15 minut) | gdy kurs ma ponad minutę, polecenie czeka na pierwszy kurs, który powstał po kliknięciu |
 | Granie na stojącym kursie rzadko handlowanej monety albo kontraktu | kupno i sprzedaż po gorszym z dwóch kursów: ostatniej transakcji i środka ofert z giełdy; przy dużej różnicy serwer odmawia otwarcia (`fairPrice` w `worker/steps.ts`) |
 | Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`, `spreads` w `api/instruments.json`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
 | Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |
 | Granie vabank do skutku | wynik liczony od pieniędzy ze wszystkich podejść |
-| Kilka kont | jedno konto na numer z platformy, oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
+| Kilka kont | **jedna osoba, jedno konto** (Daniel, 29 grudnia 2026): drugiego nie założy ten sam potwierdzony adres e-mail (Discord, Twitch, Google) ani to samo urządzenie (ciasteczko `__Host-kto`), a okno logowania pokazuje platformę, przez którą ta osoba już gra. Serwer trzyma same skróty HMAC (tabela `seals`). Kick nie mówi, czy adres jest potwierdzony, więc jego adres i wspólne łącze są tylko podpowiedzią w `npm run serwer przeglad`. Rodzeństwo na jednym komputerze odblokowuje `npm run serwer wspolny 12`. Do tego oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
 | Usunięcie konta i powrót z czystym rachunkiem | do końca rundy zostaje sam skrót numeru konta |
 | Automaty | limit poleceń na minutę dla konta |
 | Obce strony wysyłające polecenia | sprawdzanie `Origin`, ciasteczko `HttpOnly`, `Secure`, `SameSite=Lax` |
@@ -160,7 +173,7 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
 
-Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Od 28 grudnia 2026 warunki mają wersję 5 (doszedł czat), więc każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Od 29 grudnia 2026 warunki mają wersję 6 (jedno konto, bany i prywatne wiadomości), więc każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
 
 ## Co robi Daniel
 
@@ -173,7 +186,7 @@ Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie po
    - Discord: [discord.com/developers/applications](https://discord.com/developers/applications), strona OAuth2.
    - Twitch: [dev.twitch.tv/console](https://dev.twitch.tv/console), typ **Confidential**. Wymaga włączonego 2FA.
    - Kick: [kick.com/settings/developer](https://kick.com/settings/developer), zakres `user:read`. Wymaga włączonego 2FA.
-   - YouTube: [Google Cloud Console](https://console.cloud.google.com/auth/clients), klient typu Web application, zakresy `openid` i `profile`.
+   - YouTube: [Google Cloud Console](https://console.cloud.google.com/auth/clients), klient typu Web application, zakresy `openid` i `email`.
 5. Dla każdej platformy uruchamia `npm run serwer klucze discord` (albo `twitch`, `kick`, `youtube`). Program pyta o oba klucze i wysyła je prosto na serwer.
 
 Kursy Yahoo podaje funkcja na Vercelu, więc strona na Vercelu musi zostać włączona.

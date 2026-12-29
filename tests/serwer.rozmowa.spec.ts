@@ -4,7 +4,7 @@ import { enter, expect, start, test } from './serwer.strona'
 
 const phone = (page: Page) => page.viewportSize()!.width < 1140
 const knob = (page: Page) => page.locator('.desk-top').getByRole('button', { name: /^Czat/ })
-const chat = (page: Page) => page.getByRole('complementary', { name: 'Czat' })
+const chat = (page: Page) => page.getByRole('complementary', { name: 'Stream Chat' })
 const log = (page: Page) => chat(page).getByRole('log')
 const lines = (page: Page) => log(page).getByRole('listitem')
 const field = (page: Page) => chat(page).getByRole('textbox', { name: 'Napisz na czacie' })
@@ -167,7 +167,7 @@ test('tryb wolny odlicza, a odrzucony wpis zostaje w polu z powodem', async ({ p
   await at.pass(page, 4000)
   await field(page).fill('halo?')
   await send.click()
-  await expect(chat(page).getByRole('alert')).toHaveText('Serwer nie odpowiada. Wpis czeka w polu.')
+  await expect(chat(page).getByRole('alert')).toHaveText('Serwer nie odpowiada. Tekst czeka w polu.')
   await expect(field(page)).toHaveValue('halo?')
 })
 
@@ -215,7 +215,7 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   const menu = page.getByRole('dialog', { name: 'Wpis: Rywal' })
   const nick = lines(page).getByRole('button', { name: 'Rywal' })
   await nick.click()
-  await expect(menu.getByRole('button')).toHaveText(['Odpowiedz', 'Zgłoś wpis'])
+  await expect(menu.getByRole('button')).toHaveText(['Odpowiedz', 'Napisz prywatnie', 'Zgłoś wpis'])
   await menu.getByRole('button', { name: 'Odpowiedz' }).click()
   await expect(chat(page).locator('.chat-goal')).toContainText('@Rywalbrzydki wpis')
   await expect(field(page)).toBeFocused()
@@ -231,11 +231,8 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   if (phone(page)) await open(page)
   await nick.click()
   await expect(menu.getByRole('button')).toHaveText([
-    'Odpowiedz',
-    'Zgłoś wpis',
-    'Ukryj wpis',
-    'Przypnij',
-    'Wycisz na godzinę',
+    ...['1 min', '10 min', '1 h', '24 h', '7 dni'],
+    ...['Odpowiedz', 'Napisz prywatnie', 'Zgłoś wpis', 'Ukryj wpis', 'Przypnij', 'Zbanuj'],
   ])
   await menu.getByRole('button', { name: 'Ukryj wpis' }).click()
   await expect(lines(page)).toHaveCount(0)
@@ -460,7 +457,7 @@ test('litery w przycisku konta nie są ucięte od dołu', async ({ page, stand }
   expect(spare).toBeGreaterThan(1.3)
 })
 
-test('emotki Twitch i Kick, tekst i link w wizytówce gracza', async ({ page, stand }) => {
+test('emotki Twitch, Kick i BetterTTV, tekst i link w wizytówce gracza', async ({ page, stand }) => {
   const at = await stand()
   await start(page, at)
   await page.goto(at.home + '#panel')
@@ -476,15 +473,16 @@ test('emotki Twitch i Kick, tekst i link w wizytówce gracza', async ({ page, st
   for (const [set, word] of [
     ['Twitch', 'Kappa'],
     ['Kick', 'KEKW'],
+    ['BTTV', ':tf:'],
   ]) {
     await chat(page).getByRole('button', { name: set, exact: true }).click()
     await chat(page).getByRole('button', { name: word, exact: true }).click()
   }
-  await expect(field(page)).toHaveValue('Kappa KEKW ')
+  await expect(field(page)).toHaveValue('Kappa KEKW :tf: ')
   await field(page).press('Enter')
   const line = lines(page).last()
-  await expect(line.locator('img.stream-emote')).toHaveCount(2)
-  expect(at.room.start().posts.at(-1)?.text).toBe('Kappa KEKW')
+  await expect(line.locator('img.stream-emote')).toHaveCount(3)
+  expect(at.room.start().posts.at(-1)?.text).toBe('Kappa KEKW :tf:')
   await line.locator('.chat-nick').click()
   const link = page.getByRole('dialog', { name: 'Wpis: ada' }).getByRole('link')
   await expect(link).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
@@ -493,6 +491,13 @@ test('emotki Twitch i Kick, tekst i link w wizytówce gracza', async ({ page, st
   await expect(card.getByRole('link')).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
   await card.getByRole('button', { name: 'Zamknij', exact: true }).click()
   if (!(await chat(page).isVisible())) await open(page)
-  at.write('Testowy', '@Kappa antyKappa cmonBruh!')
+  at.write('Testowy', '@Kappa antyKappa cmonBruh! XD: tf monkaSs')
+  await expect(lines(page).last()).toContainText('antyKappa')
   await expect(lines(page).last().locator('img.stream-emote')).toHaveCount(1)
+  at.write('Druga', 'D: ale spadek (monkaS)')
+  await expect(lines(page).last().locator('img.stream-emote')).toHaveCount(2)
+  await expect(lines(page).last().locator('img.stream-emote').last()).toHaveAttribute(
+    'src',
+    /^https:\/\/cdn\.betterttv\.net\/emote\/[0-9a-f]{24}\/2x\.webp$/,
+  )
 })

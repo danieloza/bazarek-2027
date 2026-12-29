@@ -227,7 +227,7 @@ test('blokada osoby i zamknięta skrzynka', () => {
   room.wall(2, 1, true)
   expect(write(1, 2)).toEqual({ powod: 'mur' })
   expect(write(2, 1)).toEqual({ powod: 'twoj-mur' })
-  expect(room.threads(2)).toEqual({ rozmowy: [], zamkniete: false, mury: [1] })
+  expect(room.threads(2)).toEqual({ rozmowy: [], zamkniete: false, mury: [who(1)] })
   expect(room.start(2)).toMatchObject({ unread: 0, walls: [1] })
   room.wall(2, 1, false)
   expect(room.threads(2).rozmowy).toHaveLength(1)

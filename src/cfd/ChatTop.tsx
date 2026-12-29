@@ -116,7 +116,7 @@ export function ChatPin({ pin, unpin }: { pin?: Post; unpin?: () => void }) {
           {pin ? (
             <Words text={pin.text} />
           ) : (
-            'Bez linków i wyzwisk. Po każdym wpisie są 3 sekundy przerwy. Kliknij nick, żeby odpowiedzieć albo zgłosić wpis.'
+            'Bez linków, wyzwisk i wulgaryzmów. Kliknij nick, żeby odpowiedzieć, napisać prywatnie albo zgłosić wpis.'
           )}
         </span>
         <ChevronDown />

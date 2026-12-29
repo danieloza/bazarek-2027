@@ -1,7 +1,7 @@
 import type { Account, Closed, Entry, Event, Order, Position } from './ledger'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-export const RULES = 5
+export const RULES = 6
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
 
@@ -183,7 +183,7 @@ export type Face = { id: number; nick: string; platform: string }
 export type Letter = { id: number; from: Face; to: Face; text: string; t: number }
 // Rozmowa na liście: z kim, ostatnia wiadomość i ile czeka na przeczytanie.
 export type Thread = { who: Face; last: Letter; unread: number }
-export type Threads = { rozmowy: Thread[]; zamkniete: boolean; mury: number[] }
+export type Threads = { rozmowy: Thread[]; zamkniete: boolean; mury: Face[] }
 
 // Co można kazać zrobić z wpisem. Swój usunie każdy, reszta jest dla moderatora.
 export const chatOrders = ['ukryj', 'cisza', 'przypnij', 'odepnij'] as const

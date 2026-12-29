@@ -14,7 +14,7 @@ const clausesOf = (shared: boolean) => [
   'Za każdą noc z otwartą pozycją płacę: na krypto 0,05% kwoty, którą obracam, a na reszcie 0,02%.',
   'Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.',
   shared
-    ? 'Rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja.'
+    ? 'Mam jedno konto, a rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja.'
     : 'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.',
   'Po przegranej nie dzwonię do brokera o trzeciej w nocy.',

@@ -301,7 +301,7 @@ export async function handle(
   if (route === 'POST czat/mur') {
     const wall = count(body.gracz, -1)
     if (wall < 0 || typeof body.jest !== 'boolean') return no('bledne', 400)
-    await chat.wall(me.id, wall, body.jest)
+    await chat.wall(me.id, wall, body.jest, wall ? await game.named(wall) : undefined)
     return say({ ok: true })
   }
   if (area === 'czat') {
