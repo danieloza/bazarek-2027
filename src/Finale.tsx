@@ -43,7 +43,7 @@ export function Finale({
             <p>
               {demo
                 ? tr(
-                    'Jesteś gościem, więc konto nie jest potrzebne. Gracze i wyniki w rankingu są wymyśleni, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.',
+                    'Jesteś gościem, więc konto nie jest potrzebne. Gracze, ekipy i wyniki w rankingu są wymyślone, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.',
                   )
                 : tr`Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. ${
                     entry

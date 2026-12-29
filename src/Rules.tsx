@@ -2,8 +2,9 @@ import { type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Hourglass, House, Layers, LockKeyhole, Plus } from 'lucide-react'
 import { local } from './account'
 import { bitcoin, counterStrike } from './glyphs'
+import { demo } from './demo'
 import { Mark } from './Mark'
-import { info } from './model'
+import { crews, info } from './model'
 import { clockParts, two } from './Signup'
 import { close, season, useSeason, useSecondsTo } from './stage'
 import { TERMS } from './terms'
@@ -134,6 +135,7 @@ export const seal =
     const r = 46 + Math.cos(a * 18) * 3.6
     return (50 + Math.cos(a) * r).toFixed(1) + ' ' + (50 + Math.sin(a) * r).toFixed(1)
   }).join('L')
+const faces = demo ? crews.slice(0, 4) : ['Xntentacion', 'Patiro', 'Mokry Suchar', 'Nitro']
 const steps = (): { tone: string; title: string; text: string; art: ReactNode }[] => [
   {
     tone: '#d0ff63',
@@ -169,10 +171,12 @@ const steps = (): { tone: string; title: string; text: string; art: ReactNode }[
     title: tr('Wejdź do teamu'),
     text: season
       ? tr('Streamerzy też grają. Co miesiąc najlepszy team wskazuje cel charytatywny.')
-      : tr('Dwanaście ekip do wyboru. Twarz streamera trafi na Twoją kartę.'),
+      : demo
+        ? tr('Dwanaście wymyślonych ekip do wyboru. Maskotka trafi na Twoją kartę.')
+        : tr('Dwanaście ekip do wyboru. Twarz streamera trafi na Twoją kartę.'),
     art: (
       <span className="art-crew">
-        {[tr('Xntentacion'), tr('Patiro'), tr('Mokry Suchar'), tr('Nitro')].map((team) => (
+        {faces.map((team) => (
           <TeamBust key={team} team={team} />
         ))}
       </span>

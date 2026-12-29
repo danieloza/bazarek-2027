@@ -435,7 +435,9 @@ function Builder({
                 ? tr(
                     'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.',
                   )
-                : tr('Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.')}
+                : demo
+                  ? tr('Wybierz ekipę, z którą trzymasz. Jej maskotka trafi na Twoją kartę.')
+                  : tr('Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.')}
             </p>
             <TeamCarousel value={d.team} at={card} go={setCard} choose={(team) => update({ team })} />
           </>

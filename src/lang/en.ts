@@ -354,6 +354,7 @@ export default {
   '{0} też gra ·': '{0} plays too ·',
   '{0}. miejsce w teamie': '#{0} in the team',
   'Roczny wykres lidera': "Leader's full-year chart",
+  '{0} wymyślonych ekip': '{0} made-up crews',
   '{0} teamów streamerów': '{0} streamer teams',
   'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.':
     'What counts is the average result of the ten best players in each team. Pick a month and see who decides on the charity cause.',
@@ -433,8 +434,8 @@ export default {
   // Finale.tsx
   'Wypróbuj wszystko': 'Try everything',
   'Stawiamy kropkę': "That's a wrap",
-  'Jesteś gościem, więc konto nie jest potrzebne. Gracze i wyniki w rankingu są wymyśleni, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.':
-    "You are a guest, so you don't need an account. The players and results in the ranking are simulated, and the prices are real. Build a lineup and get your player card, or go straight to the CFD simulator.",
+  'Jesteś gościem, więc konto nie jest potrzebne. Gracze, ekipy i wyniki w rankingu są wymyślone, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.':
+    "You are a guest, so you don't need an account. The players, crews and results in the ranking are simulated, and the prices are real. Build a lineup and get your player card, or go straight to the CFD simulator.",
   'Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. {0}':
     "The 2027 season won't take place on this site: there are no deadlines, results or prizes. {0}",
   'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.':
@@ -491,6 +492,8 @@ export default {
     'This is your team. The streamer plays in their own crew and earns points for it.',
   'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.':
     'You play for one streamer all season. If you win a month, you choose the charity cause.',
+  'Wybierz ekipę, z którą trzymasz. Jej maskotka trafi na Twoją kartę.':
+    "Pick the crew you're backing. Its mascot goes on your card.",
   'Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.':
     "Pick the streamer you're backing. Their face goes on your card.",
   'Tryb gościa': 'Guest Mode',
@@ -807,8 +810,8 @@ export default {
   'Wróć do panelu': 'Back to dashboard',
   'Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.':
     'These results are made up. Real ones count from January 4.',
-  'Gracze i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.':
-    'The players and results are simulated to show what a full season looks like.',
+  'Gracze, ekipy i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.':
+    'The players, crews and results are simulated to show what a full season looks like.',
   'Zobacz przykładowy sezon': 'See a sample season',
   'Tak będzie wyglądał Twój panel w trakcie gry': 'This is how your dashboard will look during the game',
   'Twój skład na tle wymyślonych graczy': 'Your lineup against simulated players',
@@ -993,8 +996,8 @@ export default {
     "Discord, Twitch, Kick or YouTube only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
   'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.':
     'A guest mode link lets you in without an account. Your lineup, trading account and settings are then kept only in this browser tab. They disappear when you close it, reset the demo or after 24 hours.',
-  'Gracze i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.':
-    'In this mode the players and results in the Bazarek ranking and the rivals in the CFD simulator are simulated. The prices are real. Guests do not join the shared ranking or the chat.',
+  'Gracze, ekipy i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.':
+    'In this mode the players, crews and results in the Bazarek ranking and the rivals in the CFD simulator are simulated. The prices are real. Guests do not join the shared ranking or the chat.',
   'Skład i karta gracza': 'Lineup and player card',
   'Skład to cztery miejsca na spółki, team i dzika karta dla chętnych. Zmieniasz go, kiedy chcesz.':
     'A lineup is four slots for companies, a team and an optional wild card. You can change it whenever you like.',
@@ -1238,12 +1241,10 @@ export default {
   'Wejdź do teamu': 'Join a team',
   'Streamerzy też grają. Co miesiąc najlepszy team wskazuje cel charytatywny.':
     'Streamers play too. Every month the best team chooses a charity cause.',
+  'Dwanaście wymyślonych ekip do wyboru. Maskotka trafi na Twoją kartę.':
+    'Twelve made-up crews to choose from. The mascot goes on your card.',
   'Dwanaście ekip do wyboru. Twarz streamera trafi na Twoją kartę.':
     "Twelve crews to choose from. The streamer's face goes on your card.",
-  Xntentacion: 'Xntentacion',
-  Patiro: 'Patiro',
-  'Mokry Suchar': 'Mokry Suchar',
-  Nitro: 'Nitro',
   'Zatwierdź do 30 grudnia': 'Confirm by December 30',
   'Zatwierdź i weź kartę': 'Confirm and take your card',
   'Do tego dnia możesz zmienić zdanie. Potem skład zostaje na cały rok, a wszyscy startują od tej samej ceny.':
@@ -1337,8 +1338,8 @@ export default {
   'Podgląd etapu sezonu': 'Season stage preview',
   Podgląd: 'Preview',
   'Przykładowy sezon': 'Sample season',
-  'Gracze i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.':
-    'The players and results are simulated to show how the ranking works. The market prices on this site are real.',
+  'Gracze, ekipy i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.':
+    'The players, crews and results are simulated to show how the ranking works. The market prices on this site are real.',
   'Bez sezonu ranking zostaje na zerze. Zatwierdzony skład i tak znajdziesz niżej, na liście.':
     "Without a season the ranking stays at zero. You'll still find your confirmed lineup below, on the list.",
   'Tak będzie wyglądać ranking, gdy ruszy gra. Gracze i wyniki są wymyślone, prawdziwe zobaczysz od 4 stycznia.':
@@ -2922,6 +2923,8 @@ export default {
   'Grasz też dla swojej ekipy.': 'You also play for your crew.',
   'Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.':
     'Every month the winning community chooses a charity cause that receives PLN 1,000.',
+  'Dwanaście wymyślonych społeczności. Maskotka Twojej trafi na kartę gracza.':
+    'Twelve made-up communities. The mascot of yours goes on your player card.',
   'Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.':
     "Twelve streamers, twelve communities. Your streamer's face goes on your player card.",
   'Masz własny typ?': 'Got a pick of your own?',

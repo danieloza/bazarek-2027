@@ -217,7 +217,7 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
           <p>
             {season
               ? tr('Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.')
-              : tr('Gracze i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.')}
+              : tr('Gracze, ekipy i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.')}
           </p>
         </div>
         <Season entry={entry} {...rest} />

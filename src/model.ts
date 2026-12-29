@@ -1,8 +1,11 @@
 import { closing, demo, DEMO_STORE } from './demo'
 import { entriesOpen, now } from './stage'
 import { later, point, tr } from './lang'
+import { guestCrews } from './mascots'
+import { crews as streamers } from './names'
 
-export { channel, crews, fold } from './names'
+export { channel, fold } from './names'
+export const crews = demo ? guestCrews : streamers
 
 // kind to numer branży z kinds.ts, a alias druga nazwa, po której też można szukać.
 export type Stock = {

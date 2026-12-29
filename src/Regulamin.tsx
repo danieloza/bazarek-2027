@@ -71,7 +71,7 @@ const rules = (): Section[] => [
         'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.',
       ),
       tr(
-        'Gracze i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.',
+        'Gracze, ekipy i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.',
       ),
     ],
   ],

@@ -70,7 +70,7 @@ export function StreamerLogin({
               {tr('Wyślij link')} <ArrowRight size={16} />
             </button>
           </div>
-          <small>{tr`W demo nic nie wysyłamy. Spróbuj np. ${demoAddress(owner || tr('Patiro'))}`}</small>
+          <small>{tr`W demo nic nie wysyłamy. Spróbuj np. ${demoAddress(owner || 'Patiro')}`}</small>
         </form>
       )}
       {open && sent && (

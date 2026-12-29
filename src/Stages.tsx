@@ -65,7 +65,9 @@ export function SeasonLine({ leader }: { leader: Standing }) {
   if (!season && sample)
     return (
       <p className="season-line">
-        {tr('Gracze i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.')}
+        {tr(
+          'Gracze, ekipy i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.',
+        )}
       </p>
     )
   if (!sample)

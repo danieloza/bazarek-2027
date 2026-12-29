@@ -1,5 +1,7 @@
 import { useRef, type CSSProperties } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { demo } from './demo'
+import { mascot } from './mascots'
 import { crews } from './model'
 import { profileLink } from './profile'
 import { sample } from './stage'
@@ -44,14 +46,18 @@ const first = [
   'Karol Kowalczyk',
   'Franio',
 ]
-const lineup = [
+const billed = [
   ...first,
   ...crews.filter((c) => !first.includes(c) && c !== 'Delord'),
   'Delord', // karuzela się zapętla, więc Delord stoi tuż obok Mokrego Suchara
 ]
+// Wymyślone ekipy z trybu gościa stoją po kolei.
+const lineup = demo ? crews : billed
 const tones = ['#d0ff63', '#ffa1d6', '#a8dcff', '#d3c8ff']
 // Przy trzynastu teamach ostatni miałby kolor pierwszego, a w karuzeli stoją obok siebie.
 const toneAt = (i: number) => tones[i && i === lineup.length - 1 && i % 4 === 0 ? 2 : i % tones.length]
+
+if (demo) for (const [i, team] of lineup.entries()) photos[team] = mascot(team, toneAt(i))
 
 // Postać, której jeszcze nie znamy. Znak zapytania ma kolor tła, czyli teamu.
 export const mysteryPath =

@@ -4,6 +4,7 @@ import { centered, END, LAST, paint, STEP, WORDS } from './drift'
 import { glide, topOf } from '../../glide'
 import { useRevive } from '../../revive'
 import type { Spot } from '../../Film'
+import { demo } from '../../demo'
 import { season } from '../../stage'
 import { language, tr, words } from '../../lang'
 
@@ -208,7 +209,9 @@ export function Hero({
           <p>
             {season
               ? tr('Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.')
-              : tr('Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.')}
+              : demo
+                ? tr('Dwanaście wymyślonych społeczności. Maskotka Twojej trafi na kartę gracza.')
+                : tr('Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.')}
           </p>
         </div>
         <div className="hero-panel right-panel">

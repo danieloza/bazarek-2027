@@ -1,6 +1,7 @@
 import type { BrowserContext, Locator } from '@playwright/test'
 import { chart, DAY, exchange, MINUTE, visit } from './cfd.base'
 import { expect, test, type Page } from './base'
+import { crews } from '../src/names'
 import { test as online, enter, start } from './serwer.strona'
 
 // Tryb gościa z linku, najczęściej z portfolio: ?demo=true otwiera stronę i grę bez konta.
@@ -271,7 +272,7 @@ test('gość Bazarka widzi podpisany przykładowy sezon, układa skład i pobier
   await page.goto('/?demo=true&lang=en#ranking')
   await expect(page.locator('#ranking')).toContainText('Sample season')
   await expect(page.locator('#ranking')).toContainText(
-    'The players and results are simulated to show how the ranking works.',
+    'The players, crews and results are simulated to show how the ranking works.',
   )
   await expect(page.locator('#spolecznosci')).toContainText('Sample season')
   await expect(page.locator('#porownania')).toContainText('Sample season')
@@ -294,7 +295,7 @@ test('gość Bazarka widzi podpisany przykładowy sezon, układa skład i pobier
   await box.locator('.wild-choice .options button').first().click()
   await box.locator('.wild-choice .stock-list button').first().click()
   await next.click()
-  await box.getByRole('button', { name: 'Ortis', exact: true }).click()
+  await box.getByRole('button', { name: 'Nova', exact: true }).click()
   await next.click()
   await expect(box.locator('.ticket > div')).toHaveCount(6)
   await expect(box).not.toContainText(/Discord|Twitch|account/i)
@@ -360,4 +361,23 @@ online.describe('ze stroną, która ma serwer gry', () => {
     expect(at.sql.all('SELECT id FROM players')).toEqual([])
   })
   void enter
+})
+
+// Wyniki sezonu są tu wymyślone, więc nie mogą należeć do prawdziwych osób.
+test('gość widzi tylko zmyślone ekipy, bez nazw i zdjęć prawdziwych streamerów', async ({ page }) => {
+  const photos: string[] = []
+  page.on('request', (r) => /team-[\w-]+\.webp/.test(r.url()) && photos.push(r.url()))
+  for (const part of ['ranking', 'spolecznosci', 'zasady', 'kropka', 'panel']) {
+    await page.goto('about:blank')
+    await page.goto('/?demo=true&lang=pl#' + part)
+    await expect(page.locator('#' + part)).toBeAttached()
+    await page.waitForTimeout(600)
+    const text = (await page.locator('body').innerHTML()).toLowerCase()
+    for (const name of crews) expect(text, `${name} w ${part}`).not.toContain(name.toLowerCase())
+  }
+  await expect(page.locator('body')).toContainText('Tryb gościa')
+  await page.goto('/?demo=true&lang=pl#spolecznosci')
+  await expect(page.locator('#spolecznosci')).toContainText('12 wymyślonych ekip')
+  await expect(page.locator('#spolecznosci')).toContainText('Vertex')
+  expect(photos).toEqual([])
 })

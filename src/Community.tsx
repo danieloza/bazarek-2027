@@ -6,6 +6,7 @@ import { percent } from './model'
 import { MonthPicker } from './MonthPicker'
 import { Sample } from './Stages'
 import { fold, FoldButton } from './Fold'
+import { demo } from './demo'
 import { sample, season, useSeason } from './stage'
 import { Mystery, TeamBust, teamPhoto, teamTone } from './Teams'
 import './community.css'
@@ -164,7 +165,8 @@ export function Community({
       <div className="wrap">
         <div className="community-header">
           <small className="kicker">
-            <UsersRound size={17} /> {tr`${groups.length} teamów streamerów`}
+            <UsersRound size={17} />{' '}
+            {demo ? tr`${groups.length} wymyślonych ekip` : tr`${groups.length} teamów streamerów`}
           </small>
           <h2>{tr('Społeczności')}</h2>
           <Sample />
