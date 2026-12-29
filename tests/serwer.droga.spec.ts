@@ -233,6 +233,17 @@ test('konto bez przyjętych warunków ustępuje temu, którym ktoś naprawdę ch
   expect(sql.all('SELECT platform FROM players')).toEqual([{ platform: 'Discord' }])
 })
 
+test('cudzy adres wpisany na Kicku nie kasuje konta, które ktoś dopiero zakłada', async () => {
+  const { visitor, people, sql } = server(),
+    ada = visitor()
+  await ada.enter('discord')
+  people['https://api.kick.com/public/v1/users'] = { data: [{ user_id: 78, name: 'dan', email: 'a@x.test' }] }
+  expect((await visitor().enter('kick')).back).toBe('/?logowanie=ok&przez=kick#cfd-gra')
+  expect(sql.all('SELECT nick FROM players ORDER BY id')).toEqual([{ nick: 'ada' }, { nick: 'dan' }])
+  const { ja } = await ada.json('/api/konto/warunki', 'POST', { rules: RULES })
+  expect(ja).toMatchObject({ nick: 'ada', rules: RULES })
+})
+
 test('bez potwierdzonego adresu nie ma nowego konta, a dawne konta wchodzą dalej', async () => {
   const { visitor, people } = server(),
     me = 'https://discord.com/api/users/@me'

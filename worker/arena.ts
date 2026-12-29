@@ -121,14 +121,15 @@ export class Arena {
     for (const table of OWN) this.sql.all(`DELETE FROM ${table} WHERE player = ?`, id)
     this.sql.all('DELETE FROM players WHERE id = ?', id)
   }
-  // Konto, które ta osoba już ma. Takie bez przyjętych warunków nigdy nie zagrało, więc ustępuje nowemu.
-  private twin({ mail, device = 0 }: Marks) {
+  // Konto, które ta osoba już ma. Takie bez przyjętych warunków nigdy nie zagrało, więc ustępuje nowemu. Niepewny
+  // adres nie jest dowodem, że to ta sama osoba, więc nic nie kasuje.
+  private twin({ mail, device = 0, strict }: Marks) {
     const found = this.sql.all<Player>(
       `SELECT * FROM players WHERE id IN (SELECT player FROM seals WHERE kind = 'mail' AND hash = ?)
        OR (id = ? AND id NOT IN (SELECT player FROM seals WHERE kind = 'wspolny')) ORDER BY id`,
       ...[mail ?? '', device],
     )
-    for (const player of found) if (!player.rules) this.wipe(player.id)
+    for (const { id, rules } of found) if (!rules && (strict || id === device)) this.wipe(id)
     return found.find(({ rules }) => rules)
   }
   // Gracz po numerze albo po nicku, także z małpą na początku. Kto nie przyjął warunków, tego dla innych nie ma.
