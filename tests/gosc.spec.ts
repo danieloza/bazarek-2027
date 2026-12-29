@@ -57,7 +57,11 @@ test('pozycja long i short liczy się co do centa, a zamknięcie wraca do salda 
   context,
 }) => {
   const market = await play(page, context, { price: 50_000 })
-  const price = (side: 'up' | 'down') => number(deal(page).locator(`.${side} b`))
+  const price = async (side: 'up' | 'down') => {
+    // Na wolniejszym łączu przycisk jest przed ceną i pokazuje kropki.
+    await expect(deal(page).locator(`.${side} b`)).toHaveText(/\d/)
+    return number(deal(page).locator(`.${side} b`))
+  }
   let cash = 10_000
   for (const [side, to] of [
     ['up', 51_000],
@@ -278,8 +282,8 @@ test('gość Bazarka widzi podpisany przykładowy sezon, układa skład i pobier
   await expect(page.locator('#porownania')).toContainText('Sample season')
   await page.goto('/?demo=true&lang=en#panel')
   await page
+    .locator('#panel')
     .getByRole('button', { name: /^Build a lineup/ })
-    .last()
     .click()
   const box = page.getByRole('dialog'),
     next = box.getByRole('button', { name: 'Next', exact: true })

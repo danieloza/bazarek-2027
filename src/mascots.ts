@@ -12,7 +12,7 @@ const squads: [name: string, helmet: keyof typeof helmets, sign: string][] = [
   ['Nova', 'round', 'M50 4 61 39 96 50 61 61 50 96 39 61 4 50 39 39Z'],
   ['Falcon', 'crest', 'M2 22 50 46 98 22 82 58 50 92 18 58Z'],
   ['Vertex', 'hex', 'M50 4 90 27v46L50 96 10 73V27Zm0 24L31 39v22l19 11 19-11V39Z'],
-  ['Tempo', 'square', 'M12 46h16v46H12Zm24-22h16v68H36Zm24 14h16v54H60Zm24-30h12v84H84Z'],
+  ['Pulse', 'square', 'M12 46h16v46H12Zm24-22h16v68H36Zm24 14h16v54H60Zm24-30h12v84H84Z'],
   ['Onyx', 'hex', 'M24 10h52l22 28-48 54L2 38Zm6 12-13 16h66L70 22Z'],
   ['Comet', 'round', 'M66 8a28 28 0 1 1-18 50L6 94l34-44A28 28 0 0 1 66 8Z'],
   ['Delta', 'crest', 'M50 6 98 92H2Zm0 34L29 78h42Z'],
