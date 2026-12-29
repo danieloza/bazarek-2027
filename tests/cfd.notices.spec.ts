@@ -121,10 +121,10 @@ test('dzwonek trzyma powiadomienia, które zniknęły z ekranu, i prowadzi z nic
   context,
 }) => {
   const market = await exchange(context)
-  const alert = { id: 'a', asset: 'XAU', price: 5000, above: true, at: DAY - MINUTE, seen: DAY - MINUTE }
+  const alert = { id: 'a', asset: 'HLGOLD', price: 5000, above: true, at: DAY - MINUTE, seen: DAY - MINUTE }
   await visit(page, '/', {}, { alerts: [alert] })
   await expect(bell(page)).toHaveAccessibleName('Powiadomienia z CFD')
-  market.set('XAU', 5010)
+  market.set('HLGOLD', 5010)
   await expect(async () => {
     await market.pass(page, 20_000)
     await expect(bell(page)).toHaveAccessibleName('Powiadomienia z CFD, nowe: 1', { timeout: 500 })

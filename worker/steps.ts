@@ -34,7 +34,7 @@ function optional(raw: Raw, key: string, from: number, to: number, bad: () => vo
 }
 function orderOf(raw: unknown): Order | undefined {
   const asset = isRaw(raw) && typeof raw.asset === 'string' && assetOf(raw.asset)
-  if (!isRaw(raw) || !asset || typeof raw.long !== 'boolean') return
+  if (!isRaw(raw) || !asset || asset.old || typeof raw.long !== 'boolean') return
   const stake = number(raw.stake, 0, 1e12),
     lever = leversOf(asset).find((n) => n === raw.lever)
   let wrong = false

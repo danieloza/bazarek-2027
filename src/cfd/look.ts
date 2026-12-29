@@ -1,6 +1,6 @@
 import { load, store } from '../model'
 import { MONTH, WEEK, YEAR } from './calendar'
-import { assets, groups, type Group } from './market'
+import { assets, groups, offered, type Group } from './market'
 import { clamp } from './math'
 import { readPile, readSeats, usualPile, usualSeats, type Block, type Seats } from './tiles'
 import { strategies, studies, studyOf, type Chosen, type StrategyKind, type Template } from './studies'
@@ -218,6 +218,9 @@ const chosen = (value: unknown): Chosen[] =>
         }))
     : []
 
+// Wykres wycofanego instrumentu pokazuje jego następcę.
+const instead: Record<string, string> = { XAU: 'HLGOLD', XAG: 'HLSILVER', OIL: 'HLCL' }
+
 export function readLook(): Look {
   // Wcześniej był jeden wykres, a jego świeca i instrument leżały osobno.
   const old = load<Partial<Look> & { step?: string }>(KEY, {}),
@@ -228,7 +231,7 @@ export function readLook(): Look {
       asset = own?.asset ?? (i ? undefined : load<string>('cfd-instrument', cell.asset)),
       step = own?.step ?? (i ? undefined : old.step)
     return {
-      asset: assets.some((a) => a.id === asset) ? asset! : cell.asset,
+      asset: offered.some((a) => a.id === asset) ? asset! : (instead[asset ?? ''] ?? cell.asset),
       step: isStep(step) ? step! : cell.step,
     }
   })

@@ -19,6 +19,8 @@ export type Asset = {
   pair?: string
   // Wszystko inne ma swój rynek i jego godziny.
   market?: Market
+  // Wycofany z gry. Dawne pozycje dalej mają kurs i nazwę, ale nowych nie da się otworzyć.
+  old?: true
 }
 const crypto = ([id, name, digits, spread = 0.06, pair = id + '/USD']: (typeof coins)[number]): Asset => ({
   ...{ id, name, digits, pair },
@@ -61,9 +63,10 @@ const every: Asset[] = [
   ...Object.entries(catalog.xyz).map(([id, [name, icon, digits]]) =>
     contracts('HL' + id, String(name), String(icon), '$', Number(digits)),
   ),
-  good('XAU', 'Złoto', 'metal:Au', '$', 1),
-  good('XAG', 'Srebro', 'metal:Ag', '$', 3),
-  good('OIL', 'Ropa', 'oil', '$', 2),
+  // Kontrakty z CME, opóźnione o 10 minut. Zastąpiły je te z góry, z kursem na żywo.
+  { ...good('XAU', 'Złoto CME', 'metal:Au', '$', 1), old: true },
+  { ...good('XAG', 'Srebro CME', 'metal:Ag', '$', 3), old: true },
+  { ...good('OIL', 'Ropa CME', 'oil', '$', 2), old: true },
   money('EURPLN', 'EUR/PLN', 'EU,PL', 'zł', 4),
   money('USDPLN', 'USD/PLN', 'US,PL', 'zł', 4),
   cross('CHFPLN', 'CHF/PLN', 'CH,PL', 'zł', 4),
@@ -99,6 +102,8 @@ export const assets = every.map((asset) => {
   const own = wider[asset.id]
   return own ? { ...asset, spread: own / 100 } : asset
 })
+// Czym można grać.
+export const offered = assets.filter(({ old }) => !old)
 const known = new Map(assets.map((a) => [a.id, a]))
 export const assetOf = (id: string) => known.get(id)!
 // Na tym grają wymyśleni rywale. Kolejność bierze udział w losowaniu, więc każda zmiana tej listy przeliczyłaby

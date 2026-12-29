@@ -16,7 +16,7 @@ import {
   type Sort,
   type Watch as Setup,
 } from './look'
-import { assets, entryPrice, groups, played, type Asset, type Group } from './market'
+import { assets as every, entryPrice, groups, offered, played, type Asset, type Group } from './market'
 import { clamp } from './math'
 import { Menu } from './Pop'
 import { useStrip } from './strip'
@@ -32,6 +32,10 @@ const also: Record<string, string> = {
   XAU: 'gold',
   XAG: 'silver',
   OIL: 'oil wti cme',
+  HLXYZ100: 'nasdaq100 nas100 ustec xyz100 tech usa',
+  HLSP500: 'sp500 spx usa',
+  HLJP225: 'japonia nikkei',
+  HLKR200: 'korea kospi',
   HLGOLD: 'gold xau',
   HLSILVER: 'silver xag',
   HLCL: 'oil wti',
@@ -78,7 +82,7 @@ const names: Record<string, string> = {
   ...{ MXN: 'peso meksykanskie', ZAR: 'rand poludniowoafrykanski' },
 }
 const about = new Map(
-  assets.map(({ id, name, group, market }) => {
+  every.map(({ id, name, group, market }) => {
     const words = group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [also[id]]
     return [id, plain([name, id, group, market === 'gpw' ? 'polska gpw' : market, ...words].join(' '))]
   }),
@@ -89,7 +93,7 @@ const fit = (id: string, word: string) => {
   return own.includes(word) ? 2 : own.some((one) => one.startsWith(word)) ? 1 : 0
 }
 // Skrót na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
-const membersOf = (group: Group) => assets.filter((asset) => asset.group === group)
+const membersOf = (group: Group) => offered.filter((asset) => asset.group === group)
 const long: Partial<Record<Group, string>> = { Krypto: 'krypto', Waluty: 'waluty' }
 const few = [
   ...membersOf('Akcje').slice(0, 6),
@@ -106,16 +110,15 @@ const spare = membersOf('Waluty')
 const pace: Record<Group, string> = {
   Krypto: 'na żywo',
   Akcje: 'USA na żywo, GPW po 15 min',
-  Indeksy: 'USA i XYZ live · UE 15 min',
-  Surowce: 'XYZ na żywo · CME 10 min',
+  Indeksy: 'USA na żywo · UE 15 min',
+  Surowce: 'na żywo',
   Waluty: 'na żywo',
 }
 const places: Partial<Record<Market, string>> = {
   gpw: 'GPW',
   usa: 'USA',
   xetra: 'Frankfurt',
-  xyz: 'XYZ',
-  goods: 'CME',
+  xyz: '24/7',
 }
 const reopens = ({ market }: Asset, { now }: View) => 'zamknięte do ' + soon(nextOpen(market!, now), now)
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
@@ -123,7 +126,6 @@ function stateOf(group: Group, view: View) {
   const own = membersOf(group),
     up = own.filter(({ id }) => view.quotes.get(id)!.open)
   if (up.length === own.length) return { open: true, text: pace[group] }
-  if (group === 'Surowce' && up.length) return { open: true, text: 'XYZ na żywo · CME zamk.' }
   if (group === 'Indeksy' && up.length)
     return {
       open: true,
@@ -297,6 +299,9 @@ export function Watch({
     ...look.cells.slice(0, look.count).map((cell) => cell.asset),
     ...[...view.account.open, ...view.account.orders].map((own) => own.asset),
   ])
+  // Wycofany instrument widzi tylko ten, kto ma na nim pozycję albo zlecenie.
+  const held = new Set([...view.account.open, ...view.account.orders].map((own) => own.asset)),
+    assets = every.filter(({ id, old }) => !old || held.has(id))
   let list = text.trim()
     ? assets.filter(({ id }) => words.every((word) => about.get(id)!.includes(word)))
     : groups.includes(sort as Group)
@@ -410,7 +415,7 @@ export function Watch({
   // Opis pod filtrem jednej grupy.
   const story = (group: Group) => {
     const { text } = stateOf(group, view),
-      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : group === 'Surowce' || group === 'Indeksy' ? 'Yahoo Finance i Hyperliquid (kontrakty XYZ)' : 'Yahoo Finance'}, ${pace[group]}.`
+      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : group === 'Surowce' ? 'Hyperliquid' : group === 'Indeksy' ? 'Yahoo Finance i Hyperliquid' : 'Yahoo Finance'}, ${pace[group]}.`
     return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [

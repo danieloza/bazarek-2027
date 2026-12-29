@@ -85,7 +85,7 @@ test('gracz trenuje na prawdziwej historii, a jego rachunek w rundzie stoi w mie
   await page.getByRole('button', { name: 'Trening na historii' }).last().click()
   await expect(title(page)).toHaveText('Trening')
   const setup = page.getByRole('form', { name: 'Nowy trening' })
-  await setup.getByRole('combobox', { name: 'Instrument' }).selectOption('XAU')
+  await setup.getByRole('combobox', { name: 'Instrument' }).selectOption('HLGOLD')
   await setup.getByRole('button', { name: 'Wybrany dzień' }).click()
   await setup.getByLabel('Dzień, od którego rusza trening').fill('2026-12-10')
   await setup.getByRole('button', { name: 'Zacznij trening' }).click()

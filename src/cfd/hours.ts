@@ -28,7 +28,7 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     open: 'Giełda w Nowym Jorku jest otwarta',
     shut: 'Giełda w Nowym Jorku jest zamknięta',
   },
-  xyz: { name: 'Kontrakty XYZ', open: 'Rynek XYZ jest otwarty', shut: 'Rynek XYZ jest zamknięty' },
+  xyz: { name: 'Kontrakty całodobowe', open: 'Rynek jest otwarty', shut: 'Rynek jest zamknięty' },
   goods: {
     name: 'Rynek surowców',
     open: 'Rynek surowców jest otwarty',

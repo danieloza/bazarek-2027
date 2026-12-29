@@ -113,20 +113,20 @@
     }
   },
   "xyz": {
-    "GOLD": ["Złoto XYZ", "metal:Au", 2],
-    "SILVER": ["Srebro XYZ", "metal:Ag", 3],
-    "CL": ["Ropa WTI XYZ", "oil", 2],
-    "BRENTOIL": ["Brent XYZ", "oil", 2],
-    "COPPER": ["Miedź XYZ", "metal:Cu", 4],
-    "NATGAS": ["Gaz XYZ", "oil", 4],
-    "PLATINUM": ["Platyna XYZ", "metal:Pt", 2],
-    "PALLADIUM": ["Pallad XYZ", "metal:Pd", 2]
+    "GOLD": ["Złoto", "metal:Au", 2],
+    "SILVER": ["Srebro", "metal:Ag", 3],
+    "CL": ["Ropa WTI", "oil", 2],
+    "BRENTOIL": ["Ropa Brent", "oil", 2],
+    "COPPER": ["Miedź", "metal:Cu", 4],
+    "NATGAS": ["Gaz", "oil", 4],
+    "PLATINUM": ["Platyna", "metal:Pt", 2],
+    "PALLADIUM": ["Pallad", "metal:Pd", 2]
   },
   "futures": {
-    "XYZ100": ["XYZ 100", "US"],
-    "SP500": ["S&P 500 XYZ", "US"],
-    "JP225": ["Japonia 225 XYZ", "JP"],
-    "KR200": ["Korea 200 XYZ", "KR"]
+    "XYZ100": ["US100", "US"],
+    "SP500": ["US500", "US"],
+    "JP225": ["JP225", "JP"],
+    "KR200": ["KR200", "KR"]
   },
   "spreads": {
     "MAB": 0.6,

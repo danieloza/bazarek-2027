@@ -1,10 +1,11 @@
 import { test, expect } from './base'
 import { exchange, join, list } from './cfd.base'
 import { chartMinutes } from '../src/cfd/chartMinutes'
-import { assetOf, assets } from '../src/cfd/market'
+import { assetOf, assets, offered } from '../src/cfd/market'
 import { isOpen, lagOf } from '../src/cfd/hours'
 import { leversOf } from '../src/cfd/ledger'
 import { sourceFrom, middleFrom } from '../worker/prices'
+import { stepOf } from '../worker/steps'
 import { world, MINUTE } from './serwer.base'
 test('tylko na minutowym wykresie czterech walut łączymy sąsiednie próbki', () => {
   const rows = [10, 12, 8, 7].map((c, i) => ({ t: (i === 3 ? 4 : i) * 60000, o: c, h: c, l: c, c }))
@@ -19,7 +20,19 @@ test('tylko na minutowym wykresie czterech walut łączymy sąsiednie próbki', 
   }
   expect(chartMinutes('USDJPY', 60000, rows)).toBe(rows)
 })
-test('rachunki osobno rozliczają kontrakt XYZ i CME', async () => {
+test('na wycofany kontrakt z opóźnionym kursem nie da się już wejść, a dawną pozycję da się zamknąć', () => {
+  const order = { long: true, stake: 100, lever: 10 }
+  for (const id of ['XAU', 'XAG', 'OIL']) {
+    expect(assetOf(id).old).toBe(true)
+    expect(stepOf({ kind: 'open', order: { ...order, asset: id } })).toBeUndefined()
+    expect(stepOf({ kind: 'place', order: { ...order, asset: id, price: 90 } })).toBeUndefined()
+  }
+  expect(stepOf({ kind: 'open', order: { ...order, asset: 'HLGOLD' } })).toBeTruthy()
+  expect(stepOf({ kind: 'close', id: 'p1' })).toBeTruthy()
+  // Poza giełdami w Warszawie i Frankfurcie wszystko, czym można grać, ma kurs na żywo.
+  expect([...new Set(offered.filter((a) => lagOf(a)).map((a) => a.market))].sort()).toEqual(['gpw', 'xetra'])
+})
+test('rachunki osobno rozliczają kontrakt na złoto i dawną pozycję z CME', async () => {
   const w = world(),
     ada = w.player('Adek')
   const xyz = assetOf('HLGOLD'),
@@ -106,7 +119,7 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
     ['Akcje', 'USA', 52, 'Microsoft'],
     ['Indeksy', 'GPW', 5, 'mWIG40'],
     ['Indeksy', 'USA', 10, 'Nasdaq 100'],
-    ['Surowce', 'XYZ', 8, 'Miedź XYZ'],
+    ['Indeksy', '24/7', 4, 'US100'],
   ] as const) {
     await nav.getByRole('button', { name: group, exact: true }).click()
     await nav.getByRole('group', { name: 'Rynek', exact: true }).getByRole('button', { name: market }).click()
@@ -114,6 +127,11 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
     await nav.locator('.desk-asset').filter({ hasText: choice }).click()
     await expect(page.locator('#desk-asset')).toHaveText(choice)
   }
+  // Wszystkie surowce są z jednego rynku, więc nie ma czego filtrować.
+  await nav.getByRole('button', { name: 'Surowce', exact: true }).click()
+  await expect(nav.getByRole('group', { name: 'Rynek', exact: true })).toHaveCount(0)
+  await expect(nav.locator('.desk-asset')).toHaveCount(8)
+  await expect(nav).not.toContainText(/XYZ|CME/)
   expect(assets.filter((a) => a.market === 'xyz')).toHaveLength(12)
 })
 
@@ -137,7 +155,7 @@ test('środek ofert XYZ trafia z łącza na listę i wykres bez czekania na odś
     })
   })
   await join(page)
-  const gold = list(page).locator('.desk-asset').filter({ hasText: 'Złoto XYZ' })
+  const gold = list(page).locator('.desk-asset').filter({ hasText: 'Złoto' })
   await gold.click()
   await expect(gold.locator('.price')).not.toHaveText('…')
   await expect(async () => {

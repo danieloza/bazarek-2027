@@ -162,16 +162,16 @@ test('wykres ma świece tygodniowe, miesięczne i roczne, a oś mówi, który to
   await listen(page)
   await join(page)
   await page.getByRole('button', { name: 'Surowce', exact: true }).click()
-  await choose(page, /^Złoto 10 min/)
-  const { digits } = assetOf('XAU'),
-    { price } = quoteAt('XAU', now)
+  await choose(page, /^Złoto/)
+  const { digits } = assetOf('HLGOLD'),
+    { price } = quoteAt('HLGOLD', now)
   for (const [name, step, label] of [
     ['1 tydzień', WEEK, 'tydzień od 21 gru 2026'],
     ['1 miesiąc', MONTH, 'grudzień 2026'],
     ['1 rok', YEAR, '2026'],
   ] as const) {
     await pace(page, name)
-    const { o, h, l } = candlesAt('XAU', step / 1000, now).at(-1)!
+    const { o, h, l } = candlesAt('HLGOLD', step / 1000, now).at(-1)!
     // Opis ostatniej świecy: otwarcie, najwyższa, najniższa i bieżący kurs.
     await expect
       .poll(async () => (await texts(page)).join(' '), name)
@@ -192,7 +192,7 @@ test('wykres ma świece tygodniowe, miesięczne i roczne, a oś mówi, który to
     await expect.poll(async () => (await texts(page)).at(-1), name).toBe(label)
     await page.mouse.move(1, 1)
   }
-  expect((await kept(page, 'cfd-wyglad')).cells[0]).toEqual({ asset: 'XAU', step: String(YEAR) })
+  expect((await kept(page, 'cfd-wyglad')).cells[0]).toEqual({ asset: 'HLGOLD', step: String(YEAR) })
   await page.reload()
   await expect
     .poll(async () => (await texts(page)).filter((text) => /^20\d\d$/.test(text)).length)
@@ -223,7 +223,7 @@ test('ropa poniżej zera nie rozciąga skali logarytmicznej', async ({ page, con
   await exchange(context, { still: true })
   await listen(page)
   await context.route(
-    (url) => url.searchParams.get('id') === 'OIL' && url.searchParams.get('step') === String(MONTH / 1000),
+    (url) => url.searchParams.get('id') === 'HLCL' && url.searchParams.get('step') === String(MONTH / 1000),
     (route) =>
       route.fulfill({
         json: {
@@ -238,7 +238,7 @@ test('ropa poniżej zera nie rozciąga skali logarytmicznej', async ({ page, con
   )
   await join(page)
   await page.getByRole('button', { name: 'Surowce', exact: true }).click()
-  await choose(page, /^Ropa 10 min/)
+  await choose(page, /^Ropa WTI/)
   await pace(page, '1 miesiąc')
   await page.getByRole('button', { name: 'Skala logarytmiczna' }).click()
   const prices = async () =>

@@ -10,7 +10,7 @@ const hold = 'Cały rachunek od początku rundy, bez dźwigni'
 export const marks: Rival[] = [
   { id: 'BTC', asset: 'BTC', name: 'Kup i trzymaj Bitcoina', note: hold, short: 'trzymanie Bitcoina' },
   { id: 'W20', asset: 'W20', name: 'Kup i trzymaj WIG20', note: hold, short: 'trzymanie WIG20' },
-  { id: 'XAU', asset: 'XAU', name: 'Kup i trzymaj złoto', note: hold, short: 'trzymanie złota' },
+  { id: 'XAU', asset: 'HLGOLD', name: 'Kup i trzymaj złoto', note: hold, short: 'trzymanie złota' },
   {
     ...{ id: 'robot', asset: 'BTC', name: 'Robot od średnich', short: 'robot od średnich' },
     note: 'Gra na Bitcoinie przecięcie średnich z 9 i 21 świec po 4 godziny, bez dźwigni',

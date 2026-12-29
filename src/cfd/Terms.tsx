@@ -7,7 +7,7 @@ import { TERMS } from '../terms'
 
 const clausesOf = (shared: boolean) => [
   'Gram za fake money. Nic nie wpłacam i nic nie wypłacam.',
-  'Wszystkie kursy są prawdziwe, a część z nich jest opóźniona o 10 albo 15 minut.',
+  'Wszystkie kursy są prawdziwe, a te z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.',
   'Zysk z otwartych pozycji mogę od razu włożyć w następne. Gdy zniknie, margin call zamknie cały rachunek.',

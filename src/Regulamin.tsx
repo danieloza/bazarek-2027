@@ -106,7 +106,7 @@ const rules: Section[] = [
   [
     'Kursy i ceny',
     [
-      'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów, surowców i walut Yahoo Finance. Kontrakty XYZ pochodzą z Hyperliquid i mogą różnić się od rynku bazowego. Część kursów z Yahoo Finance jest opóźniona o 10 albo 15 minut.',
+      'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.',
       'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.',
       'To dane innych firm. Mogą się spóźnić, pomylić albo zniknąć. Gdy źródło kursów w grze milknie, gra wstrzymuje handel.',
     ],
@@ -205,7 +205,7 @@ const privacyText: Section[] = [
     [
       'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy i czat działają i zapisują się w Unii Europejskiej.',
       'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
-      'Obrazki emotek na czacie przeglądarka pobiera z Twitcha i Kicka. O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kontraktów XYZ Twoja przeglądarka pobiera też bezpośrednio z Hyperliquid. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
+      'Obrazki emotek na czacie przeglądarka pobiera z Twitcha i Kicka. O kursy akcji, indeksów, surowców i walut pyta nasz serwer, bez danych o Tobie. Kursy kontraktów z Hyperliquid Twoja przeglądarka pobiera też bezpośrednio z Hyperliquid. Kursy kryptowalut Twoja przeglądarka bierze prosto z giełdy Kraken, a poza grą łączy się też z TradingView, CoinGecko i Scryfall oraz z YouTube, gdy włączysz film. Te firmy widzą Twój adres IP i mogą używać własnych plików cookie.',
     ],
   ],
   [

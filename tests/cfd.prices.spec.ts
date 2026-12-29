@@ -16,7 +16,7 @@ test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', 
   await join(page)
   for (const group of ['Akcje', 'Indeksy', 'Surowce', 'Waluty']) {
     await list(page).getByRole('button', { name: group, exact: true }).click()
-    const ids = shares.filter((id) => assetOf(id).group === group)
+    const ids = shares.filter((id) => assetOf(id).group === group && !assetOf(id).old)
     const actual = await list(page).locator('.desk-asset .price').allTextContents()
     const expected = ids.map((id) => amount(quoteAt(id, now).price, assetOf(id).digits))
     expect(actual.sort()).toEqual(expected.sort())
@@ -26,12 +26,13 @@ test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', 
   await list(page).getByRole('button', { name: 'Wszystkie', exact: true }).click()
   await choose(page, /^NVIDIA/)
   await expect(head.locator('small').first()).toHaveText('Prawdziwy kurs z Yahoo Finance')
-  // Darmowe kursy z Warszawy, Frankfurtu i surowców są opóźnione i gra mówi o tym wprost.
+  // Darmowe kursy z Warszawy i Frankfurtu są opóźnione i gra mówi o tym wprost. Surowce idą na żywo.
   await choose(page, /^CD Projekt/)
   await expect(head).toContainText('Prawdziwy kurs, opóźniony o 15 min')
   await list(page).getByRole('button', { name: 'Surowce', exact: true }).click()
-  await choose(page, /^Złoto 10 min/)
-  await expect(head).toContainText('Prawdziwy kurs, opóźniony o 10 min')
+  await expect(list(page)).not.toContainText('10 min')
+  await choose(page, /^Złoto/)
+  await expect(head.locator('small').first()).toHaveText('Prawdziwy kurs z Hyperliquid')
 })
 
 test('zmiana z tygodnia jest przy każdym instrumencie na liście', async ({ page, context }) => {

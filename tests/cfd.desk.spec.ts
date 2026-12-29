@@ -87,25 +87,19 @@ for (const [when, now, heads, shut] of [
   [
     'w niedzielę',
     '2026-12-27T17:44:00+01:00',
-    ['na żywo', 'zamknięte do pon. 9:15', 'otwarte: XYZ', 'XYZ na żywo · CME zamk.', /^zamknięte do /],
+    ['na żywo', 'zamknięte do pon. 9:15', 'otwarte: 24/7', 'na żywo', /^zamknięte do /],
     15,
   ],
   [
     'we wtorek rano',
     '2026-12-22T10:00:00+01:00',
-    ['na żywo', 'otwarte: GPW', 'otwarte: GPW, DE, XYZ', 'XYZ na żywo · CME 10 min', 'na żywo'],
+    ['na żywo', 'otwarte: GPW', 'otwarte: GPW, DE, 24/7', 'na żywo', 'na żywo'],
     4,
   ],
   [
     'we wtorek po południu',
     '2026-12-22T16:00:00+01:00',
-    [
-      'na żywo',
-      'USA na żywo, GPW po 15 min',
-      'USA i XYZ live · UE 15 min',
-      'XYZ na żywo · CME 10 min',
-      'na żywo',
-    ],
+    ['na żywo', 'USA na żywo, GPW po 15 min', 'USA na żywo · UE 15 min', 'na żywo', 'na żywo'],
     0,
   ],
 ] as const)
@@ -359,7 +353,7 @@ test('cztery wykresy mają własne instrumenty, świece i przyciski', async ({ p
   await page.getByRole('button', { name: 'Cztery wykresy naraz' }).click()
   await expect(chart(page)).toHaveCount(4)
   await page.getByRole('button', { name: 'Wybierz wykres: Złoto' }).click()
-  await expect(page.locator('#desk-asset')).toHaveText('Złoto XYZ')
+  await expect(page.locator('#desk-asset')).toHaveText('Złoto')
   await choose(page, /^Srebro/)
   const second = page.locator('.desk-cell').nth(1)
   await expect(second.getByRole('button', { name: 'Wybierz wykres: Srebro' })).toHaveAttribute(
@@ -487,9 +481,9 @@ test.describe('z rywalami', () => {
     // Krypto i walut jest dużo, więc na wspólnej liście stoi osiem i sześć.
     await expect(rows).toHaveCount(26)
     await find.fill('zloto')
-    await expect(rows).toHaveCount(2)
+    await expect(rows).toHaveCount(1)
     await find.press('Enter')
-    await expect(page.locator('#desk-asset')).toHaveText('Złoto XYZ')
+    await expect(page.locator('#desk-asset')).toHaveText('Złoto')
     await find.fill('nie ma takiego')
     await expect(list(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
     await list(page).getByRole('button', { name: 'Wyczyść szukanie' }).click()
