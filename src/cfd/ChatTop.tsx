@@ -5,12 +5,14 @@ import { From } from './Board'
 import { monthName } from './format'
 import { ENTRY, lackOf, type Round } from './ledger'
 import type { Row } from './rivals'
-import type { Post } from './wire'
+import { GUEST, type Post } from './wire'
 import { Words } from './Words'
 
 type Slide = { key: string; head: ReactNode; text: string; nick: string; part?: number }
-// Co się dzieje w tej rundzie: kto prowadzi i gdzie stoi gracz.
+// Co się dzieje w tej rundzie: kto prowadzi i gdzie stoi gracz. Bez konta widać tylko własny wynik, więc nie ma z kim
+// się porównać.
 function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
+  if ([...rows, ...outside].some((row) => row.self && row.nick === GUEST)) return []
   const list: Slide[] = [],
     [first, second] = rows,
     place = rows.findIndex((row) => row.self),

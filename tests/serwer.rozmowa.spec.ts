@@ -416,6 +416,8 @@ test('gość czyta czat, a do pisania ma logowanie', async ({ page, stand }) => 
   await open(page)
   await expect(lines(page)).toHaveCount(1)
   await expect(field(page)).toHaveCount(0)
+  // Bez konta widać tylko własny wynik, więc nie ma kogo ogłaszać liderem.
+  await expect(chat(page).getByRole('region', { name: 'Ranking w skrócie' })).toHaveCount(0)
   await chat(page).getByRole('button', { name: 'Zaloguj się i pisz' }).click()
   await expect(page.getByRole('dialog').getByRole('link', { name: 'Discord' })).toBeVisible()
 })
