@@ -261,8 +261,9 @@ test('organizator widzi konta z tym samym adresem albo łączem', async () => {
 })
 
 test('skrzynka i łącze mają jeden zapis', () => {
-  for (const same of ['Jan.Kowal@gmail.com', 'jankowal+cfd@googlemail.com', ' j.a.n.kowal@GMAIL.com '])
-    expect(mailbox(same)).toBe('jankowal@gmail.com')
+  // Gmail nie przyjmuje nazw krótszych niż sześć znaków, więc to na pewno niczyj adres.
+  for (const same of ['A.da@gmail.com', 'ada+cfd@googlemail.com', ' a.d.a@GMAIL.com '])
+    expect(mailbox(same)).toBe('ada@gmail.com')
   expect(mailbox('jan.kowal+x@wp.test')).toBe('jan.kowal@wp.test')
   expect([mailbox(undefined), mailbox('brak')]).toEqual([undefined, undefined])
   expect(netOf('83.12.0.7')).toBe('83.12.0.7')
