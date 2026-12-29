@@ -32,6 +32,7 @@ const english = (html: string) =>
     .replace(/(<title>)([^<]+)|(content=")([^"]+)/g, (all, a, title, b, text) =>
       book[title ?? text] ? (a ?? b) + book[title ?? text] : all,
     )
+    .replace(/podglad-\w+\.jpg/g, 'podglad-en-95af71580c.jpg')
 
 export default defineConfig(({ mode }) => ({
   base: './',

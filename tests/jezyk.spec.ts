@@ -240,3 +240,13 @@ for (const lang of ['pl', 'en'])
         }
       }
   })
+
+test('strona /en ma angielski opis i obrazek dla podglądu linku, zanim ruszy kod', async ({ request }) => {
+  const html = await (await request.get('/en.html')).text()
+  expect(html).toContain('<html lang="en">')
+  expect(html.match(/<title>([^<]+)/)?.[1]).toBe('Bazarek 2.0 and the CFD Trading Simulator')
+  // Komentarze i skrypty zostają po polsku, bo nikt ich nie widzi.
+  expect(html.replace(/<!--[^]*?-->|<(script|style)[^]*?<\/\1>/g, '')).not.toMatch(/[ąćęłńóśźż]/i)
+  const image = html.match(/og:image" content="https:\/\/[^/]+(\/podglad-en-\w+\.jpg)"/)?.[1]
+  expect((await request.get(image!)).headers()['content-type']).toBe('image/jpeg')
+})
