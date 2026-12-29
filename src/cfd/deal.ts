@@ -75,7 +75,7 @@ export function whyClosed(asset: Asset, view: Scene) {
   return feed === 'on' ? '' : trouble(asset, feed === 'off') + '.'
 }
 export const sourceOf = ({ pair, market }: Pick<Asset, 'pair' | 'market'>) =>
-  market === 'xyz' ? tr('Hyperliquid') : pair ? tr('giełdy Kraken') : tr('Yahoo Finance')
+  market === 'xyz' ? 'Hyperliquid' : pair ? tr('giełdy Kraken') : 'Yahoo Finance'
 // Skąd jest kurs, który gracz widzi nad wykresem.
 export function originOf(asset: Asset, view: View) {
   const { price, open, feed } = view.quotes.get(asset.id)!,

@@ -20,7 +20,9 @@ export const months = words([
   'Listopad',
   'Grudzień',
 ])
-export const checkpoints = ['Start', ...months]
+// Oś wykresu: start gry i dwanaście miesięcy.
+export const steps = months.length + 1
+export const checkpoint = (i: number) => (i ? months[i - 1] : 'Start')
 const pl = [
   'CDR',
   'XTB',
@@ -113,7 +115,7 @@ const world = (symbol: string): Ticker => ({ symbol, country: abroad[symbol] || 
 export const listingId = ({ country, symbol }: Ticker) => country + ':' + symbol
 // Zachowaj wyniki stałych spółek demo. Inne notowania tego samego symbolu mają własny przebieg.
 const demoListings = new Set([...pl.map(gpw), ...other.map(world)].map(listingId))
-const flat = (month: number) => checkpoints.slice(0, month + 1).map(() => 0)
+const flat = (month: number) => Array.from({ length: month + 1 }, () => 0)
 // month: ostatni miesiąc, dla którego są wyniki. W trakcie sezonu reszta roku jeszcze nie istnieje.
 export function listingPath(ticker: Ticker, month = 12) {
   if (!sample || isCash(ticker)) return flat(month)
@@ -147,7 +149,7 @@ function stats(
     wild,
     wildId,
     bonus: sample ? pathFor(wild, 1.8).slice(0, month + 1) : flat(month),
-    series: checkpoints.slice(0, month + 1).map((_, i) => mean(stocks.map((s) => s.series[i]))),
+    series: Array.from({ length: month + 1 }, (_, i) => mean(stocks.map((s) => s.series[i]))),
   }
 }
 export type Player = ReturnType<typeof stats>

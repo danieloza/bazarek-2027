@@ -1,9 +1,12 @@
 import type { Account, Closed, Entry, Event, Order, Position } from './ledger'
+import { tr } from '../lang'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
 export const RULES = 6
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
+// Nick na ekranie. Gość bez konta nazywa się w języku strony, a reszta tak, jak się nazwała.
+export const nameOf = (nick: string) => (nick === GUEST ? tr(GUEST) : nick)
 
 // O czym strona rozmawia z serwerem gry. Przeglądarka wysyła same polecenia. Cenę, czas i wynik ustala serwer.
 export type Change = { sl?: number | null; tp?: number | null; trail?: number | null }

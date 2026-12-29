@@ -1,4 +1,4 @@
-import { ChartNoAxesGantt } from 'lucide-react'
+import { ChartNoAxesGantt, History } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { entryOf, kindOf, part, whole, type Deal } from './deal'
 import { amount, lever as times, quote } from './format'
@@ -14,6 +14,7 @@ export function Trade({
   peek,
   aimed,
   small,
+  replay,
 }: {
   deal: Deal
   // Kierunek, nad którym stoi kursor.
@@ -22,6 +23,7 @@ export function Trade({
   aimed: () => number | undefined
   // Same ceny kupna i sprzedaży, gdy wykresów jest kilka.
   small?: boolean
+  replay?: (from: Element) => void
 }) {
   const { asset, price, live, closed, cash, draft, change, aim, target, open } = deal
   const money = useStake(deal),
@@ -41,7 +43,7 @@ export function Trade({
         title={closed || wrong || undefined}
         aria-label={
           entry && !wrong
-            ? `${word} ${quote(entry, asset)}: ${long ? 'long' : 'short'} ${times(draft.lever)} za ${whole(stake)}`
+            ? tr`${word} ${quote(entry, asset)}: ${long ? 'long' : 'short'} ${times(draft.lever)} za ${whole(stake)}`
             : word
         }
         onPointerEnter={() => peek(long)}
@@ -111,6 +113,11 @@ export function Trade({
             <ChartNoAxesGantt /> {tr('Stop/limit')}
           </button>
         </div>
+      )}
+      {!small && deal.asleep && replay && (
+        <button type="button" className="desk-replay" onClick={(e) => replay(e.currentTarget)}>
+          <History /> {tr('Rynek śpi. Zagraj na historii kursu')}
+        </button>
       )}
       {!small && wrong && <p id="desk-quick-note">{wrong}</p>}
     </div>

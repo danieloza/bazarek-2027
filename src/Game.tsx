@@ -4,7 +4,7 @@ import { cash, isCash, lockEntry, platformNick, platforms, stockId, type Stock, 
 import { local, type Account } from './account'
 import { live, nickAt } from './konto'
 import { Entrances } from './Login'
-import { entriesOpen, sample } from './stage'
+import { entriesOpen, season } from './stage'
 import { TERMS } from './terms'
 import { getCatalog, type Catalog } from './catalog'
 import { Closed, Locked, Review } from './Lineup'
@@ -19,8 +19,8 @@ import { later, tr } from './lang'
 
 const nothing: Stock[] = []
 // Podpowiedzi w stopce kreatora. Termin i wynik ma tylko tryb pokazowy.
-const until = sample ? later('Zmiany do 30 grudnia') : later('Potem też go zmienisz'),
-  blank = sample ? later('Puste pole daje 0% przez cały rok') : later('Pole może zostać puste')
+const until = season ? later('Zmiany do 30 grudnia') : later('Potem też go zmienisz'),
+  blank = season ? later('Puste pole daje 0% przez cały rok') : later('Pole może zostać puste')
 type Auth = {
   provider: string
   streamer: string
@@ -74,7 +74,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
           </button>
         ))}
       </div>
-      {sample && (!only || only === EMAIL) && (
+      {season && (!only || only === EMAIL) && (
         <StreamerLogin streamer={streamer} login={login} owner={only && owner?.nick} />
       )}
     </>
@@ -244,7 +244,7 @@ function Builder({
     update({ picks: cards.filter(Boolean) })
   }
   const empty = !selected || isCash(selected)
-  const nick = live ? nickAt(provider) : entry?.nick || streamer || platformNick(provider)
+  const nick = live ? nickAt(provider) : entry?.nick || streamer || nickAt(provider)
   // Streamer zawsze gra we własnym teamie.
   const team = streamer || d.team
   const taken = !streamer && reserved(nick)
@@ -430,7 +430,7 @@ function Builder({
         {step === 2 && !streamer && (
           <>
             <p className="team-lead">
-              {sample
+              {season
                 ? tr(
                     'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.',
                   )

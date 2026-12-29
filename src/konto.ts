@@ -1,3 +1,4 @@
+import { demo, VISITOR } from './demo'
 import { load, platformNick, store, STORE } from './model'
 import { GUEST, RULES, type Me } from './cfd/wire'
 
@@ -6,7 +7,9 @@ export { GUEST }
 declare const __SERWER__: boolean
 // Strona z serwerem gry (`npm run build:serwer`): prawdziwe logowanie, rachunek na serwerze i wspólny ranking.
 // Bez tego przełącznika wszystko zostaje w przeglądarce i strona o nic serwera nie pyta.
-export const live = typeof __SERWER__ !== 'undefined' && __SERWER__
+export const served = typeof __SERWER__ !== 'undefined' && __SERWER__
+// Gość z linku nie rozmawia z serwerem gry, więc nie dotknie konta, rankingu ani czatu.
+export const live = served && !demo
 
 // Adresy platform na serwerze i ich nazwy na stronie.
 export const doors = { discord: 'Discord', twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' }
@@ -111,7 +114,8 @@ export async function remove() {
   }
 }
 // Nick gracza zalogowanego przez platformę.
-export const nickAt = (provider: string) => (live ? (session.me?.nick ?? GUEST) : platformNick(provider))
+export const nickAt = (provider: string) =>
+  live ? (session.me?.nick ?? GUEST) : demo ? VISITOR : platformNick(provider)
 // Miejsce w pamięci przeglądarki na to, czego serwer nie trzyma.
 export const serverKey = (id: number) => 'cfd.konto.' + id
 

@@ -24,7 +24,7 @@ import {
 } from './math'
 import { INK, LAYOUT, LIME, mesh, PINK, type Color } from './mesh'
 import { train, type Quiet } from './train'
-import { later } from '../lang'
+import { later, tr } from '../lang'
 
 // Pierwsza część animacji. Zamiast kawy kurs leje się do wielkiej monety, a w środku kręci się płynny rynek.
 // Czas ft to sekundy filmu z pliku wzorcowego: 0,12–0,6 strumień spada, 1,1–2,0 najazd kamery,
@@ -86,15 +86,15 @@ vec3 paint(vec2 p,out float n){
   return mix(c,LILAC,.65*(1.-smoothstep(0.,.006+w*.6,abs(n-.385))));}
 `
 
-const TEXT = 'FAKE MONEY   10 000 $   FAKE MONEY   10 000 $   '
 function edgeSheet() {
-  const { canvas, g } = sheet(4096, 128)
+  const { canvas, g } = sheet(4096, 128),
+    text = tr('FAKE MONEY   10 000 $   ').repeat(2)
   g.font = '400 96px Anton'
   g.textBaseline = 'middle'
   g.fillStyle = '#000'
   // Napis musi domknąć się dookoła rantu bez szpary.
-  g.setTransform(canvas.width / g.measureText(TEXT).width, 0, 0, 1, 0, 0)
-  g.fillText(TEXT, 0, 70)
+  g.setTransform(canvas.width / g.measureText(text).width, 0, 0, 1, 0, 0)
+  g.fillText(text, 0, 70)
   return canvas
 }
 function rainSheet() {
@@ -140,8 +140,9 @@ function bandSheet() {
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       g.translate(1024, H * 0.545)
-      g.scale(Math.min(1, 1840 / g.measureText(band.text).width), 1)
-      g.fillText(band.text, 0, 0)
+      const text = tr(band.text)
+      g.scale(Math.min(1, 1840 / g.measureText(text).width), 1)
+      g.fillText(text, 0, 0)
     }
     g.restore()
     return [i * ROW + 1.5, i * ROW + H - 1.5].map((v) => v / canvas.height)

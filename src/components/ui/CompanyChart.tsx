@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { delta, percent } from '../../model'
-import { checkpoints, last, months } from '../../simulation'
+import { checkpoint, last, months } from '../../simulation'
 import { indices, type IndexName } from '../../indices'
 import { Plot, tone } from './plot'
 import { useCountUp, useReducedMotion } from './motion'
@@ -42,7 +42,7 @@ export function CompanyChart({
     <div className="stock-history">
       <div className="stock-side">
         <div className="stock-result">
-          <small>{tr`${checkpoints[cursor]} 2027 · symulacja`}</small>
+          <small>{tr`${checkpoint(cursor)} 2027 · symulacja`}</small>
           <strong style={{ color: tone(series[cursor]) }}>
             {percent(cursor === series.length - 1 ? value : series[cursor])}
           </strong>

@@ -1,3 +1,4 @@
+import { closing, demo, DEMO_STORE } from './demo'
 import { entriesOpen, now } from './stage'
 import { later, point, tr } from './lang'
 
@@ -50,22 +51,26 @@ export const cash = (polish: boolean): Stock => ({
 export const isCash = (s: { symbol: string }) => !s.symbol
 export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
 // Nick pochodzi z konta na platformie. Dopóki strona nie łączy się z platformami, stoi w jego miejscu taki.
-export const platformNick = (platform: string) => tr`Gracz_${platform}`
+// To nazwa, a nie tekst, bo pod nią zapisuje się rachunek. Zostaje więc taka sama w każdym języku.
+export const platformNick = (platform: string) => 'Gracz_' + platform
 export const info = later(
   'To darmowa gra edukacyjna. Nie wpłacam pieniędzy ani nie kupuję akcji. Składy graczy i twórców nie są rekomendacjami inwestycyjnymi. Historyczne wyniki nie gwarantują przyszłych zysków.',
 )
 // Wersja pokazowa zapisywała się pod „bazarek.27.”. Nowa nazwa sprawia, że próbne konta i składy nie wracają.
-export const STORE = 'bazarek.2027.'
+// Gość z linku ma osobną pamięć, tylko w swojej karcie.
+export const STORE = demo ? DEMO_STORE : 'bazarek.2027.'
+const memory = () => (demo ? sessionStorage : localStorage)
 export function load<T>(key: string, fallback: T): T {
   try {
-    return JSON.parse(localStorage.getItem(STORE + key) ?? 'null') ?? fallback
+    return JSON.parse(memory().getItem(STORE + key) ?? 'null') ?? fallback
   } catch {
     return fallback
   }
 }
 export function store(key: string, value: unknown) {
+  if (closing()) return false
   try {
-    localStorage.setItem(STORE + key, JSON.stringify(value))
+    memory().setItem(STORE + key, JSON.stringify(value))
     return true
   } catch {
     return false

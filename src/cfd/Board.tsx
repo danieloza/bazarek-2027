@@ -13,6 +13,7 @@ import { assetOf } from './market'
 import { ProfileLink } from './ProfileLink'
 import { Item, Menu } from './Pop'
 import type { Move, Row } from './rivals'
+import { nameOf } from './wire'
 import { useStrip } from './strip'
 import './journal.css'
 import { tr, words } from '../lang'
@@ -223,7 +224,7 @@ function RankLine({ row, place, show }: { row: Row; place?: number; show?: (nick
   const who = (
     <>
       <From platform={row.platform} />
-      {row.self ? `${row.nick} (Ty)` : row.nick}
+      {row.self ? tr`${nameOf(row.nick)} (Ty)` : row.nick}
     </>
   )
   return (
@@ -361,7 +362,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
                   />
                 ))}
                 <hr />
-                <Item text={monthYear(round.to)} note={`od ${date(round.to)}`} disabled run={() => {}} />
+                <Item text={monthYear(round.to)} note={tr`od ${date(round.to)}`} disabled run={() => {}} />
               </>
             )}
           </Menu>

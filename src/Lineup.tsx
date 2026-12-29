@@ -6,7 +6,8 @@ import { TERMS } from './terms'
 import { WildMark } from './WildMark'
 import { CardFace } from './PlayerCard'
 import { seal } from './Rules'
-import { entriesOpen, sample } from './stage'
+import { demo } from './demo'
+import { entriesOpen, season } from './stage'
 import { TeamFace, teamTone } from './Teams'
 import './lineup.css'
 import { local, locale, tr } from './lang'
@@ -25,7 +26,7 @@ function Ticket({ entry }: { entry: Entry }) {
         <div key={i}>
           <Mark name={p.symbol} country={p.country} />
           <b>{p.symbol || p.name}</b>
-          <span>{!isCash(p) ? p.name : sample ? tr('0% przez cały rok') : tr('Bez spółki')}</span>
+          <span>{!isCash(p) ? p.name : season ? tr('0% przez cały rok') : tr('Bez spółki')}</span>
           <small>25%</small>
         </div>
       ))}
@@ -104,14 +105,14 @@ export function Locked({
             ? tr('Zmiany zapisane')
             : !fresh
               ? tr('Twój skład')
-              : sample
+              : season
                 ? tr('Wchodzisz do gry')
                 : tr('Skład gotowy')}
         </h2>
         <p>
           <span className="sr-only">{entry.nick}. </span>
           {entry.lockedAt && <>{tr`Zatwierdzono ${day().format(new Date(entry.lockedAt))}.`} </>}
-          {sample ? (
+          {season ? (
             <>{tr`${
               entriesOpen()
                 ? tr('Do końca 30 grudnia zmienisz go w swoim panelu. Potem zostaje na cały sezon.')
@@ -216,10 +217,15 @@ export function Review({
         {account}
         <div className="vow">
           <h3>
-            <Lock size={19} /> {sample ? tr('Zmiany do 30 grudnia') : tr('Zapis w tej przeglądarce')}
+            <Lock size={19} />{' '}
+            {season
+              ? tr('Zmiany do 30 grudnia')
+              : demo
+                ? tr('Zapis w tej karcie')
+                : tr('Zapis w tej przeglądarce')}
           </h3>
           <p>
-            {sample
+            {season
               ? tr(
                   'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.',
                 )
@@ -230,7 +236,7 @@ export function Review({
           <label>
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
             <span>
-              {sample ? (
+              {season ? (
                 tr('Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.')
               ) : (
                 <>

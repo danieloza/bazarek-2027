@@ -116,7 +116,7 @@ export function AssetChart({
           )}
           <button
             type="button"
-            aria-label={tr('TradingView')}
+            aria-label="TradingView"
             aria-pressed={view === 'chart'}
             onClick={() => setView('chart')}
           >

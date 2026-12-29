@@ -5,7 +5,7 @@ import { bitcoin, counterStrike } from './glyphs'
 import { Mark } from './Mark'
 import { info } from './model'
 import { clockParts, two } from './Signup'
-import { close, sample, useSeason, useSecondsTo } from './stage'
+import { close, season, useSeason, useSecondsTo } from './stage'
 import { TERMS } from './terms'
 import { TeamBust } from './Teams'
 import { ChartBackdrop } from './components/ui/ChartBackdrop'
@@ -70,7 +70,7 @@ const seasonFaq = () => [
   ],
   [
     tr('Jak działa konto na Bazarku?'),
-    tr`Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. ${local}`,
+    tr`Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. ${tr(local)}`,
   ],
   [tr('Czy udział w grze wiąże się z kosztami?'), tr(info)],
 ]
@@ -107,11 +107,11 @@ const closedFaq = () => [
   ],
   [
     tr('Jak działa konto na Bazarku?'),
-    tr`Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ${local}`,
+    tr`Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ${tr(local)}`,
   ],
-  [tr('Czy to coś kosztuje?'), info],
+  [tr('Czy to coś kosztuje?'), tr(info)],
 ]
-const faq = sample ? seasonFaq : closedFaq
+const faq = season ? seasonFaq : closedFaq
 
 // Cztery kroki gry. Ilustracje to te same loga, karty i twarze, które gracz zobaczy w kreatorze.
 const tiles = [
@@ -138,7 +138,7 @@ const steps = (): { tone: string; title: string; text: string; art: ReactNode }[
   {
     tone: '#d0ff63',
     title: tr('Wybierz cztery spółki'),
-    text: tr`Dwie z GPW i dwie ze świata. ${sample ? tr('Każda waży 25% wyniku.') : tr('Każda waży 25% składu.')}`,
+    text: tr`Dwie z GPW i dwie ze świata. ${season ? tr('Każda waży 25% wyniku.') : tr('Każda waży 25% składu.')}`,
     art: (
       <span className="art-tiles">
         {tiles.map(([name, country]) => (
@@ -152,7 +152,7 @@ const steps = (): { tone: string; title: string; text: string; art: ReactNode }[
   {
     tone: '#a8dcff',
     title: tr('Dorzuć dziką kartę'),
-    text: tr`Krypto, kruszec, mieszkanie, karta albo skin z CS2. ${sample ? tr('Gra w osobnym rankingu.') : tr('To Twój piąty typ.')}`,
+    text: tr`Krypto, kruszec, mieszkanie, karta albo skin z CS2. ${season ? tr('Gra w osobnym rankingu.') : tr('To Twój piąty typ.')}`,
     art: (
       <span className="art-cards">
         {suits.map((suit, i) => (
@@ -167,7 +167,7 @@ const steps = (): { tone: string; title: string; text: string; art: ReactNode }[
   {
     tone: '#d3c8ff',
     title: tr('Wejdź do teamu'),
-    text: sample
+    text: season
       ? tr('Streamerzy też grają. Co miesiąc najlepszy team wskazuje cel charytatywny.')
       : tr('Dwanaście ekip do wyboru. Twarz streamera trafi na Twoją kartę.'),
     art: (
@@ -180,15 +180,15 @@ const steps = (): { tone: string; title: string; text: string; art: ReactNode }[
   },
   {
     tone: '#ffa1d6',
-    title: sample ? tr('Zatwierdź do 30 grudnia') : tr('Zatwierdź i weź kartę'),
-    text: sample
+    title: season ? tr('Zatwierdź do 30 grudnia') : tr('Zatwierdź i weź kartę'),
+    text: season
       ? tr(
           'Do tego dnia możesz zmienić zdanie. Potem skład zostaje na cały rok, a wszyscy startują od tej samej ceny.',
         )
       : tr('Zapiszesz ją jako obraz i pokażesz innym. Skład zmienisz, kiedy chcesz.'),
     art: (
       <span className="art-lock">
-        <b>{sample ? 'Do 30.12' : tr('Karta')}</b>
+        <b>{season ? tr('Do 30.12') : tr('Karta')}</b>
         <i>
           <svg viewBox="0 0 100 100" fill="currentColor">
             <path d={seal} />
@@ -246,7 +246,7 @@ export function Rules({ play, label }: { play: () => void; label: string }) {
             </li>
           ))}
         </ol>
-        {sample && (
+        {season && (
           <ol className="rules-season">
             <li>
               <small>{tr('do 30 grudnia 2026')}</small>
@@ -281,7 +281,7 @@ export function Rules({ play, label }: { play: () => void; label: string }) {
           </div>
           <div>
             {faq().map(([q, a]) => (
-              <details key={q} name={tr('zasady')}>
+              <details key={q} name="zasady">
                 <summary>
                   {q}
                   <span>

@@ -12,7 +12,7 @@ export const Signature = () => (
     <svg viewBox="0 0 42 32" fill="currentColor" aria-hidden="true">
       <path d={studioMark} />
     </svg>
-    <b>{tr('DANIELOZA')}</b>
+    <b>DANIELOZA</b>
   </>
 )
 export const Powered = () => (

@@ -20,6 +20,7 @@ import {
 import { fireworks } from '../components/ui/fireworks'
 import { dip } from '../dip'
 import { calm } from '../glide'
+import { demo } from '../demo'
 import { GUEST, konto, live } from '../konto'
 import { load, percent, store } from '../model'
 import { Arrange, plainTiles } from './Arrange'
@@ -68,7 +69,7 @@ import { Watch } from './Watch'
 import './desk.css'
 import './terminal.css'
 import './tiles.css'
-import { tr, words } from '../lang'
+import { tr, words, ordinal } from '../lang'
 
 // Po przyjęciu warunków kwota na rachunku liczy się od zera.
 function useFill(target: number, run: boolean) {
@@ -211,7 +212,7 @@ function Floor({
     cell = look.cells[active],
     asset = assetOf(cell.asset),
     { price, day: change, open: trading } = view.quotes.get(asset.id)!,
-    [origin, opens] = originOf(asset, view).split(/(?<=^Prawdziwy kurs, )(?=rynek)/)
+    [origin, opens] = originOf(asset, view).split(/(?<=^[^,]+, )(?=rynek|market)/)
   const setCell = (i: number, part: Partial<Look['cells'][number]>) =>
     dress({ cells: latest.current.cells.map((c, j) => (j === i ? { ...c, ...part } : c)) })
   const choose = (id: string) => {
@@ -312,7 +313,7 @@ function Floor({
       alarms={view.alerts.length}
       pinned={look.rail}
       pin={() => dress({ rail: !look.rail })}
-      guest={live && nick === GUEST}
+      guest={demo || (live && nick === GUEST)}
     />
   )
   const lonely = look.count === 1
@@ -422,12 +423,14 @@ function Floor({
           </div>
           <div>
             <dt>{tr('Miejsce')}</dt>
-            <dd>{place ? tr`${place}.` : idle ? tr('brak') : '…'}</dd>
+            <dd>{place ? ordinal(place) : idle ? tr('brak') : '…'}</dd>
             <dd>
               {!place
                 ? (idle ?? tr('liczę wyniki graczy'))
                 : view.rows.length > 1
-                  ? tr`na ${view.rows.length} graczy`
+                  ? demo
+                    ? tr`na ${view.rows.length}, rywale wymyśleni`
+                    : tr`na ${view.rows.length} graczy`
                   : view.marks.length
                     ? tr`wyprzedzasz ${view.marks.filter((mark) => view.result > mark.result).length} z ${view.marks.length} rywali`
                     : tr('bez rywali')}
@@ -508,7 +511,7 @@ function Floor({
                     <Item
                       icon={<Maximize2 />}
                       text={tr('Pełny ekran')}
-                      note="sam wykres"
+                      note={tr('sam wykres')}
                       pressed={wide}
                       run={() => {
                         setWide(!wide)
@@ -673,6 +676,7 @@ function Floor({
                     fresh={cleared.times[i]}
                     take={setHand}
                     deal={sliding(dealOf(own.asset))}
+                    replay={(from) => practise(own.asset, from)}
                     report={setTrial}
                   />
                 ))}

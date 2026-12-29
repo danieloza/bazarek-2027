@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Entry } from './model'
 import { Crews } from './Signup'
 import './finale.css'
+import { demo } from './demo'
 import { tr } from './lang'
 
 // Słupki w kropce: wykres, który idzie dalej, gdy Bazarek już stoi.
@@ -38,16 +39,22 @@ export function Finale({
       <div className="wrap">
         <div className="signup-top">
           <div>
-            <h2>{tr('Stawiamy kropkę')}</h2>
-            <p>{tr`Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. ${
-              entry
+            <h2>{demo ? tr('Wypróbuj wszystko') : tr('Stawiamy kropkę')}</h2>
+            <p>
+              {demo
                 ? tr(
-                    'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.',
+                    'Jesteś gościem, więc konto nie jest potrzebne. Gracze i wyniki w rankingu są wymyśleni, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.',
                   )
-                : tr(
-                    'Zostają skład i karta gracza dla zabawy, a gra CFD na prawdziwych kursach rozwija się dalej.',
-                  )
-            }`}</p>
+                : tr`Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. ${
+                    entry
+                      ? tr(
+                          'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.',
+                        )
+                      : tr(
+                          'Zostają skład i karta gracza dla zabawy, a gra CFD na prawdziwych kursach rozwija się dalej.',
+                        )
+                  }`}
+            </p>
             <button className="pill solid" onClick={play}>
               {label}
               <ArrowUpRight />

@@ -6,7 +6,7 @@ import { percent } from './model'
 import { MonthPicker } from './MonthPicker'
 import { Sample } from './Stages'
 import { fold, FoldButton } from './Fold'
-import { sample, useSeason } from './stage'
+import { sample, season, useSeason } from './stage'
 import { Mystery, TeamBust, teamPhoto, teamTone } from './Teams'
 import './community.css'
 import { tr } from './lang'
@@ -169,13 +169,19 @@ export function Community({
           <h2>{tr('Społeczności')}</h2>
           <Sample />
           <p>
-            {sample
+            {season
               ? tr(
                   'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.',
                 )
-              : tr('Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.')}
+              : sample
+                ? tr(
+                    'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto był najlepszy.',
+                  )
+                : tr(
+                    'Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.',
+                  )}
           </p>
-          {sample && <Prize best={groups[0]} month={month} open={stage === 'during' && month === now} />}
+          {season && <Prize best={groups[0]} month={month} open={stage === 'during' && month === now} />}
           <button className="pill solid" onClick={play}>
             {label} <ArrowUpRight />
           </button>

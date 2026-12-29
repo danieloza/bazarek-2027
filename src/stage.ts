@@ -1,11 +1,14 @@
 import { useSyncExternalStore } from 'react'
+import { demo } from './demo'
 import { midnight } from './midnight'
 
 declare const __POKAZ__: boolean
 // Sezon 2027 na tej stronie się nie odbędzie (decyzja z 26 grudnia 2026). Strona dla graczy nie ma więc terminów,
 // odliczania ani wyników, a skład można w niej zmieniać zawsze. Cały sezon, od zapisów do finału, ma tylko tryb
 // pokazowy (`npm run pokaz`) z wymyślonymi graczami. Budowanie wycina ten kod ze strony dla graczy.
-export const sample = typeof __POKAZ__ === 'undefined' || __POKAZ__
+export const season = typeof __POKAZ__ === 'undefined' || __POKAZ__
+// Wymyśleni gracze i ich wyniki. Oprócz trybu pokazowego ma ich gość z linku, bez terminów i nagród.
+export const sample = season || demo
 
 // Etap sezonu wynika z daty: najpierw zapisy, potem dwanaście miesięcy gry i wynik końcowy.
 // W trybie pokazowym każdy etap można podejrzeć adresem ?etap=przed, ?etap=trwa albo ?etap=final.
@@ -36,7 +39,7 @@ function preview(stage?: Stage) {
   const real = Date.now()
   shift = !stage || stage === stageOf(phaseAt(real)) ? 0 : previews[stage].time - real
 }
-if (sample && typeof location !== 'undefined') {
+if (season && typeof location !== 'undefined') {
   const wanted = new URLSearchParams(location.search).get('etap')
   preview((Object.keys(previews) as Stage[]).find((stage) => previews[stage].name === wanted))
 }
@@ -75,9 +78,9 @@ export function show(stage: Stage) {
 const phase = () => phaseAt(now())
 // month: ostatni miesiąc, dla którego są wyniki. Przed startem pokazujemy cały przykładowy sezon.
 // Strona dla graczy wyników nie ma i nie będzie miała, więc zawsze stoi na zerze.
-const still = { phase: 0, stage: 'before', month: 0 } as const
+const still = { phase: 0, stage: 'before', month: sample ? 12 : 0 } as const
 export function useSeason(): { phase: number; stage: Stage; month: number } {
-  if (!sample) return still
+  if (!season) return still
   const at = useSyncExternalStore(subscribe, phase)
   const stage = stageOf(at)
   return { phase: at, stage, month: stage === 'during' ? at : 12 }
@@ -86,5 +89,5 @@ export function useSeason(): { phase: number; stage: Stage; month: number } {
 export const useSecondsTo = (time: number) =>
   useSyncExternalStore(subscribe, () => Math.max(0, Math.ceil((time - now()) / 1000)))
 // Czy można zapisać albo zmienić skład. Termin ma tylko tryb pokazowy i tam przełącza się o północy bez odświeżania.
-export const entriesOpen = () => !sample || now() < close
+export const entriesOpen = () => !season || now() < close
 export const useSignupOpen = () => useSyncExternalStore(subscribe, entriesOpen)

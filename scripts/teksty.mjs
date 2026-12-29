@@ -6,7 +6,9 @@ import { pathToFileURL } from 'node:url'
 
 const root = new URL('../src/', import.meta.url)
 // W tabelach stoją też kolory, adresy, selektory, skróty z giełdy i identyfikatory. Tych się nie tłumaczy.
-const raw = /^(\d+ ?[mh]|#[\da-f]+|[.#].+|https?:.*|[A-Z\d:]+)$/
+const raw = /^(\d+ ?[mh]|#[\da-f]+|[.#][\w-].*|https?:.*|[A-Z\d:]+)$/
+// Skróty, które wyglądają jak identyfikator, a po angielsku brzmią inaczej.
+const real = new Set(['GPW', 'USA', 'RPA', 'BAJKA', 'ZABAWA', 'GRA'])
 const ids = new Set([
   ...'all close burn left right center edges gpw world name me timeout untimeout ban unban slow slowoff clear mod'.split(
     ' ',
@@ -20,7 +22,7 @@ export function texts() {
   const found = new Map()
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .map((name) => name.replaceAll('\\', '/'))
-    .filter((name) => /\.tsx?$/.test(name) && !/^lang\/(index|en)/.test(name))
+    .filter((name) => /\.(tsx?|js)$/.test(name) && !/^lang\/(index|en)/.test(name))
   for (const name of files) {
     const file = ts.createSourceFile(
       name,
@@ -29,7 +31,7 @@ export function texts() {
       true,
     )
     const keep = (node, text) => {
-      if (/\p{L}/u.test(text) && !raw.test(text) && !ids.has(text) && !found.has(text))
+      if (/\p{L}/u.test(text) && !found.has(text))
         found.set(text, `${name}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`)
     }
     const visit = (node, table) => {
@@ -45,11 +47,18 @@ export function texts() {
       } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
         const [first] = node.arguments
         if (node.expression.text === 'tr' && ts.isStringLiteralLike(first)) keep(node, first.text)
-        if (['words', 'later'].includes(node.expression.text)) table = true
+        // words(tabela, 'label') tłumaczy tylko wymienione pola.
+        if (['words', 'later'].includes(node.expression.text)) {
+          const only = node.arguments.slice(1).map((name) => name.text)
+          if (first) visit(first, only.length ? only : true)
+          return
+        }
       } else if (
         table &&
         ts.isStringLiteralLike(node) &&
-        !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)
+        !(ts.isPropertyAssignment(node.parent) && node.parent.name === node) &&
+        (table === true || (ts.isPropertyAssignment(node.parent) && table.includes(node.parent.name.text))) &&
+        (real.has(node.text) || (!raw.test(node.text) && !ids.has(node.text)))
       )
         keep(node, node.text)
       ts.forEachChild(node, (child) => visit(child, table))

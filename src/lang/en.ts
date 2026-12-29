@@ -238,8 +238,10 @@ export default {
   'Kryptowaluta.': 'Cryptocurrency.',
   '{0}, rynek: {1}.': '{0}, listed on: {1}.',
   // account.ts
+  'Grasz jako gość, więc konto nie jest potrzebne, a wszystko zapisuje się tylko w tej karcie przeglądarki.':
+    "You are playing as a guest, so you don't need an account, and everything is saved only in this browser tab.",
   'Logujesz się na stronie platformy, więc hasła nie widzimy. Skład zapisuje się tylko w tej przeglądarce, a rachunek z gry CFD na serwerze.':
-    "You sign in on the platform's own page, so we never see your password. Your lineup is saved only in this browser, and your CFD game account on the server.",
+    "You sign in on the platform's own page, so we never see your password. Your lineup is saved only in this browser, and your CFD simulator account on the server.",
   'Strona nie łączy się z platformami i nie prosi o hasło, a konto i skład zapisują się tylko w tej przeglądarce.':
     "This site doesn't connect to the platforms or ask for a password, and your account and lineup are saved only in this browser.",
   // App.tsx
@@ -254,22 +256,22 @@ export default {
   'Bazarek 2.0, początek': 'Bazarek 2.0, home',
   Bazarek: 'Bazarek',
   'Jeszcze nick': 'Pick a nickname',
-  'Gra CFD': 'CFD game',
+  'Gra CFD': 'CFD simulator',
   'Graj w CFD': 'Play CFD',
-  'Poznaj grę CFD': 'Discover the CFD game',
+  'Poznaj grę CFD': 'Discover the CFD simulator',
   'Mój skład': 'My lineup',
   'Zbuduj skład': 'Build a lineup',
   'Zapisy zamknięte': 'Entries closed',
-  gracze: 'players',
   'Nawigacja główna': 'Main navigation',
   Zasady: 'Rules',
-  'Wyloguj się': 'Log out',
+  'Wyjdź z demo': 'Exit Demo',
+  'Wyloguj się': 'Sign out',
   'Wybierz nick': 'Choose a nickname',
-  'Zaloguj się': 'Log in',
+  'Zaloguj się': 'Sign in',
   Menu: 'Menu',
   'Nie znaleziono gracza. Sprawdź nick w rankingu.': 'Player not found. Check the nickname in the ranking.',
   'Serwer gry nie odpowiada, więc dalej jesteś w grze. Spróbuj wylogować się za chwilę.':
-    "The game server isn't responding, so you're still logged in. Try logging out again in a moment.",
+    "The game server isn't responding, so you're still signed in. Try signing out again in a moment.",
   'Wejdź do gry': 'Enter the game',
   'Zagraj za fake money': 'Play with fake money',
   'Co dalej': "What's next",
@@ -286,6 +288,7 @@ export default {
   'Na górę': 'Back to top',
   'Bezpłatna gra edukacyjna. Składy nie są rekomendacjami inwestycyjnymi. Wyniki historyczne nie gwarantują przyszłych zysków.':
     'A free educational game. Lineups are not investment recommendations. Past performance does not guarantee future results.',
+  '#bajka #zabawa #gra': '#fantasy #fun #game',
   Konto: 'Account',
   'Twój skład': 'Your lineup',
   Zamknij: 'Close',
@@ -354,6 +357,8 @@ export default {
   '{0} teamów streamerów': '{0} streamer teams',
   'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.':
     'What counts is the average result of the ten best players in each team. Pick a month and see who decides on the charity cause.',
+  'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto był najlepszy.':
+    'The average result of the top ten players in each team counts. Pick a month and see who came out on top.',
   'Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.':
     "Twelve streamers and their crews. Choose yours and the streamer's face goes on your card.",
   'Poprzedni miesiąc': 'Previous month',
@@ -415,6 +420,8 @@ export default {
   'Film: Spekulujesz – Bankrutujesz!': 'Video: Speculate and Go Bust!',
   'Zamknij film': 'Close video',
   'Spekulujesz – Bankrutujesz!': 'Speculate and Go Bust!',
+  SPEKULUJESZ: 'SPECULATING',
+  BANKRUTUJESZ: 'GOING BUST',
   'Film działa tylko na stronie w internecie.': 'The video only plays on the live website.',
   'Obejrzyj na YouTube': 'Watch on YouTube',
   'Spekulujesz – Bankrutujesz! Kanał Giełdowy': 'Speculate and Go Bust! Kanał Giełdowy',
@@ -424,13 +431,16 @@ export default {
   // FilterMenu.tsx
   'Szukaj: {0}': 'Search: {0}',
   // Finale.tsx
+  'Wypróbuj wszystko': 'Try everything',
   'Stawiamy kropkę': "That's a wrap",
+  'Jesteś gościem, więc konto nie jest potrzebne. Gracze i wyniki w rankingu są wymyśleni, a kursy prawdziwe. Ułóż skład i weź kartę gracza albo od razu wejdź do gry CFD.':
+    "You are a guest, so you don't need an account. The players and results in the ranking are simulated, and the prices are real. Build a lineup and get your player card, or go straight to the CFD simulator.",
   'Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. {0}':
     "The 2027 season won't take place on this site: there are no deadlines, results or prizes. {0}",
   'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.':
-    'Your lineup and card stay in your dashboard, while the CFD game keeps evolving on real market prices.',
+    'Your lineup and card stay in your dashboard, while the CFD simulator keeps evolving on real market prices.',
   'Zostają skład i karta gracza dla zabawy, a gra CFD na prawdziwych kursach rozwija się dalej.':
-    'Lineups and player cards stay, just for fun, while the CFD game keeps evolving on real market prices.',
+    'Lineups and player cards stay, just for fun, while the CFD simulator keeps evolving on real market prices.',
   'Twoja ekipa: {0}': 'Your crew: {0}',
   'Wybierz ekipę': 'Choose a crew',
   // Fold.tsx
@@ -447,19 +457,20 @@ export default {
   'Inna platforma': 'Different platform',
   'Twoje konto': 'Your account',
   'Skład w tej przeglądarce należy do konta {0}. Wejdź przez ten sam adres e-mail.':
-    'The lineup in this browser belongs to an account with {0}. Log in with the same e-mail address.',
+    'The lineup in this browser belongs to an account with {0}. Sign in with the same e-mail address.',
   'Twój skład jest przypisany do konta {0}. Zaloguj się tą samą platformą.':
-    'Your lineup is tied to an account with {0}. Log in with the same platform.',
+    'Your lineup is tied to an account with {0}. Sign in with the same platform.',
   'Masz już konto przez {0}. Wejdź tą samą platformą.':
-    'You already have an account with {0}. Log in with the same platform.',
+    'You already have an account with {0}. Sign in with the same platform.',
   'Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.':
     'Choose one of four platforms. You create your account once, and your nickname comes from it.',
-  'Ułóż skład bez logowania': 'Build a lineup without logging in',
+  'Ułóż skład bez logowania': 'Build a lineup without signing in',
   'Katalog jest niedostępny.': 'The catalog is unavailable.',
   'Wybierz {0}. spółkę': 'Choose company no. {0}',
   'ze świata': 'from around the world',
   'z GPW': 'from Warsaw',
   'Pozycje w składzie': 'Lineup positions',
+  GPW: 'Warsaw',
   Świat: 'World',
   'Pozycja {0}, {1}{2}': 'Position {0}, {1}{2}',
   'Wybierasz teraz': 'Choosing now',
@@ -484,17 +495,17 @@ export default {
     "Pick the streamer you're backing. Their face goes on your card.",
   Nick: 'The nickname',
   'jest zastrzeżony dla streamera {0}. Zmień go na platformie {1} i zaloguj się jeszcze raz.':
-    'is reserved for the streamer {0}. Change it on {1} and log in again.',
+    'is reserved for the streamer {0}. Change it on {1} and sign in again.',
   'Grasz jako': "You're playing as",
   'Zastrzeżony nick streamera. Nikt inny go nie użyje.':
     'A reserved streamer nickname. Nobody else can use it.',
   'Taki nick masz na tej stronie.': 'This is your nickname on this site.',
-  'Zaloguj się i zatwierdź': 'Log in and confirm',
+  'Zaloguj się i zatwierdź': 'Sign in and confirm',
   'Załóż konto i zatwierdź': 'Create an account and confirm',
   'Skład czeka gotowy. Żeby go zatwierdzić, potrzebujesz konta na Bazarku. {0}':
     'Your lineup is ready. To confirm it, you need a Bazarek account. {0}',
   'Po zalogowaniu wrócisz do panelu i dokończysz.':
-    "After logging in you'll come back to your dashboard and finish.",
+    "After signing in you'll come back to your dashboard and finish.",
   'Masz je przez {0}.': 'Yours is with {0}.',
   'Zakładasz je raz, przez jedną z tych platform.': 'You create it once, with one of these platforms.',
   'Pamięć przeglądarki jest zablokowana. Włącz ją, aby zatwierdzić skład.':
@@ -511,6 +522,13 @@ export default {
   Pomiń: 'Skip',
   'Zapisz zmiany': 'Save changes',
   'Zatwierdź skład': 'Confirm lineup',
+  // Guest.tsx
+  'Tryb gościa': 'Guest Mode',
+  'Wirtualne środki': 'Virtual Funds',
+  'Wszystko działa od razu i bez konta. Skład i rachunek są tylko w tej karcie przeglądarki i znikają razem z nią.':
+    'Everything works right away, no account needed. Your lineup and trading account live only in this browser tab and disappear when you close it.',
+  'Mój kokpit': 'My dashboard',
+  'Zresetuj demo': 'Reset Demo',
   // indices.ts
   Polska: 'Poland',
   Europa: 'Europe',
@@ -550,6 +568,8 @@ export default {
   'przemys fabry chemi maszyn': 'industr factor chemic machin',
   Indeksy: 'Indices',
   'indeks index': 'index indices',
+  // Languages.tsx
+  'Język strony': 'Site language',
   // Lineup.tsx
   '0% przez cały rok': '0% all year',
   'Bez spółki': 'No company',
@@ -578,6 +598,7 @@ export default {
   '+ Dodaj': '+ Add',
   'Dlaczego właśnie te spółki?': 'Why these companies?',
   Uzasadnienie: 'Reasoning',
+  'Zapis w tej karcie': 'Saved in this tab',
   'Zapis w tej przeglądarce': 'Saved in this browser',
   'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.':
     'You can change your companies, wild card and team until the end of December 30. After that the lineup stays for the whole year. Every company starts from the market opening price on January 4, 2027, the same for all players.',
@@ -591,11 +612,11 @@ export default {
   // Login.tsx
   'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.':
     'Logging in took too long or was started in another tab. Try again.',
-  'Logowanie zostało przerwane. Nic się nie zmieniło.': 'Login was interrupted. Nothing has changed.',
+  'Logowanie zostało przerwane. Nic się nie zmieniło.': 'Sign-in was interrupted. Nothing has changed.',
   'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.':
     'This account was deleted during the current round. You can play with it again from the new month.',
   'Masz już konto w grze, tylko przez inną platformę. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.':
-    "You already have an account in the game, just through another platform. It's one account per person, so log in the way you always do.",
+    "You already have an account in the game, just through another platform. It's one account per person, so sign in the way you always do.",
   'Ta platforma nie ma Twojego potwierdzonego adresu e-mail. Potwierdź go w jej ustawieniach i wróć albo wybierz inną.':
     "This platform doesn't have a verified e-mail address for you. Verify it in the platform's settings and come back, or choose another one.",
   'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.':
@@ -604,8 +625,8 @@ export default {
   Twitcha: 'Twitch',
   Kicka: 'Kick',
   'Serwer gry nie odpowiada, więc nie da się teraz zalogować.':
-    "The game server isn't responding, so logging in isn't possible right now.",
-  'Sprawdzam, czym można się zalogować.': 'Checking the available login options.',
+    "The game server isn't responding, so signing in isn't possible right now.",
+  'Sprawdzam, czym można się zalogować.': 'Checking the available sign-in options.',
   'Nick musi mieć od 2 do 24 znaków, w tym choć jedną literę albo cyfrę.':
     'A nickname must have 2 to 24 characters, including at least one letter or digit.',
   'Ten nick ma już ktoś inny.': 'Someone else already has this nickname.',
@@ -622,9 +643,9 @@ export default {
   'Gram pod tym nickiem': 'Play with this nickname',
   'Masz już konto': 'You already have an account',
   'Grasz już przez {0}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.':
-    "You already play with {0}. It's one account per person, so log in the way you always do.",
+    "You already play with {0}. It's one account per person, so sign in the way you always do.",
   'Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy numer konta, jego wiek, nick i skrót adresu e-mail, bo jedna osoba ma jedno konto. Samego adresu nie trzymamy.':
-    "Choose a platform. You log in on its own page, so we never see your password. We store the account number, its age, your nickname and a hash of your e-mail address, because it's one account per person. We don't keep the address itself.",
+    "Choose a platform. You sign in on its own page, so we never see your password. We store the account number, its age, your nickname and a hash of your e-mail address, because it's one account per person. We don't keep the address itself.",
   'Pokaż inne platformy': 'Show other platforms',
   'Zagraj bez konta': 'Play without an account',
   'Bez konta rachunek zostaje w tej przeglądarce i nie wchodzi do rankingu. ':
@@ -640,9 +661,9 @@ export default {
     'Once enabled, everyone will see the link on your player card and in the chat. {0}',
   'Adres zawiera Twój numer użytkownika Discord.': 'The address contains your Discord user number.',
   'Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.':
-    "Google login doesn't tell us your channel. Enter your YouTube handle.",
+    "Google sign-in doesn't tell us your channel. Enter your YouTube handle.",
   'Twój kanał: {0}': 'Your channel: {0}',
-  'Zaloguj się ponownie, żeby pobrać nazwę kanału.': 'Log in again to fetch your channel name.',
+  'Zaloguj się ponownie, żeby pobrać nazwę kanału.': 'Sign in again to fetch your channel name.',
   'Kanał YouTube': 'YouTube channel',
   '@mojkanal': '@mychannel',
   'Zapisz kanał': 'Save channel',
@@ -650,7 +671,7 @@ export default {
   'Ukryj link': 'Hide link',
   'Twoje dane': 'Your data',
   'Na serwerze jest numer i wiek konta z platformy, nick, skrót adresu e-mail, rachunek, ruchy z gry CFD i wiadomości z czatu.':
-    'The server stores your platform account number and its age, your nickname, a hash of your e-mail address, your balance, your CFD game activity and your chat messages.',
+    'The server stores your platform account number and its age, your nickname, a hash of your e-mail address, your balance, your CFD simulator activity and your chat messages.',
   'Polityka prywatności': 'Privacy policy',
   'Usunięcie konta': 'Delete account',
   'Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu dopiero w następnym miesiącu.':
@@ -676,6 +697,7 @@ export default {
   // marketLocations.ts
   Warszawa: 'Warsaw',
   'Nowy Jork': 'New York',
+  USA: 'USA',
   Chicago: 'Chicago',
   Amsterdam: 'Amsterdam',
   Holandia: 'Netherlands',
@@ -706,6 +728,7 @@ export default {
   Zurych: 'Zurich',
   Szwajcaria: 'Switzerland',
   Johannesburg: 'Johannesburg',
+  RPA: 'South Africa',
   Madryt: 'Madrid',
   Hiszpania: 'Spain',
   Tajpej: 'Taipei',
@@ -762,14 +785,13 @@ export default {
   Shenzhen: 'Shenzhen',
   // model.ts
   'Puste pole': 'Empty slot',
-  'Gracz_{0}': 'Player_{0}',
   'To darmowa gra edukacyjna. Nie wpłacam pieniędzy ani nie kupuję akcji. Składy graczy i twórców nie są rekomendacjami inwestycyjnymi. Historyczne wyniki nie gwarantują przyszłych zysków.':
     "This is a free educational game. I'm not depositing money or buying shares. Players' and creators' lineups are not investment recommendations. Past results don't guarantee future returns.",
   // MonthPicker.tsx
   'Miesiąc rywalizacji: {0} 2027': 'Competition month: {0} 2027',
   Miesiące: 'Months',
   // Panel.tsx
-  'Wróć do gry CFD': 'Back to the CFD game',
+  'Wróć do gry CFD': 'Back to the CFD simulator',
   '10 000 $ na niby i prawdziwe kursy': '$10,000 in virtual funds, real market prices',
   'Skład zatwierdzony. Zmienisz go, kiedy chcesz.': 'Lineup confirmed. You can change it whenever you like.',
   'Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.':
@@ -781,10 +803,13 @@ export default {
   'Do startu gry': 'Until the game starts',
   'Ładowanie ekipy…': 'Loading your crew…',
   'Wróć do panelu': 'Back to dashboard',
-  'Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.':
+  'Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.':
     'These results are made up. Real ones count from January 4.',
+  'Gracze i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.':
+    'The players and results are simulated to show what a full season looks like.',
   'Zobacz przykładowy sezon': 'See a sample season',
   'Tak będzie wyglądał Twój panel w trakcie gry': 'This is how your dashboard will look during the game',
+  'Twój skład na tle wymyślonych graczy': 'Your lineup against simulated players',
   Miejsce: 'Place',
   'Lepiej niż': 'Better than',
   graczy: 'of players',
@@ -805,7 +830,9 @@ export default {
   Zatwierdzenie: 'Confirmation',
   'Zmiany możliwe do 30 grudnia': 'Changes possible until December 30',
   'Zmienisz go potem, kiedy chcesz': 'You can change it later, whenever you like',
-  'Konto masz. Teraz złóż skład{0}': 'You have an account. Now build a lineup{0}',
+  '{0} Teraz złóż skład{1}': '{0} Now build a lineup{1}',
+  'Grasz jako gość, bez konta.': 'You are playing as a guest, without an account.',
+  'Konto masz.': 'You have an account.',
   ', z którym wejdziesz w 2027 rok.': ' to take into 2027.',
   ' i zrób swoją kartę.': ' and make your own card.',
   'Skład gotowy. Zostało jedno kliknięcie, a {0}': 'Your lineup is ready. One click to go, and {0}',
@@ -880,6 +907,7 @@ export default {
   'As w rękawie': 'Ace up your sleeve',
   'Dzika karta rośnie o 20%': 'The wild card is up 20%',
   Odznaki: 'Badges',
+  '{0} z {1}': '{0} of {1}',
   'Zdobyta: {0}': 'Earned: {0}',
   'Jeszcze nie': 'Not yet',
   'Zapisy na sezon 2027 są zamknięte, więc tym razem grasz z trybun. Ranking i społeczności są dla Ciebie otwarte.':
@@ -921,6 +949,7 @@ export default {
   'Możesz pominąć': 'You can skip this',
   // PlayerCard.tsx
   'Bazarek 2027': 'Bazarek 2027',
+  'Na trybunach': 'In the stands',
   'Team do wyboru': 'Team not chosen yet',
   Założone: 'Created',
   'zatwierdzony {0}': 'confirmed {0}',
@@ -928,9 +957,10 @@ export default {
   'jeszcze nie zatwierdzony': 'not confirmed yet',
   'Wracaj przez link w wiadomości.': 'Come back through the link in the message.',
   'Konto jest jedno i zostaje przy tej platformie.': 'You have one account and it stays with this platform.',
+  'Dane są tylko w tej karcie przeglądarki.': 'Your data stays only in this browser tab.',
   'Skład jest tylko w tej przeglądarce.': 'Your lineup exists only in this browser.',
   'Dane są tylko w tej przeglądarce.': 'Your data exists only in this browser.',
-  Wyloguj: 'Log out',
+  Wyloguj: 'Sign out',
   'Pokaż kartę': 'Show card',
   'Dane konta': 'Account data',
   // Powered.tsx
@@ -939,15 +969,15 @@ export default {
   '29 grudnia 2026': 'December 29, 2026',
   'Co to za strona': 'What this site is',
   'Bazarek 2.0 i gra CFD to darmowy projekt do zabawy i nauki. Prowadzi go':
-    'Bazarek 2.0 and the CFD game are a free project for fun and learning. It is run by',
+    'Bazarek 2.0 and the CFD simulator are a free project for fun and learning. It is run by',
   'To nie jest oficjalna strona Bazarka Finansowego. Nie przyjmujemy tu zgłoszeń na sezon 2027 i nie prowadzimy konkursu.':
     "This is not the official Bazarek Finansowy website. We don't take entries for the 2027 season here and we don't run a contest.",
   'Korzystając ze strony, zgadzasz się na ten regulamin.': 'By using the site you accept these terms.',
   'Kto może grać': 'Who can play',
   'Stronę może oglądać każdy. W grę CFD grają tylko osoby, które skończyły 18 lat.':
-    'Anyone can browse the site. The CFD game is only for people aged 18 or over.',
+    'Anyone can browse the site. The CFD simulator is only for people aged 18 or over.',
   'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez Discord, Twitch, Kick albo YouTube, na stronie tej platformy.':
-    "Without an account you can play CFDs just for yourself. To join the shared ranking and to confirm a lineup, you need an account. You log in with Discord, Twitch, Kick or YouTube, on that platform's own page.",
+    "Without an account you can play CFDs just for yourself. To join the shared ranking and to confirm a lineup, you need an account. You sign in with Discord, Twitch, Kick or YouTube, on that platform's own page.",
   'Jedna osoba ma jedno konto. Program nie założy drugiego na ten sam adres e-mail ani na tym samym urządzeniu, także przez inną platformę. Gracie w domu na jednym komputerze? Napisz na':
     "One person has one account. The software won't create a second one for the same e-mail address or on the same device, not even through another platform. Do several of you play on one computer at home? Write to",
   ', a odblokujemy konto drugiej osobie.': " and we'll unlock an account for the other person.",
@@ -956,9 +986,13 @@ export default {
   'Konto usuniesz w swoim panelu, kiedy zechcesz. Ta sama platforma wpuści Cię znowu od następnej rundy, żeby nikt nie zaczynał po stracie z czystym rachunkiem.':
     'You can delete your account in your dashboard whenever you like. The same platform will let you back in from the next round, so that nobody restarts with a clean account after a loss.',
   'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.':
-    'To confirm a lineup and to play the CFD game you need an account. You create it with a single choice, without a password or an e-mail address.',
+    'To confirm a lineup and to play the CFD simulator you need an account. You create it with a single choice, without a password or an e-mail address.',
   'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.':
     "Discord, Twitch, Kick or YouTube only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
+  'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.':
+    'A guest mode link lets you in without an account. Your lineup, trading account and settings are then kept only in this browser tab. They disappear when you close it, reset the demo or after 24 hours.',
+  'Gracze i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.':
+    'In this mode the players and results in the Bazarek ranking and the rivals in the CFD simulator are simulated. The prices are real. Guests do not join the shared ranking or the chat.',
   'Skład i karta gracza': 'Lineup and player card',
   'Skład to cztery miejsca na spółki, team i dzika karta dla chętnych. Zmieniasz go, kiedy chcesz.':
     'A lineup is four slots for companies, a team and an optional wild card. You can change it whenever you like.',
@@ -993,9 +1027,11 @@ export default {
   'Kto to robi albo ma nick, którego nie wolno używać, może zniknąć z rankingu i z ruchów graczy. Dalej gra na swoim rachunku. Program tylko podpowiada, komu się przyjrzeć, a decyduje człowiek.':
     "Anyone who does this, or who has a nickname that isn't allowed, may disappear from the ranking and from player activity. They keep playing on their own account. The software only suggests whom to look at; a human decides.",
   'Nie zgadzasz się z ukryciem? Napisz na': 'Do you disagree with being hidden? Write to',
+  '. Sprawdzimy to jeszcze raz i odpowiemy w ciągu 14 dni.':
+    ". We'll check it again and reply within 14 days.",
   'Czat graczy': 'Player chat',
   'Na wspólnym czacie piszą zalogowani gracze, którzy przyjęli warunki gry. Czyta go każdy, także bez konta. Za swoje wpisy odpowiadasz Ty.':
-    'The shared chat is for logged-in players who have accepted the game rules. Anyone can read it, even without an account. You are responsible for what you post.',
+    'The shared chat is for signed-in players who have accepted the game rules. Anyone can read it, even without an account. You are responsible for what you post.',
   'Nie wolno obrażać, grozić, szczuć na innych, podawać cudzych danych, wysyłać linków i reklam ani namawiać do transakcji za prawdziwe pieniądze.':
     "You must not insult, threaten, incite hatred, share other people's data, post links or ads, or encourage transactions with real money.",
   'Program odrzuca linki, skrajne wulgaryzmy, najgorsze wyzwiska i wpisy wysyłane za szybko. Wpis, który zgłosi trzech graczy, znika od razu, a my możemy go przywrócić.':
@@ -1004,9 +1040,11 @@ export default {
     "A moderator can hide a message, mute a player for up to 14 days or ban them, which lasts until someone lifts it. That person's messages then disappear too. Every such command is visible in the chat. A block doesn't affect the game itself.",
   'Nie zgadzasz się ze schowaniem wpisu, wyciszeniem albo banem? Napisz na':
     'Do you disagree with a hidden message, a mute or a ban? Write to',
+  '. Sprawdzi to człowiek i odpowie w ciągu 14 dni. Pod ten sam adres zgłosisz też wpis, który łamie prawo.':
+    '. A human will check it and reply within 14 days. Use the same address to report a message that breaks the law.',
   'Prywatne wiadomości': 'Private messages',
   'Zalogowani gracze mogą pisać do siebie prywatnie. Obowiązują te same zasady i ten sam filtr co na czacie, a kto ma bana albo wyciszenie, ten prywatnie też nie napisze.':
-    "Logged-in players can message each other privately. The same rules and the same filter apply as in the chat, and anyone who is banned or muted can't send private messages either.",
+    "Signed-in players can message each other privately. The same rules and the same filter apply as in the chat, and anyone who is banned or muted can't send private messages either.",
   'Każdą osobę możesz zablokować, a skrzynkę zamknąć dla wszystkich.':
     'You can block anyone, and close your inbox to everyone.',
   'Zgłoszoną wiadomość czyta organizator, bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.':
@@ -1024,9 +1062,9 @@ export default {
   'Decyzje o prawdziwych pieniądzach podejmujesz na własną odpowiedzialność i na podstawie innych źródeł.':
     'You make decisions about real money at your own risk and on the basis of other sources.',
   'Konto, rachunek i ruchy z gry CFD oraz wpisy na czacie są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.':
-    'Your account, balance and CFD game activity, as well as your chat messages, are stored on the game server. Your lineup, alerts, notes, drawings and settings stay in your browser.',
+    'Your account, balance and CFD simulator activity, as well as your chat messages, are stored on the game server. Your lineup, alerts, notes, drawings and settings stay in your browser.',
   'Nick, platformę, przez którą się logujesz, wynik, otwarte pozycje i ruchy z gry CFD oraz wpisy na czacie widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.':
-    'Your nickname, the platform you log in with, your result, open positions, CFD game activity and chat messages are visible to everyone, even without logging in. Your stop losses, take profits and pending orders are never shown to anyone.',
+    'Your nickname, the platform you sign in with, your result, open positions, CFD simulator activity and chat messages are visible to everyone, even without signing in. Your stop losses, take profits and pending orders are never shown to anyone.',
   'Co dokładnie zapisujemy, po co i na jak długo, opisuje':
     'Exactly what we store, why and for how long is described in the',
   'polityka prywatności': 'privacy policy',
@@ -1052,6 +1090,7 @@ export default {
   ', a go usuniemy.': " and we'll remove it.",
   'Zgłoszenia i zmiany': 'Reports and changes',
   'Błąd albo reklamację zgłosisz na': 'You can report a bug or make a complaint at',
+  '. Odpowiemy w ciągu 14 dni.': ". We'll reply within 14 days.",
   'Błąd albo reklamację zgłosisz przez': 'You can report a bug or make a complaint through',
   'stronę DANIELOZA': 'the DANIELOZA website',
   'Strona jest darmowa, więc może mieć przerwy, zmienić się albo zniknąć razem z trwającą rundą.':
@@ -1063,7 +1102,7 @@ export default {
     'The data controller is Daniel Danek. For anything concerning your data, write to',
   'Co zapisujemy': 'What we store',
   'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.':
-    'From the platform you log in with: its name, your account number and your nickname. Discord and Twitch also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch and Kick we also remember the channel name.',
+    'From the platform you sign in with: its name, your account number and your nickname. Discord and Twitch also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch and Kick we also remember the channel name.',
   'Hasła nie widzimy, bo wpisujesz je na stronie platformy.':
     "We never see your password, because you enter it on the platform's own page.",
   'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go i nic na niego nie wysyłamy. Zostaje sam skrót, z którego nie da się odczytać adresu. Po nim poznajemy, że ta sama osoba zakłada drugie konto.':
@@ -1075,7 +1114,8 @@ export default {
   'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana i kogo blokujesz.':
     'From private messages: their content with the time, who wrote to whom, whether the message has been read and whom you block.',
   'Nie zapisujemy adresów IP. Przy logowaniu zostaje na 30 dni skrót adresu, który podpowiada nam, że kilka kont gra z jednego łącza. Nie prowadzimy statystyk odwiedzin i nie mamy reklam.':
-    "We don't store IP addresses. When you log in, a hash of the address is kept for 30 days; it tells us that several accounts are playing from one connection. We don't collect visitor statistics and we have no ads.",
+    "We don't store IP addresses. When you sign in, a hash of the address is kept for 30 days; it tells us that several accounts are playing from one connection. We don't collect visitor statistics and we have no ads.",
+  'Po co': 'Why',
   'Żeby prowadzić Twoje konto, rachunek i ranking, czyli grę, na którą zgadzasz się w regulaminie. Podstawą jest umowa (art. 6 ust. 1 lit. b RODO).':
     'To run your account, balance and the ranking, in other words the game you agree to in the terms. The legal basis is a contract (Article 6(1)(b) GDPR).',
   'Żeby ranking był uczciwy: jedna osoba ma jedno konto, a my szukamy umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).':
@@ -1086,7 +1126,7 @@ export default {
     'Providing your data is voluntary. Without it you can only play without an account, and then your balance never leaves the browser.',
   'Kto to widzi': 'Who can see it',
   'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.':
-    'Everyone, even without logging in: your nickname, the platform you log in with, your result, open positions, recent activity, chat messages and the day you joined the current round.',
+    'Everyone, even without signing in: your nickname, the platform you sign in with, your result, open positions, recent activity, chat messages and the day you joined the current round.',
   'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.':
     'Only you and us: stop losses, take profits, pending orders, hidden messages, your reports and your platform account number. If you enable the public link in your player dashboard, everyone will see the address of your profile. On Discord it contains your user number. You can hide the link at any time.',
   'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.':
@@ -1115,9 +1155,9 @@ export default {
     'Database backups made by Cloudflare disappear after 30 days at the latest.',
   'Pliki cookie i pamięć przeglądarki': 'Cookies and browser storage',
   'Używamy trzech własnych plików cookie. Jeden pamięta przez 30 dni, że to Ty. Drugi żyje 10 minut i pilnuje, żeby nikt nie podszył się pod Twoje logowanie. Trzeci pamięta przez rok, które konto gra na tym urządzeniu, i pilnuje, żeby nie powstało obok niego następne.':
-    "We use three cookies of our own. One remembers for 30 days that it's you. The second lives for 10 minutes and makes sure nobody hijacks your login. The third remembers for a year which account plays on this device and makes sure another one isn't created next to it.",
+    "We use three cookies of our own. One remembers for 30 days that it's you. The second lives for 10 minutes and makes sure nobody hijacks your sign-in. The third remembers for a year which account plays on this device and makes sure another one isn't created next to it.",
   'W pamięci przeglądarki zostają skład, alarmy, notatki, rysunki, powiadomienia, ustawienia i rachunek z gry bez konta. Nie wysyłamy ich nigdzie. Skasujesz je razem z danymi tej strony.':
-    "Your browser's storage keeps your lineup, alerts, notes, drawings, notifications, settings and the account from playing without logging in. We never send them anywhere. You can erase them together with this site's data.",
+    "Your browser's storage keeps your lineup, alerts, notes, drawings, notifications, settings and the account from playing without signing in. We never send them anywhere. You can erase them together with this site's data.",
   'Twoje prawa': 'Your rights',
   'W swoim panelu pobierzesz wszystkie dane i usuniesz konto, bez pisania do nas.':
     'In your dashboard you can download all your data and delete your account without writing to us.',
@@ -1132,7 +1172,7 @@ export default {
   'Polityka prywatności: co o Tobie zapisujemy, po co i jak to usunąć.':
     'Privacy policy: what we store about you, why and how to delete it.',
   'Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wynik w grze CFD widzą wszyscy.':
-    'A free game, virtual money, real market prices. There are no prizes, and everyone can see your result in the CFD game.',
+    'A free game, virtual money, real market prices. There are no prizes, and everyone can see your result in the CFD simulator.',
   'Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wszystko, co zrobisz, zostaje w Twojej przeglądarce.':
     'A free game, virtual money, real market prices. There are no prizes, and everything you do stays in your browser.',
   'Spis treści': 'Table of contents',
@@ -1167,11 +1207,11 @@ export default {
     'The full-year ranking ends in December. The organizer is planning an additional special prize. Details will be announced during the season.',
   'Jak działa konto na Bazarku?': 'How does a Bazarek account work?',
   'Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. {0}':
-    "You create it once, with Discord, Twitch, Kick or YouTube, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once logged in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
+    "You create it once, with Discord, Twitch, Kick or YouTube, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once signed in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
   'Czy udział w grze wiąże się z kosztami?': 'Does it cost anything to play?',
   'Czy sezon 2027 się odbędzie?': 'Will the 2027 season take place?',
   'Nie na tej stronie. Nie ma tu terminów, wyników ani nagród. Bazarek 2.0 zostaje jako skończony projekt, a rozwija się dalej gra CFD.':
-    'Not on this site. There are no deadlines, results or prizes here. Bazarek 2.0 stays as a finished project, and the CFD game is what keeps evolving.',
+    'Not on this site. There are no deadlines, results or prizes here. Bazarek 2.0 stays as a finished project, and the CFD simulator is what keeps evolving.',
   'Co mogę tu zrobić?': 'What can I do here?',
   'Ułożyć skład z czterech spółek, dobrać dziką kartę i team, a potem zapisać kartę gracza jako obraz. Obejrzysz też notowania spółek z całego świata i zagrasz w CFD za fake money.':
     'Build a lineup of four companies, add a wild card and a team, then save your player card as an image. You can also browse quotes of companies from around the world and play CFDs with fake money.',
@@ -1179,7 +1219,7 @@ export default {
     'Yes, whenever and as often as you like. Use “Change lineup” in your dashboard. Your nickname and account stay.',
   'Dowolny kruszec, kryptowalutę, konkretną kartę kolekcjonerską, skórkę CS2, spółkę spoza głównej listy lub cenę metra kwadratowego mieszkania.':
     'Any precious metal, a cryptocurrency, a specific collectible card, a CS2 skin, a company from outside the main list or the price of a square meter of housing.',
-  'Jak działa gra CFD?': 'How does the CFD game work?',
+  'Jak działa gra CFD?': 'How does the CFD simulator work?',
   'Zaczynasz z 10 000 $ na niby i handlujesz po prawdziwych kursach. Runda trwa miesiąc, a kto wyzeruje rachunek, wraca dopiero w następnej.':
     'You start with $10,000 in virtual funds and trade at real market prices. A round lasts one month, and anyone who wipes out their account can only come back in the next one.',
   'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. {0}':
@@ -1208,6 +1248,7 @@ export default {
     'You can change your mind until that day. After that the lineup stays for the whole year, and everyone starts from the same price.',
   'Zapiszesz ją jako obraz i pokażesz innym. Skład zmienisz, kiedy chcesz.':
     'Save it as an image and show it to others. You can change your lineup whenever you like.',
+  'Do 30.12': 'By Dec 30',
   Karta: 'Card',
   'Do końca zapisów': 'Until entries close',
   'Gra trwa': 'Game on',
@@ -1223,7 +1264,6 @@ export default {
   'Masz pytanie?': 'Got a question?',
   'Tu są odpowiedzi na te, które wracają najczęściej. Resztę ma':
     'Here are the answers to the most common ones. The rest is in the',
-  zasady: 'rules',
   // Share.tsx
   'Nie udało się udostępnić. Pobierz PNG.': "Sharing didn't work. Download the PNG.",
   'Obraz w schowku.': 'The image is on your clipboard.',
@@ -1295,6 +1335,8 @@ export default {
   'Podgląd etapu sezonu': 'Season stage preview',
   Podgląd: 'Preview',
   'Przykładowy sezon': 'Sample season',
+  'Gracze i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.':
+    'The players and results are simulated to show how the ranking works. The market prices on this site are real.',
   'Bez sezonu ranking zostaje na zerze. Zatwierdzony skład i tak znajdziesz niżej, na liście.':
     "Without a season the ranking stays at zero. You'll still find your confirmed lineup below, on the list.",
   'Tak będzie wyglądać ranking, gdy ruszy gra. Gracze i wyniki są wymyślone, prawdziwe zobaczysz od 4 stycznia.':
@@ -1314,7 +1356,7 @@ export default {
   'W demo nic nie wysyłamy. Spróbuj np. {0}': "The demo doesn't send anything. Try e.g. {0}",
   Jeśli: 'If',
   'jest na liście streamerów, czeka tam link do logowania.':
-    'is on the streamer list, a login link is waiting there.',
+    'is on the streamer list, a sign-in link is waiting there.',
   'Demo: otwórz skrzynkę': 'Demo: open the inbox',
   'Wejdź jako': 'Enter as',
   'Skład w tej przeglądarce należy do konta {0}.': 'The lineup in this browser belongs to the account {0}.',
@@ -1467,10 +1509,10 @@ export default {
   '{0}, w {1} {2} dniach.': '{0}, on {1} {2} days.',
   kolejnych: 'more',
   różnych: 'different',
-  '{0} z {1}': '{0} of {1}',
   'Droga do rankingu': 'Road to the ranking',
   Pozycje: 'Positions',
   Dni: 'Days',
+  '{0} (Ty)': '{0} (You)',
   '{0}/{1} pozycji, {2}/{3} dni': '{0}/{1} positions, {2}/{3} days',
   '{0}. podejście, ': 'Attempt no. {0}, ',
   'Rywale z rynku': 'Market benchmarks',
@@ -1481,6 +1523,7 @@ export default {
   'Miesiące rankingu': 'Ranking months',
   trwa: 'in progress',
   zakończony: 'finished',
+  'od {0}': 'from {0}',
   'Zwycięzca {0}:': '{0} winner:',
   'Liczę wyniki graczy.': 'Calculating player results.',
   'Nie udało się wczytać tego miesiąca. Wybierz go z listy jeszcze raz.':
@@ -1501,7 +1544,7 @@ export default {
   ' Wyniki liczy serwer gry, po tych samych kursach.':
     ' Results are calculated by the game server, at the same prices for everyone.',
   'Grasz bez konta, więc widzisz tylko swój wynik. Po zalogowaniu wejdziesz do wspólnego rankingu.':
-    "You're playing without an account, so you only see your own result. Log in to join the shared ranking.",
+    "You're playing without an account, so you only see your own result. Sign in to join the shared ranking.",
   'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.':
     'There is no shared ranking yet. You only see your own result here.',
   'Konto {0}': '{0} account',
@@ -1526,8 +1569,8 @@ export default {
   'Anuluj zlecenie z wykresu': 'Cancel the order from the chart',
   'Tu byłby margin call rachunku': 'The account margin call would be here',
   'Tu byłby margin call': 'The margin call would be here',
-  'Margin call rachunku byłby': 'The account margin call would be at',
-  'Margin call byłby': 'The margin call would be at',
+  'Margin call rachunku byłby': 'Account margin call',
+  'Margin call byłby': 'Margin call',
   'Stop loss': 'Stop loss',
   'Take profit': 'Take profit',
   'Bez {0}': 'No {0}',
@@ -1624,7 +1667,7 @@ export default {
   'co {0} s': 'every {0} s',
   'Wyślij na czat, za {0} s': 'Send to chat, in {0} s',
   'Wyślij na czat': 'Send to chat',
-  'Zaloguj się i pisz': 'Log in to chat',
+  'Zaloguj się i pisz': 'Sign in to chat',
   'Wpis: ': 'Message: ',
   'Gracz: ': 'Player: ',
   'Właściciel czatu': 'Chat owner',
@@ -1714,6 +1757,7 @@ export default {
   'w pozycjach {0}': '{0} in positions',
   brak: 'none',
   'liczę wyniki graczy': 'calculating player results',
+  'na {0}, rywale wymyśleni': 'of {0}, simulated rivals',
   'na {0} graczy': 'of {0} players',
   'wyprzedzasz {0} z {1} rywali': "you're ahead of {0} of {1} rivals",
   'bez rywali': 'no rivals',
@@ -1725,6 +1769,7 @@ export default {
   'Co widać': "What's visible",
   'Przesuń kafelki': 'Move tiles',
   'Pełny ekran': 'Full screen',
+  'sam wykres': 'chart only',
   Fullscreen: 'Fullscreen',
   'bez pasków przeglądarki': 'without browser bars',
   'Kursy z {0}': 'Prices from {0}',
@@ -1827,7 +1872,7 @@ export default {
   'Serwer gry nie zrozumiał polecenia. Odśwież stronę.':
     "The game server didn't understand the command. Refresh the page.",
   'To konto jest usunięte.': 'This account has been deleted.',
-  'Sesja wygasła. Zaloguj się jeszcze raz.': 'Your session has expired. Log in again.',
+  'Sesja wygasła. Zaloguj się jeszcze raz.': 'Your session has expired. Sign in again.',
   'Serwer gry nie odpowiada. Sprawdź za chwilę, czy polecenie się wykonało.':
     "The game server isn't responding. Check in a moment whether the command went through.",
   'zlecenie wykonane': 'order filled',
@@ -1929,7 +1974,7 @@ export default {
   // cfd/Intro.tsx
   'Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.':
     'A CFD trading game. You get 10,000 virtual dollars and leverage of up to ×100.',
-  'Logujesz się i akceptujesz warunki': 'You log in and accept the rules',
+  'Logujesz się i akceptujesz warunki': 'You sign in and accept the rules',
   'Dziewięć krótkich zdań. Bez nich gra się nie zacznie.':
     "Nine short sentences. The game won't start without them.",
   'Dostajesz 10 000 $ na niby': 'You get $10,000 in virtual funds',
@@ -1954,8 +1999,9 @@ export default {
   'Dzwoni broker': 'Your broker is calling',
   'Strona główna': 'Home page',
   'Poznaj CFD': 'Discover CFDs',
-  'Daj się wkręcić.': 'Get pulled in.',
-  'Daj się': 'Get pulled',
+  'Daj się wkręcić.': 'Dive in.',
+  CFD: 'CFD',
+  'Daj się': 'Dive',
   'wkręcić.': 'in.',
   'Najważniejsze pojęcia': 'Key terms',
   'Wybierz pojęcie': 'Choose a term',
@@ -2087,6 +2133,9 @@ export default {
   Wielkość: 'Size',
   'Wielkość interfejsu': 'Interface size',
   // cfd/market.ts
+  Akcje: 'Stocks',
+  Surowce: 'Commodities',
+  Waluty: 'Forex',
   'Złoto CME': 'Gold CME',
   'Srebro CME': 'Silver CME',
   'Ropa CME': 'Oil CME',
@@ -2099,7 +2148,6 @@ export default {
   'trzymanie WIG20': 'holding the WIG20',
   'Kup i trzymaj złoto': 'Buy and hold gold',
   'trzymanie złota': 'holding gold',
-  robot: 'bot',
   'Robot od średnich': 'Moving average bot',
   'robot od średnich': 'the moving average bot',
   'Gra na Bitcoinie przecięcie średnich z 9 i 21 świec po 4 godziny, bez dźwigni':
@@ -2168,6 +2216,7 @@ export default {
   'Ranking i rundy': 'Ranking and rounds',
   '{0}, wynik {1}': '{0}, result {1}',
   // cfd/Order.tsx
+  '{0} {1} za {2}': '{0} {1} for {2}',
   'Schowaj zlecenie': 'Hide order',
   'Pokaż zlecenie': 'Show order',
   'Chowaj zlecenie': 'Auto-hide order',
@@ -2299,6 +2348,7 @@ export default {
   'Fake money, prawdziwe kursy': 'Fake money, real prices',
   // cfd/ring.ts
   'KONTRAKT NA RÓŻNICĘ KURSU  ✦  ': 'CONTRACT FOR DIFFERENCE  ✦  ',
+  DEPOZYT: 'MARGIN',
   // cfd/shapes.ts
   'Linia trendu': 'Trend line',
   Promień: 'Ray',
@@ -2425,19 +2475,6 @@ export default {
   'Pęd MACD': 'MACD momentum',
   'Kupuje, gdy linia MACD przebije sygnał od dołu, a sprzedaje, gdy przebije go z góry.':
     'Buys when the MACD line crosses above the signal, and sells when it crosses below it.',
-  Trend: 'Trend',
-  ema: 'ema',
-  'Szybka gra': 'Fast trading',
-  stoch: 'stoch',
-  Pęd: 'Momentum',
-  rsi: 'rsi',
-  macd: 'macd',
-  Zmienność: 'Volatility',
-  bands: 'bands',
-  atr: 'atr',
-  Podążanie: 'Trend following',
-  trend: 'trend',
-  sar: 'sar',
   // cfd/StudyMenu.tsx
   godziny: 'hour',
   godzin: 'hours',
@@ -2453,12 +2490,12 @@ export default {
     "On the candles from the chart this strategy didn't give a single signal. Choose a different candle.",
   'Wynik z przeszłości nie mówi, co będzie dalej. Strzałki na wykresie pokazują sygnały.':
     "Past performance doesn't tell you what comes next. Arrows on the chart show the signals.",
+  'Mój szablon {0}': 'My template {0}',
   'Wskaźniki, strategie i szablony': 'Indicators, strategies and templates',
   'Co pokazać na wykresie': 'What to show on the chart',
   Strategie: 'Strategies',
   Szablony: 'Templates',
   'Usuń wskaźnik {0}': 'Remove indicator {0}',
-  'Mój szablon {0}': 'My template {0}',
   'Nazwa szablonu': 'Template name',
   'Zapisz obecne': 'Save current',
   'Dodaj najpierw wskaźniki, a potem zapisz je razem.': 'Add some indicators first, then save them together.',
@@ -2530,25 +2567,14 @@ export default {
   Bieżąca: 'Market',
   'Własna (stop/limit)': 'Custom (stop/limit)',
   'Cena zlecenia': 'Order price',
+  ' za {0}': ' for {0}',
   'Złóż: {0} {1}': 'Place: {0} {1}',
   // cfd/Tools.tsx
   Linie: 'Lines',
-  ray: 'ray',
-  level: 'level',
-  upright: 'upright',
-  channel: 'channel',
   Fibonacci: 'Fibonacci',
-  fib: 'fib',
   Formacje: 'Patterns',
-  xabcd: 'xabcd',
-  abcd: 'abcd',
   'Prognoza ceny': 'Price forecast',
-  long: 'long',
-  short: 'short',
   'Pędzel i kształty': 'Brush and shapes',
-  brush: 'brush',
-  arrow: 'arrow',
-  box: 'box',
   'Kliknij początek i koniec linii.': 'Click the start and end of the line.',
   'Kliknij dwa punkty. Linia pobiegnie dalej sama.': 'Click two points. The line will continue by itself.',
   'Kliknij cenę, przy której ma stanąć linia.': 'Click the price where the line should go.',
@@ -2614,34 +2640,25 @@ export default {
   'Liczy się stan rachunku na koniec miesiąca, dzielony przez pieniądze ze wszystkich podejść.':
     'What counts is the account balance at the end of the month, divided by the money from all attempts.',
   // cfd/Tour.tsx
-  hi: 'hi',
   'Siema, tu Świeca!': "Hi, I'm Candle!",
   'Z takich jak ja składa się cały wykres. Cena idzie w górę, to rosnę. Idzie w dół, to różowieję. Pokażę Ci grę, zajmie to minutę.':
     "The whole chart is made of candles like me. When the price goes up, I grow. When it goes down, I turn pink. I'll show you the game; it takes a minute.",
-  rich: 'rich',
   '{0} na start': '{0} to start with',
   'Tyle na niby dostaje każdy. Obok stoją wolne środki, Twoje miejsce i czas do końca rundy. Nowa runda rusza co miesiąc.':
     "That's how much virtual money everyone gets. Next to it are your free funds, your place and the time left in the round. A new round starts every month.",
-  look: 'look',
   'Wybierz, czym grasz': 'Choose what to trade',
   'Krypto działa całą dobę, także w weekend. Akcje, indeksy i surowce śpią, gdy ich giełda jest zamknięta. Wszystkie kursy są prawdziwe.':
     'Crypto runs around the clock, even on weekends. Stocks, indices and commodities sleep when their exchange is closed. All prices are real.',
-  duel: 'duel',
   'Urośnie? Bierz long. Spadnie? Bierz short. Jedno kliknięcie na wykresie i pozycja jest otwarta.':
     'Going up? Go long. Going down? Go short. One click on the chart and your position is open.',
-  grow: 'grow',
-  ticket: 'ticket',
   'Przy ×20 ruch ceny o 5% podwaja wkład albo zabiera go w całości. Stop loss utnie stratę wcześniej. To okno wysuwa się samo, gdy coś ustawiasz, a pinezka zatrzyma je na stałe.':
     'At ×20, a 5% price move doubles your margin or takes all of it. A stop loss cuts the loss earlier. This panel slides out when you set something, and the pin keeps it open.',
-  work: 'work',
   'Tu pracują Twoje pozycje': 'This is where your positions work',
   'Wynik zmienia się na żywo. Możesz zamknąć całość albo tylko część, a stop loss może iść za ceną.':
     'The result changes live. You can close all of a position or only part of it, and the stop loss can trail the price.',
-  stack: 'stack',
   'Zysk gra dalej. Z głową!': 'Let profits run. Wisely!',
   'Zysk z otwartych pozycji od razu wpada do wolnych środków i możesz go włożyć w następne. Tak rosną fortuny. Gdy kurs zawróci, margin call zamknie cały rachunek naraz.':
     "Profit on open positions goes straight into your free funds, and you can put it into further ones. That's how fortunes grow. If the price turns, a margin call closes the whole account at once.",
-  crown: 'crown',
   'Wyprzedź resztę': 'Get ahead of the rest',
   'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.':
     'What counts is the percentage result at the end of the month. The ranking changes live, and clicking a nickname shows what that player is trading.',
@@ -2650,7 +2667,6 @@ export default {
   'Pogadaj z resztą': 'Chat with the others',
   'Tu jest wspólny czat wszystkich graczy. Kliknij i już jesteś. Pochwal się longiem albo wypłacz stratę.':
     "This is the shared chat for all players. Click and you're in. Show off your long or cry over a loss.",
-  wink: 'wink',
   'Ułóż to po swojemu': 'Arrange it your way',
   'Tutaj schowasz, przywrócisz i przesuniesz kafelki. Gdyby coś uciekło, samouczek czeka w menu gry. Powodzenia!':
     'Here you can hide, restore and move tiles. If you lose something, the tutorial is waiting in the game menu. Good luck!',
@@ -2658,17 +2674,20 @@ export default {
   'Gram!': "Let's play!",
   'Wyłącz samouczek': 'Turn off the tutorial',
   // cfd/Trade.tsx
+  '{0} {1}: {2} {3} za {4}': '{0} {1}: {2} {3} for {4}',
   'Dodaj {0} do nowej pozycji': 'Add {0} to the new position',
   '{0} {1}. Linię na wykresie możesz przeciągnąć.': '{0} {1}. You can drag the line on the chart.',
   'Kup albo sprzedaj na wykresie': 'Buy or sell on the chart',
   'Złóż zlecenie stop/limit z wykresu z SL i TP': 'Place a stop/limit order from the chart with SL and TP',
   'Stop/limit': 'Stop/limit',
+  'Rynek śpi. Zagraj na historii kursu': 'Market closed. Replay past prices',
   'Zlecenie z wykresu': 'Order from the chart',
   'Kierunek zlecenia': 'Order direction',
   '{0} po {1}': '{0} at {1}',
   '{0} {1}, przeciągnij linie na wykresie': '{0} {1}, drag the lines on the chart',
   'Złóż zlecenie': 'Place order',
   // cfd/vortex.ts
+  'FAKE MONEY   10 000 $   ': 'FAKE MONEY   $10,000   ',
   'DŹWIGNIA ×100': 'LEVERAGE ×100',
   'LONG ALBO SHORT': 'LONG OR SHORT',
   // cfd/Watch.tsx
@@ -2694,7 +2713,7 @@ export default {
   'rand poludniowoafrykanski': 'south african rand',
   'polska gpw': 'warsaw gpw',
   krypto: 'crypto',
-  waluty: 'currencies',
+  waluty: 'forex pairs',
   'na żywo': 'live',
   'USA na żywo, GPW po 15 min': 'US live, Warsaw delayed 15 min',
   'USA na żywo · UE 15 min': 'US live · EU 15 min',
@@ -2872,6 +2891,10 @@ export default {
   CoinGecko: 'CoinGecko',
   'CoinGecko ↗': 'CoinGecko ↗',
   'Aktualizacja {0}': 'Updated {0}',
+  // components/ui/drift.js
+  BAJKA: 'FANTASY',
+  ZABAWA: 'FUN',
+  GRA: 'GAME',
   // components/ui/Gauge.tsx
   'Powyżej {0}': 'Above {0}',
   '{0}% graczy powyżej {1}. Zmień indeks': '{0}% of players above {1}. Change index',
@@ -2945,11 +2968,11 @@ export default {
   'Notowania {0}, {1}': '{0} quotes, {1}',
   'Pasek wstrzymany': 'Ticker paused',
   'Notowania niedostępne': 'Quotes unavailable',
+  '{0} w TradingView': '{0} on TradingView',
   'Ładowanie notowań TradingView…': 'Loading TradingView quotes…',
   'Wznów paski notowań': 'Resume quote tickers',
   'Wstrzymaj paski notowań': 'Pause quote tickers',
   // components/ui/MarketChart.tsx
-  '{0} w TradingView': '{0} on TradingView',
   'Łączę z giełdą': 'Connecting to the exchange',
   'Nie udało się wczytać wykresu. Otwórz ten symbol w TradingView.':
     "The chart couldn't be loaded. Open this symbol on TradingView.",
@@ -2994,6 +3017,9 @@ export default {
   '{0} 2027 · {1} względem indeksu': '{0} 2027 · {1} vs the index',
   'Obie linie stoją na starcie': 'Both lines are at the start',
   'Miesiąc na wykresie': 'Month on the chart',
+  Gracze: 'Players',
+  Streamerzy: 'Streamers',
+  'Dzikie karty': 'Wild cards',
   'Tu stanie Twój skład, gdy go zatwierdzisz.': 'Your lineup will stand here once you confirm it.',
   'Bez sezonu nie ma składów streamerów.': 'Without a season there are no streamer lineups.',
   'Tu stanie Twój skład, jeśli dobierzesz do niego dziką kartę.':
@@ -3007,6 +3033,7 @@ export default {
   'Szukaj po nicku, ekipie lub symbolu': 'Search by nickname, crew or symbol',
   'Szukaj po nicku': 'Search by nickname',
   'Pobierz ranking jako CSV': 'Download the ranking as CSV',
+  CSV: 'CSV',
   'Podium dzikich kart': 'Wild card podium',
   'Podium streamerów': 'Streamer podium',
   'Podium graczy': 'Player podium',
@@ -3028,11 +3055,13 @@ export default {
   'Wyniki symulacji sezonu 2027': 'Results of the simulated 2027 season',
   Zatwierdzony: 'Confirmed',
   Pozycja: 'Position',
-  'Mój kokpit': 'My dashboard',
+  gracze: 'players',
   'Zagraj dla ekipy': 'Play for the crew',
   // components/ui/wild-ace-gl.ts
   'DZIKA KARTA': 'WILD CARD',
   // components/ui/WildAce.tsx
+  Karty: 'Cards',
+  Skórki: 'Skins',
   'Twoja karta': 'Your card',
   '{0}DZIKA KARTA': '{0}WILD CARD',
   'Obróć dziką kartę': 'Flip the wild card',

@@ -26,63 +26,67 @@ type Stop = {
   // Dymek stoi na elemencie, a nie obok niego.
   inside?: boolean
 }
-const stops: Stop[] = words([
-  {
-    ...{ at: '.desk-chart', mood: 'hi', tone: '#d0ff63', inside: true },
-    title: 'Siema, tu Świeca!',
-    text: 'Z takich jak ja składa się cały wykres. Cena idzie w górę, to rosnę. Idzie w dół, to różowieję. Pokażę Ci grę, zajmie to minutę.',
-  },
-  {
-    ...{ at: '.desk-top dl', mood: 'rich', tone: '#ffffff' },
-    get title() {
-      return tr`${dollars(START)} na start`
+const stops: Stop[] = words(
+  [
+    {
+      ...{ at: '.desk-chart', mood: 'hi', tone: '#d0ff63', inside: true },
+      title: 'Siema, tu Świeca!',
+      text: 'Z takich jak ja składa się cały wykres. Cena idzie w górę, to rosnę. Idzie w dół, to różowieję. Pokażę Ci grę, zajmie to minutę.',
     },
-    text: 'Tyle na niby dostaje każdy. Obok stoją wolne środki, Twoje miejsce i czas do końca rundy. Nowa runda rusza co miesiąc.',
-  },
-  {
-    ...{ at: '.desk-assets', mood: 'look', tone: '#7cc7ff' },
-    title: 'Wybierz, czym grasz',
-    text: 'Krypto działa całą dobę, także w weekend. Akcje, indeksy i surowce śpią, gdy ich giełda jest zamknięta. Wszystkie kursy są prawdziwe.',
-  },
-  {
-    ...{ at: '.desk-quick', or: '.desk-chart', mood: 'duel', tone: '#d0ff63' },
-    title: 'Long albo short',
-    text: 'Urośnie? Bierz long. Spadnie? Bierz short. Jedno kliknięcie na wykresie i pozycja jest otwarta.',
-  },
-  {
-    ...{ at: '.desk-order', mood: 'grow', tone: '#cfc6ff', open: 'ticket' },
-    title: 'Dźwignia mnoży wszystko',
-    text: 'Przy ×20 ruch ceny o 5% podwaja wkład albo zabiera go w całości. Stop loss utnie stratę wcześniej. To okno wysuwa się samo, gdy coś ustawiasz, a pinezka zatrzyma je na stałe.',
-  },
-  {
-    ...{ at: '.desk-mine', mood: 'work', tone: '#d0ff63' },
-    title: 'Tu pracują Twoje pozycje',
-    text: 'Wynik zmienia się na żywo. Możesz zamknąć całość albo tylko część, a stop loss może iść za ceną.',
-  },
-  {
-    ...{ at: '.desk-top dl > div:nth-child(2)', mood: 'stack', tone: '#ffa1d6' },
-    title: 'Zysk gra dalej. Z głową!',
-    text: 'Zysk z otwartych pozycji od razu wpada do wolnych środków i możesz go włożyć w następne. Tak rosną fortuny. Gdy kurs zawróci, margin call zamknie cały rachunek naraz.',
-  },
-  {
-    ...{ at: '.desk-rank', mood: 'crown', tone: '#ffd166' },
-    title: 'Wyprzedź resztę',
-    text: 'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.',
-    get gate() {
-      return tr`Miejsce dostajesz po ${ENTRY.closed} zamkniętych pozycjach w ${ENTRY.days} różnych dniach. Kropki pokazują, ile już masz. Potem liczy się wynik w procentach na koniec miesiąca.`
+    {
+      ...{ at: '.desk-top dl', mood: 'rich', tone: '#ffffff' },
+      get title() {
+        return tr`${dollars(START)} na start`
+      },
+      text: 'Tyle na niby dostaje każdy. Obok stoją wolne środki, Twoje miejsce i czas do końca rundy. Nowa runda rusza co miesiąc.',
     },
-  },
-  {
-    ...{ at: '.desk-talk', mood: 'hi', tone: '#d3c8ff' },
-    title: 'Pogadaj z resztą',
-    text: 'Tu jest wspólny czat wszystkich graczy. Kliknij i już jesteś. Pochwal się longiem albo wypłacz stratę.',
-  },
-  {
-    ...{ at: '.desk-plan', mood: 'wink', tone: '#ffffff' },
-    title: 'Ułóż to po swojemu',
-    text: 'Tutaj schowasz, przywrócisz i przesuniesz kafelki. Gdyby coś uciekło, samouczek czeka w menu gry. Powodzenia!',
-  },
-])
+    {
+      ...{ at: '.desk-assets', mood: 'look', tone: '#7cc7ff' },
+      title: 'Wybierz, czym grasz',
+      text: 'Krypto działa całą dobę, także w weekend. Akcje, indeksy i surowce śpią, gdy ich giełda jest zamknięta. Wszystkie kursy są prawdziwe.',
+    },
+    {
+      ...{ at: '.desk-quick', or: '.desk-chart', mood: 'duel', tone: '#d0ff63' },
+      title: 'Long albo short',
+      text: 'Urośnie? Bierz long. Spadnie? Bierz short. Jedno kliknięcie na wykresie i pozycja jest otwarta.',
+    },
+    {
+      ...{ at: '.desk-order', mood: 'grow', tone: '#cfc6ff', open: 'ticket' },
+      title: 'Dźwignia mnoży wszystko',
+      text: 'Przy ×20 ruch ceny o 5% podwaja wkład albo zabiera go w całości. Stop loss utnie stratę wcześniej. To okno wysuwa się samo, gdy coś ustawiasz, a pinezka zatrzyma je na stałe.',
+    },
+    {
+      ...{ at: '.desk-mine', mood: 'work', tone: '#d0ff63' },
+      title: 'Tu pracują Twoje pozycje',
+      text: 'Wynik zmienia się na żywo. Możesz zamknąć całość albo tylko część, a stop loss może iść za ceną.',
+    },
+    {
+      ...{ at: '.desk-top dl > div:nth-child(2)', mood: 'stack', tone: '#ffa1d6' },
+      title: 'Zysk gra dalej. Z głową!',
+      text: 'Zysk z otwartych pozycji od razu wpada do wolnych środków i możesz go włożyć w następne. Tak rosną fortuny. Gdy kurs zawróci, margin call zamknie cały rachunek naraz.',
+    },
+    {
+      ...{ at: '.desk-rank', mood: 'crown', tone: '#ffd166' },
+      title: 'Wyprzedź resztę',
+      text: 'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.',
+      get gate() {
+        return tr`Miejsce dostajesz po ${ENTRY.closed} zamkniętych pozycjach w ${ENTRY.days} różnych dniach. Kropki pokazują, ile już masz. Potem liczy się wynik w procentach na koniec miesiąca.`
+      },
+    },
+    {
+      ...{ at: '.desk-talk', mood: 'hi', tone: '#d3c8ff' },
+      title: 'Pogadaj z resztą',
+      text: 'Tu jest wspólny czat wszystkich graczy. Kliknij i już jesteś. Pochwal się longiem albo wypłacz stratę.',
+    },
+    {
+      ...{ at: '.desk-plan', mood: 'wink', tone: '#ffffff' },
+      title: 'Ułóż to po swojemu',
+      text: 'Tutaj schowasz, przywrócisz i przesuniesz kafelki. Gdyby coś uciekło, samouczek czeka w menu gry. Powodzenia!',
+    },
+  ],
+  'title',
+  'text',
+)
 
 const KEY = 'cfd-samouczek'
 // Od którego dymka zacząć. Nowego gracza świeca wita sama, a przerwany samouczek rusza tam, gdzie stanął.

@@ -11,4 +11,9 @@ import { listenIn } from './lang/choose'
 const root = createRoot(document.getElementById('root')!)
 // Sekcje muszą istnieć, zanim przeglądarka skończy wczytywać stronę: wtedy sama
 // przewija do #ranking z adresu i przywraca pozycję po odświeżeniu. Polska strona nie czeka na słownik.
-void listenIn().then(() => flushSync(() => root.render(<App />)))
+void listenIn().then(() => {
+  const late = document.readyState === 'complete'
+  flushSync(() => root.render(<App />))
+  // Kto czekał na słownik dłużej niż przeglądarka na stronę, tego do sekcji z adresu przewijamy sami.
+  if (late) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+})

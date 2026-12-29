@@ -51,7 +51,10 @@ export function StakeField({
   // Gracz dopiero wszedł do pola i nic w nim jeszcze nie zrobił.
   const fresh = useRef(false)
   return (
-    <span className="desk-stake" style={{ '--signs': Math.max(2, text.length) } as CSSProperties}>
+    <span
+      className={'desk-stake' + (dollars(1).startsWith('$') ? ' front' : '')}
+      style={{ '--signs': Math.max(2, text.length) } as CSSProperties}
+    >
       <input
         type="text"
         inputMode="decimal"

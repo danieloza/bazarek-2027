@@ -5,7 +5,7 @@ import { later, words } from '../lang'
 
 // Instrumenty w grze. Kursy są prawdziwe: krypto idzie prosto z giełdy, a reszta przez nasz serwer (feed.ts).
 export type Group = 'Krypto' | 'Akcje' | 'Indeksy' | 'Surowce' | 'Waluty'
-export const groups: Group[] = ['Krypto', 'Akcje', 'Indeksy', 'Surowce', 'Waluty']
+export const groups: Group[] = later(['Krypto', 'Akcje', 'Indeksy', 'Surowce', 'Waluty'])
 export type Asset = {
   id: string
   name: string

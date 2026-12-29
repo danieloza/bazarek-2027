@@ -420,7 +420,7 @@ export function Watch({
   // Opis pod filtrem jednej grupy.
   const story = (group: Group) => {
     const { text } = stateOf(group, view),
-      from = tr`Prawdziwe kursy z ${group === 'Krypto' ? tr('giełdy Kraken') : group === 'Surowce' ? tr('Hyperliquid') : group === 'Indeksy' ? tr('Yahoo Finance i Hyperliquid') : tr('Yahoo Finance')}, ${pace[group]}.`
+      from = tr`Prawdziwe kursy z ${group === 'Krypto' ? tr('giełdy Kraken') : group === 'Surowce' ? 'Hyperliquid' : group === 'Indeksy' ? tr('Yahoo Finance i Hyperliquid') : 'Yahoo Finance'}, ${pace[group]}.`
     return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [
@@ -473,7 +473,7 @@ export function Watch({
               <section key={group} aria-label={tr(group)}>
                 <h2>
                   {long[group] ? (
-                    group
+                    tr(group)
                   ) : (
                     <button
                       className="market-expand"

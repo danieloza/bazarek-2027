@@ -1,6 +1,7 @@
 import { agree, ask as askServer, GUEST, konto, live, serverKey } from '../konto'
 import { load, percent, store, STORE } from '../model'
 import { plural } from '../season'
+import { demo } from '../demo'
 import { sample } from '../stage'
 import {
   dayStats,
@@ -255,6 +256,10 @@ function createDesk(nick: string, me?: Me) {
     accepted = me.rules ? new Date(me.joined).toISOString() : undefined
     rules = me.rules
     past = undefined
+  } // Gość z linku gra od razu, a zasady ma pod ręką w menu gry.
+  if (demo) {
+    accepted ??= new Date().toISOString()
+    rules = RULES
   }
   const agreed = () => !!accepted && rules === RULES
   let round = roundAt(Date.now()),

@@ -52,7 +52,8 @@ import { PlayerCard } from './PlayerCard'
 import { rankPlayers } from './rank'
 import { Countdown, seal } from './Rules'
 import { Sample, StageSwitch } from './Stages'
-import { sample, start, useSeason, useSignupOpen } from './stage'
+import { demo } from './demo'
+import { sample, season, start, useSeason, useSignupOpen } from './stage'
 import { badgeIds, badgesOf, holdersOf, plural, seasonOf, type BadgeId, type Moment } from './season'
 import { growth, last, listingId, listingPath, months, simulate, type Player } from './simulation'
 import { Mystery, TeamBust, TeamFace, teamPhoto, teamTone } from './Teams'
@@ -125,7 +126,7 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
   return (
     <>
       <p className="me-story">
-        {!sample
+        {!season
           ? tr('Skład zatwierdzony. Zmienisz go, kiedy chcesz.')
           : open
             ? tr('Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.')
@@ -137,7 +138,7 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
             {tr('Zmień skład')} <ArrowRight />
           </button>
         )}
-        {sample &&
+        {season &&
           (open ? (
             <Countdown title={tr('Na zmiany zostało')} />
           ) : (
@@ -151,7 +152,7 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
 
 // Przestrzeń zwykłego gracza. Przed zatwierdzeniem prowadzi do gotowego składu, potem opowiada jego sezon.
 export function Panel({ entry, ...rest }: Props) {
-  const captain = sample && rest.provider === EMAIL
+  const captain = season && rest.provider === EMAIL
   const { stage } = useSeason()
   return (
     <main className="me" id="panel" style={toned(captain ? rest.nick : (entry ?? rest.draft).team)}>
@@ -185,7 +186,7 @@ export const Nick = ({ nick, logout }: { nick: string; logout: () => void }) => 
       <h1>{nick}</h1>
     </div>
     <button className="me-exit" onClick={logout}>
-      <LogOut size={16} /> {tr('Wyloguj się')}
+      <LogOut size={16} /> {demo ? tr('Wyjdź z demo') : tr('Wyloguj się')}
     </button>
   </div>
 )
@@ -213,7 +214,11 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
           <button type="button" className="pill lime" onClick={() => turn(false)}>
             <ArrowLeft /> {tr('Wróć do panelu')}
           </button>
-          <p>{tr('Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.')}</p>
+          <p>
+            {season
+              ? tr('Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.')
+              : tr('Gracze i wyniki są wymyślone, żeby pokazać, jak wygląda cały sezon.')}
+          </p>
         </div>
         <Season entry={entry} {...rest} />
       </>
@@ -232,7 +237,11 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
               <ChartNoAxesCombined size={22} />
               <span>
                 <b>{tr('Zobacz przykładowy sezon')}</b>
-                <small>{tr('Tak będzie wyglądał Twój panel w trakcie gry')}</small>
+                <small>
+                  {season
+                    ? tr('Tak będzie wyglądał Twój panel w trakcie gry')
+                    : tr('Twój skład na tle wymyślonych graczy')}
+                </small>
               </span>
               <ArrowRight size={19} />
             </button>
@@ -447,21 +456,21 @@ export function Steps({
     ],
     [
       tr('Dzika karta'),
-      wildLabel(draft.wild) || (sample ? tr('Dla chętnych, osobny ranking') : tr('Dla chętnych')),
+      wildLabel(draft.wild) || (season ? tr('Dla chętnych, osobny ranking') : tr('Dla chętnych')),
       !!draft.wild,
       1,
       true,
     ],
     [
       tr('Team streamera'),
-      draft.team || (sample ? tr('Grasz dla jednej ekipy cały rok') : tr('Jego twarz trafi na kartę')),
+      draft.team || (season ? tr('Grasz dla jednej ekipy cały rok') : tr('Jego twarz trafi na kartę')),
       !!draft.team,
       2,
       four,
     ],
     [
       tr('Zatwierdzenie'),
-      sample ? tr('Zmiany możliwe do 30 grudnia') : tr('Zmienisz go potem, kiedy chcesz'),
+      season ? tr('Zmiany możliwe do 30 grudnia') : tr('Zmienisz go potem, kiedy chcesz'),
       false,
       3,
       four && !!draft.team,
@@ -471,8 +480,8 @@ export function Steps({
     <>
       <p className="me-story">
         {next < 3
-          ? tr`Konto masz. Teraz złóż skład${sample ? tr(', z którym wejdziesz w 2027 rok.') : tr(' i zrób swoją kartę.')}`
-          : tr`Skład gotowy. Zostało jedno kliknięcie, a ${sample ? tr('do 30 grudnia możesz go jeszcze zmienić.') : tr('zmienić możesz go zawsze.')}`}
+          ? tr`${demo ? tr('Grasz jako gość, bez konta.') : tr('Konto masz.')} Teraz złóż skład${season ? tr(', z którym wejdziesz w 2027 rok.') : tr(' i zrób swoją kartę.')}`
+          : tr`Skład gotowy. Zostało jedno kliknięcie, a ${season ? tr('do 30 grudnia możesz go jeszcze zmienić.') : tr('zmienić możesz go zawsze.')}`}
       </p>
       <ol className="me-steps">
         {steps
@@ -500,7 +509,7 @@ export function Steps({
               : tr('Zbuduj skład')}
           <ArrowRight />
         </button>
-        {sample && <Countdown />}
+        {season && <Countdown />}
         {children}
       </div>
     </>
@@ -753,7 +762,7 @@ export function Squad({
                   <Mark name="" />
                   <span>
                     <b>{s.label}</b>
-                    <small>{s.country === 'PL' ? 'GPW' : tr('Świat')}</small>
+                    <small>{s.country === 'PL' ? tr('GPW') : tr('Świat')}</small>
                   </span>
                 </span>
                 <i className="me-flat" aria-hidden="true" />
@@ -969,9 +978,7 @@ export function Badges({
     <section className="me-block">
       <div className="me-title">
         <h2>{tr('Odznaki')}</h2>
-        <span>
-          {shown.filter(got).length} z {shown.length}
-        </span>
+        <span>{tr`${shown.filter(got).length} z ${shown.length}`}</span>
       </div>
       <ul className="me-badges" style={{ '--count': shown.length } as CSSProperties}>
         {shown.map((id) => {
@@ -1068,7 +1075,7 @@ function Favourites() {
       </div>
       <div className={'me-popular' + (early ? ' early' : '')}>
         {[local, world].map((list, i) => (
-          <ol key={i} aria-label={i ? tr('Świat') : 'GPW'}>
+          <ol key={i} aria-label={i ? tr('Świat') : tr('GPW')}>
             {list.map(([id, count]) => {
               const [country, symbol] = id.split(':')
               const series = listingPath({ country, symbol }, month)

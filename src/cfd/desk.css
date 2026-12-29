@@ -374,14 +374,21 @@
 @media (min-width: 1140px) {
   .desk:not(.flat) .desk-sorts {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(24, 1fr);
   }
   .desk:not(.flat) .desk-sorts button {
-    grid-column: span 4;
+    grid-column: span 8;
     padding: 0;
   }
+  /* W ostatnim rzędzie surowce dostają więcej miejsca, bo „Commodities” to najdłuższe słowo. */
   .desk:not(.flat) .desk-sorts button:nth-child(n + 7) {
-    grid-column: span 3;
+    grid-column: span 5;
+  }
+  .desk:not(.flat) .desk-sorts button:nth-child(8) {
+    grid-column: span 6;
+  }
+  .desk:not(.flat) .desk-sorts button:nth-child(9) {
+    grid-column: span 8;
   }
 }
 
@@ -1093,7 +1100,7 @@
   font-weight: 600;
   opacity: 0.78;
 }
-/* Kwota do wpisania. Dolar stoi tuż za liczbą, jak w każdej innej kwocie w grze. */
+/* Kwota do wpisania. Znak dolara stoi tuż przy liczbie, jak w każdej innej kwocie w grze. */
 .desk-stake {
   display: flex;
   align-items: center;
@@ -1114,6 +1121,18 @@
 .desk-stake i {
   padding-left: 0.28em;
   font-style: normal;
+}
+/* Po angielsku dolar stoi przed kwotą. */
+.desk-stake.front i {
+  order: -1;
+  padding: 0 0.08em 0 0;
+}
+.desk-stake.front input {
+  flex: 0 1 calc(var(--signs) * 0.62em);
+  text-align: left;
+}
+.desk-stake.front {
+  justify-content: flex-end;
 }
 .desk-ticket .desk-stake {
   width: 100%;
@@ -1566,6 +1585,7 @@ button.desk-nick:hover {
   .desk-top {
     --u: var(--size);
     flex-wrap: wrap;
+    column-gap: calc(12 * var(--u));
   }
   .desk-top h1 {
     flex: 1;

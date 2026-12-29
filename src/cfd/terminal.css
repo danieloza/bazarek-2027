@@ -550,6 +550,22 @@
   width: calc(13 * var(--u));
   height: calc(13 * var(--u));
 }
+.desk-quick > .desk-replay {
+  grid-column: 1 / 4;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(26 * var(--u));
+  background: white;
+  color: var(--ink);
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+}
+.desk-replay svg {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
 .desk-quick.small {
   grid-template-columns: auto auto;
   border-radius: calc(9 * var(--u));
@@ -1528,6 +1544,10 @@
   }
   .desk-guards button {
     font-size: calc(13 * var(--u));
+  }
+  .desk-quick > .desk-replay {
+    height: calc(38 * var(--u));
+    font-size: calc(14 * var(--u));
   }
   .desk-axis button {
     min-width: calc(30 * var(--u));

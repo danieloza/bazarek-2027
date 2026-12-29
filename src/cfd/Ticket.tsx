@@ -220,7 +220,7 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
         <div className="desk-go">
           <button className="desk-open" disabled={poor || !!wrong || !price || (aim === null && !live)}>
             {aim === null || !price
-              ? `${long ? tr('Kup') : tr('Sprzedaj')} ${times(lever)}${wrong ? '' : ` za ${whole(stake)}`}`
+              ? `${long ? tr('Kup') : tr('Sprzedaj')} ${times(lever)}${wrong ? '' : tr` za ${whole(stake)}`}`
               : tr`Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
           </button>
           {extra}

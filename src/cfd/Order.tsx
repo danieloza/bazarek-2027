@@ -41,7 +41,7 @@ export function Order({
     }, IDLE)
     return () => clearInterval(timer)
   }, [pinned, slip, aim, draft.long, draft.stake, draft.lever, draft.sl, draft.tp, draft.trail])
-  const word = `${draft.long ? tr('Kup') : tr('Sprzedaj')} ${lever(draft.lever)} za ${whole(draft.stake)}`
+  const word = tr`${draft.long ? tr('Kup') : tr('Sprzedaj')} ${lever(draft.lever)} za ${whole(draft.stake)}`
   return (
     <div
       ref={box}

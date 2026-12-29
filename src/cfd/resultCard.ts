@@ -110,7 +110,7 @@ export async function resultImage(data: ResultData, tall: boolean) {
   })
   const lines = [
     summary.tries > 1 ? tr`${summary.tries}. podejście, wynik liczony od wszystkich` : '',
-    beaten.length ? tr`Lepiej niż ${beaten.slice(0, 2).join(' i ')}` : '',
+    beaten.length ? tr`Lepiej niż ${beaten.slice(0, 2).join(tr(' i '))}` : '',
   ].filter(Boolean)
   lines.slice(0, tall ? 2 : 1).forEach((line, i) => text(line, 60, (tall ? 1600 : 940) + i * 52, 32, 960, color))
   c.fillStyle = '#54545f'

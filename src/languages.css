@@ -1,0 +1,58 @@
+.langs {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 99px;
+  background: #ffffff80;
+}
+.langs button {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 99px;
+  font: 650 13px/1 'Manrope Variable';
+  color: inherit;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.langs button:hover {
+  background: #1010151a;
+}
+.langs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.dark .langs {
+  background: #ffffff1f;
+}
+.dark .langs button:hover {
+  background: #ffffff2e;
+}
+.dark .langs button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+/* W ciasnym nagłówku zostaje jeden przycisk z drugim językiem. */
+@media (min-width: 901px) and (max-width: 1365px) {
+  .langs button[aria-pressed='true'] {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .mast-actions .langs {
+    display: none;
+  }
+  .mast nav.open > .langs {
+    align-self: start;
+    margin-top: 16px;
+    padding: 3px;
+    border: 0;
+    background: #ffffff1f;
+  }
+  .mast nav.open .langs button {
+    min-width: 56px;
+    height: 44px;
+  }
+}

@@ -7,6 +7,8 @@ const books = {
 } satisfies Record<string, (() => Promise<{ default: Book }>) | undefined>
 export type Lang = keyof typeof books
 export const langs = Object.keys(books) as Lang[]
+// Każdy język przedstawia się po swojemu.
+export const names: Record<Lang, string> = { pl: 'Polski', en: 'English' }
 export const known = (value?: string | null): value is Lang => !!value && Object.hasOwn(books, value)
 
 let lang: Lang = 'pl',
@@ -40,6 +42,8 @@ export function local<T>(make: (locale: string) => T) {
 
 // Nazwa miesiąca w środku zdania: po polsku mała litera, po angielsku zawsze wielka.
 export const inline = (name: string) => (lang === 'pl' ? name.toLowerCase() : name)
+// Miejsce w rankingu: polskie „7.” i angielskie „#7”.
+export const ordinal = (n: number) => (lang === 'pl' ? `${n}.` : `#${n}`)
 // Serwis TradingView w języku strony.
 export const tradingView = () => `https://${lang === 'pl' ? 'pl' : 'www'}.tradingview.com`
 
@@ -73,9 +77,9 @@ export function tr(text: string | TemplateStringsArray, ...values: unknown[]) {
 export function words<T>(table: T, ...only: string[]): T {
   if (!table || typeof table !== 'object' || '$$typeof' in table) return table
   for (const [key, { value }] of Object.entries(Object.getOwnPropertyDescriptors(table)))
-    if (only.length && !only.includes(key)) continue
-    else if (typeof value === 'string')
+    if (typeof value === 'string') {
+      if (only.length && !only.includes(key)) continue
       Object.defineProperty(table, key, { enumerable: true, configurable: true, get: () => tr(value) })
-    else words(value, ...only)
+    } else words(value, ...only)
   return table
 }

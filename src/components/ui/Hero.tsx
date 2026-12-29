@@ -4,8 +4,8 @@ import { centered, END, LAST, paint, STEP, WORDS } from './drift'
 import { glide, topOf } from '../../glide'
 import { useRevive } from '../../revive'
 import type { Spot } from '../../Film'
-import { sample } from '../../stage'
-import { tr, words } from '../../lang'
+import { season } from '../../stage'
+import { language, tr, words } from '../../lang'
 
 const lines = words([
   'Cztery spółki. Jeden rok. Pobijesz S&P 500?',
@@ -53,7 +53,8 @@ export function Hero({
   const [pokes, poke] = useState(0)
   const [index, setIndex] = useState(0),
     [ending, setEnding] = useState(0)
-  const [life, revive] = useRevive()
+  const [life, revive] = useRevive(),
+    lang = language.view()
   const controls = useRef({ paused, covered })
   controls.current = { paused, covered }
   const measure = useRef(() => {})
@@ -163,7 +164,7 @@ export function Hero({
       window.removeEventListener('scroll', read)
       window.removeEventListener('pointermove', hover)
     }
-  }, [life])
+  }, [life, lang])
   useEffect(() => measure.current(), [index, ending, label])
   function jump(i: number) {
     const t = stage.current!
@@ -186,7 +187,7 @@ export function Hero({
           ))}
           <img className="poster" src="./bull.webp" alt="" />
         </div>
-        <canvas className="scene" key={life} aria-hidden="true" />
+        <canvas className="scene" key={life + lang} aria-hidden="true" />
         <h1 className="sr-only">{tr('Bazarek Finansowy 2027. Bezpłatna gra giełdowa.')}</h1>
         <div className="scene-steps" aria-label={tr('Przejdź do slajdu')}>
           {WORDS.map((word, i) => (
@@ -205,7 +206,7 @@ export function Hero({
         <div className="hero-panel left-panel">
           <h2>{tr('Grasz też dla swojej ekipy.')}</h2>
           <p>
-            {sample
+            {season
               ? tr('Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.')
               : tr('Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.')}
           </p>

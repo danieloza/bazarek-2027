@@ -1,13 +1,20 @@
 import { useState } from 'react'
-import { ArrowRight, Check, Mail, MailOpen } from 'lucide-react'
+import { ArrowRight, Check, Mail, MailOpen, UserRound } from 'lucide-react'
 import { Mark } from './Mark'
 import { TeamFace } from './Teams'
-import { sample } from './stage'
+import { VISITOR } from './demo'
+import { season } from './stage'
 import { demoAddress, EMAIL, streamerFor } from './streamers'
 import { tr } from './lang'
 
 export const AccountMark = ({ provider }: { provider: string }) =>
-  provider === EMAIL ? <Mail size={18} aria-hidden="true" /> : <Mark name={provider} />
+  provider === EMAIL ? (
+    <Mail size={18} aria-hidden="true" />
+  ) : provider === VISITOR ? (
+    <UserRound size={18} aria-hidden="true" />
+  ) : (
+    <Mark name={provider} />
+  )
 
 export function StreamerLogin({
   streamer,

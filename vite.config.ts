@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 import { createRequire } from 'node:module'
+import book from './src/lang/en'
 
 const require = createRequire(import.meta.url)
 const { createSkinPricesHandler } = require('./api/skin-prices.cjs')
@@ -23,6 +24,15 @@ const headers = `/*
   Cache-Control: public, max-age=31536000, immutable
 `
 
+// Podgląd linku na LinkedIn albo Slacku czyta sam plik, zanim ruszy kod. Pod /en stoi więc ta sama strona z angielskim
+// opisem, a słowa bierze z tego samego słownika co reszta.
+const english = (html: string) =>
+  html
+    .replace('<html lang="pl">', '<html lang="en">')
+    .replace(/(<title>)([^<]+)|(content=")([^"]+)/g, (all, a, title, b, text) =>
+      book[title ?? text] ? (a ?? b) + book[title ?? text] : all,
+    )
+
 export default defineConfig(({ mode }) => ({
   base: './',
   // `npm run pokaz` dokłada wymyślony sezon: 300 graczy z wynikami i podgląd etapów. Zwykła strona go nie ma.
@@ -37,6 +47,13 @@ export default defineConfig(({ mode }) => ({
     name: 'naglowki',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: '_headers', source: headers })
+    },  }, {
+    name: 'angielska',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const page = bundle['index.html']
+      if (page?.type === 'asset')
+        this.emitFile({ type: 'asset', fileName: 'en.html', source: english(String(page.source)) })
     },
   }, {
     name: 'api',

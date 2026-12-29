@@ -10,7 +10,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import {
-  checkpoints,
+  checkpoint,
   indices,
   last,
   listingId,
@@ -19,6 +19,7 @@ import {
   type Ticker,
 } from '../../simulation'
 import { delta, fold, percent, type Entry } from '../../model'
+import { demo } from '../../demo'
 import { sample, useSeason, useSignupOpen } from '../../stage'
 import { Sample, SeasonLine, StageSwitch } from '../../Stages'
 import { fold as folded, FoldButton } from '../../Fold'
@@ -37,7 +38,7 @@ import { IndexPicker } from './IndexPicker'
 import { QuickLink } from './QuickLink'
 import { Plot, tone } from './plot'
 import { useCountUp, useReducedMotion } from './motion'
-import { marks, point, tr, words } from '../../lang'
+import { later, marks, point, tr, words } from '../../lang'
 import { wildLabel } from '../../wild'
 
 function cx(...parts: Array<string | false | null | undefined>) {
@@ -79,7 +80,7 @@ function Chart({ player }: { player?: Player }) {
           {index} <b>{percent(ref[cursor])}</b>
           <small>
             {series.length > 1
-              ? tr`${checkpoints[cursor]} 2027 · ${delta(gap)} względem indeksu`
+              ? tr`${checkpoint(cursor)} 2027 · ${delta(gap)} względem indeksu`
               : tr('Obie linie stoją na starcie')}
           </small>
         </span>
@@ -98,7 +99,7 @@ function Chart({ player }: { player?: Player }) {
   )
 }
 
-const views = ['Gracze', 'Streamerzy', 'Dzikie karty'] as const
+const views = later(['Gracze', 'Streamerzy', 'Dzikie karty'] as const)
 const nobody: Record<(typeof views)[number], string> = words({
   Gracze: 'Tu stanie Twój skład, gdy go zatwierdzisz.',
   Streamerzy: 'Bez sezonu nie ma składów streamerów.',
@@ -224,7 +225,7 @@ function Standings({
               }}
               aria-pressed={view === s}
             >
-              {s}
+              {tr(s)}
             </button>
           ))}
         </div>
@@ -281,7 +282,7 @@ function Standings({
                 <Mark name={only.symbol} country={only.country} /> {only.symbol}:{' '}
               </>
             )}
-            {playerCount(rows.length)} z {ranking.length}
+            {tr`${playerCount(rows.length)} z ${ranking.length}`}
           </span>
           <button
             onClick={() => {
@@ -522,7 +523,7 @@ export function Dashboard({
               )}
             </div>
             <div className="rank-quick">
-              <QuickLink to={tr('gracze')} land=".tools .lookup" focus>
+              <QuickLink to="gracze" land=".tools .lookup" focus>
                 <Search size={16} /> {tr('Znajdź gracza')}
               </QuickLink>
               <QuickLink to="porownania" land="#porownania h2">
@@ -534,7 +535,7 @@ export function Dashboard({
           {provider && (
             <div className="member-line">
               <div>
-                <small>{provider === EMAIL ? tr('Streamer') : provider}</small>
+                <small>{demo ? tr('Tryb gościa') : provider === EMAIL ? tr('Streamer') : provider}</small>
                 <strong>{nick}</strong>
               </div>
               {self ? (

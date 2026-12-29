@@ -91,7 +91,7 @@ export function StudyMenu({
   const use = (set: Template) =>
     change({ studies: set.studies, hide: look.hide.filter((layer) => layer !== 'studies') })
   const save = () => {
-    const title = (name.trim() || `Mój szablon ${sets.length + 1}`).slice(0, 24)
+    const title = (name.trim() || tr`Mój szablon ${sets.length + 1}`).slice(0, 24)
     change({
       sets: [...sets.filter((set) => set.name !== title), { name: title, studies: chosen }].slice(-12),
     })

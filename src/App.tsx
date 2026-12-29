@@ -27,12 +27,15 @@ import { Finale } from './Finale'
 import { Powered } from './Powered'
 import { PRIVACY, TERMS } from './terms'
 import { simulate } from './simulation'
-import { sample, useSeason, useSignupOpen } from './stage'
+import { demo, direct, leaveDemo, VISITOR } from './demo'
+import { Guest } from './Guest'
+import { Languages } from './Languages'
+import { season, useSeason, useSignupOpen } from './stage'
 import { useComparison } from './components/ui/Comparisons'
 import { Panel, Profile } from './Panel'
 import { profileLink } from './profile'
 import { Login, useKonto } from './Login'
-import { GUEST, konto, landing, learn, live, nickAt, quit, recognize, returned } from './konto'
+import { GUEST, konto, landing, learn, live, nickAt, quit, recognize, returned, served } from './konto'
 import type { Me } from './cfd/wire'
 import { arrive, curtain, type Route } from './curtain'
 import { dip } from './dip'
@@ -81,7 +84,8 @@ const routes: Record<string, Omit<Route, 'go'>> = words({
   zasady: { word: 'Zasady gry', tone: '#d0ff63', from: 'right' },
 })
 const PANEL = '#panel'
-const CFD = '#cfd'
+// Link dla gościa (?demo=true#cfd) otwiera od razu grę, a strona o niej ma wtedy własny adres.
+const CFD = demo ? '#poznaj-cfd' : '#cfd'
 const DESK = '#cfd-gra'
 function readNick(view: string) {
   try {
@@ -146,7 +150,7 @@ export default function App() {
       ? { provider: me.platform, since: new Date(me.joined).toISOString() }
       : null
     : own
-  const via = live ? (me?.nick ? me.platform : '') : signed.via,
+  const via = live ? (me?.nick ? me.platform : '') : demo ? VISITOR : signed.via,
     streamer = live ? '' : signed.streamer
   // Gra bez konta: rachunek w przeglądarce, bez miejsca w rankingu.
   const [guest, setGuest] = useState(() => live && joined(GUEST))
@@ -184,9 +188,9 @@ export default function App() {
   const registrationOpen = useSignupOpen()
   const provider = (!live && via && saved?.provider) || via
   // Strona główna i panel gracza to dwa widoki pod jednym adresem. O wyborze decyduje końcówka adresu.
-  const [view, setView] = useState(location.hash)
+  const [view, setView] = useState(direct)
   // Link do logowania dla streamerów wyśle dopiero serwer, więc na razie ma go tylko tryb pokazowy.
-  const player = platforms.includes(provider) || (sample && provider === EMAIL && !!streamer)
+  const player = platforms.includes(provider) || demo || (season && provider === EMAIL && !!streamer)
   // Po wylogowaniu strona wygląda jak dla gościa. Skład zostaje w pamięci i wraca po zalogowaniu.
   const entry = player && (!live || saved?.provider === provider) ? saved : null
   const nick = live ? nickAt(provider) : entry?.nick || streamer || nickAt(provider)
@@ -197,7 +201,7 @@ export default function App() {
   const desk = view === DESK && gamer
   // Gra jest tylko dla zalogowanych. Gość pod jej adresem trafia na stronę, która ją tłumaczy.
   const cfd = view === CFD || (view === DESK && !gamer && !asking)
-  const terms = view === TERMS || (live && view === PRIVACY)
+  const terms = view === TERMS || (served && view === PRIVACY)
   const [bright, setBright] = useState(true)
   const mast = useRef<HTMLElement>(null)
   const players = useMemo(() => simulate(entry, month), [entry, month, lang])
@@ -323,6 +327,7 @@ export default function App() {
   }
   const [stuck, setStuck] = useState(false)
   const logout = async () => {
+    if (demo) return leaveDemo('#start')
     // Wylogowanie kończy sesję na serwerze. Bez jego odpowiedzi gracz dalej byłby zalogowany.
     if (live && !(await quit())) {
       setStuck(true)
@@ -354,16 +359,7 @@ export default function App() {
   const label = entry ? tr('Mój skład') : registrationOpen ? tr('Zbuduj skład') : tr('Zapisy zamknięte')
   useEffect(() => {
     // Pod notowaniami jest tabela graczy, czyli dalej ranking.
-    const ids = [
-      'kropka',
-      'zapisy',
-      'ranking',
-      'wykresy',
-      tr('gracze'),
-      'porownania',
-      'spolecznosci',
-      'zasady',
-    ]
+    const ids = ['kropka', 'zapisy', 'ranking', 'wykresy', 'gracze', 'porownania', 'spolecznosci', 'zasady']
     const visibleSection = () => {
       const styles = getComputedStyle(document.documentElement)
       const offset =
@@ -433,8 +429,8 @@ export default function App() {
         // Przeglądarka może zablokować pamięć karty.
       }
     }
-    const restorePosition = (e: PageTransitionEvent) => {
-      if (e.persisted || location.hash) return
+    const restorePosition = ({ persisted }: { persisted: boolean }) => {
+      if (persisted || location.hash) return
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
       if (nav?.type !== 'reload') return
       try {
@@ -449,6 +445,8 @@ export default function App() {
     }
     window.addEventListener('scroll', track, { passive: true })
     window.addEventListener('pageshow', restorePosition)
+    // Strona, która czekała na słownik, powstaje już po tym zdarzeniu.
+    if (document.readyState === 'complete') restorePosition({ persisted: false })
     window.addEventListener('pagehide', savePosition)
     window.addEventListener('pageshow', restore)
     return () => {
@@ -460,7 +458,7 @@ export default function App() {
     }
   }, [])
   useEffect(() => {
-    const follow = () => setView(location.hash)
+    const follow = () => setView(direct())
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
@@ -557,26 +555,34 @@ export default function App() {
               {tr('Zasady')}
             </a>
             {menu && <button onClick={play}>{label} ↗</button>}
-            {menu && !profile && player && <button onClick={logout}>{tr('Wyloguj się')}</button>}
+            {menu && !profile && player && (
+              <button onClick={logout}>{demo ? tr('Wyjdź z demo') : tr('Wyloguj się')}</button>
+            )}
+            {menu && <Languages />}
           </nav>
           <div className="mast-actions">
+            <Languages />
             {/* Gra ma własny dzwonek na swoim pasku. */}
             {plays && !desk && (
               <Suspense fallback={<span className="cfd-bell" />}>
                 <CfdBell key={nick} nick={nick} visit={trade} warm={() => setMarks(true)} />
               </Suspense>
             )}
-            <button
-              className="pill solid login"
-              aria-current={panel ? 'page' : undefined}
-              // Z dzwonkiem przycisk bywa samą ikoną.
-              title={provider ? nick : undefined}
-              onClick={() => (!player ? open('account') : panel ? glide(() => 0) : enter())}
-            >
-              <span>{provider ? nick : me ? tr('Wybierz nick') : tr('Zaloguj się')}</span>
-              {provider ? <UserRound /> : <ArrowUpRight />}
-              {!provider && <UserRound className="who" />}
-            </button>
+            {demo ? (
+              <Guest panel={panel ? undefined : () => enter()} login={() => leaveDemo(desk ? DESK : PANEL)} />
+            ) : (
+              <button
+                className="pill solid login"
+                aria-current={panel ? 'page' : undefined}
+                // Z dzwonkiem przycisk bywa samą ikoną.
+                title={provider ? nick : undefined}
+                onClick={() => (!player ? open('account') : panel ? glide(() => 0) : enter())}
+              >
+                <span>{provider ? nick : me ? tr('Wybierz nick') : tr('Zaloguj się')}</span>
+                {provider ? <UserRound /> : <ArrowUpRight />}
+                {!provider && <UserRound className="who" />}
+              </button>
+            )}
             {here && !cfd && !desk && (
               <button className="pill lime login extra" onClick={play}>
                 {label} <ArrowUpRight />
@@ -648,7 +654,7 @@ export default function App() {
               doors={{
                 about: () => discover(),
                 leave: home,
-                account: () => (player ? enter() : open('account')),
+                account: () => (demo ? leaveDemo(DESK) : player ? enter() : open('account')),
                 logout,
               }}
             />
@@ -670,17 +676,17 @@ export default function App() {
               cfd={cfdDoor}
               covered={!!dialog || !!film || separate}
               next={
-                !sample
+                !season
                   ? { id: 'kropka', name: tr('Co dalej') }
                   : stage === 'before'
                     ? { id: 'zapisy', name: tr('Zapisy') }
                     : { id: 'ranking', name: tr('Ranking') }
               }
             />
-            {!sample && (
+            {!season && (
               <Finale {...{ entry, play, join, label }} team={(entry ?? draft).team} cfd={cfdDoor} />
             )}
-            {sample && stage === 'before' && (
+            {season && stage === 'before' && (
               <Signup
                 {...{ entry, play, join, label }}
                 team={entry?.team || streamer || draft.team}
@@ -736,7 +742,7 @@ export default function App() {
             <div className="wrap">
               <Logo home={leave} />
               <a href={TERMS}>{tr('Regulamin')}</a>
-              {live && <a href={PRIVACY}>{tr('Prywatność')}</a>}
+              {served && <a href={PRIVACY}>{tr('Prywatność')}</a>}
               <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
                 {'bazarekfinansowy.pl'} <ArrowUpRight size={17} />
               </a>

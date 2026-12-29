@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { LogOut, RotateCw, Share2 } from 'lucide-react'
 import type { Account } from './account'
+import { demo } from './demo'
 import { live } from './konto'
 import { Mark } from './Mark'
 import { AccountMark } from './StreamerLogin'
@@ -43,7 +44,7 @@ export function CardFace({ nick, team, picks, wild, wildId, provider, stands }: 
       </span>
       <div className="me-plate">
         <b style={{ '--len': Math.max(8, nick.length) } as CSSProperties}>{nick}</b>
-        <small>{team ? tr`Team ${team}` : stands ? 'Na trybunach' : tr('Team do wyboru')}</small>
+        <small>{team ? tr`Team ${team}` : stands ? tr('Na trybunach') : tr('Team do wyboru')}</small>
         <span className="me-slots">
           {slots.map((s, i) =>
             s ? (
@@ -144,13 +145,19 @@ export function PlayerCard({
             ))}
           </dl>
           <p>
-            {provider === 'E-mail'
-              ? tr('Wracaj przez link w wiadomości.')
-              : tr('Konto jest jedno i zostaje przy tej platformie.')}{' '}
-            {live ? tr('Skład jest tylko w tej przeglądarce.') : tr('Dane są tylko w tej przeglądarce.')}
+            {demo
+              ? tr('Grasz jako gość, bez konta.')
+              : provider === 'E-mail'
+                ? tr('Wracaj przez link w wiadomości.')
+                : tr('Konto jest jedno i zostaje przy tej platformie.')}{' '}
+            {demo
+              ? tr('Dane są tylko w tej karcie przeglądarki.')
+              : live
+                ? tr('Skład jest tylko w tej przeglądarce.')
+                : tr('Dane są tylko w tej przeglądarce.')}
           </p>
           <button type="button" className="pill" onClick={logout}>
-            <LogOut /> {tr('Wyloguj')}
+            <LogOut /> {demo ? tr('Wyjdź z demo') : tr('Wyloguj')}
           </button>
         </div>
       </div>

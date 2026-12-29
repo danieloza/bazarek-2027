@@ -8,15 +8,20 @@ import { later, words } from '../lang'
 export type MarkId = 'BTC' | 'W20' | 'XAU' | 'robot'
 type Rival = { id: MarkId; asset: string; name: string; note: string; short: string }
 const hold = later('Cały rachunek od początku rundy, bez dźwigni')
-export const marks: Rival[] = words([
-  { id: 'BTC', asset: 'BTC', name: 'Kup i trzymaj Bitcoina', note: hold, short: 'trzymanie Bitcoina' },
-  { id: 'W20', asset: 'W20', name: 'Kup i trzymaj WIG20', note: hold, short: 'trzymanie WIG20' },
-  { id: 'XAU', asset: 'HLGOLD', name: 'Kup i trzymaj złoto', note: hold, short: 'trzymanie złota' },
-  {
-    ...{ id: 'robot', asset: 'BTC', name: 'Robot od średnich', short: 'robot od średnich' },
-    note: 'Gra na Bitcoinie przecięcie średnich z 9 i 21 świec po 4 godziny, bez dźwigni',
-  },
-])
+export const marks: Rival[] = words(
+  [
+    { id: 'BTC', asset: 'BTC', name: 'Kup i trzymaj Bitcoina', note: hold, short: 'trzymanie Bitcoina' },
+    { id: 'W20', asset: 'W20', name: 'Kup i trzymaj WIG20', note: hold, short: 'trzymanie WIG20' },
+    { id: 'XAU', asset: 'HLGOLD', name: 'Kup i trzymaj złoto', note: hold, short: 'trzymanie złota' },
+    {
+      ...{ id: 'robot', asset: 'BTC', name: 'Robot od średnich', short: 'robot od średnich' },
+      note: 'Gra na Bitcoinie przecięcie średnich z 9 i 21 świec po 4 godziny, bez dźwigni',
+    },
+  ],
+  'name',
+  'note',
+  'short',
+)
 export type Mark = Rival & { value: number; result: number }
 
 const all = (account: Account, asset: string, long: boolean, price: number, t: number) =>

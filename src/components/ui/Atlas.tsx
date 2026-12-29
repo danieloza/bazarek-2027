@@ -19,7 +19,7 @@ import { countriesFor, countryName, Flag } from '../../countries'
 import { INDEX, kinds } from '../../kinds'
 import { Mark, useCatalog } from '../../Mark'
 import { fold, percent, stockId, type Stock } from '../../model'
-import { checkpoints, type Player } from '../../simulation'
+import { checkpoint, type Player } from '../../simulation'
 import { sample, useSeason } from '../../stage'
 import { AssetChart, companyAsset } from './Holdings'
 import { AtlasMap } from './AtlasMap'
@@ -490,10 +490,10 @@ export default function Atlas({
                         <Play size={17} fill="currentColor" />
                       )}
                     </button>
-                    <strong>{checkpoints[month]}</strong>
+                    <strong>{checkpoint(month)}</strong>
                     <input
                       aria-label={tr('Miesiąc sezonu')}
-                      aria-valuetext={checkpoints[month]}
+                      aria-valuetext={checkpoint(month)}
                       type="range"
                       min={0}
                       max={now}

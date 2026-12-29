@@ -60,6 +60,7 @@ export function Cell({
   peek,
   setPeek,
   report,
+  replay,
   tape,
   over = false,
 }: {
@@ -72,6 +73,8 @@ export function Cell({
   many: boolean
   active: boolean
   activate: () => void
+  // Trening na historii, gdy rynek jest zamknięty. W samym treningu go nie ma.
+  replay?: (from: Element) => void
   // Ile razy gracz zresetował ten wykres.
   fresh: number
   hand: Hand
@@ -432,7 +435,7 @@ export function Cell({
           small={many}
           drill={!!tape}
         >
-          {quick && <Trade {...{ deal, aimed }} small={many} peek={setPeek} />}
+          {quick && <Trade {...{ deal, aimed, replay }} small={many} peek={setPeek} />}
           {active && <Aim deal={deal} />}
         </Chart>
       ) : (

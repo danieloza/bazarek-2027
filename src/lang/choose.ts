@@ -1,9 +1,10 @@
 import { known, language, tr, turn, type Lang } from '.'
 
 const KEY = 'bazarek.jezyk'
+// Wybór z tej karty idzie przed zapisanym, więc link po angielsku trzyma język także po powrocie z logowania.
 function kept() {
   try {
-    return localStorage.getItem(KEY)
+    return sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY)
   } catch {
     return null
   }
@@ -16,7 +17,9 @@ export function wanted(asked: string | null, saved: string | null, own: readonly
   const first = own.map((tag) => tag.slice(0, 2).toLowerCase()).find(known)
   return first ?? 'en'
 }
-const asked = () => new URLSearchParams(location.search).get('lang')
+// Strona /en to ta sama strona z angielskim opisem dla podglądów linków, więc też prosi o swój język.
+const born = typeof document === 'undefined' ? 'pl' : document.documentElement.lang
+const asked = () => new URLSearchParams(location.search).get('lang') ?? (born === 'pl' ? null : born)
 
 // Karta przeglądarki, opis strony i czytniki ekranu też mówią w wybranym języku.
 function dress() {
@@ -35,8 +38,13 @@ function dress() {
 
 // Przed pierwszym rysowaniem strony. Gdy słownik się nie wczyta, na przykład po nowym wdrożeniu, strona działa po
 // polsku.
-export async function listenIn() {
-  const first = wanted(asked(), kept(), navigator.languages)
+export async function listenIn() {  const first = wanted(asked(), kept(), navigator.languages)
+  if (known(asked()))
+    try {
+      sessionStorage.setItem(KEY, first)
+    } catch {
+      // Bez pamięci karty język wynika z adresu.
+    }
   if (first === language.view()) return
   try {
     await turn(first)
@@ -50,8 +58,8 @@ export async function speak(next: Lang) {
   if (next === language.view()) return
   await turn(next)
   dress()
-  try {
-    localStorage.setItem(KEY, next)
+  try {    localStorage.setItem(KEY, next)
+    sessionStorage.setItem(KEY, next)
   } catch {
     // Bez zapisu wybór działa do zamknięcia karty.
   }

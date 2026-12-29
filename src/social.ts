@@ -1,6 +1,6 @@
 import type { CardData } from './cardImage'
 import { percent } from './model'
-import { sample } from './stage'
+import { sample, season } from './stage'
 import { tr, words } from './lang'
 
 // Żadna z tych stron nie przyjmuje obrazka z linku. Karta trafia więc do schowka albo do pobranych,
@@ -40,5 +40,5 @@ export function postText({ entry, result }: CardData) {
   const team = entry.team && !entry.streamer ? tr` Gram dla: ${entry.team}.` : ''
   if (result)
     return tr`Mój wynik w Bazarku 2027${sample ? tr(' (symulacja)') : ''}: ${percent(result.value)}, miejsce #${result.rank}.${team}`
-  return tr`Mój skład ${sample ? tr('na Bazarek 2027') : tr('z Bazarka 2.0')}${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
+  return tr`Mój skład ${season ? tr('na Bazarek 2027') : tr('z Bazarka 2.0')}${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
 }

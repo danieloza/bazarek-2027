@@ -6,7 +6,7 @@ import { percent } from './model'
 import { profileLink } from './profile'
 import type { Standing } from './rank'
 import { months } from './simulation'
-import { sample, show, useSeason, type Stage } from './stage'
+import { sample, season, show, useSeason, type Stage } from './stage'
 import './stages.css'
 import { tr, words } from './lang'
 
@@ -17,7 +17,7 @@ const stages: Record<Stage, Omit<Route, 'go'>> = words({
 })
 
 // Przełącznik etapów istnieje tylko w trybie pokazowym. Prawdziwa strona zmienia się sama, według daty.
-export const StageSwitch = () => sample && <Switch />
+export const StageSwitch = () => season && <Switch />
 function Switch() {
   const { stage } = useSeason()
   const turn = (next: Stage) => {
@@ -62,6 +62,12 @@ export function Sample() {
 // Dwanaście świec: zamknięte miesiące, bieżący i te, które dopiero przyjdą.
 export function SeasonLine({ leader }: { leader: Standing }) {
   const { stage, month } = useSeason()
+  if (!season && sample)
+    return (
+      <p className="season-line">
+        {tr('Gracze i wyniki są wymyślone, żeby pokazać, jak działa ranking. Kursy na stronie są prawdziwe.')}
+      </p>
+    )
   if (!sample)
     return (
       <p className="season-line">

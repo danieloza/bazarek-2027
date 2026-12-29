@@ -1,7 +1,8 @@
 import { charts, zones } from './charts3d'
-import { tr } from '../../lang'
+import { words } from '../../lang'
 
-export const WORDS = ['BAZAREK', 'BAJKA', 'ZABAWA', 'GRA']
+// Każde hasło czyta się w języku strony, a obraz z hasłami rysuje się od nowa po jego zmianie (Hero.tsx).
+export const WORDS = words(['BAZAREK', 'BAJKA', 'ZABAWA', 'GRA'])
 // Miejsca na osi intro: odstęp między hasłami, ostatnie hasło i koniec po dwóch panelach.
 // Zmiana liczby haseł wymaga też nowej wysokości .track w hero.css: 400svh (na telefonie 320svh) × END + 100svh.
 export const STEP = 0.14
@@ -39,7 +40,7 @@ export function paint(cv, gl, calm) {
   function program(vs, fs, names) {
     const sh = (t, s) => {
       const o = gl.createShader(t)
-      gl.shaderSource(o, tr('#version 300 es\nprecision highp float;\n') + s)
+      gl.shaderSource(o, '#version 300 es\nprecision highp float;\n' + s)
       gl.compileShader(o)
       if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o))
       return o
@@ -53,7 +54,7 @@ export function paint(cv, gl, calm) {
     names.forEach((n) => (u[n] = gl.getUniformLocation(p, n)))
     return { p, u }
   }
-  const QUAD = tr('out vec2 v;void main(){vec2 c=vec2((gl_VertexID<<1)&2,gl_VertexID&2);v=c;gl_Position=vec4(c*2.-1.,0,1);}')
+  const QUAD = 'out vec2 v;void main(){vec2 c=vec2((gl_VertexID<<1)&2,gl_VertexID&2);v=c;gl_Position=vec4(c*2.-1.,0,1);}'
   const skyP = program(
     QUAD,
     `in vec2 v;uniform sampler2D T;uniform vec3 C;out vec4 O;
@@ -101,7 +102,7 @@ export function paint(cv, gl, calm) {
   function drawAtlas() {
     const x = atlas.getContext('2d')
     x.clearRect(0, 0, atlas.width, atlas.height)
-    x.font = tr`${EM}px Anton`
+    x.font = `${EM}px Anton`
     x.textBaseline = 'alphabetic'
     x.fillStyle = '#000'
     x.textAlign = 'left'

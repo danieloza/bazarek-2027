@@ -60,7 +60,8 @@ function MarketTape({
   again: boolean
   toggle?: () => void
 }) {
-  const container = useRef<HTMLDivElement>(null)
+  const container = useRef<HTMLDivElement>(null),
+    lang = language.view()
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [drawn, setDrawn] = useState(false)
   const opening = useOpening(drawn || paused || status === 'failed', () => tapePlan(again))
@@ -76,12 +77,12 @@ function MarketTape({
       colorTheme: 'dark',
       isTransparent: true,
       displayMode: compact ? 'compact' : 'regular',
-      locale: 'pl',
+      locale: lang,
     })
 
     const onFrameLoad = (event: Event) => {
       if (!(event.target instanceof HTMLIFrameElement)) return
-      event.target.lang = language.view()
+      event.target.lang = lang
       event.target.title = `TradingView · ${market.label} · ${market.timing}`
       window.clearTimeout(timeout)
       setStatus('ready')
@@ -114,7 +115,7 @@ function MarketTape({
       if (node.isConnected) script.remove()
       node.querySelectorAll('iframe').forEach((frame) => frame.remove())
     }
-  }, [compact, market])
+  }, [compact, market, lang])
 
   const showLinks = paused || status === 'failed'
   return (
@@ -156,7 +157,7 @@ function MarketTape({
                   href={`${tradingView()}/symbols/${exchange}-${ticker}/`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${ticker} w TradingView`}
+                  aria-label={tr`${ticker} w TradingView`}
                 >
                   {ticker}
                 </a>

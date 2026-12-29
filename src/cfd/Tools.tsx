@@ -120,13 +120,16 @@ const Glyph = ({ tool }: { tool: Tool }) => {
   return <Known />
 }
 
-const families: { name: string; list: Drawing[] }[] = words([
-  { name: 'Linie', list: ['trend', 'ray', 'level', 'upright', 'channel'] },
-  { name: 'Fibonacci', list: ['fib'] },
-  { name: 'Formacje', list: ['xabcd', 'abcd'] },
-  { name: 'Prognoza ceny', list: ['long', 'short'] },
-  { name: 'Pędzel i kształty', list: ['brush', 'arrow', 'box'] },
-])
+const families: { name: string; list: Drawing[] }[] = words(
+  [
+    { name: 'Linie', list: ['trend', 'ray', 'level', 'upright', 'channel'] },
+    { name: 'Fibonacci', list: ['fib'] },
+    { name: 'Formacje', list: ['xabcd', 'abcd'] },
+    { name: 'Prognoza ceny', list: ['long', 'short'] },
+    { name: 'Pędzel i kształty', list: ['brush', 'arrow', 'box'] },
+  ],
+  'name',
+)
 const guides: Partial<Record<Tool, string>> = words({
   trend: 'Kliknij początek i koniec linii.',
   ray: 'Kliknij dwa punkty. Linia pobiegnie dalej sama.',

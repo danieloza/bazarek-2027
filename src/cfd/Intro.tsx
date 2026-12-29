@@ -11,7 +11,7 @@ import { show, type Show } from './show'
 import { topics } from './topics'
 import { whirl, type Whirl } from './whirl'
 import './intro.css'
-import { later, tr, words } from '../lang'
+import { language, later, tr, words } from '../lang'
 
 const lead = later('Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.')
 const steps = words([
@@ -62,6 +62,9 @@ export default function Intro({
   const exit = useRef<Whirl>(null)
   const still = useReducedMotion()
   const [life, revive] = useRevive()
+  // Napisy w scenie są obrazem, więc w nowym języku powstaje ona od nowa, już bez plusku na wejście.
+  const lang = language.view(),
+    first = useRef(lang)
   const [active, setActive] = useState(0)
   // Bez WebGL nie ma czego kręcić, więc hasło i pojęcia stoją na stronie jako zwykły tekst.
   const [flat, setFlat] = useState(false)
@@ -120,7 +123,7 @@ export default function Intro({
       exit.current?.stop()
       stage.current = exit.current = null
     }
-  }, [flat, still, life, header, revive])
+  }, [flat, still, life, header, revive, lang])
   // Za pierwszym ekranem z przycisku powrotu zostaje sama strzałka, żeby nie zasłaniał filmu.
   const [folded, fold] = useState(false)
   useEffect(() => {
@@ -170,11 +173,11 @@ export default function Intro({
           </section>
         ) : (
           <>
-            {!still && !life && <canvas className="cfd-splash" aria-hidden="true" />}
+            {!still && !life && lang === first.current && <canvas className="cfd-splash" aria-hidden="true" />}
             <canvas className="cfd-pour" aria-hidden="true" />
             <section className="cfd-film" aria-label={tr('Poznaj CFD')}>
               <div className="cfd-stage">
-                <canvas className="cfd-scene" key={life} aria-hidden="true" />
+                <canvas className="cfd-scene" key={life + lang} aria-hidden="true" />
                 <div className="cfd-outline" aria-hidden="true">{tr('CFD')}</div>
                 <div className="cfd-headline">
                   <h1>
@@ -186,7 +189,7 @@ export default function Intro({
             </section>
             <div className="cfd-ringwrap">
               <section className="cfd-ring" aria-label={tr('Najważniejsze pojęcia')}>
-                <canvas key={life} aria-hidden="true" />
+                <canvas key={life + lang} aria-hidden="true" />
                 <svg className="cfd-labels" aria-hidden="true">
                   <path id="cfd-arc-left" />
                   <path id="cfd-arc-right" />

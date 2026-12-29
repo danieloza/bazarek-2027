@@ -1,0 +1,184 @@
+.guest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px 0 16px;
+  border-radius: 99px;
+  background: #ffffff80;
+  color: inherit;
+  font: 500 13px/1.2 'Manrope Variable';
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.guest-chip:hover {
+  background: #ffffffd9;
+}
+.guest-chip > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5f9400;
+}
+.guest-chip b {
+  font-weight: 700;
+}
+.guest-chip em {
+  font-style: normal;
+  opacity: 0.6;
+}
+.guest-chip small {
+  font-size: inherit;
+}
+.guest-chip svg {
+  flex: none;
+  width: 16px;
+}
+.dark .guest-chip {
+  background: #ffffff1f;
+}
+.dark .guest-chip:hover {
+  background: #ffffff2e;
+}
+.dark .guest-chip > i {
+  background: var(--acid);
+}
+.guest-menu {
+  position: fixed;
+  inset: auto;
+  width: min(300px, calc(100vw - 24px));
+  margin: 0;
+  padding: 18px 10px 10px;
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  background: #16161a;
+  color: #fff;
+  box-shadow: 0 24px 70px #10101559;
+}
+.guest-menu p {
+  margin: 0 10px 12px;
+  font: 450 13px/1.5 'Manrope Variable';
+  color: #c7c6d6;
+}
+.guest-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font: 600 15px/1.2 'Manrope Variable';
+  color: inherit;
+  text-align: left;
+}
+.guest-menu button:hover {
+  background: #ffffff1a;
+}
+.guest-menu svg {
+  width: 18px;
+  color: var(--acid);
+}
+/* Na ciasnym nagłówku oba słowa stoją jedno pod drugim. */
+@media (max-width: 1500px) {
+  .guest-chip {
+    gap: 9px;
+    padding: 0 11px 0 13px;
+  }
+  .guest-chip span {
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    line-height: 1;
+  }
+  .guest-chip b {
+    font-size: 12px;
+  }
+  .guest-chip small {
+    font-size: 11px;
+  }
+  .guest-chip em {
+    display: none;
+  }
+}
+/* Znacznik jest dłuższy niż przycisk logowania, więc menu dłużej stoi równo między logo a nim. */
+@media (min-width: 901px) and (max-width: 1599px) {
+  .mast:has(.guest) nav {
+    position: static;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .guest-chip {
+    height: 40px;
+  }
+  .mast.handy .guest-chip > svg {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .guest-chip > svg {
+    display: none;
+  }
+}
+/* Dzwonek gościa pokazuje wynik dopiero tam, gdzie jest na niego miejsce. */
+@media (max-width: 1365px) {
+  .mast:has(.guest) .cfd-bell {
+    min-width: 44px;
+    padding: 0;
+  }
+  .mast:has(.guest) .cfd-bell b {
+    display: none;
+  }
+}
+/* Obok dzwonka i głównego przycisku na telefonie zostaje sama kropka z literą. */
+@media (max-width: 600px) {
+  .mast.handy .guest-chip {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+  .mast.handy .guest-chip span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .mast.dark.belled .guest-chip {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .mast.dark.belled .guest-chip span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .mast.dark.belled .guest-chip > svg {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .mast.belled:has(.guest) .brand {
+    gap: 0;
+    font-size: 0;
+  }
+  .mast.belled:has(.guest) .brand sup {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guest-menu:popover-open {
+    animation: guest-in 0.18s ease-out;
+  }
+  @keyframes guest-in {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+}

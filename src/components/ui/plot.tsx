@@ -1,8 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { percent } from '../../model'
-import { checkpoints, months } from '../../simulation'
+import { checkpoint, steps, months } from '../../simulation'
 import './plot.css'
-import { tr } from '../../lang'
 
 type Point = readonly [x: number, y: number]
 // Krzywa przechodzi przez każdy punkt i nie wystaje ponad szczyty (monotoniczna, Fritsch–Carlson).
@@ -39,7 +38,7 @@ export function scale(values: number[], lines = 5) {
 
 const W = 1200,
   H = 400
-const end = checkpoints.length - 1
+const end = steps - 1
 export type Line = { series: number[]; name: string; color?: string; dashed?: boolean }
 
 // Pierwsza linia jest główna: ma wypełnienie, poświatę i kolor zmieniany na poziomie zera.
@@ -122,7 +121,7 @@ export function Plot({
             />
           ))}
           <div className={'plot-tip' + (cursor > end / 2 ? ' flip' : '')} aria-hidden="true">
-            <small>{cursor ? checkpoints[cursor] : tr('Start')}</small>
+            <small>{checkpoint(cursor)}</small>
             {lines.map((l) => (
               <span key={l.name}>
                 <i style={{ background: l.color ?? tone(l.series[cursor]) }} />
@@ -137,7 +136,7 @@ export function Plot({
           max={end}
           value={cursor}
           aria-label={label}
-          aria-valuetext={checkpoints[cursor]}
+          aria-valuetext={checkpoint(cursor)}
           onChange={(e) => seek(Math.min(now, +e.target.value))}
           onFocus={() => inspect(true)}
           onBlur={() => inspect(false)}
@@ -154,7 +153,7 @@ export function Plot({
       </div>
       {children}
       <div className="plot-months" aria-hidden="true">
-        {[tr('Start'), ...months].map((m, i) => (
+        {['Start', ...months].map((m, i) => (
           <span
             key={m}
             className={i === cursor ? 'on' : i > now ? 'later' : ''}

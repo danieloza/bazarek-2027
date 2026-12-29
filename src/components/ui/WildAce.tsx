@@ -4,19 +4,22 @@ import { CANVAS, createAce, drawFront, type Face } from './wild-ace-gl'
 import type { IconName } from './wild-ace-icons'
 import { useRevive } from '../../revive'
 import './wild-ace.css'
-import { tr } from '../../lang'
+import { language, tr, words } from '../../lang'
 
 const TURN = Math.PI * 2
 const LEAN = 0.2 // przechył karty w spoczynku
-const faces: Face[] = [
-  { big: '?', label: '' },
-  { big: 'BTC', label: 'Krypto', icon: 'btc' },
-  { big: 'Au', label: 'Kruszce', icon: 'bars' },
-  { big: 'm²', label: 'Mieszkania', icon: 'house' },
-  { big: 'TCG', label: 'Karty', icon: 'cards' },
-  { big: 'CS2', label: 'Skórki', icon: 'cs' },
-  { big: 'Penny', label: 'Penny stocks', icon: 'penny' },
-]
+const faces: Face[] = words(
+  [
+    { big: '?', label: '' },
+    { big: 'BTC', label: 'Krypto', icon: 'btc' },
+    { big: 'Au', label: 'Kruszce', icon: 'bars' },
+    { big: 'm²', label: 'Mieszkania', icon: 'house' },
+    { big: 'TCG', label: 'Karty', icon: 'cards' },
+    { big: 'CS2', label: 'Skórki', icon: 'cs' },
+    { big: 'Penny', label: 'Penny stocks', icon: 'penny' },
+  ],
+  'label',
+)
 // „Bitcoin (BTC)” mieści się na karcie jako BTC, „Wrocław · zł/m²” jako Wrocław.
 const iconFor: Record<string, IconName> = {
   Krypto: 'coin',
@@ -28,7 +31,7 @@ const iconFor: Record<string, IconName> = {
 }
 const own = (wild: string, category: string): Face => {
   // W skinie liczą się oba człony, np. „AWP Medusa”. Przy mieście i karcie wystarczy pierwszy.
-  const name = category === 'Skórki CS2' ? wild.replaceAll(' · ', ' ') : wild.split(' · ')[0]
+  const name = category === 'Skórki CS2' ? wild.replaceAll(' · ', ' ') : tr(wild.split(' · ')[0])
   const big = (wild.match(/\(([^()]{1,10})\)$/)?.[1] ?? name).slice(0, 40).toUpperCase()
   const icon = big === 'BTC' ? 'btc' : big === 'ETH' ? 'eth' : iconFor[category]
   return { big, label: tr('Twoja karta'), icon: category in iconFor ? icon : undefined }
@@ -40,7 +43,8 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
   // Płaska karta tylko zastępuje 3D. Do wlotu miejsce jest puste.
   const [mode, setMode] = useState<'wait' | 'gl' | 'flat'>('wait')
   const [touched, setTouched] = useState(false)
-  const [life, revive] = useRevive()
+  const [life, revive] = useRevive(),
+    lang = language.view()
   const deck = useRef<Face[]>(faces)
   const refresh = useRef<() => void>(() => {})
   useEffect(() => {
@@ -335,7 +339,7 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
       cancelAnimationFrame(frame)
       refresh.current = () => {}
     }
-  }, [life])
+  }, [life, lang])
 
   return (
     <div className="ace">
@@ -355,7 +359,7 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
         )}
         <canvas
           ref={canvas}
-          key={life}
+          key={life + lang}
           aria-hidden="true"
           style={{ width: CANVAS.x * 100 + '%', height: CANVAS.y * 100 + '%' }}
         />

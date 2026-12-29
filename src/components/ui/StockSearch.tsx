@@ -5,7 +5,7 @@ import { INDEX, kindOf, kinds, kindsFor } from '../../kinds'
 import { Mark, useCatalog } from '../../Mark'
 import { stockId } from '../../model'
 import { searchStocks } from '../../search'
-import { sample } from '../../stage'
+import { season } from '../../stage'
 import { findIndices } from './IndexPicker'
 import type { Spot } from './Holdings'
 import './stock-search.css'
@@ -130,7 +130,7 @@ export function StockSearch({
           : menu === 'kind'
             ? tr('Wybierz branżę lub typ')
             : !searching
-              ? sample
+              ? season
                 ? tr('Najczęściej w składach graczy')
                 : tr('Najbardziej znane spółki')
               : tr`Wyniki: ${total.toLocaleString(locale())}`}

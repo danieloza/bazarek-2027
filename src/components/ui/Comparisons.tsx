@@ -5,7 +5,7 @@ import { benchmarks, regions, type Region } from '../../indices'
 import { delta, fold, percent } from '../../model'
 import { profileLink } from '../../profile'
 import { rankPlayers, type Standing } from '../../rank'
-import { checkpoints, indices, last, mean, type IndexName, type Player } from '../../simulation'
+import { checkpoint, steps, indices, last, mean, type IndexName, type Player } from '../../simulation'
 import { useSeason } from '../../stage'
 import { Sample } from '../../Stages'
 import { fold as folded, FoldButton } from '../../Fold'
@@ -31,7 +31,7 @@ const palette = [
   '#ffec85',
   '#66dfce',
 ]
-const end = checkpoints.length - 1
+const end = steps - 1
 const idFor = (p: Player) => (p.self ? '@self' : p.nick)
 const labelFor = (p: Player) => p.nick + (p.self ? tr(' (Ty)') : '')
 type Choice = { id: string; color: string }
@@ -178,7 +178,7 @@ function Trend({
       <div className="cmp-plot">
         <div className="cmp-heading">
           <h3>{tr('Wyniki w czasie')}</h3>
-          <span>{checkpoints[month]} 2027</span>
+          <span>{checkpoint(month)} 2027</span>
         </div>
         <div className="cmp-axis">
           {Array.from({ length: 1 + (max - lo) / tick }, (_, i) => {
@@ -216,7 +216,7 @@ function Trend({
             max={end}
             value={month}
             aria-label={tr('Miesiąc porównania')}
-            aria-valuetext={checkpoints[month]}
+            aria-valuetext={checkpoint(month)}
             onChange={(e) => seek(Math.min(now, +e.target.value))}
             onPointerMove={(e) => {
               if (e.pointerType !== 'mouse') return
@@ -225,7 +225,7 @@ function Trend({
             }}
           />
           <div className="cmp-months">
-            {[tr('Start'), tr('Mar'), tr('Cze'), tr('Wrz'), tr('Gru')].map((m) => (
+            {['Start', tr('Mar'), tr('Cze'), tr('Wrz'), tr('Gru')].map((m) => (
               <span key={m}>{m}</span>
             ))}
           </div>
@@ -401,7 +401,7 @@ function Distribution({ players }: { players: Player[] }) {
               <div className="cmp-regions" role="group" aria-label={tr('Region indeksów')}>
                 {(['', ...regions] as const).map((r) => (
                   <button type="button" key={r} aria-pressed={region === r} onClick={() => filter(r)}>
-                    {r || tr('Wszystkie')}
+                    {r ? tr(r) : tr('Wszystkie')}
                   </button>
                 ))}
               </div>

@@ -372,10 +372,13 @@ const set = (name: string, ...list: [StudyKind, ...number[]][]): Template => ({
   name,
   studies: list.map(([kind, ...params]) => ({ kind, params })),
 })
-export const templates: Template[] = words([
-  set('Trend', ['ema', 20], ['ema', 50], ['ema', 200]),
-  set('Szybka gra', ['ema', 9], ['ema', 21], ['stoch', 14, 3]),
-  set('Pęd', ['rsi', 14], ['macd', 12, 26, 9]),
-  set('Zmienność', ['bands', 20, 2], ['atr', 14]),
-  set('Podążanie', ['trend', 10, 3], ['sar', 0.02]),
-])
+export const templates: Template[] = words(
+  [
+    set('Trend', ['ema', 20], ['ema', 50], ['ema', 200]),
+    set('Szybka gra', ['ema', 9], ['ema', 21], ['stoch', 14, 3]),
+    set('Pęd', ['rsi', 14], ['macd', 12, 26, 9]),
+    set('Zmienność', ['bands', 20, 2], ['atr', 14]),
+    set('Podążanie', ['trend', 10, 3], ['sar', 0.02]),
+  ],
+  'name',
+)

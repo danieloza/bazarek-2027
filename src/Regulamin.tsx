@@ -1,6 +1,6 @@
 import { type MouseEvent, type ReactNode } from 'react'
 import { calm } from './glide'
-import { live } from './konto'
+import { served as live } from './konto'
 import { PRIVACY } from './terms'
 import { PORTFOLIO } from './Powered'
 import './regulamin.css'
@@ -62,6 +62,17 @@ const rules = (): Section[] => [
               'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
             ),
           ]),
+    ],
+  ],
+  [
+    tr('Tryb gościa'),
+    [
+      tr(
+        'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.',
+      ),
+      tr(
+        'Gracze i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.',
+      ),
     ],
   ],
   [
@@ -298,7 +309,7 @@ const privacyText = (): Section[] => [
     ],
   ],
   [
-    'Po co',
+    tr('Po co'),
     [
       tr(
         'Żeby prowadzić Twoje konto, rachunek i ranking, czyli grę, na którą zgadzasz się w regulaminie. Podstawą jest umowa (art. 6 ust. 1 lit. b RODO).',
