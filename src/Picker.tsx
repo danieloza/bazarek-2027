@@ -13,6 +13,7 @@ import { priceSource, wears, WildQuote } from './WildQuote'
 import { hasCardReference } from './card-price'
 import { openTabs, shortName, unnamed, wildLists, wildName, wildTabs, type WildTab } from './wild'
 import { money, type Catalog, type Price } from './catalog'
+import { locale, tr, words } from './lang'
 
 function useFinder(items: Stock[], current?: Stock, { country, kind } = noFilters) {
   const [q, setQ] = useState('')
@@ -75,13 +76,13 @@ function Finder({
           onChange={(e) => setQ(e.target.value)}
         />
         {q && (
-          <button aria-label="Wyczyść" onClick={() => setQ('')}>
+          <button aria-label={tr('Wyczyść')} onClick={() => setQ('')}>
             <X size={16} />
           </button>
         )}
       </label>
       <div className="stock-heading">
-        <span>{hits.length.toLocaleString('pl-PL')} pozycji</span>
+        <span>{tr`${hits.length.toLocaleString(locale())} pozycji`}</span>
         {aside}
       </div>
       {source && <p className="price-source">{source}</p>}
@@ -107,7 +108,13 @@ function Finder({
               className={plain ? 'plain' : undefined}
               aria-pressed={active}
               disabled={taken}
-              title={active ? 'Odznacz' : taken ? 'Ta spółka jest już w składzie' : s.market + ' · ' + s.name}
+              title={
+                active
+                  ? tr('Odznacz')
+                  : taken
+                    ? tr('Ta spółka jest już w składzie')
+                    : s.market + ' · ' + s.name
+              }
               onClick={(e) => {
                 // Po wyborze lista się przestawia, więc drugie z szybkich kliknięć trafiłoby w inną pozycję.
                 if (e.detail > 1) return
@@ -125,7 +132,11 @@ function Finder({
               {plain && prices && (
                 <small className={price ? 'price' : 'price none'}>
                   {price?.note && <abbr title={wears[price.note]}>{price.note}</abbr>}
-                  {price ? money(price) : s.country === 'card' && hasCardReference(s.name) ? 'wycena po wyborze' : 'brak ceny'}
+                  {price
+                    ? money(price)
+                    : s.country === 'card' && hasCardReference(s.name)
+                      ? tr('wycena po wyborze')
+                      : tr('brak ceny')}
                 </small>
               )}
               {!plain && (
@@ -144,7 +155,7 @@ function Finder({
         })}
         {hits.length > limit && (
           <button className="more-stocks" onClick={() => setLimit(limit + 60)}>
-            Pokaż więcej
+            {tr('Pokaż więcej')}
           </button>
         )}
         {own && text.length > 1 && !hits.some((s) => fold(s.name) === fold(text)) && (
@@ -152,10 +163,10 @@ function Finder({
             <span>
               <Plus />
             </span>
-            <span>Dodaj „{text}”</span>
+            <span>{tr`Dodaj „${text}”`}</span>
           </button>
         )}
-        {!hits.length && !own && <p>Brak wyników. Zmień filtr albo wpisz inną nazwę.</p>}
+        {!hits.length && !own && <p>{tr('Brak wyników. Zmień filtr albo wpisz inną nazwę.')}</p>}
       </div>
     </div>
   )
@@ -196,7 +207,7 @@ export function Market({
     requestAnimationFrame(() => look.current?.focus({ preventScroll: true }))
   }
   return (
-    <section className="market" aria-label={market}>
+    <section className="market" aria-label={tr(market)}>
       <div className="pick-map" inert={!!chart}>
         <GlobeTraffic
           country={preview?.country || (local ? 'PL' : country)}
@@ -209,16 +220,18 @@ export function Market({
             type="button"
             className="pick-look"
             ref={look}
-            aria-label={'Wykres ' + preview.symbol}
+            aria-label={tr`Wykres ${preview.symbol}`}
             onClick={() => show(preview)}
           >
-            <ChartCandlestick size={18} /> Wykres
+            <ChartCandlestick size={18} /> {tr('Wykres')}
           </button>
         )}
       </div>
       <Finder
-        label={market + ' – ticker lub nazwa'}
-        placeholder={local ? 'Nazwa, ticker albo branża, np. gry' : 'Nazwa, ticker albo kraj, np. Japonia'}
+        label={tr`${tr(market)} – ticker lub nazwa`}
+        placeholder={
+          local ? tr('Nazwa, ticker albo branża, np. gry') : tr('Nazwa, ticker albo kraj, np. Japonia')
+        }
         find={find}
         view={country + kind}
         current={current}
@@ -246,14 +259,14 @@ export function Market({
 }
 
 export type Wild = { wild: string; category: string; wildId?: string }
-const hints: Record<WildTab, string> = {
+const hints: Record<WildTab, string> = words({
   Krypto: 'Nazwa lub symbol, np. BTC',
   Kruszce: 'Nazwa kruszcu',
   'Penny stocks': 'Ticker lub nazwa spółki',
   Mieszkania: 'Miasto',
   'Karty TCG': 'Nazwa lub numer karty',
   'Skórki CS2': 'Nazwa skórki',
-}
+})
 const none: Stock[] = []
 type SkinPrices = { at: number; prices: Record<string, number> }
 
@@ -278,7 +291,7 @@ export function WildPicker({
       try {
         const response = await fetch('./api/skin-prices', { signal: AbortSignal.timeout(9000) })
         if (!response.ok) return
-        const next = await response.json() as SkinPrices
+        const next = (await response.json()) as SkinPrices
         // Jak w CompanyMarks: ceny nie mogą wyprzedzić litery wpisywanej w wyszukiwarkę.
         if (active && Number.isFinite(next.at)) startTransition(() => setLiveSkins(next))
       } catch {
@@ -300,7 +313,8 @@ export function WildPicker({
     for (const skin of catalog.skins) {
       const id = stockId(skin)
       const value = liveSkins.prices[skin.name]
-      if (Number.isFinite(value) && value > 0) updated.set(id, { value, unit: 'zł', note: updated.get(id)?.note })
+      if (Number.isFinite(value) && value > 0)
+        updated.set(id, { value, unit: 'zł', note: updated.get(id)?.note })
       else updated.delete(id)
     }
     return updated
@@ -333,10 +347,10 @@ export function WildPicker({
       : undefined)
   const clear = () => change({ wild: '', category: '', wildId: '' })
   return (
-    <section className="market wild-market" aria-label="Dzika karta">
+    <section className="market wild-market" aria-label={tr('Dzika karta')}>
       <div className="preview-wild">
         <MatrixRain density={0.7} />
-        <small>{value.wild ? value.category : 'Dzika karta'}</small>
+        <small>{value.wild ? tr(value.category) : tr('Dzika karta')}</small>
         <div aria-live="polite">
           {value.wild && <WildMark id={value.wildId} />}
           <b>{shortName(value.wild) || '?'}</b>
@@ -348,12 +362,12 @@ export function WildPicker({
         )}
         <p>
           {sample
-            ? 'Osobny ranking. Nie zmienia wyniku czterech spółek.'
-            : 'Piąty typ obok czterech spółek.'}
+            ? tr('Osobny ranking. Nie zmienia wyniku czterech spółek.')
+            : tr('Piąty typ obok czterech spółek.')}
         </p>
       </div>
       <div className="wild-choice">
-        <div className="options" role="group" aria-label="Kategoria">
+        <div className="options" role="group" aria-label={tr('Kategoria')}>
           {wildTabs.map((t) => (
             <button
               key={t}
@@ -368,13 +382,17 @@ export function WildPicker({
           ))}
         </div>
         <Finder
-          label={tab + ' – szukaj'}
+          label={tr`${tr(tab)} – szukaj`}
           placeholder={hints[tab]}
           find={find}
           view={tab}
           current={current}
           prices={['Mieszkania', 'Karty TCG', 'Skórki CS2'].includes(tab) ? prices : undefined}
-          source={catalog === undefined ? undefined : priceSource(tab, catalog, catalog?.wild ? liveSkins?.at : undefined)}
+          source={
+            catalog === undefined
+              ? undefined
+              : priceSource(tab, catalog, catalog?.wild ? liveSkins?.at : undefined)
+          }
           choose={(s) => {
             change({ wild: wildName(s), category: tab, wildId: stockId(s) })
             find.setQ('')
@@ -395,10 +413,10 @@ export function WildPicker({
           aside={
             value.wild ? (
               <button className="clear-wild" onClick={clear}>
-                Usuń dziką kartę
+                {tr('Usuń dziką kartę')}
               </button>
             ) : (
-              <span>Możesz pominąć</span>
+              <span>{tr('Możesz pominąć')}</span>
             )
           }
         />

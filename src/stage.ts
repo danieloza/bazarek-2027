@@ -65,7 +65,7 @@ export function subscribe(notify: () => void) {
 export function show(stage: Stage) {
   preview(stage)
   try {
-    history.replaceState(history.state, '', '?etap=' + previews[stage].name + location.hash)
+    history.replaceState(history.state, '', `?etap=${previews[stage].name}${location.hash}`)
   } catch {
     // Strona otwarta z dysku nie może zmienić adresu. Etap i tak się przełącza.
   }

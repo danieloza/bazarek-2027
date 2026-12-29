@@ -1,4 +1,5 @@
 import { entriesOpen, now } from './stage'
+import { later, point, tr } from './lang'
 
 export { channel, crews, fold } from './names'
 
@@ -39,7 +40,7 @@ export const empty: Entry = {
 }
 export const stockId = (s: Stock) => s.country + ':' + s.symbol
 // Puste pole, czyli miejsce bez spółki. Leży w nim gotówka: waży 25% i przez cały rok daje 0%.
-export const CASH = 'Puste pole'
+export const CASH = later('Puste pole')
 export const cash = (polish: boolean): Stock => ({
   symbol: '',
   name: CASH,
@@ -49,9 +50,10 @@ export const cash = (polish: boolean): Stock => ({
 export const isCash = (s: { symbol: string }) => !s.symbol
 export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
 // Nick pochodzi z konta na platformie. Dopóki strona nie łączy się z platformami, stoi w jego miejscu taki.
-export const platformNick = (platform: string) => 'Gracz_' + platform
-export const info =
-  'To darmowa gra edukacyjna. Nie wpłacam pieniędzy ani nie kupuję akcji. Składy graczy i twórców nie są rekomendacjami inwestycyjnymi. Historyczne wyniki nie gwarantują przyszłych zysków.'
+export const platformNick = (platform: string) => tr`Gracz_${platform}`
+export const info = later(
+  'To darmowa gra edukacyjna. Nie wpłacam pieniędzy ani nie kupuję akcji. Składy graczy i twórców nie są rekomendacjami inwestycyjnymi. Historyczne wyniki nie gwarantują przyszłych zysków.',
+)
 // Wersja pokazowa zapisywała się pod „bazarek.27.”. Nowa nazwa sprawia, że próbne konta i składy nie wracają.
 export const STORE = 'bazarek.2027.'
 export function load<T>(key: string, fallback: T): T {
@@ -87,10 +89,10 @@ export async function lockEntry(draft: Entry, change = false): Promise<Entry | n
     return store('entry', entry) ? entry : null
   }
   try {
-    return navigator.locks ? await navigator.locks.request(STORE + 'entry', commit) : commit()
+    return navigator.locks ? await navigator.locks.request(`${STORE}entry`, commit) : commit()
   } catch {
     return null
   }
 }
-export const percent = (n: number) => (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ',') + '%'
-export const delta = (n: number) => percent(n).replace('%', ' p.p.')
+export const percent = (n: number) => (n > 0 ? '+' : '') + point(n.toFixed(2)) + '%'
+export const delta = (n: number) => percent(n).replace('%', tr(' p.p.'))

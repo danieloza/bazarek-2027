@@ -1,11 +1,12 @@
 import { Globe2 } from 'lucide-react'
 import flags from './flagi.json' with { type: 'json' }
 import { fold } from './model'
+import { local, locale, tr, words } from './lang'
 
-const names = new Intl.DisplayNames(['pl'], { type: 'region' })
+const names = local((locale) => new Intl.DisplayNames([locale], { type: 'region' }))
 // EU i WORLD to nie kraje, tylko obszary, które obejmuje jeden indeks.
 export const countryName = (code: string) =>
-  code === 'EU' ? 'Strefa euro' : code === 'WORLD' ? 'Cały świat' : names.of(code)!
+  code === 'EU' ? tr('Strefa euro') : code === 'WORLD' ? tr('Cały świat') : names().of(code)!
 
 // Windows nie ma flag w emoji, dlatego rysujemy własne.
 export function Flag({ code }: { code: string }) {
@@ -18,7 +19,7 @@ export function Flag({ code }: { code: string }) {
 }
 
 // Rdzenie słów, żeby szukanie rozumiało i „Niemcy”, i „niemieckie”.
-const stems: Record<string, string> = {
+const stems: Record<string, string> = words({
   PL: 'polsk',
   US: 'stany usa amerykansk',
   NL: 'holandi holendersk niderland',
@@ -63,7 +64,7 @@ const stems: Record<string, string> = {
   EE: 'eston',
   LV: 'lotw lotewsk',
   EU: 'euro europ',
-}
+})
 // Końcówki odmiany bywają różne, ale rdzeń musi się zgadzać w całości.
 export const matches = (word: string, list: string) =>
   list
@@ -74,8 +75,8 @@ export const matches = (word: string, list: string) =>
         : stem.startsWith(word) || (word.startsWith(stem) && word.length - stem.length < 7),
     )
 // Pełna nazwa bywa z kilku słów („Korea Południowa”), więc liczy się też każde słowo z niej.
-const official = Object.fromEntries(
-  Object.keys(stems).map((code) => [code, fold(countryName(code)).split(' ')]),
+const official = local(() =>
+  Object.fromEntries(Object.keys(stems).map((code) => [code, fold(countryName(code)).split(' ')])),
 )
 export const countriesFor = (text: string) => {
   const word = fold(text)
@@ -83,7 +84,7 @@ export const countriesFor = (text: string) => {
     Object.keys(stems).filter(
       (code) =>
         matches(word, stems[code]) ||
-        official[code].some((part) => part === word || (word.length > 4 && part.startsWith(word))),
+        official()[code].some((part) => part === word || (word.length > 4 && part.startsWith(word))),
     ),
   )
 }

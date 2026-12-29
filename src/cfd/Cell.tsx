@@ -17,12 +17,13 @@ import { boardOf, DRILL, inksOf, shapeId } from './shapes'
 import { compute, tryOut, type Trial } from './studies'
 import type { Hand } from './Tools'
 import { Aim, Trade } from './Trade'
+import { language, tr } from '../lang'
 
 // Wybór czasu jednej świecy.
 export function Steps({ value, pick }: { value: string; pick: (step: string) => void }) {
   const now = intervals.find(([id]) => id === value)!
   return (
-    <Menu name={`Jedna świeca: ${now[2]}`} icon={now[1]} text={<ChevronDown />} className="desk-steps">
+    <Menu name={tr`Jedna świeca: ${now[2]}`} icon={now[1]} text={<ChevronDown />} className="desk-steps">
       {(close) =>
         intervals.map(([id, short, name]) => (
           <Item
@@ -136,7 +137,7 @@ export function Cell({
                 ? [
                     {
                       text: 'SL',
-                      name: `Dodaj stop loss do pozycji ${side(p)}, ${asset.name}`,
+                      name: tr`Dodaj stop loss do pozycji ${side(p)}, ${asset.name}`,
                       run: () => desk.guard(p.id, { sl: Math.min(-0.5, at - 0.1) }),
                     },
                   ]
@@ -145,14 +146,14 @@ export function Cell({
                 ? [
                     {
                       text: 'TP',
-                      name: `Dodaj take profit do pozycji ${side(p)}, ${asset.name}`,
+                      name: tr`Dodaj take profit do pozycji ${side(p)}, ${asset.name}`,
                       run: () => desk.guard(p.id, { tp: Math.max(1, Math.ceil((at + 0.25) * 4) / 4) }),
                     },
                   ]
                 : []),
             ],
             shut: {
-              name: `Zamknij pozycję ${side(p)}, ${asset.name}`,
+              name: tr`Zamknij pozycję ${side(p)}, ${asset.name}`,
               run: () => desk.close(p.id),
               off: view.waiting.has(id) || feed !== 'on' || !trading,
             },
@@ -160,14 +161,14 @@ export function Cell({
         })
         const { level, shared } = burnOf(account, p, midIn(view))
         // Wspólny margin call to jedna linia, choć dotyczy wszystkich pozycji.
-        const line = shared ? 'wspólny' + p.long : p.id + 'b'
+        const line = shared ? `wspólny${p.long}` : p.id + 'b'
         if (level > 0 && !all.some((other) => other.id === line))
           all.push({
             ...{ id: line, price: level, tone: 'burn' },
-            label: shared ? 'Margin call rachunku' : 'Margin call',
+            label: shared ? tr('Margin call rachunku') : tr('Margin call'),
           })
         for (const [key, tone, name] of [
-          ['sl', 'stop', p.trail ? 'SL kroczący' : 'SL'],
+          ['sl', 'stop', p.trail ? tr('SL kroczący') : 'SL'],
           ['tp', 'take', 'TP'],
         ] as const) {
           const share = p[key]
@@ -188,7 +189,7 @@ export function Cell({
               },
               move: (level) => desk.guard(p.id, { [key]: shareAt(p, level) }),
               shut: {
-                name: `Usuń ${key === 'sl' ? 'stop loss' : 'take profit'}, ${asset.name}`,
+                name: tr`Usuń ${key === 'sl' ? 'stop loss' : 'take profit'}, ${asset.name}`,
                 run: () => desk.guard(p.id, { [key]: undefined }),
               },
             },
@@ -214,7 +215,7 @@ export function Cell({
             ),
             move: (level) => desk.shift(order.id, level),
             shut: {
-              name: `Anuluj zlecenie ${orderName(order)}, ${asset.name}`,
+              name: tr`Anuluj zlecenie ${orderName(order)}, ${asset.name}`,
               run: () => desk.cancel(order.id),
             },
           },
@@ -236,7 +237,7 @@ export function Cell({
             text: () => <Bell />,
             move: (level) => desk.ring?.(id, level, alert.id),
             shut: {
-              name: `Usuń alarm przy ${quote(alert.price, asset)}`,
+              name: tr`Usuń alarm przy ${quote(alert.price, asset)}`,
               run: () => desk.unring?.(alert.id),
             },
           },
@@ -260,7 +261,7 @@ export function Cell({
               </>
             ),
             move: (level) => deal.target(level),
-            shut: { name: 'Anuluj zlecenie z wykresu', run: () => deal.target(null) },
+            shut: { name: tr('Anuluj zlecenie z wykresu'), run: () => deal.target(null) },
           },
         })
       const { level: burn, shared } = deal.burnAt(entry, long)
@@ -270,13 +271,13 @@ export function Cell({
           price: burn,
           tone: 'burn',
           soft: true,
-          label: shared ? 'Tu byłby margin call rachunku' : 'Tu byłby margin call',
-          far: shared ? 'Margin call rachunku byłby' : 'Margin call byłby',
+          label: shared ? tr('Tu byłby margin call rachunku') : tr('Tu byłby margin call'),
+          far: shared ? tr('Margin call rachunku byłby') : tr('Margin call byłby'),
         })
       const as = { asset: id, long, lever: draft.lever, entry }
       for (const [key, tone, name] of [
-        ['sl', 'stop', 'Stop loss'],
-        ['tp', 'take', 'Take profit'],
+        ['sl', 'stop', tr('Stop loss')],
+        ['tp', 'take', tr('Take profit')],
       ] as const) {
         const share = draft[key]
         if (share === undefined) continue
@@ -300,7 +301,7 @@ export function Cell({
             ),
             move: (level) => deal.change({ [key]: fit(level) }),
             shut: {
-              name: `Bez ${key === 'sl' ? 'stop loss' : 'take profit'}`,
+              name: tr`Bez ${key === 'sl' ? 'stop loss' : 'take profit'}`,
               run: () => deal.change({ [key]: undefined }),
             },
           },
@@ -324,6 +325,7 @@ export function Cell({
     asset,
     id,
     desk,
+    language.view(),
   ])
 
   const offer = (at: number, close: () => void) => {
@@ -346,7 +348,7 @@ export function Cell({
         {desk.ring && (
           <Item
             icon={<Bell />}
-            text="Ustaw alarm"
+            text={tr('Ustaw alarm')}
             note={quote(at, asset)}
             run={() => {
               desk.ring!(id, at)
@@ -360,7 +362,7 @@ export function Cell({
         {order(false)}
         <Item
           icon={<Minus />}
-          text="Narysuj linię"
+          text={tr('Narysuj linię')}
           note={quote(at, asset)}
           run={() => {
             const board = boardOf(tape ? DRILL : id)
@@ -386,10 +388,12 @@ export function Cell({
   const missing = !list && (
     <p className="desk-empty">
       {offline
-        ? 'Wszystkie kursy w grze są prawdziwe, więc bez internetu ich nie ma. Zagrasz na stronie Bazarka.'
+        ? tr(
+            'Wszystkie kursy w grze są prawdziwe, więc bez internetu ich nie ma. Zagrasz na stronie Bazarka.',
+          )
         : failed
-          ? `${asset.pair ? 'Giełda Kraken nie podała' : asset.market === 'xyz' ? 'Hyperliquid nie podało' : 'Yahoo Finance nie podało'} wykresu. Próbuję ponownie.`
-          : 'Wczytuję wykres z giełdy.'}
+          ? tr`${asset.pair ? tr('Giełda Kraken nie podała') : asset.market === 'xyz' ? tr('Hyperliquid nie podało') : tr('Yahoo Finance nie podało')} wykresu. Próbuję ponownie.`
+          : tr('Wczytuję wykres z giełdy.')}
     </p>
   )
   const quick = !look.off.includes('quick') && !deal.out
@@ -403,13 +407,13 @@ export function Cell({
           <button
             type="button"
             aria-pressed={active}
-            aria-label={`Wybierz wykres: ${asset.name}`}
+            aria-label={tr`Wybierz wykres: ${asset.name}`}
             onClick={activate}
           >
             <Icon asset={asset} />
             <b>{asset.name}</b>
           </button>
-          <span>{price ? amount(price, asset.digits) : 'brak kursu'}</span>
+          <span>{price ? amount(price, asset.digits) : tr('brak kursu')}</span>
           {day !== undefined && <em className={toned(day)}>{percent(day)}</em>}
           {!trading && (
             <i title={deal.closed} aria-label={deal.closed} role="img">

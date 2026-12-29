@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { locale, tr } from './lang'
 
 // Konkretne wydania, bez mieszania wycen Alpha i Unlimited.
 const exactPrints: Record<string, string> = {
@@ -18,9 +19,13 @@ export function hasCardReference(name: string) {
 export function CardPrice({ name }: { name: string }) {
   return name === illustrator ? (
     <div className="wild-price">
-      <strong>16 492 000 USD</strong>{' '}
-      <a href="https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction" target="_blank" rel="noopener noreferrer">
-        Aukcja Goldin · egzemplarz PSA 10 · 16.02.2026 ↗
+      <strong>{tr('16 492 000 USD')}</strong>{' '}
+      <a
+        href="https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {tr('Aukcja Goldin · egzemplarz PSA 10 · 16.02.2026 ↗')}
       </a>
     </div>
   ) : (
@@ -38,16 +43,25 @@ function ScryfallPrice({ id }: { id: string }) {
         const eur = Number((await response.json()).prices?.eur)
         if (active) setValue(Number.isFinite(eur) && eur > 0 ? eur : null)
       })
-      .catch(() => { if (active) setValue(null) })
-    return () => { active = false }
+      .catch(() => {
+        if (active) setValue(null)
+      })
+    return () => {
+      active = false
+    }
   }, [id])
   return (
     <div className="wild-price">
       <strong>
-        {value ? value.toLocaleString('pl-PL', { style: 'currency', currency: 'EUR' })
-          : value === null ? 'Brak wyceny' : 'Pobieram wycenę…'}
+        {value
+          ? value.toLocaleString(locale(), { style: 'currency', currency: 'EUR' })
+          : value === null
+            ? tr('Brak wyceny')
+            : tr('Pobieram wycenę…')}
       </strong>{' '}
-      <a href={'https://scryfall.com/search?q=uuid%3A' + id} target="_blank" rel="noopener noreferrer">Wycena Scryfall ↗</a>
+      <a href={'https://scryfall.com/search?q=uuid%3A' + id} target="_blank" rel="noopener noreferrer">
+        {tr('Wycena Scryfall ↗')}
+      </a>
     </div>
   )
 }

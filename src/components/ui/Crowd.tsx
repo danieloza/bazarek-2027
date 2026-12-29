@@ -3,6 +3,7 @@ import { Flag } from '../../countries'
 import { benchmark, type IndexName } from '../../indices'
 import { percent } from '../../model'
 import { players as count } from './StockSearch'
+import { tr } from '../../lang'
 
 const places = Array.from({ length: 100 }, (_, i) => i)
 
@@ -10,19 +11,19 @@ const places = Array.from({ length: 100 }, (_, i) => i)
 function steps(wide: boolean): [name: string, from: number, to: number][] {
   return wide
     ? [
-        ['Zysk 50% i więcej', 50, Infinity],
-        ['Zysk 20–50%', 20, 50],
-        ['Zysk 0–20%', 0, 20],
-        ['Strata do 20%', -20, 0],
-        ['Strata ponad 20%', -Infinity, -20],
+        [tr('Zysk 50% i więcej'), 50, Infinity],
+        [tr('Zysk 20–50%'), 20, 50],
+        [tr('Zysk 0–20%'), 0, 20],
+        [tr('Strata do 20%'), -20, 0],
+        [tr('Strata ponad 20%'), -Infinity, -20],
       ]
     : [
-        ['Zysk 20% i więcej', 20, Infinity],
-        ['Zysk 10–20%', 10, 20],
-        ['Zysk 5–10%', 5, 10],
-        ['Zysk 0–5%', 0, 5],
-        ['Strata do 5%', -5, 0],
-        ['Strata ponad 5%', -Infinity, -5],
+        [tr('Zysk 20% i więcej'), 20, Infinity],
+        [tr('Zysk 10–20%'), 10, 20],
+        [tr('Zysk 5–10%'), 5, 10],
+        [tr('Zysk 0–5%'), 0, 5],
+        [tr('Strata do 5%'), -5, 0],
+        [tr('Strata ponad 5%'), -Infinity, -5],
       ]
 }
 
@@ -56,7 +57,7 @@ export function Crowd({
     <div className="cmp-crowd">
       <h4>
         <strong>{lit}</strong>
-        <span>na 100 graczy {lit === 1 ? 'pokonał' : 'pokonało'}</span>
+        <span>{tr`na 100 graczy ${lit === 1 ? tr('pokonał') : tr('pokonało')}`}</span>
         <span className="cmp-crowd-index">
           <Flag code={benchmark(index).country} /> {index}
         </span>
@@ -66,10 +67,8 @@ export function Crowd({
           <i key={i} className={i < lit ? 'win' : undefined} style={{ '--i': i } as CSSProperties} />
         ))}
       </div>
-      <p>
-        {n ? `Dokładnie ${above} z ${n}.` : 'Bez sezonu nie ma kogo policzyć.'} Indeks: {percent(reference)}.
-      </p>
-      <h5>Kto ile zarobił</h5>
+      <p>{tr`${n ? tr`Dokładnie ${above} z ${n}.` : tr('Bez sezonu nie ma kogo policzyć.')} Indeks: ${percent(reference)}.`}</p>
+      <h5>{tr('Kto ile zarobił')}</h5>
       <ul>
         {rows.map(({ name, size, inside, loss }) => (
           <li key={name} className={loss ? 'loss' : undefined}>
@@ -77,7 +76,7 @@ export function Crowd({
             <div>
               <i style={{ '--part': size / most } as CSSProperties} />
               <b>{count(size)}</b>
-              {mine !== undefined && inside(mine) && <em className="you">Ty {percent(mine)}</em>}
+              {mine !== undefined && inside(mine) && <em className="you">{tr`Ty ${percent(mine)}`}</em>}
               {inside(reference) && (
                 <em>
                   <Flag code={benchmark(index).country} /> {index}

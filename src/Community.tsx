@@ -9,6 +9,7 @@ import { fold, FoldButton } from './Fold'
 import { sample, useSeason } from './stage'
 import { Mystery, TeamBust, teamPhoto, teamTone } from './Teams'
 import './community.css'
+import { tr } from './lang'
 
 type Group = ReturnType<typeof teams>[number]
 
@@ -24,7 +25,7 @@ const rosette = Array.from({ length: 11 }, (_, k) => {
 const confetti = Array.from({ length: 22 }, (_, i) => ({
   '--x': ((i * 37 + 11) % 100) + '%',
   '--y': ((i * 53 + 7) % 72) + '%',
-  '--turn': ((i * 71) % 360) + 'deg',
+  '--turn': `${(i * 71) % 360}deg`,
   '--late': -((i * 0.83) % 7) + 's',
   '--c': ['#d0ff63', '#ffa1d6', '#d3c8ff', '#a8dcff', '#fff'][i % 5],
 }))
@@ -68,35 +69,35 @@ function Prize({ best, month, open }: { best: Group; month: number; open: boolea
           </svg>
           <div className="cheque-top">
             <span>
-              <Trophy size={15} /> Czek na dobry cel
+              <Trophy size={15} /> {tr('Czek na dobry cel')}
             </span>
             <span>{months[month - 1]} 2027</span>
           </div>
-          <strong>1 000 zł</strong>
+          <strong>{tr('1 000 zł')}</strong>
           <dl>
             <div>
-              <dt>{open ? 'Cel wybierze' : 'Cel wybiera'}</dt>
+              <dt>{open ? tr('Cel wybierze') : tr('Cel wybiera')}</dt>
               <dd>
-                Team{' '}
+                {tr('Team')}{' '}
                 <a className="person-link" href={profileLink(best.team)}>
                   {best.team}
                 </a>
               </dd>
             </div>
             <div>
-              <dt>Paczka edukacyjna dla</dt>
+              <dt>{tr('Paczka edukacyjna dla')}</dt>
               <dd>
                 {best.leader ? (
                   <a className="person-link" href={profileLink(best.leader.nick)}>
                     {best.leader.nick}
                   </a>
                 ) : (
-                  'lidera tego teamu'
+                  tr('lidera tego teamu')
                 )}
               </dd>
             </div>
           </dl>
-          <small aria-hidden="true">{'Bazarek 2027 · wzór · '.repeat(9)}</small>
+          <small aria-hidden="true">{tr('Bazarek 2027 · wzór · ').repeat(9)}</small>
         </div>
       </div>
     </div>
@@ -115,7 +116,7 @@ function Leader({
   return (
     <div>
       <p>
-        Lider miesiąca ·{' '}
+        {tr('Lider miesiąca ·')}{' '}
         <b>
           <a className="person-link" href={profileLink(leader.nick)}>
             {leader.nick}
@@ -125,11 +126,11 @@ function Leader({
       </p>
       {leader !== streamer && (
         <p>
-          {team} też gra · <b>{streamerPlace}. miejsce w teamie</b> ({percent(streamerValue)})
+          {tr`${team} też gra ·`} <b>{tr`${streamerPlace}. miejsce w teamie`}</b> ({percent(streamerValue)})
         </p>
       )}
       <a href="#ranking" onClick={() => select(leader)}>
-        Roczny wykres lidera <ArrowUpRight size={15} />
+        {tr('Roczny wykres lidera')} <ArrowUpRight size={15} />
       </a>
     </div>
   )
@@ -163,14 +164,16 @@ export function Community({
       <div className="wrap">
         <div className="community-header">
           <small className="kicker">
-            <UsersRound size={17} /> {groups.length} teamów streamerów
+            <UsersRound size={17} /> {tr`${groups.length} teamów streamerów`}
           </small>
-          <h2>Społeczności</h2>
+          <h2>{tr('Społeczności')}</h2>
           <Sample />
           <p>
             {sample
-              ? 'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.'
-              : 'Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.'}
+              ? tr(
+                  'Liczy się średni wynik dziesięciu najlepszych osób z każdego teamu. Wybierz miesiąc i sprawdź, kto decyduje o celu charytatywnym.',
+                )
+              : tr('Dwunastu streamerów i ich ekipy. Wybierz swoją, a twarz streamera trafi na Twoją kartę.')}
           </p>
           {sample && <Prize best={groups[0]} month={month} open={stage === 'during' && month === now} />}
           <button className="pill solid" onClick={play}>
@@ -180,11 +183,17 @@ export function Community({
         <div className={'groups ' + fold(full)}>
           {sample && (
             <div className="switch-month">
-              <button onClick={() => change(month === 1 ? now : month - 1)} aria-label="Poprzedni miesiąc">
+              <button
+                onClick={() => change(month === 1 ? now : month - 1)}
+                aria-label={tr('Poprzedni miesiąc')}
+              >
                 <ChevronLeft />
               </button>
               <MonthPicker players={players} month={month} change={change} />
-              <button onClick={() => change(month === now ? 1 : month + 1)} aria-label="Następny miesiąc">
+              <button
+                onClick={() => change(month === now ? 1 : month + 1)}
+                aria-label={tr('Następny miesiąc')}
+              >
                 <ChevronRight />
               </button>
             </div>
@@ -205,7 +214,7 @@ export function Community({
                 <span className="group-name">
                   <small>
                     {!!now && i === 0 && <Crown size={13} />}
-                    {!!now && i === 0 ? 'Prowadzi team' : 'Team'}
+                    {!!now && i === 0 ? tr('Prowadzi team') : tr('Team')}
                   </small>
                   <b>
                     {g.streamer ? (
@@ -225,10 +234,10 @@ export function Community({
                 <Leader group={g} leader={g.leader} select={select} />
               ) : (
                 <div>
-                  <p>{g.team === own ? 'To Twoja ekipa.' : 'Weź ten team do swojego składu.'}</p>
+                  <p>{g.team === own ? tr('To Twoja ekipa.') : tr('Weź ten team do swojego składu.')}</p>
                   {join && (
                     <button type="button" onClick={() => join(g.team)}>
-                      Zagraj w tym teamie <ArrowUpRight size={15} />
+                      {tr('Zagraj w tym teamie')} <ArrowUpRight size={15} />
                     </button>
                   )}
                 </div>
@@ -236,9 +245,9 @@ export function Community({
             </details>
           ))}
           <FoldButton open={full} toggle={unfold}>
-            {`Pokaż wszystkie teamy (${groups.length})`}
+            {tr`Pokaż wszystkie teamy (${groups.length})`}
           </FoldButton>
-          {sample && <p className="groups-note">Wyniki teamów to symulacja sezonu 2027.</p>}
+          {sample && <p className="groups-note">{tr('Wyniki teamów to symulacja sezonu 2027.')}</p>}
         </div>
       </div>
     </section>

@@ -68,6 +68,7 @@ import { Watch } from './Watch'
 import './desk.css'
 import './terminal.css'
 import './tiles.css'
+import { tr, words } from '../lang'
 
 // Po przyjęciu warunków kwota na rachunku liczy się od zera.
 function useFill(target: number, run: boolean) {
@@ -93,16 +94,16 @@ export type Doors = {
   account: () => void
   logout: () => void
 }
-const drawers: Record<Exclude<Drawer, 'news'>, string> = {
+const drawers: Record<Exclude<Drawer, 'news'>, string> = words({
   journal: 'Dziennik rundy',
   alarms: 'Alarmy cenowe',
   hours: 'Godziny rynków',
-}
-const countNames: Record<Count, string> = {
+})
+const countNames: Record<Count, string> = words({
   1: 'Jeden wykres',
   2: 'Dwa wykresy obok siebie',
   4: 'Cztery wykresy naraz',
-}
+})
 const countIcons = { 1: Square, 2: Columns2, 4: Grid2x2 }
 const planIcons = { usual: LayoutPanelLeft, tall: Columns2, flat: Rows2 }
 
@@ -296,11 +297,11 @@ function Floor({
     !view.server || !view.synced
       ? undefined
       : konto.view().me?.hidden
-        ? 'nick ukryty przez organizatora'
+        ? tr('nick ukryty przez organizatora')
         : view.road
-          ? 'jeszcze ' + lacking(view.road.lack)
+          ? tr`jeszcze ${lacking(view.road.lack)}`
           : !account.open.length && !account.closed.length
-            ? 'wejdziesz z pierwszą pozycją'
+            ? tr('wejdziesz z pierwszą pozycją')
             : undefined
   const { own, free } = moneyOf(view)
   const tied = account.open.reduce((sum, p) => sum + p.stake, 0)
@@ -346,21 +347,17 @@ function Floor({
     return (
       <div className="desk-order" key={name}>
         <section className="desk-out">
-          <h2>Rachunek wyzerowany</h2>
-          <p>
-            Możesz zacząć od nowa i dostać kolejne {dollars(START)}. Wynik liczy się jednak od pieniędzy ze
-            wszystkich podejść, więc następne zaczniesz od {percent(returnOf(START, triesOf(account) + 1))}.
-          </p>
-          <button type="button" className="desk-open" onClick={desk.again}>
-            Zacznij podejście nr {triesOf(account) + 1}
-          </button>
+          <h2>{tr('Rachunek wyzerowany')}</h2>
+          <p>{tr`Możesz zacząć od nowa i dostać kolejne ${dollars(START)}. Wynik liczy się jednak od pieniędzy ze wszystkich podejść, więc następne zaczniesz od ${percent(returnOf(START, triesOf(account) + 1))}.`}</p>
+          <button
+            type="button"
+            className="desk-open"
+            onClick={desk.again}
+          >{tr`Zacznij podejście nr ${triesOf(account) + 1}`}</button>
           <button type="button" className="desk-link" onClick={(e) => practise(asset.id, e.currentTarget)}>
-            Poćwicz najpierw na historii
+            {tr('Poćwicz najpierw na historii')}
           </button>
-          <p>
-            Albo poczekaj na nową rundę, {date(round.to)}. Zostało{' '}
-            {remaining(round.to - now).replace(/\.$/, '')}.
-          </p>
+          <p>{tr`Albo poczekaj na nową rundę, ${date(round.to)}. Zostało ${remaining(round.to - now).replace(/\.$/, '')}.`}</p>
         </section>
       </div>
     )
@@ -400,44 +397,46 @@ function Floor({
         <button
           type="button"
           className="desk-menu"
-          aria-label="Menu gry"
+          aria-label={tr('Menu gry')}
           aria-expanded={pocket}
           onClick={() => setPocket(!pocket)}
         >
           <MenuIcon />
         </button>
-        <h1>Gra CFD</h1>
+        <h1>{tr('Gra CFD')}</h1>
         <dl>
           <div className={toned(view.result)}>
-            <dt>Twój rachunek</dt>
+            <dt>{tr('Twój rachunek')}</dt>
             <dd>{dollars(total, 2)}</dd>
             <dd>
               {percent(view.result)}{' '}
-              {triesOf(account) > 1 ? `w ${triesOf(account)}. podejściu` : 'w tej rundzie'}
+              {triesOf(account) > 1 ? tr`w ${triesOf(account)}. podejściu` : tr('w tej rundzie')}
             </dd>
           </div>
           <div>
-            <dt>Wolne środki</dt>
+            <dt>{tr('Wolne środki')}</dt>
             <dd>{dollars(free)}</dd>
-            <dd>{free > own ? `w tym ${dollars(free - own)} z zysku` : `w pozycjach ${dollars(tied)}`}</dd>
+            <dd>
+              {free > own ? tr`w tym ${dollars(free - own)} z zysku` : tr`w pozycjach ${dollars(tied)}`}
+            </dd>
           </div>
           <div>
-            <dt>Miejsce</dt>
-            <dd>{place ? place + '.' : idle ? 'brak' : '…'}</dd>
+            <dt>{tr('Miejsce')}</dt>
+            <dd>{place ? tr`${place}.` : idle ? tr('brak') : '…'}</dd>
             <dd>
               {!place
-                ? (idle ?? 'liczę wyniki graczy')
+                ? (idle ?? tr('liczę wyniki graczy'))
                 : view.rows.length > 1
-                  ? `na ${view.rows.length} graczy`
+                  ? tr`na ${view.rows.length} graczy`
                   : view.marks.length
-                    ? `wyprzedzasz ${view.marks.filter((mark) => view.result > mark.result).length} z ${view.marks.length} rywali`
-                    : 'bez rywali'}
+                    ? tr`wyprzedzasz ${view.marks.filter((mark) => view.result > mark.result).length} z ${view.marks.length} rywali`
+                    : tr('bez rywali')}
             </dd>
           </div>
           <div>
-            <dt>Do końca rundy</dt>
+            <dt>{tr('Do końca rundy')}</dt>
             <dd>{remaining(round.to - now)}</dd>
-            <dd>potem znowu od {dollars(START)}</dd>
+            <dd>{tr`potem znowu od ${dollars(START)}`}</dd>
           </div>
         </dl>
         <div className="desk-status">
@@ -450,18 +449,18 @@ function Floor({
           <button
             type="button"
             data-goal="news"
-            aria-label={news ? `Powiadomienia, nowe: ${news}` : 'Powiadomienia'}
+            aria-label={news ? tr`Powiadomienia, nowe: ${news}` : tr('Powiadomienia')}
             aria-expanded={drawer === 'news'}
-            title="Powiadomienia"
+            title={tr('Powiadomienia')}
             onClick={() => go('news')}
           >
             <Bell />
             {news > 0 && <i>{news}</i>}
           </button>
-          <Menu name="Układ strony" className="desk-plan" icon={<PlanIcon />} pop="plans">
+          <Menu name={tr('Układ strony')} className="desk-plan" icon={<PlanIcon />} pop="plans">
             {(close) => (
               <>
-                <h3>Co widać</h3>
+                <h3>{tr('Co widać')}</h3>
                 {(Object.entries(panels) as [Panel, string][]).map(([panel, name]) => (
                   <Switch
                     key={panel}
@@ -475,7 +474,7 @@ function Floor({
                 ))}
                 <Item
                   icon={<Move />}
-                  text="Przesuń kafelki"
+                  text={tr('Przesuń kafelki')}
                   run={() => {
                     close()
                     setWide(false)
@@ -485,7 +484,7 @@ function Floor({
                     setArranging(true)
                   }}
                 />
-                <Item icon={<RotateCcw />} text="Przywróć domyślne" run={() => dress(plainTiles())} />
+                <Item icon={<RotateCcw />} text={tr('Przywróć domyślne')} run={() => dress(plainTiles())} />
                 {!narrow && (
                   <>
                     <hr />
@@ -508,7 +507,7 @@ function Floor({
                     <hr />
                     <Item
                       icon={<Maximize2 />}
-                      text="Pełny ekran"
+                      text={tr('Pełny ekran')}
                       note="sam wykres"
                       pressed={wide}
                       run={() => {
@@ -521,8 +520,8 @@ function Floor({
                 {document.fullscreenEnabled && (
                   <Item
                     icon={<Expand />}
-                    text="Fullscreen"
-                    note="bez pasków przeglądarki"
+                    text={tr('Fullscreen')}
+                    note={tr('bez pasków przeglądarki')}
                     pressed={!!document.fullscreenElement}
                     run={() => {
                       close()
@@ -544,28 +543,28 @@ function Floor({
               <Icon asset={asset} />
               <div>
                 <h2 id="desk-asset">{asset.name}</h2>
-                <small title={`Kursy z ${sourceOf(asset)}`}>
+                <small title={tr`Kursy z ${sourceOf(asset)}`}>
                   {/* Gdy giełda śpi, a miejsca jest mało, ważniejsze jest to, kiedy ruszy. */}
                   {opens ? <span className="desk-real">{origin}</span> : origin}
                   {opens}
                 </small>
               </div>
               <p>
-                <strong>{price ? quote(price, asset) : 'brak kursu'}</strong>
+                <strong>{price ? quote(price, asset) : tr('brak kursu')}</strong>
                 {change !== undefined && (
                   <small className={toned(change)}>
                     {percent(change)}{' '}
                     {asset.pair || asset.market === 'xyz'
-                      ? 'przez dobę'
+                      ? tr('przez dobę')
                       : trading
-                        ? 'dzisiaj'
-                        : 'na ostatniej sesji'}
+                        ? tr('dzisiaj')
+                        : tr('na ostatniej sesji')}
                   </small>
                 )}
               </p>
               <div className="desk-bar">
                 <Tabs
-                  label="Jedna świeca"
+                  label={tr('Jedna świeca')}
                   list={intervals.map(([id, short, name]) => [id, short, name])}
                   value={cell.step}
                   pick={(step) => setCell(active, { step })}
@@ -576,8 +575,10 @@ function Floor({
                   <button
                     type="button"
                     data-goal="alarms"
-                    aria-label={view.alerts.length ? `Alarmy cenowe: ${view.alerts.length}` : 'Alarmy cenowe'}
-                    title="Alarmy cenowe"
+                    aria-label={
+                      view.alerts.length ? tr`Alarmy cenowe: ${view.alerts.length}` : tr('Alarmy cenowe')
+                    }
+                    title={tr('Alarmy cenowe')}
                     aria-expanded={drawer === 'alarms'}
                     onClick={() => go('alarms')}
                   >
@@ -587,8 +588,8 @@ function Floor({
                   <button
                     type="button"
                     className="desk-pencil"
-                    aria-label="Rysowanie"
-                    title="Rysowanie"
+                    aria-label={tr('Rysowanie')}
+                    title={tr('Rysowanie')}
                     aria-pressed={kit}
                     onClick={() => {
                       setKit(!kit)
@@ -597,7 +598,7 @@ function Floor({
                   >
                     <Pencil />
                   </button>
-                  <Menu name="Liczba wykresów" icon={<CountIcon />}>
+                  <Menu name={tr('Liczba wykresów')} icon={<CountIcon />}>
                     {(close) => (
                       <>
                         {counts.map((n) => {
@@ -615,38 +616,40 @@ function Floor({
                             />
                           )
                         })}
-                        <p>Kliknij wykres, a potem instrument z listy, żeby zmienić, co na nim widać.</p>
+                        <p>
+                          {tr('Kliknij wykres, a potem instrument z listy, żeby zmienić, co na nim widać.')}
+                        </p>
                       </>
                     )}
                   </Menu>
                   <button
                     type="button"
                     className="desk-look"
-                    aria-label="Wygląd"
-                    title="Wygląd"
+                    aria-label={tr('Wygląd')}
+                    title={tr('Wygląd')}
                     aria-expanded={dressing}
                     onClick={() => setDressing(!dressing)}
                   >
-                    <SlidersHorizontal /> <span>Wygląd</span>
+                    <SlidersHorizontal /> <span>{tr('Wygląd')}</span>
                   </button>
                   <button
                     type="button"
                     className="desk-fresh"
-                    aria-label="Zresetuj wykres"
-                    title="Zresetuj wykres: najnowsze świece, zwykłe powiększenie i skala"
+                    aria-label={tr('Zresetuj wykres')}
+                    title={tr('Zresetuj wykres: najnowsze świece, zwykłe powiększenie i skala')}
                     onClick={untangle}
                   >
                     <RotateCcw
                       key={cleared.times.join()}
                       data-turn={cleared.times.some(Boolean) || undefined}
                     />{' '}
-                    <span>Zresetuj wykres</span>
+                    <span>{tr('Zresetuj wykres')}</span>
                   </button>
                   <button
                     type="button"
                     className="desk-grow"
-                    aria-label={wide ? 'Zmniejsz wykres' : 'Powiększ wykres'}
-                    title={wide ? 'Zmniejsz wykres' : 'Powiększ wykres'}
+                    aria-label={wide ? tr('Zmniejsz wykres') : tr('Powiększ wykres')}
+                    title={wide ? tr('Zmniejsz wykres') : tr('Powiększ wykres')}
                     onClick={() => setWide(!wide)}
                   >
                     {wide ? <Minimize2 /> : <Maximize2 />}
@@ -744,15 +747,15 @@ function Floor({
         <div className="desk-burn" role="alert" key={burn.id}>
           <PhoneCall />
           <div>
-            <strong>Margin call</strong>
+            <strong>{tr('Margin call')}</strong>
             <p>
               {burn.count
-                ? `Kurs zawrócił i zabrał zysk, za który grasz. Zamknięte pozycje: ${burn.count}.`
-                : `${burn.name}: strata zjadła cały wkład, ${dollars(burn.loss, burn.loss % 1 ? 2 : 0)}.`}
+                ? tr`Kurs zawrócił i zabrał zysk, za który grasz. Zamknięte pozycje: ${burn.count}.`
+                : tr`${burn.name}: strata zjadła cały wkład, ${dollars(burn.loss, burn.loss % 1 ? 2 : 0)}.`}
             </p>
           </div>
           <button type="button" onClick={desk.hush}>
-            Rozłącz się
+            {tr('Rozłącz się')}
           </button>
         </div>
       )}
@@ -804,11 +807,11 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
   if (!view.synced)
     return (
       <main id="cfd-gra" className="desk-load">
-        <h1>Gra CFD</h1>
+        <h1>{tr('Gra CFD')}</h1>
         <p role="status">
           {view.server === 'off'
-            ? 'Serwer gry nie odpowiada. Rachunek jest bezpieczny, a strona sama spróbuje jeszcze raz.'
-            : 'Wczytuję Twój rachunek.'}
+            ? tr('Serwer gry nie odpowiada. Rachunek jest bezpieczny, a strona sama spróbuje jeszcze raz.')
+            : tr('Wczytuję Twój rachunek.')}
         </p>
       </main>
     )

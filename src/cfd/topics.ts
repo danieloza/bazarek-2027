@@ -1,6 +1,8 @@
+import { words } from '../lang'
+
 // Sześć pojęć na okręgu, w tej samej kolejności co przedmioty w ring.ts.
 // name i hint opisują sąsiadów na łukach, title i text przedmiot na wprost.
-export const topics = [
+export const topics = words([
   {
     name: 'Kontrakt CFD',
     hint: 'zakład o ruch ceny',
@@ -37,4 +39,4 @@ export const topics = [
     title: 'Wygrywa najlepszy zwrot',
     text: 'Liczy się stan rachunku na koniec miesiąca, dzielony przez pieniądze ze wszystkich podejść.',
   },
-]
+])

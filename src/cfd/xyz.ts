@@ -1,7 +1,7 @@
 import { assets } from './market'
 
 const ids = new Map(
-  assets.filter((a) => a.market === 'xyz').map((a) => ['xyz:' + a.id.slice(2), a.id] as const),
+  assets.filter((a) => a.market === 'xyz').map((a) => [`xyz:${a.id.slice(2)}`, a.id] as const),
 )
 
 // Strumień środków ofert, tak jak midPx w migawce na serwerze. Nie używamy ostatniej

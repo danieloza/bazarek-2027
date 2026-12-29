@@ -6,6 +6,7 @@ import { load, store } from '../model'
 import { dollars } from './format'
 import { ENTRY, START } from './ledger'
 import './tour.css'
+import { tr, words } from '../lang'
 
 // Samouczek. Po grze oprowadza świeca z wykresu: skacze z panelu na panel i mówi dymkami.
 type Mood = 'hi' | 'rich' | 'look' | 'duel' | 'grow' | 'work' | 'stack' | 'crown' | 'wink'
@@ -25,7 +26,7 @@ type Stop = {
   // Dymek stoi na elemencie, a nie obok niego.
   inside?: boolean
 }
-const stops: Stop[] = [
+const stops: Stop[] = words([
   {
     ...{ at: '.desk-chart', mood: 'hi', tone: '#d0ff63', inside: true },
     title: 'Siema, tu Świeca!',
@@ -33,7 +34,9 @@ const stops: Stop[] = [
   },
   {
     ...{ at: '.desk-top dl', mood: 'rich', tone: '#ffffff' },
-    title: `${dollars(START)} na start`,
+    get title() {
+      return tr`${dollars(START)} na start`
+    },
     text: 'Tyle na niby dostaje każdy. Obok stoją wolne środki, Twoje miejsce i czas do końca rundy. Nowa runda rusza co miesiąc.',
   },
   {
@@ -65,7 +68,9 @@ const stops: Stop[] = [
     ...{ at: '.desk-rank', mood: 'crown', tone: '#ffd166' },
     title: 'Wyprzedź resztę',
     text: 'Liczy się wynik w procentach na koniec miesiąca. Ranking zmienia się na żywo, a kliknięty nick pokazuje, czym ktoś gra.',
-    gate: `Miejsce dostajesz po ${ENTRY.closed} zamkniętych pozycjach w ${ENTRY.days} różnych dniach. Kropki pokazują, ile już masz. Potem liczy się wynik w procentach na koniec miesiąca.`,
+    get gate() {
+      return tr`Miejsce dostajesz po ${ENTRY.closed} zamkniętych pozycjach w ${ENTRY.days} różnych dniach. Kropki pokazują, ile już masz. Potem liczy się wynik w procentach na koniec miesiąca.`
+    },
   },
   {
     ...{ at: '.desk-talk', mood: 'hi', tone: '#d3c8ff' },
@@ -77,7 +82,7 @@ const stops: Stop[] = [
     title: 'Ułóż to po swojemu',
     text: 'Tutaj schowasz, przywrócisz i przesuniesz kafelki. Gdyby coś uciekło, samouczek czeka w menu gry. Powodzenia!',
   },
-]
+])
 
 const KEY = 'cfd-samouczek'
 // Od którego dymka zacząć. Nowego gracza świeca wita sama, a przerwany samouczek rusza tam, gdzie stanął.
@@ -293,12 +298,12 @@ export function Tour({ from, show, close }: { from: number; show: (spot: Spot) =
     return () => cancelAnimationFrame(frame)
   }, [stop])
 
-  if (!stop) return <dialog ref={dialog} className="tour" aria-label="Samouczek" />
+  if (!stop) return <dialog ref={dialog} className="tour" aria-label={tr('Samouczek')} />
   return (
     <dialog
       ref={dialog}
       className={'tour' + (leaving ? ' leaving' : '')}
-      aria-label="Samouczek"
+      aria-label={tr('Samouczek')}
       style={{ '--tone': stop.tone } as CSSProperties}
       onCancel={(e) => {
         e.preventDefault()
@@ -329,9 +334,7 @@ export function Tour({ from, show, close }: { from: number; show: (spot: Spot) =
             <p>{(document.querySelector('.desk-gate') && stop.gate) || stop.text}</p>
           </div>
           <div className="tour-end">
-            <span className="sr-only">
-              Krok {at + 1} z {list.length}
-            </span>
+            <span className="sr-only">{tr`Krok ${at + 1} z ${list.length}`}</span>
             <ol aria-hidden="true">
               {list.map((one, i) => (
                 <li key={one.at} className={i === at ? 'now' : i < at ? 'past' : ''} />
@@ -341,8 +344,8 @@ export function Tour({ from, show, close }: { from: number; show: (spot: Spot) =
               <button
                 type="button"
                 className="tour-back"
-                aria-label="Wstecz"
-                title="Wstecz"
+                aria-label={tr('Wstecz')}
+                title={tr('Wstecz')}
                 onClick={() => step(-1)}
               >
                 <ArrowLeft />
@@ -354,13 +357,13 @@ export function Tour({ from, show, close }: { from: number; show: (spot: Spot) =
               ref={go}
               onClick={() => (last ? leave(true) : step(1))}
             >
-              {last ? 'Gram!' : 'Dalej'}
+              {last ? tr('Gram!') : tr('Dalej')}
             </button>
           </div>
         </div>
         {!last && (
           <button type="button" className="tour-off" key={'off' + at} onClick={() => leave()}>
-            <X /> Wyłącz samouczek
+            <X /> {tr('Wyłącz samouczek')}
           </button>
         )}
       </div>

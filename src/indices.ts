@@ -1,4 +1,5 @@
 import { sample } from './stage'
+import { later } from './lang'
 
 // Indeksy, z którymi porównujemy graczy. Czwarta kolumna to wynik z wymyślonego sezonu, tylko dla trybu pokazowego.
 // „tv” to symbol, który TradingView pozwala osadzić na stronie. Część indeksów jest tam zablokowana,
@@ -14,7 +15,7 @@ const table = [
   ['Russell 2000', 'US', 'Ameryki', 2.74, 'CAPITALCOM:RTY', 'CFD'],
   ['S&P/TSX', 'CA', 'Ameryki', 4.91, 'TSX:TSX'],
   ['Bovespa', 'BR', 'Ameryki', 11.38, 'BMFBOVESPA:IBOV'],
-  ['IPC Meksyk', 'MX', 'Ameryki', -1.62, 'AMEX:EWW', 'ETF'],
+  ['S&P/BMV IPC', 'MX', 'Ameryki', -1.62, 'AMEX:EWW', 'ETF'],
   ['Euro Stoxx 50', 'EU', 'Europa', 5.22, 'CAPITALCOM:EU50', 'CFD'],
   ['DAX', 'DE', 'Europa', 7.65, 'XETR:DAX'],
   ['FTSE 100', 'GB', 'Europa', 3.94, 'FOREXCOM:UKXGBP', 'CFD'],
@@ -61,7 +62,7 @@ export type Benchmark = {
   proxy?: 'CFD' | 'ETF'
   series: number[]
 }
-export const regions: Region[] = ['Polska', 'Europa', 'Ameryki', 'Azja i Pacyfik', 'Świat']
+export const regions: Region[] = later(['Polska', 'Europa', 'Ameryki', 'Azja i Pacyfik', 'Świat'])
 
 // Od tych dwóch przebiegów zależą wyniki wszystkich spółek w symulacji. Nie zmieniaj ich.
 const fixed: Partial<Record<IndexName, number[]>> = {

@@ -12,6 +12,7 @@ import { Feed, Switches } from './News'
 import { noticesOf, unread } from './notices'
 import { Floating } from './Pop'
 import './bell.css'
+import { tr } from '../lang'
 
 const LOTS = 4
 // Otwarte pozycje zebrane po instrumencie. Reszta ponad cztery wiersze stoi razem w ostatnim.
@@ -50,7 +51,7 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
     visit()
   }
   const shut = (
-    <button type="button" aria-label="Zamknij" onClick={close}>
+    <button type="button" aria-label={tr('Zamknij')} onClick={close}>
       <X />
     </button>
   )
@@ -58,10 +59,10 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
     return (
       <>
         <header>
-          <button type="button" aria-label="Wróć do powiadomień" onClick={() => setSetup(false)}>
+          <button type="button" aria-label={tr('Wróć do powiadomień')} onClick={() => setSetup(false)}>
             <ArrowLeft />
           </button>
-          <h2>Ustawienia</h2>
+          <h2>{tr('Ustawienia')}</h2>
           {shut}
         </header>
         <div className="cfd-box-body">
@@ -72,11 +73,11 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
   return (
     <>
       <header>
-        <h2>Gra CFD</h2>
+        <h2>{tr('Gra CFD')}</h2>
         <button
           type="button"
-          aria-label="Ustawienia powiadomień"
-          title="Ustawienia powiadomień"
+          aria-label={tr('Ustawienia powiadomień')}
+          title={tr('Ustawienia powiadomień')}
           onClick={() => setSetup(true)}
         >
           <SlidersHorizontal />
@@ -97,7 +98,9 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
                   <span>
                     <b>{asset.name}</b>{' '}
                     <small>
-                      {count > 1 ? `${count} ${plural(count, 'pozycja', 'pozycje', 'pozycji')}` : way}
+                      {count > 1
+                        ? `${count} ${plural(count, tr('pozycja'), tr('pozycje'), tr('pozycji'))}`
+                        : way}
                     </small>
                   </span>
                   {result(pnl)}
@@ -107,9 +110,7 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
             {rest.length > 0 && (
               <li>
                 <p>
-                  <span>
-                    i jeszcze {rest.length} {plural(rest.length, 'instrument', 'instrumenty', 'instrumentów')}
-                  </span>
+                  <span>{tr`i jeszcze ${rest.length} ${plural(rest.length, tr('instrument'), tr('instrumenty'), tr('instrumentów'))}`}</span>
                   {result(sum)}
                 </p>
               </li>
@@ -119,7 +120,7 @@ function Box({ nick, close, visit }: { nick: string; close: () => void; visit: (
         <Feed {...{ box, seen }} now={Date.now()} pick={go} other={go} clear={notices.clear} />
       </div>
       <button type="button" className="cfd-box-go" onClick={() => go()}>
-        Wróć do gry <ArrowRight />
+        {tr('Wróć do gry')} <ArrowRight />
       </button>
     </>
   )
@@ -148,8 +149,8 @@ export default function Bell({
         type="button"
         ref={button}
         className="cfd-bell"
-        aria-label={news ? `Powiadomienia z CFD, nowe: ${news}` : 'Powiadomienia z CFD'}
-        title="Powiadomienia z CFD"
+        aria-label={news ? tr`Powiadomienia z CFD, nowe: ${news}` : tr('Powiadomienia z CFD')}
+        title={tr('Powiadomienia z CFD')}
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerEnter={warm}
@@ -166,7 +167,7 @@ export default function Bell({
         {overall !== undefined && <b className={toned(overall)}>{percent(overall)}</b>}
       </button>
       {open && (
-        <Floating label="Powiadomienia z CFD" anchor={button} skin="cfd-box" close={close}>
+        <Floating label={tr('Powiadomienia z CFD')} anchor={button} skin="cfd-box" close={close}>
           <Box {...{ nick, close, visit }} />
         </Floating>
       )}

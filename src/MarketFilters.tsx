@@ -4,6 +4,7 @@ import { countriesFor, countryName, Flag } from './countries'
 import { FilterMenu } from './FilterMenu'
 import { INDEX, kinds, kindsFor } from './kinds'
 import type { Stock } from './model'
+import { locale, tr } from './lang'
 
 export type Filters = { country: string; kind: number }
 export const noFilters: Filters = { country: '', kind: 0 }
@@ -47,28 +48,28 @@ export function MarketFilters({
     <div className="pick-filters">
       {!local && (
         <FilterMenu
-          name="Kraj"
-          list="Kraje"
-          all="Wszystkie kraje"
+          name={tr('Kraj')}
+          list={tr('Kraje')}
+          all={tr('Wszystkie kraje')}
           icon={<Globe2 size={15} />}
-          hint="Kraj, np. Japonia"
-          none="Nie mamy spółek z takiego kraju."
+          hint={tr('Kraj, np. Japonia')}
+          none={tr('Nie mamy spółek z takiego kraju.')}
           value={country}
           total={[...countries.values()].reduce((sum, n) => sum + n, 0)}
           options={[...countries]
             .map(([id, count]) => ({ id, name: countryName(id), count, mark: <Flag code={id} /> }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pl'))}
+            .sort((a, b) => a.name.localeCompare(b.name, locale()))}
           match={byCountry}
           choose={(id) => change({ country: id, kind })}
         />
       )}
       <FilterMenu
-        name="Branża"
-        list="Branże"
-        all="Wszystkie branże"
+        name={tr('Branża')}
+        list={tr('Branże')}
+        all={tr('Wszystkie branże')}
         icon={<Layers size={15} />}
-        hint="Branża, np. gry albo leki"
-        none="Nie mamy takiej branży."
+        hint={tr('Branża, np. gry albo leki')}
+        none={tr('Nie mamy takiej branży.')}
         value={kind ? String(kind) : ''}
         total={inCountry}
         options={kinds

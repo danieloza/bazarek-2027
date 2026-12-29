@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { whole, type Deal } from './deal'
 import { amount, dollars, readAmount } from './format'
 import { LEAST, stakeDown, stakeUp } from './ledger'
+import { tr } from '../lang'
 
 // Wkład wpisywany z klawiatury. Do zlecenia trafia tylko kwota, za którą da się zagrać. Każda inna zostaje w polu
 // razem z wyjaśnieniem, a przyciski kupna czekają, więc nikt nie zagra za kwotę, której nie wpisał.
@@ -12,9 +13,9 @@ export function useStake({ cash, draft, change }: Pick<Deal, 'cash' | 'draft' | 
   // Wkład zmieniło coś innego: kwota pod ręką albo plus na wykresie.
   if (typed && typed.stake !== draft.stake) setTyped(undefined)
   const problem = (value?: number) => {
-    if (value === undefined) return 'Wpisz, ile chcesz włożyć.'
-    if (value < LEAST) return `Najmniejszy wkład to ${dollars(LEAST)}.`
-    return value > cash ? `Masz ${whole(cash)} wolnych środków, więc tyle możesz włożyć najwięcej.` : ''
+    if (value === undefined) return tr('Wpisz, ile chcesz włożyć.')
+    if (value < LEAST) return tr`Najmniejszy wkład to ${dollars(LEAST)}.`
+    return value > cash ? tr`Masz ${whole(cash)} wolnych środków, więc tyle możesz włożyć najwięcej.` : ''
   }
   const enter = (text: string) => {
     const { value } = readAmount(text),
@@ -56,7 +57,7 @@ export function StakeField({
         inputMode="decimal"
         enterKeyHint="done"
         autoComplete="off"
-        aria-label="Wkład w dolarach"
+        aria-label={tr('Wkład w dolarach')}
         aria-invalid={!!wrong}
         aria-describedby={wrong ? note : undefined}
         value={text}

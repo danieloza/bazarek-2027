@@ -7,6 +7,7 @@ import { Mark } from './Mark'
 import { sample } from './stage'
 import { networks, pageLink, postText, type Network } from './social'
 import './share.css'
+import { tr } from './lang'
 
 // Na telefonie instrukcja pojawia się pod dolną krawędzią okna.
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -58,7 +59,7 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
       await navigator.share(share)
       say('')
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') say('Nie udało się udostępnić. Pobierz PNG.')
+      if ((e as Error).name !== 'AbortError') say(tr('Nie udało się udostępnić. Pobierz PNG.'))
     }
   }
   const toClipboard = async () => {
@@ -72,7 +73,7 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
   }
   const copy = async () => {
     prepare(null)
-    say((await toClipboard()) ? 'Obraz w schowku.' : 'Brak dostępu do schowka. Pobierz PNG.')
+    say((await toClipboard()) ? tr('Obraz w schowku.') : tr('Brak dostępu do schowka. Pobierz PNG.'))
   }
   const save = useRef<HTMLAnchorElement>(null)
   const publish = async (to: Network) => {
@@ -94,31 +95,32 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
               ...entry.picks.map((p) => p.symbol || p.name),
               entry.wild,
               result &&
-                `${months[result.month - 1]} ${percent(result.value)}, miejsce ${result.rank}` +
-                  (sample ? ', symulacja' : ''),
+                tr`${months[result.month - 1]} ${percent(result.value)}, miejsce ${result.rank}${sample ? tr(', symulacja') : ''}`,
             ]
               .filter(Boolean)
               .join(', ')}
           />
         ) : failed ? (
-          <button onClick={() => again(retry + 1)}>Nie udało się wczytać karty. Spróbuj ponownie.</button>
+          <button onClick={() => again(retry + 1)}>
+            {tr('Nie udało się wczytać karty. Spróbuj ponownie.')}
+          </button>
         ) : (
-          <span role="status">Rysuję kartę…</span>
+          <span role="status">{tr('Rysuję kartę…')}</span>
         )}
       </div>
       <div className="share-choices">
-        <h2>{final ? 'Twój rok' : 'Udostępnij kartę'}</h2>
+        <h2>{final ? tr('Twój rok') : tr('Udostępnij kartę')}</h2>
         <div className="share-form">
           {!final && data.result && (
-            <div role="group" aria-label="Treść karty">
-              {['Skład', 'Wynik'].map((name, i) => (
+            <div role="group" aria-label={tr('Treść karty')}>
+              {[tr('Skład'), tr('Wynik')].map((name, i) => (
                 <button key={name} onClick={() => setScored(!!i)} aria-pressed={scored === !!i}>
                   {name}
                 </button>
               ))}
             </div>
           )}
-          <div role="group" aria-label="Proporcje karty">
+          <div role="group" aria-label={tr('Proporcje karty')}>
             {['4:5', '9:16'].map((name, i) => (
               <button key={name} onClick={() => setTall(!!i)} aria-pressed={tall === !!i}>
                 {name}
@@ -126,7 +128,7 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
             ))}
           </div>
         </div>
-        <p>PNG · 1080 × {tall ? 1920 : 1350} px</p>
+        <p>{tr`PNG · 1080 × ${tall ? 1920 : 1350} px`}</p>
         <div className="share-actions">
           {png && (
             <a
@@ -143,25 +145,25 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
               }}
             >
               <Download />
-              Pobierz PNG
+              {tr('Pobierz PNG')}
             </a>
           )}
           {png && canShare && (
             <button className="pill lime" onClick={send}>
               <Share2 />
-              Udostępnij
+              {tr('Udostępnij')}
             </button>
           )}
           {png && canCopy && (
             <button className="pill soft" onClick={copy}>
               <Copy />
-              Kopiuj obraz
+              {tr('Kopiuj obraz')}
             </button>
           )}
         </div>
         {png && (
-          <div className="share-post" role="group" aria-label="Wrzuć na">
-            <span>Wrzuć na</span>
+          <div className="share-post" role="group" aria-label={tr('Wrzuć na')}>
+            <span>{tr('Wrzuć na')}</span>
             {networks.map((to) => (
               <button
                 key={to.name}
@@ -181,10 +183,11 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
           {post && (
             <div className="share-step" key={post.to.name} ref={reveal}>
               <p>
-                <b>{post.copied ? 'Karta jest w schowku.' : 'Karta jest w pobranych.'}</b> {post.to.step}{' '}
+                <b>{post.copied ? tr('Karta jest w schowku.') : tr('Karta jest w pobranych.')}</b>{' '}
+                {post.to.step}{' '}
                 {post.copied
-                  ? `Wklej kartę${mouse() ? ' (Ctrl+V)' : ''}.`
-                  : !post.to.file && 'Dodaj ją jako zdjęcie.'}
+                  ? tr`Wklej kartę${mouse() ? tr(' (Ctrl+V)') : ''}.`
+                  : !post.to.file && tr('Dodaj ją jako zdjęcie.')}
               </p>
               <a
                 className="pill lime"
@@ -192,7 +195,7 @@ export function ShareBody({ data, final = false }: { data: CardData; final?: boo
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Otwórz {post.to.name} <ArrowUpRight />
+                {tr`Otwórz ${post.to.name}`} <ArrowUpRight />
               </a>
             </div>
           )}
@@ -212,7 +215,7 @@ export default function Share({ data, close }: { data: CardData; close: () => vo
   return (
     <dialog
       className="share-box"
-      aria-label="Udostępnij kartę"
+      aria-label={tr('Udostępnij kartę')}
       ref={dialog}
       onCancel={(e) => {
         // Karta otwiera się też nad oknem z zatwierdzonym składem. Escape zamyka tylko ją.
@@ -224,7 +227,7 @@ export default function Share({ data, close }: { data: CardData; close: () => vo
       }}
     >
       <div className="share-inner">
-        <button className="close" aria-label="Zamknij" onClick={close}>
+        <button className="close" aria-label={tr('Zamknij')} onClick={close}>
           <X size={20} />
         </button>
         <ShareBody data={data} />

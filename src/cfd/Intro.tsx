@@ -11,9 +11,10 @@ import { show, type Show } from './show'
 import { topics } from './topics'
 import { whirl, type Whirl } from './whirl'
 import './intro.css'
+import { later, tr, words } from '../lang'
 
-const lead = 'Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.'
-const steps = [
+const lead = later('Gra na CFD. Dostajesz 10 000 wirtualnych dolarów i dźwignię do ×100.')
+const steps = words([
   ['Logujesz się i akceptujesz warunki', 'Dziewięć krótkich zdań. Bez nich gra się nie zacznie.'],
   [
     'Dostajesz 10 000 $ na niby',
@@ -39,7 +40,7 @@ const steps = [
     'Miesiąc się kończy',
     'Wygrywa najlepszy zwrot, a w nowej rundzie wszyscy znowu startują od 10 000 $.',
   ],
-]
+])
 
 // Publiczna strona „Poznaj CFD”: animacja prowadzona przewijaniem, kalkulator dźwigni i zasady.
 export default function Intro({
@@ -85,9 +86,9 @@ export default function Intro({
     node.addEventListener('webglcontextlost', lost, true)
     // Napisy trafiają na monety i wstęgi jako obraz, więc kroje muszą być gotowe wcześniej.
     const fonts = [
-      ['400 40px Anton', 'DŹWIGNIA KONTRAKT NA RÓŻNICĘ ×100 $'],
+      ['400 40px Anton', tr('DŹWIGNIA KONTRAKT NA RÓŻNICĘ ×100 $')],
       ['700 40px "Space Mono"', '0123 $%'],
-      ['600 40px "Manrope Variable"', 'Dzwoni broker'],
+      ['600 40px "Manrope Variable"', tr('Dzwoni broker')],
     ].map(([font, text]) => document.fonts.load(font, text))
     const ready = Promise.race([Promise.allSettled(fonts), new Promise((done) => setTimeout(done, 1500))])
     ready.then(() =>
@@ -141,7 +142,7 @@ export default function Intro({
     const from = stage.current?.eye() ?? ([x + width / 2, y + height / 2] as const)
     const ready = () => !!document.querySelector('.track[data-gl]')
     if (!exit.current?.leave({ from, go, ready }))
-      void curtain({ word: 'Bazarek', tone: '#d0ff63', from: 'center', go })
+      void curtain({ word: tr('Bazarek'), tone: '#d0ff63', from: 'center', go })
   }
   const left = topics[(active + topics.length - 1) % topics.length],
     right = topics[(active + 1) % topics.length]
@@ -149,12 +150,12 @@ export default function Intro({
     <main className={'cfd' + (still ? ' still' : '')} id="cfd" ref={root}>
       <div>
         <a href="#start" className={'cfd-back' + (folded ? ' folded' : '')} onClick={back}>
-          <ArrowLeft /> <span>Strona główna</span>
+          <ArrowLeft /> <span>{tr('Strona główna')}</span>
         </a>
         {flat ? (
-          <section className="wrap cfd-plain" aria-label="Poznaj CFD">
-            <h1>Daj się wkręcić.</h1>
-            <p>{lead}</p>
+          <section className="wrap cfd-plain" aria-label={tr('Poznaj CFD')}>
+            <h1>{tr('Daj się wkręcić.')}</h1>
+            <p>{tr(lead)}</p>
             <button type="button" className="pill solid" onClick={start}>
               {label} <ArrowUpRight />
             </button>
@@ -171,22 +172,20 @@ export default function Intro({
           <>
             {!still && !life && <canvas className="cfd-splash" aria-hidden="true" />}
             <canvas className="cfd-pour" aria-hidden="true" />
-            <section className="cfd-film" aria-label="Poznaj CFD">
+            <section className="cfd-film" aria-label={tr('Poznaj CFD')}>
               <div className="cfd-stage">
                 <canvas className="cfd-scene" key={life} aria-hidden="true" />
-                <div className="cfd-outline" aria-hidden="true">
-                  CFD
-                </div>
+                <div className="cfd-outline" aria-hidden="true">{tr('CFD')}</div>
                 <div className="cfd-headline">
                   <h1>
-                    <span>Daj się</span> <span>wkręcić.</span>
+                    <span>{tr('Daj się')}</span> <span>{tr('wkręcić.')}</span>
                   </h1>
-                  <p>{lead}</p>
+                  <p>{tr(lead)}</p>
                 </div>
               </div>
             </section>
             <div className="cfd-ringwrap">
-              <section className="cfd-ring" aria-label="Najważniejsze pojęcia">
+              <section className="cfd-ring" aria-label={tr('Najważniejsze pojęcia')}>
                 <canvas key={life} aria-hidden="true" />
                 <svg className="cfd-labels" aria-hidden="true">
                   <path id="cfd-arc-left" />
@@ -214,7 +213,7 @@ export default function Intro({
                       </div>
                     ))}
                   </div>
-                  <div className="cfd-pager" role="group" aria-label="Wybierz pojęcie">
+                  <div className="cfd-pager" role="group" aria-label={tr('Wybierz pojęcie')}>
                     {topics.map(({ name }, i) => (
                       <button
                         type="button"
@@ -238,14 +237,14 @@ export default function Intro({
       </div>
       <div className="cfd-after" ref={after}>
         <section className="wrap cfd-block">
-          <h2>Co robi dźwignia</h2>
-          <p className="cfd-lead">Przesuń cenę i zobacz, co zostaje z wkładu 1 000 $.</p>
+          <h2>{tr('Co robi dźwignia')}</h2>
+          <p className="cfd-lead">{tr('Przesuń cenę i zobacz, co zostaje z wkładu 1 000 $.')}</p>
           <Leverage />
         </section>
         <section className="cfd-how">
           <ChartBackdrop seed={31} />
           <div className="wrap cfd-block">
-            <h2>Jak gramy</h2>
+            <h2>{tr('Jak gramy')}</h2>
             <ol className="cfd-steps">
               {steps.map(([title, text]) => (
                 <li key={title}>
@@ -258,18 +257,14 @@ export default function Intro({
         </section>
         <section className="cfd-real">
           <div className="wrap">
-            <h2>Na prawdziwym CFD traci większość</h2>
+            <h2>{tr('Na prawdziwym CFD traci większość')}</h2>
             <div>
-              <p>
-                Europejski nadzór ESMA podawał w 2018 roku, że na CFD traci od 74% do 89% rachunków zwykłych
-                klientów. Tutaj sprawdzisz to za darmo: nic nie wpłacasz i nic nie wypłacasz.
-              </p>
+              <p>{tr('Europejski nadzór ESMA podawał w 2018 roku, że na CFD traci od 74% do 89% rachunków zwykłych klientów. Tutaj sprawdzisz to za darmo: nic nie wpłacasz i nic nie wypłacasz.')}</p>
               <button type="button" className="pill solid" onClick={start}>
                 {label} <ArrowUpRight />
               </button>
               <a href="#start" onClick={back}>
-                <ArrowLeft /> Strona główna
-              </a>
+                <ArrowLeft />{' '}{tr('Strona główna')}</a>
             </div>
           </div>
         </section>

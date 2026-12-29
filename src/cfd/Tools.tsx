@@ -22,7 +22,8 @@ import {
 } from 'lucide-react'
 import { layers, type Layer, type Look } from './look'
 import { Item, Menu } from './Pop'
-import { boardOf, drawings, faces, words, type Drawing, type Tool } from './shapes'
+import { boardOf, drawings, faces, bubbles, type Drawing, type Tool } from './shapes'
+import { tr, words } from '../lang'
 
 // Narzędzie w ręku. Tekst i emoji niosą ze sobą treść.
 export type Hand = { tool: Tool; text?: string }
@@ -119,14 +120,14 @@ const Glyph = ({ tool }: { tool: Tool }) => {
   return <Known />
 }
 
-const families: { name: string; list: Drawing[] }[] = [
+const families: { name: string; list: Drawing[] }[] = words([
   { name: 'Linie', list: ['trend', 'ray', 'level', 'upright', 'channel'] },
   { name: 'Fibonacci', list: ['fib'] },
   { name: 'Formacje', list: ['xabcd', 'abcd'] },
   { name: 'Prognoza ceny', list: ['long', 'short'] },
   { name: 'Pędzel i kształty', list: ['brush', 'arrow', 'box'] },
-]
-const guides: Partial<Record<Tool, string>> = {
+])
+const guides: Partial<Record<Tool, string>> = words({
   trend: 'Kliknij początek i koniec linii.',
   ray: 'Kliknij dwa punkty. Linia pobiegnie dalej sama.',
   level: 'Kliknij cenę, przy której ma stanąć linia.',
@@ -144,7 +145,7 @@ const guides: Partial<Record<Tool, string>> = {
   emoji: 'Kliknij miejsce na emoji.',
   ruler: 'Kliknij dwa punkty, a zobaczysz różnicę ceny i czasu.',
   zoom: 'Zaznacz fragment, który chcesz powiększyć.',
-}
+})
 export const guideOf = (tool: Tool) => guides[tool]
 
 // Pasek z narzędziami do rysowania obok wykresu, a na telefonie nad nim.
@@ -206,7 +207,12 @@ export function Tools({
   const veil = (layer: Layer) =>
     change({ hide: look.hide.includes(layer) ? look.hide.filter((l) => l !== layer) : [...look.hide, layer] })
   return (
-    <div className="desk-kit" role="toolbar" aria-label="Narzędzia do rysowania" aria-orientation="vertical">
+    <div
+      className="desk-kit"
+      role="toolbar"
+      aria-label={tr('Narzędzia do rysowania')}
+      aria-orientation="vertical"
+    >
       {ends.up && (
         <button type="button" className="desk-roll" tabIndex={-1} aria-hidden="true" onClick={() => roll(-1)}>
           <ChevronUp />
@@ -215,8 +221,8 @@ export function Tools({
       <div ref={strip} onScroll={measure}>
         <button
           type="button"
-          aria-label="Krzyżyk"
-          title="Krzyżyk"
+          aria-label={tr('Krzyżyk')}
+          title={tr('Krzyżyk')}
           aria-pressed={hand.tool === 'cross'}
           onClick={() => take({ tool: 'cross' })}
         >
@@ -253,7 +259,7 @@ export function Tools({
           )
         })}
         <Menu
-          name="Tekst"
+          name={tr('Tekst')}
           side="right"
           className="more"
           pressed={hand.tool === 'text'}
@@ -268,7 +274,7 @@ export function Tools({
             }
             return (
               <>
-                {words.map((text) => (
+                {bubbles.map((text) => (
                   <Item key={text} text={text} run={() => put(text)} />
                 ))}
                 <form
@@ -280,11 +286,11 @@ export function Tools({
                   <input
                     value={own}
                     maxLength={32}
-                    placeholder="Własny podpis"
-                    aria-label="Własny podpis"
+                    placeholder={tr('Własny podpis')}
+                    aria-label={tr('Własny podpis')}
                     onChange={(e) => setOwn(e.target.value)}
                   />
-                  <button aria-label="Użyj własnego podpisu" disabled={!own.trim()}>
+                  <button aria-label={tr('Użyj własnego podpisu')} disabled={!own.trim()}>
                     <Check />
                   </button>
                 </form>
@@ -293,7 +299,7 @@ export function Tools({
           }}
         </Menu>
         <Menu
-          name="Emoji"
+          name={tr('Emoji')}
           side="right"
           className="more"
           pressed={hand.tool === 'emoji'}
@@ -316,21 +322,21 @@ export function Tools({
           }
         </Menu>
         <hr />
-        {button('ruler', 'Linijka', <Ruler />)}
-        {button('zoom', 'Powiększ zaznaczony fragment', <ZoomIn />)}
+        {button('ruler', tr('Linijka'), <Ruler />)}
+        {button('zoom', tr('Powiększ zaznaczony fragment'), <ZoomIn />)}
         <hr />
-        {flip('magnet', 'Magnes: przyciągaj do cen świec', <Magnet />)}
+        {flip('magnet', tr('Magnes: przyciągaj do cen świec'), <Magnet />)}
         {flip(
           'keep',
-          'Zostań przy narzędziu po narysowaniu',
+          tr('Zostań przy narzędziu po narysowaniu'),
           <span className="desk-both">
             <Pencil />
             <Lock />
           </span>,
         )}
-        {flip('lock', 'Zablokuj rysunki', look.lock ? <Lock /> : <LockOpen />)}
+        {flip('lock', tr('Zablokuj rysunki'), look.lock ? <Lock /> : <LockOpen />)}
         <Menu
-          name="Ukryj na wykresie"
+          name={tr('Ukryj na wykresie')}
           side="right"
           className="more"
           pressed={hidden}
@@ -343,13 +349,13 @@ export function Tools({
                   key={layer}
                   icon={look.hide.includes(layer) ? <EyeOff /> : <Eye />}
                   text={name}
-                  note={look.hide.includes(layer) ? 'ukryte' : 'widać'}
+                  note={look.hide.includes(layer) ? tr('ukryte') : tr('widać')}
                   pressed={look.hide.includes(layer)}
                   run={() => veil(layer)}
                 />
               ))}
               <Item
-                text={hidden ? 'Pokaż wszystko' : 'Ukryj wszystko'}
+                text={hidden ? tr('Pokaż wszystko') : tr('Ukryj wszystko')}
                 run={() => change({ hide: hidden ? [] : (Object.keys(layers) as Layer[]) })}
               />
             </>
@@ -358,18 +364,18 @@ export function Tools({
         <hr />
         <button
           type="button"
-          aria-label="Cofnij zmianę w rysunkach"
-          title="Cofnij zmianę w rysunkach (Ctrl+Z)"
+          aria-label={tr('Cofnij zmianę w rysunkach')}
+          title={tr('Cofnij zmianę w rysunkach (Ctrl+Z)')}
           onClick={() => boardOf(asset).undo()}
         >
           <Undo2 />
         </button>
-        <Menu name="Usuń" side="right" className="more" icon={<Trash2 />}>
+        <Menu name={tr('Usuń')} side="right" className="more" icon={<Trash2 />}>
           {(close) => (
             <>
               <Item
                 icon={<Pencil />}
-                text="Usuń rysunki"
+                text={tr('Usuń rysunki')}
                 run={() => {
                   boardOf(asset).set([])
                   close()
@@ -377,7 +383,7 @@ export function Tools({
               />
               <Item
                 icon={<Trash2 />}
-                text="Usuń wskaźniki i strategię"
+                text={tr('Usuń wskaźniki i strategię')}
                 disabled={!look.studies.length && !look.strategy}
                 run={() => {
                   change({ studies: [], strategy: '' })

@@ -5,15 +5,16 @@ import { StageSwitch } from './Stages'
 import { close, start, useSecondsTo, useSignupOpen } from './stage'
 import { TeamBust, teamTone } from './Teams'
 import './signup.css'
+import { tr } from './lang'
 
 export const two = (n: number) => String(n).padStart(2, '0')
 // Dni, godziny, minuty i sekundy razem z miejscem, w którym stoi świeca (od 0 do 1).
 export function clockParts(left: number) {
   return [
-    { value: Math.floor(left / 86400), unit: 'dni', level: Math.min(1, left / 86400 / 31) },
-    { value: Math.floor(left / 3600) % 24, unit: 'godz', level: (left % 86400) / 86400 },
-    { value: Math.floor(left / 60) % 60, unit: 'min', level: (left % 3600) / 3600 },
-    { value: left % 60, unit: 'sek', level: (left % 60) / 59 },
+    { value: Math.floor(left / 86400), unit: tr('dni'), level: Math.min(1, left / 86400 / 31) },
+    { value: Math.floor(left / 3600) % 24, unit: tr('godz'), level: (left % 86400) / 86400 },
+    { value: Math.floor(left / 60) % 60, unit: tr('min'), level: (left % 3600) / 3600 },
+    { value: left % 60, unit: tr('sek'), level: (left % 60) / 59 },
   ]
 }
 
@@ -92,15 +93,21 @@ export function Signup({
         <StageSwitch />
         <div className="signup-top">
           <div>
-            <h2>{started ? 'Gramy od 4 stycznia' : 'Startujemy 4 stycznia'}</h2>
+            <h2>{started ? tr('Gramy od 4 stycznia') : tr('Startujemy 4 stycznia')}</h2>
             <p>
               {started
-                ? 'Składy są zamknięte do końca roku. Każda spółka ruszyła od ceny otwarcia, takiej samej dla wszystkich.'
+                ? tr(
+                    'Składy są zamknięte do końca roku. Każda spółka ruszyła od ceny otwarcia, takiej samej dla wszystkich.',
+                  )
                 : !open
-                  ? 'Składy są zamknięte. Gra rusza z otwarciem giełd, każda spółka od ceny otwarcia, takiej samej dla wszystkich.'
+                  ? tr(
+                      'Składy są zamknięte. Gra rusza z otwarciem giełd, każda spółka od ceny otwarcia, takiej samej dla wszystkich.',
+                    )
                   : entry
-                    ? 'Twój skład jest zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
-                    : 'Zapisy i zmiany do 30 grudnia. Kto wybierze tę samą spółkę, startuje od tej samej ceny otwarcia.'}
+                    ? tr('Twój skład jest zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.')
+                    : tr(
+                        'Zapisy i zmiany do 30 grudnia. Kto wybierze tę samą spółkę, startuje od tej samej ceny otwarcia.',
+                      )}
             </p>
             <button className="pill solid" onClick={play}>
               {label}
@@ -111,7 +118,7 @@ export function Signup({
             <div
               className="signup-clock"
               role="timer"
-              aria-label={`${open ? 'Do końca zapisów' : 'Do startu gry'}: ${parts[0].value} dni i ${parts[1].value} godz.`}
+              aria-label={tr`${open ? tr('Do końca zapisów') : tr('Do startu gry')}: ${parts[0].value} dni i ${parts[1].value} godz.`}
             >
               {parts.map(({ value, unit, level }) => (
                 <span key={unit} aria-hidden="true" style={{ '--level': level.toFixed(3) } as CSSProperties}>
@@ -122,7 +129,7 @@ export function Signup({
             </div>
           )}
         </div>
-        <Crews {...{ team, fixed, join }} title={team ? 'Grasz dla: ' + team : 'Dla kogo grasz?'} />
+        <Crews {...{ team, fixed, join }} title={team ? tr`Grasz dla: ${team}` : tr('Dla kogo grasz?')} />
       </div>
     </section>
   )

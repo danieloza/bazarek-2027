@@ -14,6 +14,7 @@ import { MarketQuote } from './MarketQuote'
 import { useReducedMotion } from './motion'
 import { StockSearch } from './StockSearch'
 import './portfolio.css'
+import { locale, tr } from '../../lang'
 
 const Atlas = lazy(() => import('./Atlas'))
 
@@ -58,7 +59,7 @@ function indexAsset(name: IndexName, month: number): Asset {
     reference: name === 'MSCI World' ? undefined : 'MSCI World',
     note:
       proxy &&
-      `Samego indeksu TradingView nie pozwala tu pokazać, więc widzisz ${proxy === 'CFD' ? 'kontrakt CFD na ten indeks' : 'fundusz ETF na ten rynek'}.`,
+      tr`Samego indeksu TradingView nie pozwala tu pokazać, więc widzisz ${proxy === 'CFD' ? tr('kontrakt CFD na ten indeks') : tr('fundusz ETF na ten rynek')}.`,
   }
 }
 
@@ -99,31 +100,31 @@ export function AssetChart({
         </div>
         {!!count && holders && (
           <button type="button" className="hold-holders" onClick={holders}>
-            <Users size={16} /> {count === 1 ? '1 gracz ma tę spółkę' : count + ' graczy ma tę spółkę'}
+            <Users size={16} /> {count === 1 ? tr('1 gracz ma tę spółkę') : tr`${count} graczy ma tę spółkę`}
           </button>
         )}
         <div className={preferQuote ? 'tabs quote-tabs' : 'tabs'}>
           {preferQuote && (
             <button type="button" aria-pressed={view === 'quote'} onClick={() => setView('quote')}>
-              <ChartCandlestick size={17} /> Notowania
+              <ChartCandlestick size={17} /> {tr('Notowania')}
             </button>
           )}
           {sample && (
             <button type="button" aria-pressed={view === 'simulation'} onClick={() => setView('simulation')}>
-              <ChartSpline size={17} /> Symulacja
+              <ChartSpline size={17} /> {tr('Symulacja')}
             </button>
           )}
           <button
             type="button"
-            aria-label="TradingView"
+            aria-label={tr('TradingView')}
             aria-pressed={view === 'chart'}
             onClick={() => setView('chart')}
           >
-            <TradingViewMark /> {preferQuote ? 'Wykres' : 'TradingView'}
+            <TradingViewMark /> {preferQuote ? tr('Wykres') : 'TradingView'}
           </button>
         </div>
         {close && (
-          <button type="button" className="hold-close" aria-label="Zamknij wykres" onClick={close}>
+          <button type="button" className="hold-close" aria-label={tr('Zamknij wykres')} onClick={close}>
             <X size={18} />
           </button>
         )}
@@ -196,30 +197,28 @@ export function Holdings({
       ? indexAsset(shown.index, month)
       : null
   return (
-    <section className="holdings" id="wykresy" aria-label="Wykresy i notowania">
+    <section className="holdings" id="wykresy" aria-label={tr('Wykresy i notowania')}>
       <div className="hold-title">
         <h3>
-          <ChartCandlestick size={19} /> Wykresy i notowania
+          <ChartCandlestick size={19} /> {tr('Wykresy i notowania')}
         </h3>
         {catalog && (
-          <span>
-            {catalog.stocks.length.toLocaleString('pl-PL')} spółek · {catalog.crypto.length} krypto
-          </span>
+          <span>{tr`${catalog.stocks.length.toLocaleString(locale())} spółek · ${catalog.crypto.length} krypto`}</span>
         )}
       </div>
       <div className="atlas-entry" id="atlas">
         <span id="heatmapa">
-          <ChartCandlestick size={16} /> Notowania
+          <ChartCandlestick size={16} /> {tr('Notowania')}
         </span>
         <a href="#atlas">
-          <Earth size={17} /> Bazarek Atlas
+          <Earth size={17} /> {tr('Bazarek Atlas')}
         </a>
         <a href="#heatmapa">
-          <PanelsTopLeft size={16} /> Heatmapa
+          <PanelsTopLeft size={16} /> {tr('Heatmapa')}
         </a>
       </div>
       {atlas && (
-        <Suspense fallback={<p role="status">Otwieram Atlas…</p>}>
+        <Suspense fallback={<p role="status">{tr('Otwieram Atlas…')}</p>}>
           <Atlas players={players} startHeat={view === '#heatmapa'} close={closeAtlas} />
         </Suspense>
       )}
@@ -248,7 +247,7 @@ export function Holdings({
                 </span>
                 <div className="hold-name">
                   <h4>{crypto.name}</h4>
-                  <p>{crypto.symbol} · Krypto</p>
+                  <p>{tr`${crypto.symbol} · Krypto`}</p>
                 </div>
               </div>
               <CryptoMarketQuote
@@ -268,7 +267,9 @@ export function Holdings({
             />
           ) : (
             <p className="hold-wait">
-              {catalog === null ? 'Nie udało się wczytać spółek. Odśwież stronę.' : 'Wczytuję spółki…'}
+              {catalog === null
+                ? tr('Nie udało się wczytać spółek. Odśwież stronę.')
+                : tr('Wczytuję spółki…')}
             </p>
           )}
         </div>

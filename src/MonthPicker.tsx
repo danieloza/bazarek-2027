@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { ChevronDown } from 'lucide-react'
 import { months, teams, type Player } from './simulation'
 import { TeamBust, teamTone } from './Teams'
+import { tr } from './lang'
 
 // Lista miesięcy. Przy każdym od razu widać, który team go wygrał albo na razie prowadzi.
 export function MonthPicker({
@@ -57,7 +58,7 @@ export function MonthPicker({
       <button
         ref={button}
         className="month-now"
-        aria-label={'Miesiąc rywalizacji: ' + months[month - 1] + ' 2027'}
+        aria-label={tr`Miesiąc rywalizacji: ${months[month - 1]} 2027`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -66,7 +67,7 @@ export function MonthPicker({
         <ChevronDown size={18} />
       </button>
       {open && (
-        <div className="month-list" role="listbox" aria-label="Miesiące" ref={list} onKeyDown={keys}>
+        <div className="month-list" role="listbox" aria-label={tr('Miesiące')} ref={list} onKeyDown={keys}>
           {played.map((name, i) => (
             <button
               key={name}

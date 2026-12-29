@@ -104,7 +104,7 @@ export async function remove() {
     const { me } = session
     if (!me || (await ask('konto/', 'DELETE')).status !== 200) return false
     recognize(null)
-    for (const key of [serverKey(me.id), 'powiadomienia.' + me.nick]) localStorage.removeItem(STORE + key)
+    for (const key of [serverKey(me.id), `powiadomienia.${me.nick}`]) localStorage.removeItem(STORE + key)
     return true
   } catch {
     return false

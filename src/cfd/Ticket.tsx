@@ -5,6 +5,7 @@ import { amount, dollars, lever as times, quote, share } from './format'
 import { handy, LEAST, LEVERS, leversOf, nightOf } from './ledger'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
+import { tr } from '../lang'
 
 const stops = [undefined, -0.25, -0.5, -0.75]
 const takes = [undefined, 0.5, 1, 2]
@@ -42,7 +43,7 @@ function Pick<T extends number | undefined>({
     <div className={'desk-field' + (row ? ' row' : '')} role="group" aria-label={title}>
       <span>
         {title}
-        {most !== undefined && <small>do {text(most)}, bo spread jest tu szeroki</small>}
+        {most !== undefined && <small>{tr`do ${text(most)}, bo spread jest tu szeroki`}</small>}
       </span>
       <div className="desk-pick">
         {list.map((item) => (
@@ -77,33 +78,31 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
     bold = !poor && !wrong && live && aim === null && stake > own
   // Jednym zdaniem: czym gracz obraca, kiedy straci wkład i ile kosztuje samo wejście.
   const risk = () => {
-    if (poor) return 'Nie masz wolnych środków. Zamknij pozycję albo poczekaj, aż otwarte zarobią.'
+    if (poor) return tr('Nie masz wolnych środków. Zamknij pozycję albo poczekaj, aż otwarte zarobią.')
     if (wrong) return wrong
-    if (!price || !entry) return 'Czekam na kurs z giełdy.'
+    if (!price || !entry) return tr('Czekam na kurs z giełdy.')
     if (aim !== null)
-      return `Zlecenie czeka, aż cena dojdzie do ${quote(aim, asset)}. ${
-        burn > 0 ? `Potem margin call przy ${quote(burn, asset)}.` : 'Bez dźwigni margin call Ci nie grozi.'
-      }`
-    if (!live) return closed + (asleep ? ' Teraz możesz złożyć zlecenie po własnej cenie.' : '')
+      return tr`Zlecenie czeka, aż cena dojdzie do ${quote(aim, asset)}. ${burn > 0 ? tr`Potem margin call przy ${quote(burn, asset)}.` : tr('Bez dźwigni margin call Ci nie grozi.')}`
+    if (!live) return closed + (asleep ? tr(' Teraz możesz złożyć zlecenie po własnej cenie.') : '')
     const cost = stake * lever * asset.spread
     const night = stake * lever * nightOf(asset)
     if (bold) {
-      const what = shared ? 'cały rachunek' : 'tę pozycję, a gdy zysk zniknie, cały rachunek'
-      return `Grasz zyskiem, którego jeszcze nie masz w kieszeni. ${
+      const what = shared ? tr('cały rachunek') : tr('tę pozycję, a gdy zysk zniknie, cały rachunek')
+      return tr`Grasz zyskiem, którego jeszcze nie masz w kieszeni. ${
         burn > 0
-          ? `Przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}, margin call zamknie ${what}.`
-          : 'Gdy zniknie, margin call zamknie cały rachunek.'
+          ? tr`Przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}, margin call zamknie ${what}.`
+          : tr('Gdy zniknie, margin call zamknie cały rachunek.')
       }`
     }
-    const fee = `${later && later + ' '}Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? ' Stop loss idzie za ceną.' : ''}`
+    const fee = tr`${later && later + ' '}Wejście kosztuje ${dollars(cost, cost < 10 ? 2 : 0)} spreadu, a każda noc ${dollars(night, night < 10 ? 2 : 0)}.${draft.trail ? tr(' Stop loss idzie za ceną.') : ''}`
     return long && lever === 1
-      ? `Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
-      : `Obracasz kwotą ${dollars(stake * lever)}. Margin call przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}. ${fee}`
+      ? tr`Bez dźwigni wkład przepada dopiero przy cenie zero. ${fee}`
+      : tr`Obracasz kwotą ${dollars(stake * lever)}. Margin call przy ${quote(burn, asset)}, czyli po ruchu o ${share(Math.abs(burn / price - 1) * 100)}. ${fee}`
   }
   return (
     <form
       className={'desk-ticket' + (long ? '' : ' short')}
-      aria-label="Nowa pozycja"
+      aria-label={tr('Nowa pozycja')}
       onSubmit={(e) => {
         e.preventDefault()
         if (wrong) return
@@ -114,21 +113,21 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
     >
       {/* W układzie poziomym zlecenie dzieli się na dwie kolumny. */}
       <div className="desk-half">
-        <div className="desk-way" role="group" aria-label="Kierunek">
+        <div className="desk-way" role="group" aria-label={tr('Kierunek')}>
           <button type="button" aria-pressed={!long} onClick={() => change({ long: false })}>
             <TrendingDown />
-            Sprzedaj
-            <small>short, na spadek</small>
+            {tr('Sprzedaj')}
+            <small>{tr('short, na spadek')}</small>
           </button>
           <button type="button" aria-pressed={long} onClick={() => change({ long: true })}>
             <TrendingUp />
-            Kup
-            <small>long, na wzrost</small>
+            {tr('Kup')}
+            <small>{tr('long, na wzrost')}</small>
           </button>
         </div>
-        <fieldset disabled={poor} aria-label="Wkład">
+        <fieldset disabled={poor} aria-label={tr('Wkład')}>
           <label className="desk-field row">
-            <span>Wkład</span>
+            <span>{tr('Wkład')}</span>
             <StakeField money={money} note="desk-risk" />
           </label>
           <div className="desk-chips">
@@ -143,12 +142,12 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
               </button>
             ))}
             <button type="button" aria-pressed={!wrong && stake === cash} onClick={() => money.pick(cash)}>
-              Wszystko
+              {tr('Wszystko')}
             </button>
           </div>
         </fieldset>
         <Pick
-          title="Dźwignia"
+          title={tr('Dźwignia')}
           list={LEVERS}
           value={lever}
           most={levers.length < LEVERS.length ? levers[levers.length - 1] : undefined}
@@ -159,7 +158,7 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
       <div className="desk-half">
         <Pick
           row
-          title="Stop loss"
+          title={tr('Stop loss')}
           list={around(stops, draft.sl)}
           value={draft.sl}
           text={part}
@@ -168,8 +167,8 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
           <button
             type="button"
             className="desk-trail"
-            aria-label="Kroczący stop loss"
-            title="Kroczący stop loss: idzie za ceną i nigdy się nie cofa"
+            aria-label={tr('Kroczący stop loss')}
+            title={tr('Kroczący stop loss: idzie za ceną i nigdy się nie cofa')}
             aria-pressed={!!draft.trail}
             disabled={draft.sl === undefined || draft.sl >= 0}
             onClick={() => change({ trail: draft.trail ? undefined : -draft.sl! })}
@@ -179,18 +178,18 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
         </Pick>
         <Pick
           row
-          title="Take profit"
+          title={tr('Take profit')}
           list={around(takes, draft.tp)}
           value={draft.tp}
           text={part}
           pick={(tp) => change({ tp })}
         />
-        <div className="desk-field row" role="group" aria-label="Cena wejścia">
-          <span>Cena</span>
+        <div className="desk-field row" role="group" aria-label={tr('Cena wejścia')}>
+          <span>{tr('Cena')}</span>
           {aim === null ? (
             <div className="desk-pick">
               <button type="button" aria-pressed>
-                Bieżąca
+                {tr('Bieżąca')}
               </button>
               <button
                 type="button"
@@ -198,19 +197,19 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
                 disabled={!price}
                 onClick={() => target(nudge(asset, price! * (long ? 0.998 : 1.002), 0))}
               >
-                Własna (stop/limit)
+                {tr('Własna (stop/limit)')}
               </button>
             </div>
           ) : (
             <div className="desk-pick">
               <Step
-                name="Cena zlecenia"
+                name={tr('Cena zlecenia')}
                 text={amount(aim, asset.digits)}
                 less={() => target(nudge(asset, aim, -1))}
                 more={() => target(nudge(asset, aim, 1))}
               />
               <button type="button" aria-pressed={false} onClick={() => target(null)}>
-                Bieżąca
+                {tr('Bieżąca')}
               </button>
             </div>
           )}
@@ -221,8 +220,8 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
         <div className="desk-go">
           <button className="desk-open" disabled={poor || !!wrong || !price || (aim === null && !live)}>
             {aim === null || !price
-              ? `${long ? 'Kup' : 'Sprzedaj'} ${times(lever)}${wrong ? '' : ` za ${whole(stake)}`}`
-              : `Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
+              ? `${long ? tr('Kup') : tr('Sprzedaj')} ${times(lever)}${wrong ? '' : ` za ${whole(stake)}`}`
+              : tr`Złóż: ${kindOf(asset, long, aim, price).toLowerCase()} ${times(lever)}`}
           </button>
           {extra}
         </div>

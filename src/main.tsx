@@ -6,8 +6,9 @@ import '@fontsource-variable/outfit'
 import '@fontsource/space-mono/400.css'
 import './styles.css'
 import App from './App'
+import { listenIn } from './lang/choose'
 
 const root = createRoot(document.getElementById('root')!)
 // Sekcje muszą istnieć, zanim przeglądarka skończy wczytywać stronę: wtedy sama
-// przewija do #ranking z adresu i przywraca pozycję po odświeżeniu.
-flushSync(() => root.render(<App />))
+// przewija do #ranking z adresu i przywraca pozycję po odświeżeniu. Polska strona nie czeka na słownik.
+void listenIn().then(() => flushSync(() => root.render(<App />)))

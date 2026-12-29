@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { fold } from './model'
+import { locale, tr } from './lang'
 
 export type Option = { id: string; name: string; count: number; mark: ReactNode }
 
@@ -127,7 +128,7 @@ export function FilterMenu({
             <input
               ref={input}
               role="combobox"
-              aria-label={'Szukaj: ' + list.toLowerCase()}
+              aria-label={tr`Szukaj: ${list.toLowerCase()}`}
               aria-expanded="true"
               aria-controls={id}
               aria-autocomplete="list"
@@ -168,7 +169,7 @@ export function FilterMenu({
               >
                 <span className="filter-mark">{o.mark}</span>
                 <b>{o.name}</b>
-                <small>{o.count.toLocaleString('pl-PL')}</small>
+                <small>{o.count.toLocaleString(locale())}</small>
                 {o.id === value && <Check size={15} strokeWidth={2.8} />}
               </button>
             ))}

@@ -4,6 +4,7 @@ import { checkpoints, last, months } from '../../simulation'
 import { indices, type IndexName } from '../../indices'
 import { Plot, tone } from './plot'
 import { useCountUp, useReducedMotion } from './motion'
+import { tr } from '../../lang'
 
 // Zmiana w każdym miesiącu, liczona od stanu z końca poprzedniego.
 const monthly = (series: number[]) => series.slice(1).map((v, i) => 100 * ((100 + v) / (100 + series[i]) - 1))
@@ -41,21 +42,17 @@ export function CompanyChart({
     <div className="stock-history">
       <div className="stock-side">
         <div className="stock-result">
-          <small>{checkpoints[cursor]} 2027 · symulacja</small>
+          <small>{tr`${checkpoints[cursor]} 2027 · symulacja`}</small>
           <strong style={{ color: tone(series[cursor]) }}>
             {percent(cursor === series.length - 1 ? value : series[cursor])}
           </strong>
-          {ref && (
-            <span>
-              {delta(series[cursor] - ref[cursor])} względem {reference}
-            </span>
-          )}
+          {ref && <span>{tr`${delta(series[cursor] - ref[cursor])} względem ${reference}`}</span>}
         </div>
         <dl>
           {[
-            ['Najlepszy miesiąc', months[best], moves[best]],
-            ['Najsłabszy miesiąc', months[worst], moves[worst]],
-            ['Spadek od szczytu', 'najgłębszy', drawdown(series)],
+            [tr('Najlepszy miesiąc'), months[best], moves[best]],
+            [tr('Najsłabszy miesiąc'), months[worst], moves[worst]],
+            [tr('Spadek od szczytu'), tr('najgłębszy'), drawdown(series)],
           ].map(([title, when, change]) => (
             <div key={title}>
               <dt>{title}</dt>
@@ -67,7 +64,7 @@ export function CompanyChart({
         </dl>
       </div>
       <Plot
-        label="Miesiąc notowań spółki"
+        label={tr('Miesiąc notowań spółki')}
         cursor={cursor}
         seek={seek}
         lines={[

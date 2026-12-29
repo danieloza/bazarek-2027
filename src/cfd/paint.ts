@@ -5,6 +5,7 @@ import type { Asset, Candle } from './market'
 import { clamp } from './math'
 import { drawShape, type Frame, type Point, type Shape } from './shapes'
 import type { Drawn, Signal } from './studies'
+import { local, tr } from '../lang'
 
 const QUIET = '#a9a6b8'
 const DAY = 864e5
@@ -70,12 +71,12 @@ const part = (t: number, pace: number) => {
   return Math.floor((day.getUTCFullYear() * 12 + day.getUTCMonth()) / (pace / MONTH))
 }
 const year = (t: number) => String(new Date(t).getUTCFullYear())
-export const nthDay = (t: number, origin: number) => `dzień ${Math.floor((t - origin) / DAY) + 1}`
+export const nthDay = (t: number, origin: number) => tr`dzień ${Math.floor((t - origin) / DAY) + 1}`
 // Która to świeca, słowami. Świece od dnia wzwyż zaczynają się o północy czasu uniwersalnego.
 const named = (t: number, step: number, origin?: number) => {
   if (origin !== undefined) return nthDay(t, origin) + (step < DAY ? `, ${clock(t)}` : '')
   if (step < DAY) return `${day(t)}, ${clock(t)}`
-  if (step < MONTH) return `${step === WEEK ? 'tydzień od ' : ''}${day(t)} ${year(t)}`
+  if (step < MONTH) return `${step === WEEK ? tr('tydzień od ') : ''}${day(t)} ${year(t)}`
   return step < YEAR ? `${month(t)} ${year(t)}` : year(t)
 }
 export const tones = (look: Look): Record<Tone, string> => ({
@@ -665,7 +666,9 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, pointer: Point | 
     if (!within) beyond.add(kin)
     const text = within
       ? level.label
-      : (level.far ?? level.label) + (py < 0 ? ' wyżej, przy ' : ' niżej, przy ') + quote(level.price, asset)
+      : (level.far ?? level.label) +
+        (py < 0 ? tr(' wyżej, przy ') : tr(' niżej, przy ')) +
+        quote(level.price, asset)
     font(650)
     const width = g.measureText(text).width,
       spot = vacant(clamp(py + (py > bottom / 2 ? -13 : 13) * u, ceiling + 14 * u, ground - 12 * u))

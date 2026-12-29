@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { List, Pause, Play } from 'lucide-react'
 import { TapeOpening, tapePlan, useOpening } from './tape-opening'
+import { language, tr, tradingView, words } from '../../lang'
 
 const compactViewport = '(max-width: 500px) and (min-height: 561px)'
 const scriptUrl = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js'
 
-const markets = [
+const markets = words([
   {
     id: 'gpw',
     label: 'GPW',
@@ -44,7 +45,7 @@ const markets = [
     reel: ['BTC', 'AAPL', 'NVDA'],
     seed: 90210,
   },
-] as const
+] as const)
 
 function MarketTape({
   market,
@@ -80,7 +81,7 @@ function MarketTape({
 
     const onFrameLoad = (event: Event) => {
       if (!(event.target instanceof HTMLIFrameElement)) return
-      event.target.lang = 'pl'
+      event.target.lang = language.view()
       event.target.title = `TradingView · ${market.label} · ${market.timing}`
       window.clearTimeout(timeout)
       setStatus('ready')
@@ -120,7 +121,7 @@ function MarketTape({
     <section
       className={`market-tape market-tape--${market.id}${opening.phase === 'done' ? '' : ' opening'}${opening.phase === 'reveal' ? ' revealing' : ''}`}
       style={{ '--pace': opening.pace, '--wait': opening.wait + 'ms' } as CSSProperties}
-      aria-label={`Notowania ${market.label}, ${market.timing.toLowerCase()}`}
+      aria-label={tr`Notowania ${market.label}, ${market.timing.toLowerCase()}`}
     >
       <span className="market-tag" title={market.timing}>
         {opening.phase === 'done' ? (
@@ -146,13 +147,13 @@ function MarketTape({
         </div>
         {showLinks ? (
           <div className="market-message-inline">
-            <span>{paused ? 'Pasek wstrzymany' : 'Notowania niedostępne'}</span>
+            <span>{paused ? tr('Pasek wstrzymany') : tr('Notowania niedostępne')}</span>
             {market.symbols.map((symbol) => {
               const [exchange, ticker] = symbol.split(':')
               return (
                 <a
                   key={symbol}
-                  href={`https://pl.tradingview.com/symbols/${exchange}-${ticker}/`}
+                  href={`${tradingView()}/symbols/${exchange}-${ticker}/`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${ticker} w TradingView`}
@@ -164,7 +165,7 @@ function MarketTape({
           </div>
         ) : status === 'loading' ? (
           <span className={opening.phase === 'done' ? 'market-loading' : 'sr-only'} role="status">
-            Ładowanie notowań TradingView…
+            {tr('Ładowanie notowań TradingView…')}
           </span>
         ) : null}
         {opening.phase !== 'done' && (
@@ -180,7 +181,7 @@ function MarketTape({
       {toggle && (
         <button
           type="button"
-          aria-label={paused ? 'Wznów paski notowań' : 'Wstrzymaj paski notowań'}
+          aria-label={paused ? tr('Wznów paski notowań') : tr('Wstrzymaj paski notowań')}
           onClick={toggle}
         >
           {paused ? (

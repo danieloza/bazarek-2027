@@ -1,3 +1,4 @@
+import { tr } from '../../lang'
 // Małe wykresy 3D w tle intro: świece, słupki i znak Bazarka.
 const ACID = [0.816, 1, 0.388],
   PINK = [1, 0.5, 0.8],
@@ -212,7 +213,7 @@ export function zones(stage) {
       ? '.right-panel > *'
       : '.hero-caption p'
   return [
-    ...stage.querySelectorAll(panel + ', .hero-caption button, .scene-steps, .hero-tools, .scroll-next'),
+    ...stage.querySelectorAll(panel + tr(', .hero-caption button, .scene-steps, .hero-tools, .scroll-next')),
   ]
     .flatMap((el) => {
       if (!el.matches('p, h2')) return el.getBoundingClientRect()

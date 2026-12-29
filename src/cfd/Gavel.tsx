@@ -3,18 +3,19 @@ import { ArrowLeft } from 'lucide-react'
 import { From } from './Board'
 import { inkOf, spell } from './speech'
 import type { Blocked, Face } from './wire'
+import { tr, words } from '../lang'
 
-const lengths = [
+const lengths = words([
   [60, '1 min'],
   [600, '10 min'],
   [3600, '1 h'],
   [86_400, '24 h'],
   [604_800, '7 dni'],
-] as const
+] as const)
 // Wyciszenie na wybrany czas, w karcie gracza.
 export const Mutes = ({ mute }: { mute: (seconds: number) => void }) => (
-  <div className="chat-mutes" role="group" aria-label="Wycisz na">
-    <small>Wycisz na</small>
+  <div className="chat-mutes" role="group" aria-label={tr('Wycisz na')}>
+    <small>{tr('Wycisz na')}</small>
     {lengths.map(([seconds, text]) => (
       <button key={seconds} type="button" onClick={() => mute(seconds)}>
         {text}
@@ -40,12 +41,18 @@ export function Blocks({
   }, [])
   const live = list.filter(({ until }) => !until || until > now)
   return (
-    <section className="chat-side" aria-label="Zablokowani">
+    <section className="chat-side" aria-label={tr('Zablokowani')}>
       <header>
-        <button type="button" aria-label="Wróć do czatu" title="Wróć do czatu" onClick={back} autoFocus>
+        <button
+          type="button"
+          aria-label={tr('Wróć do czatu')}
+          title={tr('Wróć do czatu')}
+          onClick={back}
+          autoFocus
+        >
           <ArrowLeft />
         </button>
-        <h2>Zablokowani</h2>
+        <h2>{tr('Zablokowani')}</h2>
       </header>
       {live.length ? (
         <ul className="chat-blocks">
@@ -57,18 +64,18 @@ export function Blocks({
                   {one.nick}
                 </b>
                 <small>
-                  {one.until ? `Wyciszenie, jeszcze ${spell(one.until - now)}` : 'Ban'} (
-                  {one.by ?? 'organizator'})
+                  {one.until ? tr`Wyciszenie, jeszcze ${spell(one.until - now)}` : tr('Ban')} (
+                  {one.by ?? tr('organizator')})
                 </small>
               </span>
-              <button type="button" aria-label={`Cofnij: ${one.nick}`} onClick={() => undo(one)}>
-                Cofnij
+              <button type="button" aria-label={tr`Cofnij: ${one.nick}`} onClick={() => undo(one)}>
+                {tr('Cofnij')}
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="chat-empty">Nikt nie ma bana ani wyciszenia.</p>
+        <p className="chat-empty">{tr('Nikt nie ma bana ani wyciszenia.')}</p>
       )}
     </section>
   )

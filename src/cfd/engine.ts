@@ -91,6 +91,7 @@ import {
   type Table,
   type Waiting,
 } from './wire'
+import { tr, words } from '../lang'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -183,23 +184,24 @@ const wanted: Record<Filter, (move: Move) => boolean> = {
   close: (move) => move.kind === 'close',
   burn: (move) => move.kind === 'out' || (move.kind === 'close' && called(move.trade)),
 }
-const ended: Record<Reason, string> = {
+const ended: Record<Reason, string> = words({
   hand: 'pozycja zamknięta',
   sl: 'zadziałał stop loss',
   tp: 'zadziałał take profit',
   burn: 'margin call',
   sunk: 'margin call całego rachunku',
   round: 'koniec rundy',
-}
-export const wayOf = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
+})
+export const wayOf = (p: Pick<Position, 'long' | 'lever'>) =>
+  `${p.long ? tr('Long') : tr('Short')} ${lever(p.lever)}`
 export const orderName = (order: Pick<Pending, 'long' | 'above'>) =>
-  `${order.long ? 'Kup' : 'Sprzedaj'} ${isStop(order) ? 'stop' : 'limit'}`
-const steps: [number, string][] = [
+  `${order.long ? tr('Kup') : tr('Sprzedaj')} ${isStop(order) ? 'stop' : 'limit'}`
+const steps: [number, string][] = words([
   [1, 'Prowadzisz w rankingu'],
   [3, 'Jesteś na podium'],
   [10, 'Jesteś w pierwszej dziesiątce'],
   [50, 'Jesteś w pierwszej pięćdziesiątce'],
-]
+])
 // Kiedy gra sama się odzywa, zanim coś zamknie pozycję: przy takiej stracie i przy takich zyskach, liczonych
 // jako część wkładu.
 const danger = -0.75
@@ -207,7 +209,7 @@ const peaks = [10, 5, 2, 1, 0.5]
 const pause = () => new Promise<void>((done) => setTimeout(done))
 
 // Co się nie udało i dlaczego, słowami gracza.
-const failed: Record<Step['kind'] | 'again', string> = {
+const failed: Record<Step['kind'] | 'again', string> = words({
   open: 'pozycja się nie otworzyła',
   place: 'zlecenie nie zostało przyjęte',
   close: 'pozycja się nie zamknęła',
@@ -215,8 +217,8 @@ const failed: Record<Step['kind'] | 'again', string> = {
   shift: 'zlecenie zostaje bez zmian',
   cancel: 'zlecenia nie udało się anulować',
   again: 'nowe podejście nie ruszyło',
-}
-const why: Record<Refusal | 'zaloguj' | 'cisza', string> = {
+})
+const why: Record<Refusal | 'zaloguj' | 'cisza', string> = words({
   warunki: 'Warunki gry się zmieniły. Odśwież stronę i przyjmij nowe.',
   srodki: 'Zabrakło wolnych środków na ten wkład.',
   zamkniete: 'Giełda była już zamknięta.',
@@ -229,7 +231,7 @@ const why: Record<Refusal | 'zaloguj' | 'cisza', string> = {
   usuniete: 'To konto jest usunięte.',
   zaloguj: 'Sesja wygasła. Zaloguj się jeszcze raz.',
   cisza: 'Serwer gry nie odpowiada. Sprawdź za chwilę, czy polecenie się wykonało.',
-}
+})
 const newsId = (news: News) =>
   news.kind === 'open'
     ? 'p' + news.trade.id
@@ -348,8 +350,8 @@ function createDesk(nick: string, me?: Me) {
         name,
         trade.at,
         'plain',
-        'zlecenie wykonane',
-        `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
+        tr('zlecenie wykonane'),
+        tr`${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
       )
     } else if (event.kind === 'open') {
       const { trade } = event
@@ -357,8 +359,8 @@ function createDesk(nick: string, me?: Me) {
         name,
         trade.at,
         'plain',
-        'pozycja otwarta',
-        `${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
+        tr('pozycja otwarta'),
+        tr`${wayOf(trade)} za ${dollars(trade.stake)}, wejście po ${quote(trade.entry, asset)}`,
       )
     } else if (event.kind === 'lost') say(name, event.t, 'bad', failed[event.step.kind], why[event.why])
     else
@@ -366,8 +368,8 @@ function createDesk(nick: string, me?: Me) {
         name,
         event.t,
         'bad',
-        'zlecenie przepadło',
-        `Zabrakło wolnych środków na wkład ${dollars(event.order.stake)}.`,
+        tr('zlecenie przepadło'),
+        tr`Zabrakło wolnych środków na wkład ${dollars(event.order.stake)}.`,
       )
   }
   const placed = (order: Pending) =>
@@ -376,8 +378,8 @@ function createDesk(nick: string, me?: Me) {
       topic: 'trade',
       tone: 'plain',
       ...{ asset: order.asset, long: order.long },
-      title: `${assetOf(order.asset).name}: zlecenie złożone`,
-      text: `${orderName(order)} po ${quote(order.price, assetOf(order.asset))}, wkład ${dollars(order.stake)}`,
+      title: tr`${assetOf(order.asset).name}: zlecenie złożone`,
+      text: tr`${orderName(order)} po ${quote(order.price, assetOf(order.asset))}, wkład ${dollars(order.stake)}`,
     })
   // Rachunek z serwera zastępuje ten na stronie. O ostrzeżeniach i progach zysku pamięta przeglądarka.
   function receive(mine: Mine) {
@@ -410,8 +412,8 @@ function createDesk(nick: string, me?: Me) {
         id: 'runda-' + round.id,
         topic: 'rank',
         tone: 'plain',
-        title: 'Nowa runda',
-        text: `${monthName(round.from - DAY)} kończysz z wynikiem ${percent(returnOf(mine.past.value, mine.past.tries))}${mine.past.trades && !mine.past.ranked ? ', bez miejsca w rankingu' : ''}. Znowu masz 10 000 $.`,
+        title: tr('Nowa runda'),
+        text: tr`${monthName(round.from - DAY)} kończysz z wynikiem ${percent(returnOf(mine.past.value, mine.past.tries))}${mine.past.trades && !mine.past.ranked ? tr(', bez miejsca w rankingu') : ''}. Znowu masz 10 000 $.`,
       })
     past = mine.past
     // Na nowym urządzeniu wcześniejsze zdarzenia trafiają na listę bez dymków.
@@ -544,8 +546,8 @@ function createDesk(nick: string, me?: Me) {
           topic: 'alert',
           tone: alert.above ? 'good' : 'bad',
           asset: asset.id,
-          title: `${asset.name}: alarm cenowy`,
-          text: `Kurs ${alert.above ? 'urósł' : 'spadł'} do ${quote(alert.price, asset)}`,
+          title: tr`${asset.name}: alarm cenowy`,
+          text: tr`Kurs ${alert.above ? tr('urósł') : tr('spadł')} do ${quote(alert.price, asset)}`,
         })
         changed = true
         return false
@@ -570,8 +572,8 @@ function createDesk(nick: string, me?: Me) {
         shaken = now
         notices.push({
           ...{ id: 'rachunek-' + now, topic: 'risk', tone: 'bad' },
-          title: 'Cały rachunek blisko margin call',
-          text: `Zostało ${dollars(left)}. Zamknij część pozycji, zanim gra zamknie wszystkie.`,
+          title: tr('Cały rachunek blisko margin call'),
+          text: tr`Zostało ${dollars(left)}. Zamknij część pozycji, zanim gra zamknie wszystkie.`,
         })
       }
     }
@@ -600,14 +602,14 @@ function createDesk(nick: string, me?: Me) {
       const [title, text] =
         step < 0
           ? [
-              'blisko margin call',
+              tr('blisko margin call'),
               many
-                ? `${count} ${plural(count, 'pozycja straciła', 'pozycje straciły', 'pozycji straciło')} już ponad 75% wkładu.`
-                : `${wayOf(first)} stracił już ${Math.floor(-shareAt(first, price) * 100)}% wkładu.`,
+                ? tr`${count} ${plural(count, tr('pozycja straciła'), tr('pozycje straciły'), tr('pozycji straciło'))} już ponad 75% wkładu.`
+                : tr`${wayOf(first)} stracił już ${Math.floor(-shareAt(first, price) * 100)}% wkładu.`,
             ]
           : [
-              `+${step * 100}% na ${many ? count + ' pozycjach' : 'pozycji'}`,
-              `${many ? 'Razem' : wayOf(first) + ', wynik'} ${gain(sum, 2)}`,
+              tr`+${step * 100}% na ${many ? tr`${count} pozycjach` : tr('pozycji')}`,
+              `${many ? tr('Razem') : tr`${wayOf(first)}, wynik`} ${gain(sum, 2)}`,
             ]
       notices.push({
         ...{ id: `próg-${step}-${first.id}`, topic: 'risk', tone: step < 0 ? 'bad' : 'good' },
@@ -702,8 +704,8 @@ function createDesk(nick: string, me?: Me) {
         id: 'runda-' + current.id,
         topic: 'rank',
         tone: 'plain',
-        title: 'Nowa runda',
-        text: `${monthName(old.from)} kończysz z wynikiem ${percent(returnOf(done.cash, triesOf(done)))}. Znowu masz 10 000 $.`,
+        title: tr('Nowa runda'),
+        text: tr`${monthName(old.from)} kończysz z wynikiem ${percent(returnOf(done.cash, triesOf(done)))}. Znowu masz 10 000 $.`,
       })
     }
     round = current
@@ -837,8 +839,8 @@ function createDesk(nick: string, me?: Me) {
           id: 'wejscie-' + round.id,
           topic: 'rank',
           tone: 'good',
-          title: 'Jesteś w rankingu',
-          text: `${place}. miejsce z wynikiem ${percent(own[0].result)}`,
+          title: tr('Jesteś w rankingu'),
+          text: tr`${place}. miejsce z wynikiem ${percent(own[0].result)}`,
         })
       }
     } else {
@@ -864,7 +866,7 @@ function createDesk(nick: string, me?: Me) {
       topic: 'rank',
       tone: 'good',
       title: step[1],
-      text: `${place}. miejsce z wynikiem ${percent(rows[place - 1].result)}`,
+      text: tr`${place}. miejsce z wynikiem ${percent(rows[place - 1].result)}`,
     })
     save()
   }
@@ -899,8 +901,8 @@ function createDesk(nick: string, me?: Me) {
           tone: 'plain',
           title: open ? markets[market].open : markets[market].shut,
           text: open
-            ? `Handel trwa do ${when(stretch(market, now).to, now).replace(/^dziś o /, '')}`
-            : `Otwarcie ${when(nextOpen(market, now), now)}`,
+            ? tr`Handel trwa do ${when(stretch(market, now).to, now).replace(/^dziś o /, '')}`
+            : tr`Otwarcie ${when(nextOpen(market, now), now)}`,
         })
       }
       opened.set(market, open)
@@ -917,20 +919,26 @@ function createDesk(nick: string, me?: Me) {
   }[] = [
     {
       ...{ status: sources.krypto, linked: false, told: false, lost: 0 },
-      gone: ['Giełda Kraken nie odpowiada', 'Krypto stoi, dopóki połączenie nie wróci.'],
-      back: ['Połączenie wróciło', 'Kursy krypto znowu są na żywo.'],
+      gone: [tr('Giełda Kraken nie odpowiada'), tr('Krypto stoi, dopóki połączenie nie wróci.')],
+      back: [tr('Połączenie wróciło'), tr('Kursy krypto znowu są na żywo.')],
     },
     {
       ...{ status: sources.reszta, linked: false, told: false, lost: 0 },
-      gone: ['Yahoo Finance nie odpowiada', 'Stoi wszystko poza krypto, dopóki połączenie nie wróci.'],
-      back: ['Połączenie wróciło', 'Akcje, indeksy, surowce i waluty znowu mają kursy.'],
+      gone: [
+        tr('Yahoo Finance nie odpowiada'),
+        tr('Stoi wszystko poza krypto, dopóki połączenie nie wróci.'),
+      ],
+      back: [tr('Połączenie wróciło'), tr('Akcje, indeksy, surowce i waluty znowu mają kursy.')],
     },
   ]
   if (remote)
     lines.push({
       ...{ status: remote.status, linked: false, told: false, lost: 0 },
-      gone: ['Serwer gry nie odpowiada', 'Pozycje grają dalej, ale nic nie otworzysz ani nie zamkniesz.'],
-      back: ['Serwer gry wrócił', 'Rachunek znowu jest aktualny.'],
+      gone: [
+        tr('Serwer gry nie odpowiada'),
+        tr('Pozycje grają dalej, ale nic nie otworzysz ani nie zamkniesz.'),
+      ],
+      back: [tr('Serwer gry wrócił'), tr('Rachunek znowu jest aktualny.')],
     })
   function link(now: number) {
     lines.forEach((line, i) => {

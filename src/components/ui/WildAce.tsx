@@ -4,6 +4,7 @@ import { CANVAS, createAce, drawFront, type Face } from './wild-ace-gl'
 import type { IconName } from './wild-ace-icons'
 import { useRevive } from '../../revive'
 import './wild-ace.css'
+import { tr } from '../../lang'
 
 const TURN = Math.PI * 2
 const LEAN = 0.2 // przechył karty w spoczynku
@@ -30,7 +31,7 @@ const own = (wild: string, category: string): Face => {
   const name = category === 'Skórki CS2' ? wild.replaceAll(' · ', ' ') : wild.split(' · ')[0]
   const big = (wild.match(/\(([^()]{1,10})\)$/)?.[1] ?? name).slice(0, 40).toUpperCase()
   const icon = big === 'BTC' ? 'btc' : big === 'ETH' ? 'eth' : iconFor[category]
-  return { big, label: 'Twoja karta', icon: category in iconFor ? icon : undefined }
+  return { big, label: tr('Twoja karta'), icon: category in iconFor ? icon : undefined }
 }
 
 export function WildAce({ wild, category, locked }: { wild: string; category: string; locked: boolean }) {
@@ -230,7 +231,7 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
       setMode('gl')
       seen.observe(el)
       // Krój dochodzi osobno. Bez niego znak byłby narysowany zastępczym.
-      const text = deck.current.map((f) => f.big).join('') + 'DZIKA KARTA'
+      const text = tr`${deck.current.map((f) => f.big).join('')}DZIKA KARTA`
       Promise.all([
         document.fonts.load('400 200px Anton', text),
         document.fonts.load('700 27px "Space Mono"', 'Twoja karta'),
@@ -343,7 +344,7 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
         type="button"
         className="wild-ace"
         data-gl={mode === 'gl' || undefined}
-        aria-label="Obróć dziką kartę"
+        aria-label={tr('Obróć dziką kartę')}
       >
         {mode === 'flat' && (
           <span className="ace-flat" aria-hidden="true">
@@ -360,7 +361,7 @@ export function WildAce({ wild, category, locked }: { wild: string; category: st
         />
       </button>
       <small className="ace-hint" data-done={touched || undefined} aria-hidden="true">
-        <Rotate3d size={15} /> Zakręć kartą
+        <Rotate3d size={15} /> {tr('Zakręć kartą')}
       </small>
     </div>
   )

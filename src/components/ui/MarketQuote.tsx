@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import type { Quote } from '../../tradingview'
 import { QuoteOpening, quotePlan, useOpening } from './tape-opening'
+import { language, tr, tradingView } from '../../lang'
 
 export function MarketQuote({
   quote,
@@ -21,7 +22,8 @@ export function MarketQuote({
   // Krótsze komunikaty tam, gdzie kurs ma tylko jeden wiersz, np. pod globusem.
   short?: boolean
 }) {
-  const box = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null),
+    lang = language.view()
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   // Ramka wczytuje się wcześniej, niż pokazuje kurs.
   const [drawn, setDrawn] = useState(false)
@@ -29,8 +31,8 @@ export function MarketQuote({
   const opening = useOpening(drawn, () => quotePlan(compact && !!embed))
   const busy = opening.phase !== 'done' && status !== 'failed'
   const chartLink = code
-    ? 'https://pl.tradingview.com/chart/?symbol=' + encodeURIComponent(code)
-    : 'https://pl.tradingview.com/markets/cryptocurrencies/prices-all/'
+    ? tradingView() + '/chart/?symbol=' + encodeURIComponent(code)
+    : tradingView() + '/markets/cryptocurrencies/prices-all/'
 
   useEffect(() => {
     const node = box.current
@@ -43,12 +45,12 @@ export function MarketQuote({
       width: '100%',
       colorTheme: 'dark',
       isTransparent: true,
-      locale: 'pl',
+      locale: lang,
     })
     const ready = (event: Event) => {
       if (!(event.target instanceof HTMLIFrameElement)) return
-      event.target.lang = 'pl'
-      event.target.title = `Notowania ${name} · TradingView`
+      event.target.lang = language.view()
+      event.target.title = tr`Notowania ${name} · TradingView`
       window.clearTimeout(timeout)
       setStatus('ready')
       // Gdyby wiadomość o gotowym kursie nie przyszła, i tak się odsłoni.
@@ -78,7 +80,7 @@ export function MarketQuote({
       if (node.isConnected) script.remove()
       node.querySelectorAll('iframe').forEach((frame) => frame.remove())
     }
-  }, [embed, name, compact, bare])
+  }, [embed, name, compact, bare, lang])
 
   return (
     <div
@@ -100,31 +102,33 @@ export function MarketQuote({
           </div>
           {status === 'loading' && (
             <p role="status" className={busy ? 'sr-only' : undefined}>
-              {short ? 'Wczytuję kurs…' : 'Ładowanie notowań TradingView…'}
+              {short ? tr('Wczytuję kurs…') : tr('Ładowanie notowań TradingView…')}
             </p>
           )}
           {status === 'failed' && (
-            <p role="status">{short ? 'Kurs niedostępny' : 'Nie udało się wczytać notowań TradingView.'}</p>
+            <p role="status">
+              {short ? tr('Kurs niedostępny') : tr('Nie udało się wczytać notowań TradingView.')}
+            </p>
           )}
           {busy && <QuoteOpening id={embed} opening={opening} />}
         </>
       ) : (
         <p role="status">
           {crypto
-            ? 'Brak potwierdzonej pary dla tej kryptowaluty w widżecie.'
-            : 'Dane z tej giełdy sprawdzisz bezpośrednio w TradingView.'}
+            ? tr('Brak potwierdzonej pary dla tej kryptowaluty w widżecie.')
+            : tr('Dane z tej giełdy sprawdzisz bezpośrednio w TradingView.')}
         </p>
       )}
       {!bare && (
         <div className="asset-quote-foot">
           <a href={chartLink} target="_blank" rel="noopener noreferrer">
-            {code ? 'Otwórz w TradingView' : 'Rynki krypto w TradingView'} <ArrowUpRight size={15} />
+            {code ? tr('Otwórz w TradingView') : tr('Rynki krypto w TradingView')} <ArrowUpRight size={15} />
           </a>
           {embed && !compact && status === 'ready' && (
             <span>
               {crypto
-                ? 'Kurs z giełdy wskazanej w widżecie'
-                : 'Kurs i zmiana z ostatniego kwotowania · możliwe opóźnienie'}
+                ? tr('Kurs z giełdy wskazanej w widżecie')
+                : tr('Kurs i zmiana z ostatniego kwotowania · możliwe opóźnienie')}
             </span>
           )}
         </div>

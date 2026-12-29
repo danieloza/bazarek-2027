@@ -9,6 +9,7 @@ import { locations } from '../../marketLocations'
 import { countryName, Flag } from '../../countries'
 import { useReducedMotion } from './motion'
 import { percent } from '../../model'
+import { locale, tr } from '../../lang'
 
 type Countries = ReturnType<typeof atlasCountries>
 type Point = [number, number]
@@ -67,7 +68,7 @@ const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi
 const home = { x: -25, y: 40, zoom: 1 }
 type Camera = typeof home
 const value = (item: Countries[number], results: boolean) =>
-  results ? (item.result === null ? '—' : percent(item.result)) : item.count.toLocaleString('pl-PL')
+  results ? (item.result === null ? '—' : percent(item.result)) : item.count.toLocaleString(locale())
 const tone = (item: Countries[number], results: boolean) =>
   !item.count
     ? '#c1bbdd'
@@ -248,7 +249,7 @@ export function AtlasMap({
         className="atlas-world"
         viewBox={`0 0 ${w} ${h}`}
         role="img"
-        aria-label="Mapa krajów notowania. Wybierz kraj na mapie lub z listy."
+        aria-label={tr('Mapa krajów notowania. Wybierz kraj na mapie lub z listy.')}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return
           cancelAnimationFrame(flight.current)
@@ -414,15 +415,20 @@ export function AtlasMap({
         ))}
       </div>
       <div className="atlas-zoom">
-        <button type="button" aria-label="Przybliż" disabled={cam.zoom >= 6} onClick={() => zoom(1.45)}>
+        <button type="button" aria-label={tr('Przybliż')} disabled={cam.zoom >= 6} onClick={() => zoom(1.45)}>
           <Plus size={18} />
         </button>
-        <button type="button" aria-label="Oddal" disabled={cam.zoom <= 1} onClick={() => zoom(1 / 1.45)}>
+        <button
+          type="button"
+          aria-label={tr('Oddal')}
+          disabled={cam.zoom <= 1}
+          onClick={() => zoom(1 / 1.45)}
+        >
           <Minus size={18} />
         </button>
         <button
           type="button"
-          aria-label="Pokaż cały świat"
+          aria-label={tr('Pokaż cały świat')}
           onClick={() => {
             cancelAnimationFrame(flight.current)
             move(home)

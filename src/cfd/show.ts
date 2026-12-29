@@ -3,6 +3,7 @@ import { clamp, eio, eout, knots, lerp, seg, smooth } from './math'
 import { BRIGHT, COUNT, DIM, middle, ring as ringScene, STEP, type Frame } from './ring'
 import { splash } from './splash'
 import { vortex } from './vortex'
+import { tr } from '../lang'
 
 // Prowadzi całą animację strony CFD. Przewijanie przesuwa film od 3,94 do 9,00 sekundy, a potem okrąg
 // z pojęciami ląduje już sam, w czasie rzeczywistym. Wszystkie progi pochodzą z pliku wzorcowego.
@@ -61,7 +62,7 @@ export function show(root: HTMLElement, header: HTMLElement | null, options: Opt
     headline = $('.cfd-headline'),
     outline = $('.cfd-outline'),
     ring = $('.cfd-ring'),
-    board = $<HTMLCanvasElement>('.cfd-ring canvas'),
+    board = $<HTMLCanvasElement>(tr('.cfd-ring canvas')),
     labels = $<SVGElement>('.cfd-labels'),
     copy = $('.cfd-copy'),
     pager = $('.cfd-pager'),

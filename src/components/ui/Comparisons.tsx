@@ -16,6 +16,8 @@ import { players as playerCount } from './StockSearch'
 import { WildMark } from '../../WildMark'
 import { curve } from './plot'
 import './comparisons.css'
+import { tr } from '../../lang'
+import { wildLabel } from '../../wild'
 
 const palette = [
   '#d0ff63',
@@ -31,7 +33,7 @@ const palette = [
 ]
 const end = checkpoints.length - 1
 const idFor = (p: Player) => (p.self ? '@self' : p.nick)
-const labelFor = (p: Player) => p.nick + (p.self ? ' (Ty)' : '')
+const labelFor = (p: Player) => p.nick + (p.self ? tr(' (Ty)') : '')
 type Choice = { id: string; color: string }
 type Row = Choice & Standing & { wildRank?: number }
 
@@ -75,12 +77,12 @@ function PlayerPicker({
       <input
         ref={input}
         role="combobox"
-        aria-label="Dodaj gracza po nicku"
+        aria-label={tr('Dodaj gracza po nicku')}
         aria-expanded={open}
         aria-controls={id}
         aria-autocomplete="list"
         aria-activedescendant={open && current >= 0 ? id + '-' + current : undefined}
-        placeholder={full ? 'Wybrano 10 graczy' : 'Dodaj gracza po nicku'}
+        placeholder={full ? tr('Wybrano 10 graczy') : tr('Dodaj gracza po nicku')}
         autoComplete="off"
         disabled={full}
         value={query}
@@ -112,7 +114,7 @@ function PlayerPicker({
         {chosen.length}/{palette.length}
       </span>
       {open && !full && (
-        <div id={id} className="cmp-results" role="listbox" aria-label="Dostępni gracze">
+        <div id={id} className="cmp-results" role="listbox" aria-label={tr('Dostępni gracze')}>
           {results.map(({ player, rank }, i) => (
             <button
               key={idFor(player)}
@@ -131,7 +133,9 @@ function PlayerPicker({
           ))}
           {!results.length && (
             <p role="status">
-              {standings.length ? 'Brak nowych graczy z takim nickiem.' : 'Nikt nie zatwierdził składu.'}
+              {standings.length
+                ? tr('Brak nowych graczy z takim nickiem.')
+                : tr('Nikt nie zatwierdził składu.')}
             </p>
           )}
         </div>
@@ -173,7 +177,7 @@ function Trend({
     <div className="cmp-trend">
       <div className="cmp-plot">
         <div className="cmp-heading">
-          <h3>Wyniki w czasie</h3>
+          <h3>{tr('Wyniki w czasie')}</h3>
           <span>{checkpoints[month]} 2027</span>
         </div>
         <div className="cmp-axis">
@@ -211,7 +215,7 @@ function Trend({
             min={0}
             max={end}
             value={month}
-            aria-label="Miesiąc porównania"
+            aria-label={tr('Miesiąc porównania')}
             aria-valuetext={checkpoints[month]}
             onChange={(e) => seek(Math.min(now, +e.target.value))}
             onPointerMove={(e) => {
@@ -221,7 +225,7 @@ function Trend({
             }}
           />
           <div className="cmp-months">
-            {['Start', 'Mar', 'Cze', 'Wrz', 'Gru'].map((m) => (
+            {[tr('Start'), tr('Mar'), tr('Cze'), tr('Wrz'), tr('Gru')].map((m) => (
               <span key={m}>{m}</span>
             ))}
           </div>
@@ -229,7 +233,7 @@ function Trend({
       </div>
       <div className="cmp-legend">
         <div className="cmp-reference">
-          <IndexPicker label="Indeks w porównaniach" value={index} choose={change} />
+          <IndexPicker label={tr('Indeks w porównaniach')} value={index} choose={change} />
           <strong>{percent(indices[index][month])}</strong>
         </div>
         {rows.map(({ player: p, id, color }) => (
@@ -250,7 +254,7 @@ function Trend({
             <strong style={{ color }}>{percent(p.series[month])}</strong>
             <button
               type="button"
-              aria-label={'Usuń z porównania ' + p.nick}
+              aria-label={tr`Usuń z porównania ${p.nick}`}
               onClick={() => {
                 highlight('')
                 remove(id)
@@ -263,8 +267,8 @@ function Trend({
         {!rows.length && (
           <p>
             {some
-              ? 'Wpisz nick lub wybierz liderów, żeby zestawić wyniki z indeksem.'
-              : 'Zatwierdzony skład pojawi się tutaj obok indeksu.'}
+              ? tr('Wpisz nick lub wybierz liderów, żeby zestawić wyniki z indeksem.')
+              : tr('Zatwierdzony skład pojawi się tutaj obok indeksu.')}
           </p>
         )}
       </div>
@@ -279,22 +283,26 @@ function Picks({ rows, index }: { rows: Row[]; index: IndexName }) {
     <div className={'cmp-picks ' + folded(open)}>
       <div className="cmp-heading">
         <h3>
-          {!month ? 'Składy na start' : stage === 'during' ? 'Składy na dziś' : 'Składy na koniec roku'}
+          {!month
+            ? tr('Składy na start')
+            : stage === 'during'
+              ? tr('Składy na dziś')
+              : tr('Składy na koniec roku')}
         </h3>
         <span>4 × 25%</span>
-        <FoldButton {...{ open, toggle }}>Pokaż</FoldButton>
+        <FoldButton {...{ open, toggle }}>{tr('Pokaż')}</FoldButton>
       </div>
-      <table aria-label="Wyniki wybranych graczy i spółek">
+      <table aria-label={tr('Wyniki wybranych graczy i spółek')}>
         <thead>
           <tr>
             {[
-              'Miejsce / Gracz',
-              'GPW 1',
-              'GPW 2',
-              'Świat 1',
-              'Świat 2',
-              'Dzika karta',
-              'Wynik',
+              tr('Miejsce / Gracz'),
+              tr('GPW 1'),
+              tr('GPW 2'),
+              tr('Świat 1'),
+              tr('Świat 2'),
+              tr('Dzika karta'),
+              tr('Wynik'),
               'vs ' + index,
             ].map((h) => (
               <th key={h}>{h}</th>
@@ -311,7 +319,7 @@ function Picks({ rows, index }: { rows: Row[]; index: IndexName }) {
                   <i style={{ background: color }} /> <small>#{rank}</small> {labelFor(p)}
                 </th>
                 {p.stocks.map((stock, i) => (
-                  <td key={i} data-label={i < 2 ? 'GPW' : 'Świat'}>
+                  <td key={i} data-label={i < 2 ? tr('GPW') : tr('Świat')}>
                     <div>
                       <Mark name={stock.t} country={stock.country} />
                       <b>{stock.label}</b>
@@ -323,7 +331,7 @@ function Picks({ rows, index }: { rows: Row[]; index: IndexName }) {
                   {p.wild ? (
                     <div>
                       <WildMark id={p.wildId} />
-                      {p.wild}
+                      {wildLabel(p.wild)}{' '}
                       <span>
                         #{wildRank} · {percent(last(p.bonus))}
                       </span>
@@ -342,8 +350,9 @@ function Picks({ rows, index }: { rows: Row[]; index: IndexName }) {
         </tbody>
       </table>
       <p className="cmp-note">
-        Wynik to średnia czterech pozycji. Puste pole daje 0%. Numer przy dzikiej karcie oznacza miejsce w jej
-        osobnym rankingu. Gracze z takim samym wynikiem do dwóch miejsc po przecinku dzielą miejsce.
+        {tr(
+          'Wynik to średnia czterech pozycji. Puste pole daje 0%. Numer przy dzikiej karcie oznacza miejsce w jej osobnym rankingu. Gracze z takim samym wynikiem do dwóch miejsc po przecinku dzielą miejsce.',
+        )}
       </p>
     </div>
   )
@@ -369,38 +378,38 @@ function Distribution({ players }: { players: Player[] }) {
   return (
     <div className={'cmp-distribution ' + folded(open)}>
       <div className="cmp-heading">
-        <h3>Gracze kontra giełda</h3>
+        <h3>{tr('Gracze kontra giełda')}</h3>
         <div className="cmp-switch">
-          {['Składy', 'Dzika karta'].map((text, i) => (
+          {[tr('Składy'), tr('Dzika karta')].map((text, i) => (
             <button type="button" key={text} aria-pressed={bonus === !!i} onClick={() => setBonus(!!i)}>
               {text}
             </button>
           ))}
         </div>
-        <FoldButton {...{ open, toggle }}>Pokaż</FoldButton>
+        <FoldButton {...{ open, toggle }}>{tr('Pokaż')}</FoldButton>
       </div>
       <div className="cmp-dist-grid">
         {!n && month ? (
-          <p>Brak wyników w tej kategorii.</p>
+          <p>{tr('Brak wyników w tej kategorii.')}</p>
         ) : (
           <>
             <div className="cmp-stats">
               <div>
-                <small>Średni wynik · {month ? `${n} graczy` : n ? playerCount(n) : 'bez wyników'}</small>
+                <small>{tr`Średni wynik · ${month ? tr`${n} graczy` : n ? playerCount(n) : tr('bez wyników')}`}</small>
                 <strong>{percent(mean(values))}</strong>
               </div>
-              <div className="cmp-regions" role="group" aria-label="Region indeksów">
+              <div className="cmp-regions" role="group" aria-label={tr('Region indeksów')}>
                 {(['', ...regions] as const).map((r) => (
                   <button type="button" key={r} aria-pressed={region === r} onClick={() => filter(r)}>
-                    {r || 'Wszystkie'}
+                    {r || tr('Wszystkie')}
                   </button>
                 ))}
               </div>
               <div className="cmp-counts">
                 <div>
-                  <span>Indeks</span>
-                  <span>Powyżej</span>
-                  <span>Poniżej</span>
+                  <span>{tr('Indeks')}</span>
+                  <span>{tr('Powyżej')}</span>
+                  <span>{tr('Poniżej')}</span>
                 </div>
                 <div className="cmp-scroll" tabIndex={-1}>
                   {benchmarks
@@ -414,7 +423,7 @@ function Distribution({ players }: { players: Player[] }) {
                           type="button"
                           key={b.name}
                           aria-pressed={index === b.name}
-                          aria-label={`${b.name}, ${countryName(b.country)}: powyżej ${above}, poniżej ${below}`}
+                          aria-label={tr`${b.name}, ${countryName(b.country)}: powyżej ${above}, poniżej ${below}`}
                           onClick={() => choose(b.name)}
                         >
                           <Flag code={b.country} />
@@ -501,19 +510,20 @@ export function Comparisons({
       <div className="wrap">
         <div className="section-title">
           <div>
-            <h2>Porównania</h2>
+            <h2>{tr('Porównania')}</h2>
             <Sample />
           </div>
           <p>
-            Porównaj do 10 graczy. Przesuń palcem lub kursorem po wykresie, żeby sprawdzić wyniki miesiąc po
-            miesiącu.
+            {tr(
+              'Porównaj do 10 graczy. Przesuń palcem lub kursorem po wykresie, żeby sprawdzić wyniki miesiąc po miesiącu.',
+            )}
           </p>
         </div>
         <div className="cmp-toolbar">
           <PlayerPicker standings={standings} chosen={chosen} add={add} />
           {self && !chosen.some((c) => c.id === idFor(self)) && (
             <button type="button" disabled={chosen.length >= palette.length} onClick={() => add(self)}>
-              Dodaj mnie
+              {tr('Dodaj mnie')}
             </button>
           )}
           {!!month && (
@@ -528,12 +538,12 @@ export function Comparisons({
                 )
               }
             >
-              Top 3
+              {tr('Top 3')}
             </button>
           )}
           {!!standings.length && (
             <button type="button" disabled={!rows.length} onClick={() => setManual([])}>
-              Wyczyść
+              {tr('Wyczyść')}
             </button>
           )}
         </div>

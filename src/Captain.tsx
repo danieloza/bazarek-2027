@@ -24,6 +24,7 @@ import { ChartBackdrop } from './components/ui/ChartBackdrop'
 import { Sample } from './Stages'
 import { useSeason } from './stage'
 import './captain.css'
+import { inline, point, tr } from './lang'
 
 function teamYear(players: Player[], team: string) {
   return players[0].series.slice(1).map((_, i) => {
@@ -94,8 +95,8 @@ function TeamChart({
         min="1"
         max="12"
         value={month}
-        aria-label="Miesiąc sezonu"
-        aria-valuetext={months[month - 1] + ', ' + percent(current.value) + ', miejsce ' + current.place}
+        aria-label={tr('Miesiąc sezonu')}
+        aria-valuetext={tr`${months[month - 1]}, ${percent(current.value)}, miejsce ${current.place}`}
         onChange={(e) => seek(Math.min(year.length, +e.target.value))}
       />
     </div>
@@ -128,11 +129,11 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
           <a className="person-link" href={profileLink(p.nick)}>
             {p.nick}
           </a>
-          {p.self ? ' (Ty)' : ''}
+          {p.self ? tr(' (Ty)') : ''}
         </b>
         {extra && (
           <small className="captain-gap">
-            {(growth(current.top[9].series, month) - gain).toFixed(2).replace('.', ',')} p.p.
+            {point((growth(current.top[9].series, month) - gain).toFixed(2)) + tr(' p.p.')}
           </small>
         )}
         <strong className="captain-value" style={{ color: tone(gain) }}>
@@ -166,7 +167,7 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
   // Przed startem najpierw własny skład i odliczanie, a wyniki ekipy niżej, jako przykład.
   const heading = waiting ? (
     <h2 className="captain-sample">
-      Twoja ekipa <Sample />
+      {tr('Twoja ekipa')} <Sample />
     </h2>
   ) : (
     <Nick nick={nick} logout={logout} />
@@ -202,15 +203,15 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
             </strong>
             <dl>
               <div>
-                <dt>Ekipa · {months[month - 1].toLowerCase()}</dt>
+                <dt>{tr`Ekipa · ${inline(months[month - 1])}`}</dt>
                 <dd>
                   <span data-place>#{current.place}</span>
-                  <small>z {crews.length} ekip</small>
+                  <small>{tr`z ${crews.length} ekip`}</small>
                 </dd>
               </div>
               <div>
-                <dt>Zmiana miejsca</dt>
-                <dd>{change === null ? '—' : change === 0 ? 'Bez zmian' : <Climb by={change} />}</dd>
+                <dt>{tr('Zmiana miejsca')}</dt>
+                <dd>{change === null ? '—' : change === 0 ? tr('Bez zmian') : <Climb by={change} />}</dd>
               </div>
             </dl>
           </div>
@@ -219,9 +220,9 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
               <Trophy size={17} aria-hidden />
               {current.place === 1
                 ? stage === 'during' && month === now
-                  ? 'Na razie prowadzicie. Jeśli to utrzymacie, wskażecie cel dla 1\u00a0000\u00a0zł.'
-                  : 'Wygrywacie! Wybieracie, komu przekazać 1\u00a0000\u00a0zł.'
-                : 'W wygranym miesiącu wskazujecie cel dla 1\u00a0000\u00a0zł.'}
+                  ? tr('Na razie prowadzicie. Jeśli to utrzymacie, wskażecie cel dla 1 000 zł.')
+                  : tr('Wygrywacie! Wybieracie, komu przekazać 1 000 zł.')
+                : tr('W wygranym miesiącu wskazujecie cel dla 1 000 zł.')}
             </p>
             {!waiting && <CfdDoor {...{ nick, cfd }} />}
           </div>
@@ -237,52 +238,52 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
       </div>
       {closed && (
         <div className="captain-setup">
-          <p>Zapisy na sezon 2027 są zamknięte. Kibicujesz swojej ekipie z trybun.</p>
+          <p>{tr('Zapisy na sezon 2027 są zamknięte. Kibicujesz swojej ekipie z trybun.')}</p>
         </div>
       )}
       <div className="captain-details me-block">
         <section>
           <div className="me-title">
-            <h2>Dziesiątka, która się liczy</h2>
+            <h2>{tr('Dziesiątka, która się liczy')}</h2>
           </div>
-          <p>{months[month - 1]} · Średnia tej dziesiątki to wynik ekipy.</p>
+          <p>{tr`${months[month - 1]} · Średnia tej dziesiątki to wynik ekipy.`}</p>
           <ol className="captain-top">{current.top.slice(0, 10).map((p, i) => line(p, i))}</ol>
-          <h3>Tuż za dziesiątką</h3>
-          <p>Do dziesiątego miejsca brakuje im</p>
+          <h3>{tr('Tuż za dziesiątką')}</h3>
+          <p>{tr('Do dziesiątego miejsca brakuje im')}</p>
           <ol className="captain-extra" start={11}>
             {current.top.slice(10).map((p, i) => line(p, i + 10, true))}
           </ol>
         </section>
         <div>
           <section className="captain-duel me-tile">
-            <h3>Streamer kontra ekipa</h3>
+            <h3>{tr('Streamer kontra ekipa')}</h3>
             {self ? (
               <>
-                <p>Twój wynik od stycznia</p>
+                <p>{tr('Twój wynik od stycznia')}</p>
                 <strong style={{ color: tone(score(self)) }}>{percent(score(self))}</strong>
                 <div>
                   <span>
-                    <b data-better>{roll.filter((p) => score(p) > score(self)).length}</b> przed Tobą
+                    <b data-better>{roll.filter((p) => score(p) > score(self)).length}</b> {tr('przed Tobą')}
                   </span>
                   <span>
-                    <b data-worse>{roll.filter((p) => score(p) < score(self)).length}</b> za Tobą
+                    <b data-worse>{roll.filter((p) => score(p) < score(self)).length}</b> {tr('za Tobą')}
                   </span>
                 </div>
               </>
             ) : (
               <p>
                 {closed
-                  ? 'W tym sezonie bez własnego wyniku.'
-                  : 'Porównanie pojawi się po zatwierdzeniu składu.'}
+                  ? tr('W tym sezonie bez własnego wyniku.')
+                  : tr('Porównanie pojawi się po zatwierdzeniu składu.')}
               </p>
             )}
             <p>
-              Od początku roku prowadzi <b>{roll[0].nick}</b> ({percent(score(roll[0]))}).
+              {tr('Od początku roku prowadzi')} <b>{roll[0].nick}</b> ({percent(score(roll[0]))}).
             </p>
           </section>
           <section className="captain-holdings">
             <div className="me-title">
-              <h2>Co trzyma ekipa</h2>
+              <h2>{tr('Co trzyma ekipa')}</h2>
             </div>
             <ol>
               {top.map(([id, n]) => {
@@ -292,9 +293,9 @@ export default function Captain({ entry, nick, provider, draft, logout, open, ed
                   <li key={id} className={held ? 'held' : ''}>
                     <Mark {...{ country, name }} />
                     <b>{name}</b>
-                    {held && <small>Masz też</small>}
+                    {held && <small>{tr('Masz też')}</small>}
                     <span>
-                      {n} {plural(n, 'osoba', 'osoby', 'osób')}
+                      {n} {plural(n, tr('osoba'), tr('osoby'), tr('osób'))}
                     </span>
                   </li>
                 )

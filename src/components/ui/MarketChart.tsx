@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Quote } from '../../tradingview'
 import { candleShow } from './candles'
 import { useReducedMotion } from './motion'
+import { language, tr, tradingView } from '../../lang'
 
 export const TradingViewMark = () => (
   <svg viewBox="0 0 36 28" width="20" height="16" fill="currentColor" aria-hidden="true">
@@ -30,7 +31,7 @@ export function MarketChart({
   const [state, set] = useState<'loading' | 'opening' | 'ready' | 'failed' | 'closed'>(
     embed ? 'loading' : 'closed',
   )
-  const url = 'https://pl.tradingview.com/chart/?symbol=' + encodeURIComponent(code)
+  const url = tradingView() + '/chart/?symbol=' + encodeURIComponent(code)
   useEffect(() => {
     const node = shell.current!
     const show = calm ? null : candleShow(canvas.current!, series, !embed)
@@ -58,7 +59,7 @@ export function MarketChart({
       theme: 'dark',
       backgroundColor: '#14141a',
       gridColor: 'rgba(255, 255, 255, 0.06)',
-      locale: 'pl',
+      locale: language.view(),
       style: '1',
       hide_top_toolbar: true,
       hide_side_toolbar: true,
@@ -97,7 +98,7 @@ export function MarketChart({
   }, [])
   const link = (
     <a href={url} rel="noopener nofollow" target="_blank">
-      <TradingViewMark /> {name} w TradingView <ArrowUpRight size={15} />
+      <TradingViewMark /> {tr`${name} w TradingView`} <ArrowUpRight size={15} />
     </a>
   )
   return (
@@ -114,7 +115,7 @@ export function MarketChart({
         {!calm && state !== 'ready' && <canvas ref={canvas} aria-hidden="true" />}
         {state === 'loading' && (
           <p className="market-wait">
-            <TradingViewMark /> Łączę z giełdą
+            <TradingViewMark /> {tr('Łączę z giełdą')}
             <i />
           </p>
         )}
@@ -122,8 +123,8 @@ export function MarketChart({
           <div className="market-message">
             <p role="status">
               {state === 'failed'
-                ? 'Nie udało się wczytać wykresu. Otwórz ten symbol w TradingView.'
-                : `TradingView pokazuje notowania z tej giełdy (${market}) tylko w swoim serwisie.`}
+                ? tr('Nie udało się wczytać wykresu. Otwórz ten symbol w TradingView.')
+                : tr`TradingView pokazuje notowania z tej giełdy (${market}) tylko w swoim serwisie.`}
             </p>
             {link}
           </div>
@@ -131,7 +132,7 @@ export function MarketChart({
       </div>
       <div className="market-foot">
         {state !== 'failed' && state !== 'closed' && link}
-        <p>{note || 'Prawdziwe notowania, poza wynikiem gry. Opóźnienie zależy od giełdy.'}</p>
+        <p>{note || tr('Prawdziwe notowania, poza wynikiem gry. Opóźnienie zależy od giełdy.')}</p>
       </div>
     </div>
   )

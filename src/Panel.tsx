@@ -60,8 +60,10 @@ import { marketOf } from './tradingview'
 import { WildMark } from './WildMark'
 import './components/ui/portfolio.css'
 import './panel.css'
+import { inline, language, point, tr, words } from './lang'
+import { wildLabel } from './wild'
 
-const points = (n: number) => Math.abs(n).toFixed(2).replace('.', ',') + ' p.p.'
+const points = (n: number) => point(Math.abs(n).toFixed(2)) + tr(' p.p.')
 const toned = (team: string) => ({ '--tone': team ? teamTone(team) : '#d0ff63' }) as CSSProperties
 
 const Captain = lazy(() => import('./Captain'))
@@ -100,14 +102,14 @@ export function CfdDoor({ nick, cfd }: Pick<Props, 'nick' | 'cfd'>) {
         ))}
       </svg>
       <span>
-        <b>{back ? 'Wróć do gry CFD' : 'Poznaj grę CFD'}</b>
+        <b>{back ? tr('Wróć do gry CFD') : tr('Poznaj grę CFD')}</b>
         <small>
           {back ? (
             <Suspense fallback={'\u00a0'}>
               <CfdLine nick={nick} />
             </Suspense>
           ) : (
-            '10 000 $ na niby i prawdziwe kursy'
+            tr('10 000 $ na niby i prawdziwe kursy')
           )}
         </small>
       </span>
@@ -124,19 +126,23 @@ export function Ready({ edit, children }: { edit?: () => void; children?: ReactN
     <>
       <p className="me-story">
         {!sample
-          ? 'Skład zatwierdzony. Zmienisz go, kiedy chcesz.'
+          ? tr('Skład zatwierdzony. Zmienisz go, kiedy chcesz.')
           : open
-            ? 'Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.'
-            : 'Skład zamknięty na cały rok. Liczymy go od ceny otwarcia giełd 4 stycznia.'}
+            ? tr('Skład zatwierdzony. Do końca 30 grudnia możesz go jeszcze zmienić.')
+            : tr('Skład zamknięty na cały rok. Liczymy go od ceny otwarcia giełd 4 stycznia.')}
       </p>
       <div className="me-go">
         {open && edit && (
           <button className="pill lime" onClick={edit}>
-            Zmień skład <ArrowRight />
+            {tr('Zmień skład')} <ArrowRight />
           </button>
         )}
         {sample &&
-          (open ? <Countdown title="Na zmiany zostało" /> : <Countdown title="Do startu gry" to={start} />)}
+          (open ? (
+            <Countdown title={tr('Na zmiany zostało')} />
+          ) : (
+            <Countdown title={tr('Do startu gry')} to={start} />
+          ))}
         {children}
       </div>
     </>
@@ -152,7 +158,7 @@ export function Panel({ entry, ...rest }: Props) {
       <div className="wrap">
         <StageSwitch />
         {captain ? (
-          <Suspense fallback={<p role="status">Ładowanie ekipy…</p>}>
+          <Suspense fallback={<p role="status">{tr('Ładowanie ekipy…')}</p>}>
             <Captain {...rest} entry={entry} />
           </Suspense>
         ) : entry ? (
@@ -179,14 +185,14 @@ export const Nick = ({ nick, logout }: { nick: string; logout: () => void }) => 
       <h1>{nick}</h1>
     </div>
     <button className="me-exit" onClick={logout}>
-      <LogOut size={16} /> Wyloguj się
+      <LogOut size={16} /> {tr('Wyloguj się')}
     </button>
   </div>
 )
 
 function Season({ entry, nick, provider, account, logout, cfd }: Omit<Props, 'entry'> & { entry: Entry }) {
   const { month } = useSeason()
-  const players = useMemo(() => simulate(entry, month), [entry, month])
+  const players = useMemo(() => simulate(entry, month), [entry, month, language.view()])
   const self = players.find((p) => p.self)!
   return <Results players={players} self={self} owner={{ nick, provider, account, logout, cfd, entry }} />
 }
@@ -205,9 +211,9 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
       <>
         <div className="me-sample">
           <button type="button" className="pill lime" onClick={() => turn(false)}>
-            <ArrowLeft /> Wróć do panelu
+            <ArrowLeft /> {tr('Wróć do panelu')}
           </button>
-          <p>Wyniki są wymyślone. Prawdziwe liczymy od 4&nbsp;stycznia.</p>
+          <p>{tr('Wyniki są wymyślone. Prawdziwe liczymy od 4 stycznia.')}</p>
         </div>
         <Season entry={entry} {...rest} />
       </>
@@ -225,8 +231,8 @@ function Waiting({ entry, ...rest }: Omit<Props, 'entry'> & { entry: Entry }) {
             <button type="button" className="me-peek" onClick={() => turn(true)}>
               <ChartNoAxesCombined size={22} />
               <span>
-                <b>Zobacz przykładowy sezon</b>
-                <small>Tak będzie wyglądał Twój panel w trakcie gry</small>
+                <b>{tr('Zobacz przykładowy sezon')}</b>
+                <small>{tr('Tak będzie wyglądał Twój panel w trakcie gry')}</small>
               </span>
               <ArrowRight size={19} />
             </button>
@@ -295,7 +301,7 @@ function Results({
             <strong style={{ color: tone(value) }}>{percent(shown)}</strong>
             <dl>
               <div>
-                <dt>Miejsce</dt>
+                <dt>{tr('Miejsce')}</dt>
                 <dd>
                   #{now.rank}
                   <small>/ {players.length}</small>
@@ -303,14 +309,14 @@ function Results({
                 </dd>
               </div>
               <div>
-                <dt>Lepiej niż</dt>
+                <dt>{tr('Lepiej niż')}</dt>
                 <dd>
-                  {Math.floor((100 * worse) / (players.length - 1))}%<small>graczy</small>
+                  {Math.floor((100 * worse) / (players.length - 1))}%<small>{tr('graczy')}</small>
                 </dd>
               </div>
               <div>
                 <dt>
-                  <IndexPicker label="Porównaj z indeksem" value={index} choose={chooseIndex} />
+                  <IndexPicker label={tr('Porównaj z indeksem')} value={index} choose={chooseIndex} />
                 </dt>
                 <dd style={{ color: tone(gap) }}>{delta(gap)}</dd>
               </div>
@@ -343,9 +349,9 @@ function Results({
       <Squad {...{ entry, self, players, month }} />
       <section className="me-block">
         <div className="me-title">
-          <h2>Rywale</h2>
+          <h2>{tr('Rywale')}</h2>
           <a href="#gracze">
-            Znajdź gracza <Search size={16} />
+            {tr('Znajdź gracza')} <Search size={16} />
           </a>
         </div>
         <div className="me-rivals">
@@ -399,7 +405,7 @@ function PublicPortrait({
           {photo ? <img src={photo} alt="" decoding="async" draggable={false} /> : <Mystery />}
         </div>
         <figcaption className="public-portrait-caption">
-          <small>{streamer ? 'Streamer' : 'Społeczność'}</small>
+          <small>{streamer ? tr('Streamer') : tr('Społeczność')}</small>
           <strong>
             {streamer ? (
               team
@@ -414,7 +420,7 @@ function PublicPortrait({
       {compare && (
         <a href="#porownania" onClick={compare} className="pill public-compare">
           <Swords size={17} />
-          Porównaj ze mną
+          {tr('Porównaj ze mną')}
         </a>
       )}
     </aside>
@@ -431,31 +437,31 @@ export function Steps({
   const next = !four ? 0 : !draft.team ? 2 : 3
   const steps: [title: string, value: string, done: boolean, at: number, ready: boolean][] = [
     [
-      'Cztery spółki',
+      tr('Cztery spółki'),
       draft.picks.length
-        ? draft.picks.map((p) => (isCash(p) ? 'puste' : p.symbol)).join(', ')
-        : 'Dwie z GPW, dwie ze świata',
+        ? draft.picks.map((p) => (isCash(p) ? tr('puste') : p.symbol)).join(', ')
+        : tr('Dwie z GPW, dwie ze świata'),
       four,
       0,
       true,
     ],
     [
-      'Dzika karta',
-      draft.wild || (sample ? 'Dla chętnych, osobny ranking' : 'Dla chętnych'),
+      tr('Dzika karta'),
+      wildLabel(draft.wild) || (sample ? tr('Dla chętnych, osobny ranking') : tr('Dla chętnych')),
       !!draft.wild,
       1,
       true,
     ],
     [
-      'Team streamera',
-      draft.team || (sample ? 'Grasz dla jednej ekipy cały rok' : 'Jego twarz trafi na kartę'),
+      tr('Team streamera'),
+      draft.team || (sample ? tr('Grasz dla jednej ekipy cały rok') : tr('Jego twarz trafi na kartę')),
       !!draft.team,
       2,
       four,
     ],
     [
-      'Zatwierdzenie',
-      sample ? 'Zmiany możliwe do 30 grudnia' : 'Zmienisz go potem, kiedy chcesz',
+      tr('Zatwierdzenie'),
+      sample ? tr('Zmiany możliwe do 30 grudnia') : tr('Zmienisz go potem, kiedy chcesz'),
       false,
       3,
       four && !!draft.team,
@@ -465,10 +471,8 @@ export function Steps({
     <>
       <p className="me-story">
         {next < 3
-          ? 'Konto masz. Teraz złóż skład' +
-            (sample ? ', z którym wejdziesz w 2027 rok.' : ' i zrób swoją kartę.')
-          : 'Skład gotowy. Zostało jedno kliknięcie, a ' +
-            (sample ? 'do 30 grudnia możesz go jeszcze zmienić.' : 'zmienić możesz go zawsze.')}
+          ? tr`Konto masz. Teraz złóż skład${sample ? tr(', z którym wejdziesz w 2027 rok.') : tr(' i zrób swoją kartę.')}`
+          : tr`Skład gotowy. Zostało jedno kliknięcie, a ${sample ? tr('do 30 grudnia możesz go jeszcze zmienić.') : tr('zmienić możesz go zawsze.')}`}
       </p>
       <ol className="me-steps">
         {steps
@@ -481,7 +485,7 @@ export function Steps({
                   <b>{title}</b>
                   <small>{value}</small>
                 </span>
-                {done && <span className="sr-only">Gotowe</span>}
+                {done && <span className="sr-only">{tr('Gotowe')}</span>}
                 <ArrowUpRight size={18} />
               </button>
             </li>
@@ -489,7 +493,11 @@ export function Steps({
       </ol>
       <div className="me-go">
         <button className="pill lime" onClick={() => open(next)}>
-          {next === 3 ? 'Sprawdź i zatwierdź' : draft.picks.length ? 'Dokończ skład' : 'Zbuduj skład'}
+          {next === 3
+            ? tr('Sprawdź i zatwierdź')
+            : draft.picks.length
+              ? tr('Dokończ skład')
+              : tr('Zbuduj skład')}
           <ArrowRight />
         </button>
         {sample && <Countdown />}
@@ -527,11 +535,11 @@ export function YearButton(props: YearProps) {
     <>
       <button type="button" className="me-year" ref={ref} onClick={() => show(true)}>
         <Clapperboard size={17} />
-        Twój rok
+        {tr('Twój rok')}
         <ArrowUpRight size={16} />
       </button>
       {open && (
-        <Suspense fallback={<p role="status">Przygotowuję podsumowanie…</p>}>
+        <Suspense fallback={<p role="status">{tr('Przygotowuję podsumowanie…')}</p>}>
           <Year
             {...props}
             close={() => {
@@ -547,7 +555,10 @@ export function YearButton(props: YearProps) {
 export function ClockHeader({ playing, play, setMonth }: ReturnType<typeof useSeasonClock>) {
   return (
     <div className="me-season-head">
-      <span>Sezon 2027{sample && ', symulacja'}</span>
+      <span>
+        {tr('Sezon 2027')}
+        {sample && tr(', symulacja')}
+      </span>
       <button
         type="button"
         onClick={() => {
@@ -557,7 +568,7 @@ export function ClockHeader({ playing, play, setMonth }: ReturnType<typeof useSe
         }}
       >
         {playing ? <Square size={14} /> : <Play size={14} />}
-        {playing ? 'Zatrzymaj' : 'Odtwórz sezon'}
+        {playing ? tr('Zatrzymaj') : tr('Odtwórz sezon')}
       </button>
     </div>
   )
@@ -569,7 +580,7 @@ export function Climb({ by }: { by: number | null }) {
       <MoveUpRight size={13} />
       {Math.abs(by)}
       <span className="sr-only">
-        {plural(by, 'miejsce', 'miejsca', 'miejsc')} {by > 0 ? 'w górę' : 'w dół'}
+        {plural(by, tr('miejsce'), tr('miejsca'), tr('miejsc'))} {by > 0 ? tr('w górę') : tr('w dół')}
       </span>
     </span>
   )
@@ -584,34 +595,29 @@ function Story({ self, now }: { self: Player; now: Moment }) {
   const best = moves[0]
   const worst = moves[moves.length - 1]
   const { climb } = now
-  const places = climb ? Math.abs(climb) + ' ' + plural(climb, 'miejsce', 'miejsca', 'miejsc') : ''
+  const places = climb
+    ? Math.abs(climb) + ' ' + plural(climb, tr('miejsce'), tr('miejsca'), tr('miejsc'))
+    : ''
   return (
     <p className="me-story" aria-live="polite">
       <b>{months[now.month - 1]}.</b>{' '}
       {climb === null
-        ? `Pierwszy miesiąc na miejscu #${now.rank}.`
+        ? tr`Pierwszy miesiąc na miejscu #${now.rank}.`
         : climb
-          ? `${places} w ${climb > 0 ? 'górę' : 'dół'}.`
-          : 'Miejsce bez zmian.'}{' '}
+          ? climb > 0
+            ? tr`${places} w górę.`
+            : tr`${places} w dół.`
+          : tr('Miejsce bez zmian.')}{' '}
       {!best ? (
-        'Wszystkie pola są puste, więc wynik stoi w miejscu.'
+        tr('Wszystkie pola są puste, więc wynik stoi w miejscu.')
       ) : best === worst ? (
-        <>
-          O wszystkim decyduje {best.label} ({percent(best.move)}).
-        </>
+        <>{tr`O wszystkim decyduje ${best.label} (${percent(best.move)}).`}</>
       ) : worst.move >= 0 ? (
-        <>
-          Wszystkie spółki na plusie, najmocniej {best.label} ({percent(best.move)}).
-        </>
+        <>{tr`Wszystkie spółki na plusie, najmocniej ${best.label} (${percent(best.move)}).`}</>
       ) : best.move <= 0 ? (
-        <>
-          Wszystkie spółki na minusie, najlepiej trzyma się {best.label} ({percent(best.move)}).
-        </>
+        <>{tr`Wszystkie spółki na minusie, najlepiej trzyma się ${best.label} (${percent(best.move)}).`}</>
       ) : (
-        <>
-          Najmocniej ciągnie {best.label} ({percent(best.move)}), hamuje {worst.label} ({percent(worst.move)}
-          ).
-        </>
+        <>{tr`Najmocniej ciągnie ${best.label} (${percent(best.move)}), hamuje ${worst.label} (${percent(worst.move)}).`}</>
       )}
     </p>
   )
@@ -699,8 +705,8 @@ function Candles({
         min="1"
         max="12"
         value={month}
-        aria-label="Miesiąc sezonu"
-        aria-valuetext={`${months[month - 1]}, ${percent(self.series[month])}, miejsce ${moments[month - 1].rank}`}
+        aria-label={tr('Miesiąc sezonu')}
+        aria-valuetext={tr`${months[month - 1]}, ${percent(self.series[month])}, miejsce ${moments[month - 1].rank}`}
         onChange={(e) => seek(Math.min(now, +e.target.value))}
       />
     </div>
@@ -736,7 +742,7 @@ export function Squad({
   return (
     <section className="me-block">
       <div className="me-title">
-        <h2>{entry ? 'Twój skład' : 'Skład'}</h2>
+        <h2>{entry ? tr('Twój skład') : tr('Skład')}</h2>
       </div>
       <div className="me-squad">
         {self.stocks.map((s, i) => {
@@ -747,13 +753,13 @@ export function Squad({
                   <Mark name="" />
                   <span>
                     <b>{s.label}</b>
-                    <small>{s.country === 'PL' ? 'GPW' : 'Świat'}</small>
+                    <small>{s.country === 'PL' ? 'GPW' : tr('Świat')}</small>
                   </span>
                 </span>
                 <i className="me-flat" aria-hidden="true" />
                 <strong>{percent(0)}</strong>
                 <span className="me-stock-foot">
-                  <span>25% składu stoi w miejscu</span>
+                  <span>{tr('25% składu stoi w miejscu')}</span>
                 </span>
               </div>
             )
@@ -765,7 +771,7 @@ export function Squad({
               type="button"
               className="me-stock"
               aria-expanded={open === i}
-              aria-label={`${nameOf(s.t, s.country)}, wykres`}
+              aria-label={tr`${nameOf(s.t, s.country)}, wykres`}
               onClick={() => show(open === i ? null : i)}
             >
               <span className="me-stock-top">
@@ -778,14 +784,14 @@ export function Squad({
               <Spark series={s.series.slice(0, month + 1)} />
               <strong style={{ color: tone(value) }}>{percent(value)}</strong>
               <span className="me-stock-foot">
-                <span>{delta(value / 4)} w wyniku</span>
+                <span>{tr`${delta(value / 4)} w wyniku`}</span>
                 <span>
                   <Users size={13} />
                   {others
-                    ? `też ${others} ${plural(others, 'gracz', 'graczy', 'graczy')}`
+                    ? tr`też ${others} ${plural(others, tr('gracz'), tr('graczy'), tr('graczy'))}`
                     : entry
-                      ? 'tylko Ty'
-                      : 'jedyny wybór'}
+                      ? tr('tylko Ty')
+                      : tr('jedyny wybór')}
                 </span>
               </span>
             </button>
@@ -797,21 +803,21 @@ export function Squad({
               <span className="me-stock-top">
                 <WildMark id={self.wildId} />
                 <span>
-                  <b>Dzika karta</b>
-                  <small>{self.wild}</small>
+                  <b>{tr('Dzika karta')}</b>
+                  <small>{wildLabel(self.wild)}</small>
                 </span>
               </span>
               <Spark series={self.bonus.slice(0, month + 1)} />
               <strong>{percent(self.bonus[month])}</strong>
               <span className="me-stock-foot">
-                <span>Osobny ranking</span>
+                <span>{tr('Osobny ranking')}</span>
                 <span>
                   #{card.rank} / {wild.length}
                 </span>
               </span>
             </>
           ) : (
-            <p>{entry ? 'Grasz bez dzikiej karty.' : 'Bez dzikiej karty.'}</p>
+            <p>{entry ? tr('Grasz bez dzikiej karty.') : tr('Bez dzikiej karty.')}</p>
           )}
         </div>
       </div>
@@ -839,8 +845,8 @@ function Ladder({ now: { table, row, rank } }: { now: Moment }) {
     <div className="me-tile me-ladder">
       <h3>
         {next
-          ? `Do miejsca #${next.rank} brakuje ${points(next.score - own)}`
-          : 'Nikt nie ma lepszego wyniku'}
+          ? tr`Do miejsca #${next.rank} brakuje ${points(next.score - own)}`
+          : tr('Nikt nie ma lepszego wyniku')}
       </h3>
       <ol>
         {table.slice(start, start + 5).map((r) => {
@@ -851,14 +857,14 @@ function Ladder({ now: { table, row, rank } }: { now: Moment }) {
               <TeamFace team={r.player.team} />
               <b>
                 {me ? (
-                  r.player.nick + (r.player.self ? ' (Ty)' : '')
+                  r.player.nick + (r.player.self ? tr(' (Ty)') : '')
                 ) : (
                   <a className="person-link" href={profileLink(r.player.nick)}>
                     {r.player.nick}
                   </a>
                 )}
               </b>
-              <em>{me ? percent(r.score) : r.rank === rank ? 'remis' : delta(r.score - own)}</em>
+              <em>{me ? percent(r.score) : r.rank === rank ? tr('remis') : delta(r.score - own)}</em>
             </li>
           )
         })}
@@ -874,18 +880,18 @@ function Duel({ self, boss, month }: { self: Player; boss: Player; month: number
   return (
     <div className="me-tile me-duel">
       <h3>
-        {self.self ? 'Ty' : self.nick} kontra{' '}
+        {tr`${self.self ? tr('Ty') : self.nick} kontra`}{' '}
         <a className="person-link" href={profileLink(boss.nick)}>
           {boss.nick}
         </a>
       </h3>
-      <strong style={{ color: tone(gap) }}>{gap ? points(gap) : 'Remis'}</strong>
+      <strong style={{ color: tone(gap) }}>{gap ? points(gap) : tr('Remis')}</strong>
       <p>
         {gap > 0
-          ? 'przewagi nad streamerem'
+          ? tr('przewagi nad streamerem')
           : gap < 0
-            ? 'straty do streamera'
-            : 'co do setnej części procenta'}
+            ? tr('straty do streamera')
+            : tr('co do setnej części procenta')}
       </p>
       <div className="me-rounds">
         <span aria-hidden="true">
@@ -893,9 +899,7 @@ function Duel({ self, boss, month }: { self: Player; boss: Player; month: number
             <i key={m} className={i >= month ? '' : won[i] ? 'won' : 'lost'} />
           ))}
         </span>
-        <small>
-          {count} z {month} {month === 1 ? 'miesiąca' : 'miesięcy'} dla {self.self ? 'Ciebie' : self.nick}
-        </small>
+        <small>{tr`${count} z ${month} ${month === 1 ? tr('miesiąca') : tr('miesięcy')} dla ${self.self ? tr('Ciebie') : self.nick}`}</small>
       </div>
       <TeamBust team={boss.team} />
     </div>
@@ -907,15 +911,15 @@ function Team({ now: { team, month }, team: name }: { now: Moment; team: string 
   const missing = team.mine - 10
   return (
     <div className="me-tile me-team">
-      <h3>Team {name}</h3>
+      <h3>{tr`Team ${name}`}</h3>
       <strong>
         #{team.place}
-        <small>z {crews.length} teamów</small>
+        <small>{tr`z ${crews.length} teamów`}</small>
       </strong>
       <p>
         {team.place === 1
-          ? `${months[month - 1]} wygrywa team ${name}. Team wskazuje cel charytatywny.`
-          : `${months[month - 1]} wygrywa team ${team.leader}.`}
+          ? tr`${months[month - 1]} wygrywa team ${name}. Team wskazuje cel charytatywny.`
+          : tr`${months[month - 1]} wygrywa team ${team.leader}.`}
       </p>
       <div className="me-ten">
         <span aria-hidden="true">
@@ -927,15 +931,15 @@ function Team({ now: { team, month }, team: name }: { now: Moment; team: string 
         </span>
         <small>
           {inside
-            ? `${team.mine}. wynik w teamie wchodzi do średniej.`
-            : `Do dziesiątki, która się liczy, brakuje ${missing} ${plural(missing, 'miejsca', 'miejsc', 'miejsc')}.`}
+            ? tr`${team.mine}. wynik w teamie wchodzi do średniej.`
+            : tr`Do dziesiątki, która się liczy, brakuje ${missing} ${plural(missing, tr('miejsca'), tr('miejsc'), tr('miejsc'))}.`}
         </small>
       </div>
     </div>
   )
 }
 
-const badges: Record<BadgeId, [name: string, how: string, icon: LucideIcon, tone: string]> = {
+const badges: Record<BadgeId, [name: string, how: string, icon: LucideIcon, tone: string]> = words({
   rynek: ['Bije rynek', 'Wynik lepszy niż S&P 500', ChartNoAxesCombined, '#d0ff63'],
   streamer: ['Streamer w tyle', 'Wynik lepszy niż streamer tej ekipy', Swords, '#ffa1d6'],
   czolowka: ['Pięćdziesiątka', 'Miejsce w pierwszej pięćdziesiątce', Trophy, '#a8dcff'],
@@ -944,7 +948,7 @@ const badges: Record<BadgeId, [name: string, how: string, icon: LucideIcon, tone
   seria: ['Seria', 'Cztery miesiące z rzędu na plusie', Flame, '#d0ff63'],
   skok: ['Skok', 'Sto miejsc w górę w jeden miesiąc', Medal, '#d3c8ff'],
   as: ['As w rękawie', 'Dzika karta rośnie o 20%', Spade, '#a8dcff'],
-}
+})
 
 export function Badges({
   self,
@@ -964,7 +968,7 @@ export function Badges({
   return (
     <section className="me-block">
       <div className="me-title">
-        <h2>Odznaki</h2>
+        <h2>{tr('Odznaki')}</h2>
         <span>
           {shown.filter(got).length} z {shown.length}
         </span>
@@ -982,7 +986,7 @@ export function Badges({
               </span>
               <b>{name}</b>
               <p>{how}</p>
-              <small>{got(id) ? 'Zdobyta: ' + months[since[id] - 1].toLowerCase() : 'Jeszcze nie'}</small>
+              <small>{got(id) ? tr`Zdobyta: ${inline(months[since[id] - 1])}` : tr('Jeszcze nie')}</small>
             </li>
           )
         })}
@@ -1000,12 +1004,13 @@ function Stands({ nick, provider, account, logout, cfd }: Omit<Props, 'entry'>) 
         <div className="me-lead">
           <Nick nick={nick} logout={logout} />
           <p className="me-story">
-            Zapisy na sezon 2027 są zamknięte, więc tym razem grasz z trybun. Ranking i społeczności są dla
-            Ciebie otwarte.
+            {tr(
+              'Zapisy na sezon 2027 są zamknięte, więc tym razem grasz z trybun. Ranking i społeczności są dla Ciebie otwarte.',
+            )}
           </p>
           <div className="me-go">
             <a className="pill lime" href="#ranking">
-              Zobacz ranking <ArrowRight />
+              {tr('Zobacz ranking')} <ArrowRight />
             </a>
             <CfdDoor {...{ nick, cfd }} />
           </div>
@@ -1058,12 +1063,12 @@ function Favourites() {
   return (
     <section className="me-block">
       <div className="me-title">
-        <h2>Co wybierają inni</h2>
-        <span>{total} graczy w symulacji</span>
+        <h2>{tr('Co wybierają inni')}</h2>
+        <span>{tr`${total} graczy w symulacji`}</span>
       </div>
       <div className={'me-popular' + (early ? ' early' : '')}>
         {[local, world].map((list, i) => (
-          <ol key={i} aria-label={i ? 'Świat' : 'GPW'}>
+          <ol key={i} aria-label={i ? tr('Świat') : 'GPW'}>
             {list.map(([id, count]) => {
               const [country, symbol] = id.split(':')
               const series = listingPath({ country, symbol }, month)
@@ -1077,7 +1082,7 @@ function Favourites() {
                     <Spark series={series} />
                   )}
                   <span>
-                    {count} {plural(count, 'gracz', 'graczy', 'graczy')}
+                    {count} {plural(count, tr('gracz'), tr('graczy'), tr('graczy'))}
                   </span>
                   {!early && <strong style={{ color: tone(last(series)) }}>{percent(last(series))}</strong>}
                 </li>

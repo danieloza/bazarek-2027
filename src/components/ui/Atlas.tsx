@@ -25,8 +25,9 @@ import { AssetChart, companyAsset } from './Holdings'
 import { AtlasMap } from './AtlasMap'
 import { AtlasHeat } from './AtlasHeat'
 import './atlas.css'
+import { language, locale, tr } from '../../lang'
 
-const digits = (n: number) => n.toLocaleString('pl-PL')
+const digits = (n: number) => n.toLocaleString(locale())
 type Markets = ReturnType<typeof atlasCountries>
 function Browser({
   markets,
@@ -107,7 +108,7 @@ function Browser({
             {countryName(country)} · {digits(rows.length)}
           </>
         ) : (
-          <>Rynki · {markets.length}</>
+          <>{tr`Rynki · ${markets.length}`}</>
         )}
         {expanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
       </button>
@@ -115,14 +116,14 @@ function Browser({
         {country ? (
           <button onClick={() => select('')}>
             <ArrowLeft size={17} />
-            Wszystkie rynki
+            {tr('Wszystkie rynki')}
           </button>
         ) : (
           <h4>
-            Rynki <small>{markets.length}</small>
+            {tr('Rynki')} <small>{markets.length}</small>
           </h4>
         )}
-        <span>{early ? 'Spółki do wyboru' : results ? 'Wynik od startu' : 'Liczba typów'}</span>
+        <span>{early ? tr('Spółki do wyboru') : results ? tr('Wynik od startu') : tr('Liczba typów')}</span>
       </div>
       {chosen && (
         <div className="atlas-chosen">
@@ -136,8 +137,8 @@ function Browser({
       <label className="atlas-search">
         <Search size={16} />
         <input
-          placeholder={country ? 'Spółka lub ticker' : 'Kraj, spółka lub ticker'}
-          aria-label="Szukaj w Atlasie"
+          placeholder={country ? tr('Spółka lub ticker') : tr('Kraj, spółka lub ticker')}
+          aria-label={tr('Szukaj w Atlasie')}
           value={query}
           maxLength={70}
           onChange={(e) => {
@@ -147,7 +148,7 @@ function Browser({
           }}
         />
         {query && (
-          <button aria-label="Wyczyść wyszukiwanie" onClick={() => search('')}>
+          <button aria-label={tr('Wyczyść wyszukiwanie')} onClick={() => search('')}>
             <X size={15} />
           </button>
         )}
@@ -170,7 +171,11 @@ function Browser({
                 {!early && (
                   <small>
                     {digits(m.size)}{' '}
-                    {m.size === 1 ? 'spółka' : /(^|[^1])[2-4]$/.test(String(m.size)) ? 'spółki' : 'spółek'}
+                    {m.size === 1
+                      ? tr('spółka')
+                      : /(^|[^1])[2-4]$/.test(String(m.size))
+                        ? tr('spółki')
+                        : tr('spółek')}
                   </small>
                 )}
               </span>
@@ -203,7 +208,7 @@ function Browser({
             </button>
           ))}
         {showStocks && !stocks.length && (country || !matched.length) && (
-          <p>Brak wyników. Spróbuj innej nazwy.</p>
+          <p>{tr('Brak wyników. Spróbuj innej nazwy.')}</p>
         )}
       </div>
     </aside>
@@ -244,7 +249,7 @@ export default function Atlas({
   const markets = useMemo(() => {
     const list = atlasCountries(rows, month)
     return early ? list.map((m) => ({ ...m, count: m.size })).sort((a, b) => b.count - a.count) : list
-  }, [rows, month, early])
+  }, [rows, month, early, language.view()])
   const subset = useMemo(
     () => (country ? rows.filter((r) => r.stock.country === country) : rows),
     [country, rows],
@@ -296,7 +301,7 @@ export default function Atlas({
     <dialog
       className="atlas"
       ref={modal}
-      aria-label="Bazarek Atlas"
+      aria-label={tr('Bazarek Atlas')}
       onCancel={(e) => {
         e.preventDefault()
         if (stock) show(null)
@@ -308,21 +313,21 @@ export default function Atlas({
         <div className="atlas-header">
           <div className="atlas-brand">
             <h3>
-              <Earth strokeWidth={1.5} /> Bazarek <em>Atlas</em>
+              <Earth strokeWidth={1.5} /> {tr('Bazarek')} <em>{tr('Atlas')}</em>
             </h3>
-            <span>{sample ? 'Symulacja 2027' : 'Giełdy świata'}</span>
+            <span>{sample ? tr('Symulacja 2027') : tr('Giełdy świata')}</span>
           </div>
           <div className="atlas-switch">
             <button aria-pressed={!heat} onClick={() => switchView(false)}>
               <Earth size={16} />
-              Mapa
+              {tr('Mapa')}
             </button>
             <button aria-pressed={heat} onClick={() => switchView(true)}>
               <LayoutGrid size={16} />
-              Heatmapa
+              {tr('Heatmapa')}
             </button>
           </div>
-          <button className="atlas-close" aria-label="Zamknij Atlas" onClick={close}>
+          <button className="atlas-close" aria-label={tr('Zamknij Atlas')} onClick={close}>
             <X size={20} />
           </button>
         </div>
@@ -336,7 +341,7 @@ export default function Atlas({
                   play(false)
                 }}
               >
-                Popularność
+                {tr('Popularność')}
               </button>
               <button
                 aria-pressed={results}
@@ -345,7 +350,7 @@ export default function Atlas({
                   expand(false)
                 }}
               >
-                Wyniki sezonu
+                {tr('Wyniki sezonu')}
               </button>
             </div>
           )}
@@ -355,22 +360,22 @@ export default function Atlas({
               <span>
                 {team || (
                   <>
-                    <span className="atlas-long">Społeczności</span>
-                    <span className="atlas-short">Ekipy</span>
+                    <span className="atlas-long">{tr('Społeczności')}</span>
+                    <span className="atlas-short">{tr('Ekipy')}</span>
                   </>
                 )}
               </span>
               <ChevronDown size={14} />
               <select
                 value={team}
-                aria-label="Społeczność"
+                aria-label={tr('Społeczność')}
                 onChange={(e) => {
                   setMine(false)
                   setTeam(e.target.value)
                   select('')
                 }}
               >
-                <option value="">Wszystkie społeczności</option>
+                <option value="">{tr('Wszystkie społeczności')}</option>
                 {teams.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -379,17 +384,17 @@ export default function Atlas({
           )}
           <label className={kind ? 'on' : ''}>
             <Layers3 size={15} />
-            <span>{kinds.find((k) => k.id === kind)?.name || 'Branże'}</span>
+            <span>{kinds.find((k) => k.id === kind)?.name || tr('Branże')}</span>
             <ChevronDown size={14} />
             <select
               value={kind}
-              aria-label="Branża"
+              aria-label={tr('Branża')}
               onChange={(e) => {
                 select('')
                 setKind(Number(e.target.value))
               }}
             >
-              <option value={0}>Wszystkie branże</option>
+              <option value={0}>{tr('Wszystkie branże')}</option>
               {kinds
                 .filter((k) => k.id !== INDEX)
                 .map((k) => (
@@ -400,7 +405,7 @@ export default function Atlas({
             </select>
           </label>
           <button
-            aria-label="Mój portfel"
+            aria-label={tr('Mój portfel')}
             aria-pressed={mine}
             onClick={() => {
               reset()
@@ -408,11 +413,11 @@ export default function Atlas({
             }}
           >
             <Wallet size={15} />
-            <span className="atlas-long">Mój portfel</span>
-            <span className="atlas-short">Portfel</span>
+            <span className="atlas-long">{tr('Mój portfel')}</span>
+            <span className="atlas-short">{tr('Portfel')}</span>
           </button>
           {(mine || kind > 0 || team || country) && (
-            <button aria-label="Wyczyść filtry" onClick={reset}>
+            <button aria-label={tr('Wyczyść filtry')} onClick={reset}>
               <X size={16} />
             </button>
           )}
@@ -421,14 +426,18 @@ export default function Atlas({
           <div className="atlas-scene">
             {!catalog ? (
               <p className="atlas-empty">
-                {catalog === null ? 'Nie udało się wczytać spółek. Odśwież stronę.' : 'Wczytuję rynki…'}
+                {catalog === null
+                  ? tr('Nie udało się wczytać spółek. Odśwież stronę.')
+                  : tr('Wczytuję rynki…')}
               </p>
             ) : !rows.length ? (
               <div className="atlas-empty">
                 <Wallet size={32} />
-                <strong>{mine && !kind ? 'Brak spółek w portfelu' : 'Brak spółek dla tych filtrów'}</strong>
-                {mine && !kind && <p>Po zatwierdzeniu składu zobaczysz tu swoje spółki.</p>}
-                <button onClick={reset}>Wszystkie rynki</button>
+                <strong>
+                  {mine && !kind ? tr('Brak spółek w portfelu') : tr('Brak spółek dla tych filtrów')}
+                </strong>
+                {mine && !kind && <p>{tr('Po zatwierdzeniu składu zobaczysz tu swoje spółki.')}</p>}
+                <button onClick={reset}>{tr('Wszystkie rynki')}</button>
               </div>
             ) : heat ? (
               <AtlasHeat rows={subset} early={early} onPick={open} />
@@ -438,22 +447,22 @@ export default function Atlas({
                 {!results && (
                   <div className="atlas-number">
                     <strong>{digits(markets.reduce((total, m) => total + m.count, 0))}</strong>
-                    <span>{early ? 'Spółki do wyboru' : 'Liczba typów'}</span>
+                    <span>{early ? tr('Spółki do wyboru') : tr('Liczba typów')}</span>
                   </div>
                 )}
                 <div className="atlas-caption">
                   {early ? (
-                    <span>Typy graczy pojawią się na mapie razem ze składami</span>
+                    <span>{tr('Typy graczy pojawią się na mapie razem ze składami')}</span>
                   ) : results ? (
                     <>
-                      <span>Średnia od startu ważona liczbą typów</span>
-                      <b>Wzrost</b>
-                      <b>Spadek</b>
+                      <span>{tr('Średnia od startu ważona liczbą typów')}</span>
+                      <b>{tr('Wzrost')}</b>
+                      <b>{tr('Spadek')}</b>
                     </>
                   ) : (
                     <>
-                      <b>Typy graczy</b>
-                      <b>Bez typów</b>
+                      <b>{tr('Typy graczy')}</b>
+                      <b>{tr('Bez typów')}</b>
                       <button
                         onClick={() => {
                           setResults(true)
@@ -461,7 +470,7 @@ export default function Atlas({
                           play(true)
                         }}
                       >
-                        <Play size={14} fill="currentColor" /> Odtwórz sezon
+                        <Play size={14} fill="currentColor" /> {tr('Odtwórz sezon')}
                       </button>
                     </>
                   )}
@@ -473,7 +482,7 @@ export default function Atlas({
                         if (month >= now) seek(0)
                         play(!playing)
                       }}
-                      aria-label={playing ? 'Pauza' : 'Odtwórz sezon'}
+                      aria-label={playing ? tr('Pauza') : tr('Odtwórz sezon')}
                     >
                       {playing ? (
                         <Pause size={17} fill="currentColor" />
@@ -483,7 +492,7 @@ export default function Atlas({
                     </button>
                     <strong>{checkpoints[month]}</strong>
                     <input
-                      aria-label="Miesiąc sezonu"
+                      aria-label={tr('Miesiąc sezonu')}
                       aria-valuetext={checkpoints[month]}
                       type="range"
                       min={0}
@@ -521,7 +530,7 @@ export default function Atlas({
         <div className="atlas-chart">
           <button ref={back} onClick={() => show(null)}>
             <ArrowLeft size={18} />
-            Wróć do Atlasu
+            {tr('Wróć do Atlasu')}
           </button>
           <AssetChart asset={companyAsset(stock, now)} preferQuote startChart />
         </div>

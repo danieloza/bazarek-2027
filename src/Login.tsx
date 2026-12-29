@@ -18,21 +18,22 @@ import { calm } from './glide'
 import { Mark } from './Mark'
 import { AccountMark } from './StreamerLogin'
 import { PRIVACY, TERMS } from './terms'
+import { tr, words } from './lang'
 
 export const useKonto = () => useSyncExternalStore(konto.subscribe, konto.view)
 
-const troubles: Record<string, string> = {
+const troubles: Record<string, string> = words({
   wygaslo: 'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.',
   przerwane: 'Logowanie zostało przerwane. Nic się nie zmieniło.',
   usuniete: 'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.',
   masz: 'Masz już konto w grze, tylko przez inną platformę. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.',
   mail: 'Ta platforma nie ma Twojego potwierdzonego adresu e-mail. Potwierdź go w jej ustawieniach i wróć albo wybierz inną.',
   blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
-}
+})
 
-const through: Record<Door, string> = {
+const through: Record<Door, string> = words({
   ...{ discord: 'Discorda', twitch: 'Twitcha', kick: 'Kicka', youtube: 'YouTube' },
-}
+})
 // Klik w platformę. Otwieranie w nowej karcie i ograniczony ruch zostają przy zwykłym linku.
 function leave(e: MouseEvent<HTMLAnchorElement>, word: string) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || calm()) return
@@ -49,13 +50,13 @@ export function Entrances({ place, only }: { place: string; only?: Door }) {
   if (!platforms.length)
     return down ? (
       <div className="join" role="alert">
-        <p>Serwer gry nie odpowiada, więc nie da się teraz zalogować.</p>
+        <p>{tr('Serwer gry nie odpowiada, więc nie da się teraz zalogować.')}</p>
         <button type="button" className="pill solid w-full" onClick={() => void learn()}>
-          Spróbuj ponownie
+          {tr('Spróbuj ponownie')}
         </button>
       </div>
     ) : (
-      <p role="status">Sprawdzam, czym można się zalogować.</p>
+      <p role="status">{tr('Sprawdzam, czym można się zalogować.')}</p>
     )
   return (
     <div className="providers">
@@ -77,12 +78,12 @@ export function Entrances({ place, only }: { place: string; only?: Door }) {
   )
 }
 
-const refusals: Record<string, string> = {
+const refusals: Record<string, string> = words({
   zly: 'Nick musi mieć od 2 do 24 znaków, w tym choć jedną literę albo cyfrę.',
   zajety: 'Ten nick ma już ktoś inny.',
   zastrzezony: 'Ten nick jest zastrzeżony. Wybierz inny.',
   cisza: 'Serwer gry nie odpowiada. Spróbuj jeszcze raz za chwilę.',
-}
+})
 // Wybór nicka: na YouTube zawsze, a na innych platformach tylko wtedy, gdy tamten jest zajęty.
 function NickForm({
   platform,
@@ -112,12 +113,12 @@ function NickForm({
       <span className="join-nick">
         <AccountMark provider={platform} />
         <span>
-          <b>{wanted ? `Nick „${wanted}” jest zajęty` : 'Wybierz nick'}</b>
-          <small>{wanted ? 'Wybierz inny, tylko do tej gry' : `${platform} nam go nie podaje`}</small>
+          <b>{wanted ? tr`Nick „${wanted}” jest zajęty` : tr('Wybierz nick')}</b>
+          <small>{wanted ? tr('Wybierz inny, tylko do tej gry') : tr`${platform} nam go nie podaje`}</small>
         </span>
       </span>
       <label className="join-field">
-        <span>Twój nick w rankingu</span>
+        <span>{tr('Twój nick w rankingu')}</span>
         <input
           ref={field}
           value={text}
@@ -134,10 +135,10 @@ function NickForm({
       <p id="join-hint" role={state && state !== 'wait' ? 'alert' : undefined}>
         {state && state !== 'wait'
           ? refusals[state]
-          : 'Zobaczą go wszyscy gracze, a potem już go nie zmienisz. Nie wpisuj imienia i nazwiska.'}
+          : tr('Zobaczą go wszyscy gracze, a potem już go nie zmienisz. Nie wpisuj imienia i nazwiska.')}
       </p>
       <button className="pill solid w-full" disabled={text.trim().length < 2 || state === 'wait'}>
-        {state === 'wait' ? 'Zapisuję' : 'Gram pod tym nickiem'} <ArrowRight />
+        {state === 'wait' ? tr('Zapisuję') : tr('Gram pod tym nickiem')} <ArrowRight />
       </button>
     </form>
   )
@@ -164,9 +165,9 @@ export function Login({
   return (
     <div className="account-body">
       <small className="kicker">
-        <UserRound size={15} /> Twoje konto
+        <UserRound size={15} /> {tr('Twoje konto')}
       </small>
-      <h2>{me ? 'Jeszcze nick' : only ? 'Masz już konto' : 'Zaloguj się'}</h2>
+      <h2>{me ? tr('Jeszcze nick') : only ? tr('Masz już konto') : tr('Zaloguj się')}</h2>
       {trouble && (
         <p role="alert" className="error">
           {trouble}
@@ -177,41 +178,39 @@ export function Login({
       ) : (
         <>
           {only ? (
-            <p role="alert">
-              Grasz już przez {through[only]}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.
-            </p>
+            <p role="alert">{tr`Grasz już przez ${through[only]}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.`}</p>
           ) : (
             <p>
-              Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy numer konta,
-              jego wiek, nick i skrót adresu e-mail, bo jedna osoba ma jedno konto. Samego adresu nie
-              trzymamy.
+              {tr(
+                'Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy numer konta, jego wiek, nick i skrót adresu e-mail, bo jedna osoba ma jedno konto. Samego adresu nie trzymamy.',
+              )}
             </p>
           )}
           <Entrances place={place} only={only} />
           {only && (
             <button type="button" className="back" onClick={() => setAll(true)}>
-              Pokaż inne platformy
+              {tr('Pokaż inne platformy')}
             </button>
           )}
           {guest && (
             <button type="button" className="pill solid w-full" onClick={guest}>
-              Zagraj bez konta <ArrowRight />
+              {tr('Zagraj bez konta')} <ArrowRight />
             </button>
           )}
           {proceed && (
             <button type="button" className="pill solid w-full" onClick={proceed}>
-              Ułóż skład bez logowania <ArrowRight />
+              {tr('Ułóż skład bez logowania')} <ArrowRight />
             </button>
           )}
         </>
       )}
       <small>
-        {!me && guest && 'Bez konta rachunek zostaje w tej przeglądarce i nie wchodzi do rankingu. '}
+        {!me && guest && tr('Bez konta rachunek zostaje w tej przeglądarce i nie wchodzi do rankingu. ')}
         <a href={TERMS} target="_blank">
-          Regulamin
+          {tr('Regulamin')}
         </a>{' '}
         <a href={PRIVACY} target="_blank">
-          Prywatność
+          {tr('Prywatność')}
         </a>
       </small>
     </div>
@@ -235,38 +234,37 @@ function ShareProfile({ me }: { me: Me }) {
       if (!data.ja || data.ja.id !== konto.view().me?.id) {
         setNote(
           data.powod === 'bledne' && youtube
-            ? 'Wpisz nazwę kanału, np. @mojkanal.'
-            : 'Nie udało się zapisać ustawienia.',
+            ? tr('Wpisz nazwę kanału, np. @mojkanal.')
+            : tr('Nie udało się zapisać ustawienia.'),
         )
         return
       }
       recognize(data.ja)
       setChannel(data.ja.profile?.channel ?? '')
-      setNote(visible ? 'Profil jest publiczny.' : 'Link został ukryty.')
+      setNote(visible ? tr('Profil jest publiczny.') : tr('Link został ukryty.'))
     } catch {
-      setNote('Serwer nie odpowiada. Spróbuj ponownie.')
+      setNote(tr('Serwer nie odpowiada. Spróbuj ponownie.'))
     } finally {
       setBusy(false)
     }
   }
   return (
-    <section className="me-data share-profile" aria-label="Profil publiczny CFD">
-      <h2>Profil publiczny CFD · {platform}</h2>
-      <p>
-        Po włączeniu każdy zobaczy link na Twojej karcie gracza i na czacie.{' '}
-        {discord
-          ? 'Adres zawiera Twój numer użytkownika Discord.'
+    <section className="me-data share-profile" aria-label={tr('Profil publiczny CFD')}>
+      <h2>{tr`Profil publiczny CFD · ${platform}`}</h2>
+      <p>{tr`Po włączeniu każdy zobaczy link na Twojej karcie gracza i na czacie. ${
+        discord
+          ? tr('Adres zawiera Twój numer użytkownika Discord.')
           : youtube
-            ? 'Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.'
+            ? tr('Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.')
             : profile?.channel
-              ? 'Twój kanał: ' + profile.channel
-              : 'Zaloguj się ponownie, żeby pobrać nazwę kanału.'}
-      </p>
+              ? tr`Twój kanał: ${profile.channel}`
+              : tr('Zaloguj się ponownie, żeby pobrać nazwę kanału.')
+      }`}</p>
       <div>
         {youtube && (
           <input
-            aria-label="Kanał YouTube"
-            placeholder="@mojkanal"
+            aria-label={tr('Kanał YouTube')}
+            placeholder={tr('@mojkanal')}
             value={channel}
             maxLength={31}
             onChange={(e) => {
@@ -282,12 +280,12 @@ function ShareProfile({ me }: { me: Me }) {
             disabled={busy || (!discord && !channel.trim())}
             onClick={() => void save(true)}
           >
-            {profile?.visible ? 'Zapisz kanał' : 'Pokaż link do profilu'}
+            {profile?.visible ? tr('Zapisz kanał') : tr('Pokaż link do profilu')}
           </button>
         )}
         {profile?.visible && (
           <button className="back" type="button" disabled={busy} onClick={() => void save(false)}>
-            Ukryj link
+            {tr('Ukryj link')}
           </button>
         )}
       </div>
@@ -305,16 +303,19 @@ export function AccountData() {
     <>
       {me && <ShareProfile key={me.id} me={me} />}
       <section className="me-data" aria-labelledby="me-data">
-        <h2 id="me-data">Twoje dane</h2>
+        <h2 id="me-data">{tr('Twoje dane')}</h2>
         <p>
-          Na serwerze jest numer i wiek konta z platformy, nick, skrót adresu e-mail, rachunek, ruchy z gry
-          CFD i wiadomości z czatu. <a href={PRIVACY}>Polityka prywatności</a>
+          {tr(
+            'Na serwerze jest numer i wiek konta z platformy, nick, skrót adresu e-mail, rachunek, ruchy z gry CFD i wiadomości z czatu.',
+          )}{' '}
+          <a href={PRIVACY}>{tr('Polityka prywatności')}</a>
         </p>
         {asked ? (
-          <div role="group" aria-label="Usunięcie konta">
+          <div role="group" aria-label={tr('Usunięcie konta')}>
             <p>
-              Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu
-              dopiero w następnym miesiącu.
+              {tr(
+                'Usuwamy konto, rachunek i wszystkie ruchy, od razu i na zawsze. Tym samym kontem zagrasz znowu dopiero w następnym miesiącu.',
+              )}
             </p>
             <button
               type="button"
@@ -325,24 +326,24 @@ export function AccountData() {
                 if (!(await remove())) setState('failed')
               }}
             >
-              {state === 'wait' ? 'Usuwam' : 'Usuń na zawsze'} <Trash2 />
+              {state === 'wait' ? tr('Usuwam') : tr('Usuń na zawsze')} <Trash2 />
             </button>
             <button type="button" className="back" onClick={() => ask(false)}>
-              Zostaw konto
+              {tr('Zostaw konto')}
             </button>
             {state === 'failed' && (
               <p role="alert" className="error">
-                Serwer gry nie odpowiada, więc konto jeszcze jest. Spróbuj za chwilę.
+                {tr('Serwer gry nie odpowiada, więc konto jeszcze jest. Spróbuj za chwilę.')}
               </p>
             )}
           </div>
         ) : (
           <div>
             <a className="pill" href="/api/konto/dane" download>
-              Pobierz dane <Download />
+              {tr('Pobierz dane')} <Download />
             </a>
             <button type="button" className="back" onClick={() => ask(true)}>
-              Usuń konto
+              {tr('Usuń konto')}
             </button>
           </div>
         )}

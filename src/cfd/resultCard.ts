@@ -4,6 +4,7 @@ import { studioMark } from '../Powered'
 import { share } from './format'
 import type { Summary } from './summary'
 import { START } from './ledger'
+import { tr } from '../lang'
 
 export type ResultData = {
   nick: string
@@ -21,7 +22,7 @@ const ink = '#101015',
 export async function resultImage(data: ResultData, tall: boolean) {
   const { nick, summary, result, month, year, beaten } = data
   const [anton, body] = await Promise.all([
-    document.fonts.load('400 120px Anton', 'WYNIK ' + nick),
+    document.fonts.load('400 120px Anton', tr('WYNIK ') + nick),
     document.fonts.load('750 40px "Manrope Variable"', 'Zażółć ' + nick),
   ])
   if (!anton.length || !body.length) throw Error('Brak kroju pisma')
@@ -61,7 +62,7 @@ export async function resultImage(data: ResultData, tall: boolean) {
   Object.assign(c, { lineJoin: 'round', lineCap: 'round', lineWidth: 5.6, strokeStyle: ink })
   c.stroke(new Path2D('M4 26 16 11l8 10L38 4m-13 1 13-1-.5 13'))
   c.restore()
-  text('Gra CFD', 139, top, 50, 300, ink)
+  text(tr('Gra CFD'), 139, top, 50, 300, ink)
   text(`${month} ${year}`, w - 60, top, 40, 420, ink, false, 'right')
   const name = tall ? 380 : 198
   text(nick, 57, name, tall ? 124 : 92, 966, ink, true)
@@ -97,9 +98,9 @@ export async function resultImage(data: ResultData, tall: boolean) {
   c.restore()
 
   const facts = [
-    [String(summary.count), summary.count === 1 ? 'pozycja' : 'pozycji'],
-    [summary.rate === undefined ? '–' : share(summary.rate, 0), 'na plusie'],
-    [share(summary.drop, 1), 'największy spadek'],
+    [String(summary.count), summary.count === 1 ? tr('pozycja') : tr('pozycji')],
+    [summary.rate === undefined ? '–' : share(summary.rate, 0), tr('na plusie')],
+    [share(summary.drop, 1), tr('największy spadek')],
   ]
   const row = tall ? 1425 : 808
   facts.forEach(([value, name], i) => {
@@ -108,14 +109,14 @@ export async function resultImage(data: ResultData, tall: boolean) {
     text(name, at, row + (tall ? 78 : 62), 30, 300, '#c7c6d6')
   })
   const lines = [
-    summary.tries > 1 ? `${summary.tries}. podejście, wynik liczony od wszystkich` : '',
-    beaten.length ? 'Lepiej niż ' + beaten.slice(0, 2).join(' i ') : '',
+    summary.tries > 1 ? tr`${summary.tries}. podejście, wynik liczony od wszystkich` : '',
+    beaten.length ? tr`Lepiej niż ${beaten.slice(0, 2).join(' i ')}` : '',
   ].filter(Boolean)
   lines.slice(0, tall ? 2 : 1).forEach((line, i) => text(line, 60, (tall ? 1600 : 940) + i * 52, 32, 960, color))
   c.fillStyle = '#54545f'
   c.fillRect(60, h - (tall ? 200 : 96), 960, 2)
   const foot = h - (tall ? 145 : 48)
-  text('Fake money, prawdziwe kursy', 60, foot, 30, 560, white)
+  text(tr('Fake money, prawdziwe kursy'), 60, foot, 30, 560, white)
   text('powered by', 742, foot, 22, 120, '#c7c6d6')
   c.save()
   c.translate(866, foot - 14)

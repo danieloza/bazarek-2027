@@ -1,5 +1,6 @@
 import type { Stock } from './model'
 import { coinbaseUsd } from './tradingview-crypto'
+import { tr } from './lang'
 
 const exchanges: Record<string, string> = {
   GPW: 'GPW',
@@ -92,7 +93,11 @@ export function quoteFor({ market, symbol }: Pick<Stock, 'market' | 'symbol'>): 
         : symbol
   const code = prefix ? prefix + ':' + ticker : ticker
   if (code === 'TSE:7974')
-    return { code, embed: 'FWB:NTO', note: 'Nintendo we Frankfurcie (NTO, EUR). Link prowadzi do notowań w Tokio (7974, JPY).' }
+    return {
+      code,
+      embed: 'FWB:NTO',
+      note: tr('Nintendo we Frankfurcie (NTO, EUR). Link prowadzi do notowań w Tokio (7974, JPY).'),
+    }
   // Indyjska NSE jest zablokowana, ale te same spółki notuje też giełda w Bombaju.
   return { code, embed: market === 'NSE' ? 'BSE:' + ticker : closed.has(market) ? null : code }
 }

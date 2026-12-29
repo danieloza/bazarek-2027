@@ -5,6 +5,8 @@ import { months } from './simulation'
 import { studioMark } from './Powered'
 import { sample } from './stage'
 import { teamPhoto, teamTone, mysteryPath } from './Teams'
+import { tr } from './lang'
+import { wildLabel } from './wild'
 
 // Zmień na false, jeśli fotografie nie mogą trafić na udostępniane karty.
 export const SHARE_PHOTOS = true
@@ -27,7 +29,7 @@ export function imageName(nick: string) {
     .replace(/[^a-zA-Z0-9_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 70)
-  return 'bazarek-2027-' + (safe || 'gracz') + '.png'
+  return `bazarek-2027-${safe || 'gracz'}.png`
 }
 async function loadAssets(entry: Entry) {
   const src = SHARE_PHOTOS && teamPhoto(entry.team)
@@ -35,7 +37,7 @@ async function loadAssets(entry: Entry) {
     getCatalog(),
     src ? picture(src) : null,
     document.fonts.load('400 120px Anton', 'BAZAREK ŁÓDŹ ' + entry.nick),
-    document.fonts.load('750 40px "Manrope Variable"', 'Zażółć ' + entry.team + entry.wild),
+    document.fonts.load('750 40px "Manrope Variable"', `Zażółć ${entry.team}` + entry.wild),
   ])
   await document.fonts.ready
   if (!anton.length || !body.length) throw Error('Brak kroju pisma')
@@ -81,7 +83,7 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
     c.fillStyle = fill
     c.textAlign = center ? 'center' : 'left'
     c.textBaseline = 'middle'
-    const font = (n: number) => (display ? '400 ' + n + 'px Anton' : '750 ' + n + 'px "Manrope Variable"')
+    const font = (n: number) => (display ? `400 ${n}px Anton` : `750 ${n}px "Manrope Variable"`)
     c.font = font(size)
     const measured = c.measureText(s).width
     if (measured > width) c.font = font(Math.max(20, Math.floor((size * width) / measured)))
@@ -114,7 +116,7 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
   c.strokeStyle = ink
   c.stroke(new Path2D('M4 26 16 11l8 10L38 4m-13 1 13-1-.5 13'))
   c.restore()
-  text('Bazarek', 139, 80, 54, 300)
+  text(tr('Bazarek'), 139, 80, 54, 300)
   text('2027', 971, 80, 48, 150, ink, true, true)
   box(60, 137, 960, 3, 1, ink)
   text(entry.nick, 57, tall ? 283 : 256, tall ? 184 : 148, 965, ink, true)
@@ -138,7 +140,7 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
     c.restore()
   }
   const band = tall ? 437 : 376
-  const team = entry.streamer ? 'Kapitan ekipy' : 'Team ' + entry.team
+  const team = entry.streamer ? tr('Kapitan ekipy') : tr`Team ${entry.team}`
   box(60, band, 463, 69, 34, ink)
   text(team, 292, band + 34, 32, 418, white, false, true)
   const y = panel - (tall ? 532 : 319)
@@ -147,15 +149,15 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
     box(0, y - 58, 89, tall ? 455 : 326, 0, ink)
     text(months[result.month - 1] + ' 2027', 58, y + 4, 38, 426, white)
     text(percent(result.value), 55, y + (tall ? 151 : 107), tall ? 146 : 123, 427, color, true)
-    text('Miejsce #' + result.rank, 58, y + (tall ? 299 : 212), 47, 421, white)
+    text(tr`Miejsce #${result.rank}`, 58, y + (tall ? 299 : 212), 47, 421, white)
   } else {
-    text('MÓJ', 55, y + (tall ? 40 : 32), tall ? 174 : 150, 397, ink, true)
-    text('SKŁAD', 55, y + (tall ? 237 : 189), tall ? 176 : 150, 443, ink, true)
+    text(tr('MÓJ'), 55, y + (tall ? 40 : 32), tall ? 174 : 150, 397, ink, true)
+    text(tr('SKŁAD'), 55, y + (tall ? 237 : 189), tall ? 176 : 150, 443, ink, true)
   }
   box(0, panel, 1080, 460, 0, ink)
   for (const [i, mark] of marks.entries()) {
     const x = 180 + i * 240
-    text(i < 2 ? 'GPW' : 'ŚWIAT', x, panel + 47, 25, 200, '#c7c6d6', false, true)
+    text(i < 2 ? 'GPW' : tr('ŚWIAT'), x, panel + 47, 25, 200, '#c7c6d6', false, true)
     if (mark) {
       box(x - 56, h - 374, 112, 112, 28, white)
       const { img, icon } = mark,
@@ -177,11 +179,11 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
       c.stroke()
       c.restore()
     }
-    text(entry.picks[i].symbol || 'Puste', x, h - 204, 46, 213, white, true, true)
+    text(entry.picks[i].symbol || tr('Puste'), x, h - 204, 46, 213, white, true, true)
   }
   box(60, h - 152, 960, 2, 1, '#54545f')
   text(
-    entry.wild ? 'Dzika karta · ' + entry.wild : 'Bez dzikiej karty',
+    entry.wild ? tr`Dzika karta · ${wildLabel(entry.wild)}` : tr('Bez dzikiej karty'),
     60,
     h - 78,
     34,
@@ -190,7 +192,7 @@ export async function cardImage({ entry, result }: CardData, tall: boolean) {
   )
   if (result && sample) {
     box(756, h - 116, 264, 75, 37, color)
-    text('Symulacja', 888, h - 79, 39, 236, ink, false, true)
+    text(tr('Symulacja'), 888, h - 79, 39, 236, ink, false, true)
   } else {
     text('powered by', 716, h - 78, 23, 128, '#c7c6d6')
     c.save()

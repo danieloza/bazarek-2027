@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { crews } from './model'
 import { profileLink } from './profile'
 import { sample } from './stage'
+import { tr } from './lang'
 
 // Wycięte postacie. Team bez zdjęcia dostaje zagadkową sylwetkę ze znakiem zapytania.
 // face: środek twarzy (ułamek szerokości i wysokości) oraz powiększenie na małej ikonce.
@@ -91,8 +92,8 @@ export function TeamCarousel({
         className="team-stage"
         ref={stage}
         role="group"
-        aria-roledescription="karuzela"
-        aria-label="Teamy streamerów"
+        aria-roledescription={tr('karuzela')}
+        aria-label={tr('Teamy streamerów')}
         onKeyDown={(e) => {
           const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
           if (!by) return
@@ -142,39 +143,37 @@ export function TeamCarousel({
               tabIndex={offset === 0 ? 0 : -1}
               aria-hidden={far || undefined}
               aria-pressed={value === team}
-              aria-label={'Karta: Team ' + team}
+              aria-label={tr`Karta: Team ${team}`}
               onClick={() => pick(i)}
             >
               <span className="team-back" data-team={team} />
               {photo ? <img src={photo.src} alt="" draggable={false} /> : <Mystery />}
               <span className="team-name">
-                <small>Team</small>
+                <small>{tr('Team')}</small>
                 <b className={team.length > 14 ? 'long' : ''}>{team}</b>
               </span>
               <span className="team-state">
                 {value === team ? (
                   <>
-                    <Check size={15} /> Twój team
+                    <Check size={15} /> {tr('Twój team')}
                   </>
                 ) : (
-                  'Wybierz'
+                  tr('Wybierz')
                 )}
               </span>
             </button>
           )
         })}
-        <button className="team-turn prev" aria-label="Poprzedni team" onClick={() => turn(-1)}>
+        <button className="team-turn prev" aria-label={tr('Poprzedni team')} onClick={() => turn(-1)}>
           <ChevronLeft />
         </button>
-        <button className="team-turn next" aria-label="Następny team" onClick={() => turn(1)}>
+        <button className="team-turn next" aria-label={tr('Następny team')} onClick={() => turn(1)}>
           <ChevronRight />
         </button>
       </div>
-      <p className="sr-only" aria-live="polite">
-        Team {lineup[at]}, {at + 1} z {count}
-      </p>
+      <p className="sr-only" aria-live="polite">{tr`Team ${lineup[at]}, ${at + 1} z ${count}`}</p>
       {/* Pasek twarzy: szybki skok do teamu. Obwódka to karta na środku, zielony znak to wybrany team. */}
-      <div className="team-rail" role="group" aria-label="Wszystkie teamy">
+      <div className="team-rail" role="group" aria-label={tr('Wszystkie teamy')}>
         {lineup.map((team, i) => (
           <button
             key={team}

@@ -5,16 +5,17 @@ import { glide, topOf } from '../../glide'
 import { useRevive } from '../../revive'
 import type { Spot } from '../../Film'
 import { sample } from '../../stage'
+import { tr, words } from '../../lang'
 
-const lines = [
+const lines = words([
   'Cztery spółki. Jeden rok. Pobijesz S&P 500?',
   'Wybierz dwie spółki z warszawskiej giełdy.',
   'Dołóż dwie spółki z zagranicy.',
   'Każda spółka to 25% twojego wyniku.',
-]
+])
 function Seal() {
   return (
-    <div className="seal" aria-label="Druga edycja, sezon 2027">
+    <div className="seal" aria-label={tr('Druga edycja, sezon 2027')}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <defs>
           <path id="circle" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1 -90 0" />
@@ -22,7 +23,7 @@ function Seal() {
         <circle r="59" cx="60" cy="60" fill="var(--acid)" />
         <text>
           <textPath href="#circle" textLength="281">
-            EDYCJA DRUGA ✦ EDYCJA DRUGA ✦{' '}
+            {tr('EDYCJA DRUGA ✦ EDYCJA DRUGA ✦')}{' '}
           </textPath>
         </text>
       </svg>
@@ -175,7 +176,7 @@ export function Hero({
     glide(() => t.offsetTop + (t.clientHeight - t.children[0].clientHeight) * offset)
   }
   return (
-    <section className="track" ref={stage} aria-label="Prezentacja edycji 2027">
+    <section className="track" ref={stage} aria-label={tr('Prezentacja edycji 2027')}>
       <div className={'stage end' + ending + (paused ? ' paused' : '')}>
         <div className="backdrop" aria-hidden="true">
           {WORDS.map((word, i) => (
@@ -186,8 +187,8 @@ export function Hero({
           <img className="poster" src="./bull.webp" alt="" />
         </div>
         <canvas className="scene" key={life} aria-hidden="true" />
-        <h1 className="sr-only">Bazarek Finansowy 2027. Bezpłatna gra giełdowa.</h1>
-        <div className="scene-steps" aria-label="Przejdź do slajdu">
+        <h1 className="sr-only">{tr('Bazarek Finansowy 2027. Bezpłatna gra giełdowa.')}</h1>
+        <div className="scene-steps" aria-label={tr('Przejdź do slajdu')}>
           {WORDS.map((word, i) => (
             <button
               key={word}
@@ -202,22 +203,22 @@ export function Hero({
         <div className="rail" />
         <Seal />
         <div className="hero-panel left-panel">
-          <h2>Grasz też dla swojej ekipy.</h2>
+          <h2>{tr('Grasz też dla swojej ekipy.')}</h2>
           <p>
             {sample
-              ? 'Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.'
-              : 'Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.'}
+              ? tr('Co miesiąc zwycięska społeczność wybiera cel charytatywny, na który trafi 1 000 zł.')
+              : tr('Dwunastu streamerów, dwanaście społeczności. Twarz Twojej trafi na kartę gracza.')}
           </p>
         </div>
         <div className="hero-panel right-panel">
-          <h2>Masz własny typ?</h2>
-          <p>Od złota po kartę kolekcjonerską. Dodaj go do składu jako dziką kartę.</p>
+          <h2>{tr('Masz własny typ?')}</h2>
+          <p>{tr('Od złota po kartę kolekcjonerską. Dodaj go do składu jako dziką kartę.')}</p>
         </div>
         <div className="hero-caption">
           <p key={index}>
             {index === 0 ? (
               <>
-                Cztery spółki. Jeden rok. <span>Pobijesz S&amp;P 500?</span>
+                {tr('Cztery spółki. Jeden rok.')} <span>{tr('Pobijesz S&P 500?')}</span>
               </>
             ) : (
               lines[index]
@@ -247,17 +248,17 @@ export function Hero({
               const box = e.currentTarget.getBoundingClientRect()
               film({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
             }}
-            aria-label="Spekulujesz? Obejrzyj film"
+            aria-label={tr('Spekulujesz? Obejrzyj film')}
           >
             <span aria-hidden="true">
               {[6, 9, 13, 17, 12, 6, 3].map((h, i) => (
                 <i key={i} style={{ height: h, '--i': i } as CSSProperties} />
               ))}
             </span>
-            Spekulujesz?
+            {tr('Spekulujesz?')}
           </button>
           <button
-            aria-label={paused ? 'Wznów animację' : 'Wstrzymaj animację'}
+            aria-label={paused ? tr('Wznów animację') : tr('Wstrzymaj animację')}
             onClick={() => setPaused(!paused)}
           >
             {paused ? <Play size={14} /> : <Pause size={14} />}
@@ -271,7 +272,7 @@ export function Hero({
             else jump(ending === 1 ? WORDS.length + 1 : index + 1)
           }}
         >
-          {ending === 2 ? next.name : 'Przewiń'}{' '}
+          {ending === 2 ? next.name : tr('Przewiń')}{' '}
           <span>
             {/* Po kliknięciu strzałka wypada dołem i wraca górą. */}
             <ArrowDown size={18} key={pokes} className={pokes ? 'dropped' : undefined} />

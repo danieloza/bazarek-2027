@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Look } from './look'
 import { boardOf, type Shape } from './shapes'
+import { tr } from '../lang'
 
 type Gone = { shapes: Shape[] } & Pick<Look, 'studies' | 'strategy'>
 
@@ -25,12 +26,12 @@ export function Leftovers({
     return () => clearTimeout(timer)
   }, [gone])
   const shapes = board.view(),
-    names = [shapes.length && 'rysunki', (studies.length || strategy) && 'wskaźniki'].filter(Boolean)
+    names = [shapes.length && tr('rysunki'), (studies.length || strategy) && tr('wskaźniki')].filter(Boolean)
   if (!gone && !names.length) return
   return (
     <div className="desk-guide desk-left">
       <p role="status">
-        {gone ? 'Rysunki i wskaźniki usunięte.' : `Na wykresie zostały ${names.join(' i ')}.`}
+        {gone ? tr('Rysunki i wskaźniki usunięte.') : tr`Na wykresie zostały ${names.join(tr(' i '))}.`}
       </p>
       <button
         type="button"
@@ -46,7 +47,7 @@ export function Leftovers({
           }
         }}
       >
-        {gone ? 'Cofnij' : 'Usuń je'}
+        {gone ? tr('Cofnij') : tr('Usuń je')}
       </button>
     </div>
   )

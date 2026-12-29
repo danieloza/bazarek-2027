@@ -2,10 +2,11 @@ import { indices, type IndexName } from './indices'
 import { CASH, crews, isCash, type Entry } from './model'
 import { sample } from './stage'
 import { reserved } from './streamers'
+import { tr, words } from './lang'
 
 export { indices, type IndexName }
 
-export const months = [
+export const months = words([
   'Styczeń',
   'Luty',
   'Marzec',
@@ -18,7 +19,7 @@ export const months = [
   'Październik',
   'Listopad',
   'Grudzień',
-]
+])
 export const checkpoints = ['Start', ...months]
 const pl = [
   'CDR',
@@ -186,7 +187,7 @@ export function simulate(entry: Entry | null, month = 12) {
     players.push(
       stats(
         // Nazwa streamera jest zastrzeżona. Ktoś inny z takim nickiem dostaje dopisek.
-        !entry.streamer && reserved(entry.nick) ? entry.nick + ' (gracz)' : entry.nick,
+        !entry.streamer && reserved(entry.nick) ? tr`${entry.nick} (gracz)` : entry.nick,
         entry.team,
         entry.picks.slice().sort((a, b) => Number(b.country === 'PL') - Number(a.country === 'PL')),
         [entry.wild, entry.wildId],

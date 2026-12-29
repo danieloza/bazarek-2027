@@ -8,6 +8,7 @@ import { Sign, topicIcons } from './Icon'
 import { assetOf } from './market'
 import { announce, noticesOf, textOf, topics, type Notice } from './notices'
 import './watcher.css'
+import { tr } from '../lang'
 
 const iconOf = ({ topic, tone }: Notice) =>
   topic === 'risk' && tone === 'good' ? TrendingUp : topicIcons[topic]
@@ -52,7 +53,7 @@ function Note({
         </button>
       }
       action={
-        <button type="button" className="shut" aria-label="Zamknij powiadomienie" onClick={hide}>
+        <button type="button" className="shut" aria-label={tr('Zamknij powiadomienie')} onClick={hide}>
           <X />
         </button>
       }

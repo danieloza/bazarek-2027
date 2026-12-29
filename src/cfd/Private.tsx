@@ -18,6 +18,7 @@ import { insertAt, Smiles } from './Smiles'
 import { inkOf, LONG, why } from './speech'
 import type { Face, Letter } from './wire'
 import { Words } from './Words'
+import { tr } from '../lang'
 
 type Side = {
   // Czy okno czatu jest rozwinięte.
@@ -42,7 +43,7 @@ export function Private(props: Side) {
     }
   }, [open])
   return (
-    <section className="chat-side" aria-label="Prywatne wiadomości">
+    <section className="chat-side" aria-label={tr('Prywatne wiadomości')}>
       {pal ? <Talk key={pal.id ?? pal.nick} pal={pal} {...props} /> : <Inbox {...props} />}
     </section>
   )
@@ -63,16 +64,22 @@ function Inbox({ players, back }: Side) {
   return (
     <>
       <header>
-        <button type="button" aria-label="Wróć do czatu" title="Wróć do czatu" onClick={back} autoFocus>
+        <button
+          type="button"
+          aria-label={tr('Wróć do czatu')}
+          title={tr('Wróć do czatu')}
+          onClick={back}
+          autoFocus
+        >
           <ArrowLeft />
         </button>
-        <h2>Prywatne</h2>
-        <Menu name="Ustawienia wiadomości" icon={<Settings />} pop="chat-menu">
+        <h2>{tr('Prywatne')}</h2>
+        <Menu name={tr('Ustawienia wiadomości')} icon={<Settings />} pop="chat-menu">
           {(close) => (
             <>
               <Item
-                text="Wiadomości od innych"
-                note={closed ? 'Nie przyjmuję' : 'Przyjmuję'}
+                text={tr('Wiadomości od innych')}
+                note={closed ? tr('Nie przyjmuję') : tr('Przyjmuję')}
                 pressed={!closed}
                 run={() => void mail.wall(0, !closed)}
               />
@@ -80,7 +87,7 @@ function Inbox({ players, back }: Side) {
                 <Item
                   key={who.id}
                   icon={<UserRoundCheck />}
-                  text={'Odblokuj: ' + who.nick}
+                  text={tr`Odblokuj: ${who.nick}`}
                   run={() => {
                     void mail.wall(who.id, false)
                     close()
@@ -101,19 +108,19 @@ function Inbox({ players, back }: Side) {
       >
         <input
           value={name}
-          aria-label="Nick gracza"
-          placeholder="Do kogo piszesz? Wpisz nick"
+          aria-label={tr('Nick gracza')}
+          placeholder={tr('Do kogo piszesz? Wpisz nick')}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
         />
-        <button aria-label="Zacznij rozmowę" title="Zacznij rozmowę" disabled={!low}>
+        <button aria-label={tr('Zacznij rozmowę')} title={tr('Zacznij rozmowę')} disabled={!low}>
           <SendHorizontal />
         </button>
         {found.length > 0 && (
-          <ul aria-label="Pasujący gracze">
+          <ul aria-label={tr('Pasujący gracze')}>
             {found.map((who) => (
               <li key={who.id}>
                 <button type="button" onClick={() => mail.open(who)}>
@@ -125,14 +132,16 @@ function Inbox({ players, back }: Side) {
         )}
       </form>
       {closed && (
-        <p className="chat-empty">Nie przyjmujesz teraz wiadomości. Zmienisz to w ustawieniach obok.</p>
+        <p className="chat-empty">
+          {tr('Nie przyjmujesz teraz wiadomości. Zmienisz to w ustawieniach obok.')}
+        </p>
       )}
       {failed && !threads ? (
         <p className="chat-empty" role="alert">
-          Serwer nie odpowiada. Rozmowy pojawią się, gdy wróci.
+          {tr('Serwer nie odpowiada. Rozmowy pojawią się, gdy wróci.')}
         </p>
       ) : threads?.length ? (
-        <ul className="mail-list" aria-label="Rozmowy">
+        <ul className="mail-list" aria-label={tr('Rozmowy')}>
           {threads.map(({ who, last, unread }) => (
             <li key={who.id}>
               <button type="button" data-unread={unread > 0 || undefined} onClick={() => mail.open(who)}>
@@ -145,7 +154,7 @@ function Inbox({ players, back }: Side) {
                   {last.text}
                 </span>
                 {unread > 0 && (
-                  <i aria-label={'Nieprzeczytane: ' + unread} role="img">
+                  <i aria-label={tr`Nieprzeczytane: ${unread}`} role="img">
                     {unread}
                   </i>
                 )}
@@ -155,7 +164,9 @@ function Inbox({ players, back }: Side) {
         </ul>
       ) : (
         threads &&
-        !closed && <p className="chat-empty">Nie masz jeszcze żadnej rozmowy. Widzicie ją tylko Wy dwoje.</p>
+        !closed && (
+          <p className="chat-empty">{tr('Nie masz jeszcze żadnej rozmowy. Widzicie ją tylko Wy dwoje.')}</p>
+        )
       )}
     </>
   )
@@ -198,7 +209,11 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
   const wall = async () => {
     const done = await mail.wall(pal.id!, !blocked)
     setNote(
-      !done ? 'Serwer nie odpowiada.' : blocked ? 'Możecie znowu pisać.' : `${pal.nick} już tu nie napisze.`,
+      !done
+        ? tr('Serwer nie odpowiada.')
+        : blocked
+          ? tr('Możecie znowu pisać.')
+          : tr`${pal.nick} już tu nie napisze.`,
     )
   }
   let dayOf = ''
@@ -207,8 +222,8 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
       <header>
         <button
           type="button"
-          aria-label="Wszystkie rozmowy"
-          title="Wszystkie rozmowy"
+          aria-label={tr('Wszystkie rozmowy')}
+          title={tr('Wszystkie rozmowy')}
           onClick={() => mail.open()}
         >
           <ArrowLeft />
@@ -218,13 +233,13 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
           {pal.nick}
         </h2>
         {pal.id !== undefined && (
-          <Menu name="Opcje rozmowy" icon={<Settings />} pop="chat-menu">
+          <Menu name={tr('Opcje rozmowy')} icon={<Settings />} pop="chat-menu">
             {(close) => (
               <>
                 {show && (
                   <Item
                     icon={<UserRound />}
-                    text="Karta gracza"
+                    text={tr('Karta gracza')}
                     run={() => {
                       close()
                       show(pal.nick)
@@ -233,7 +248,7 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
                 )}
                 <Item
                   icon={blocked ? <UserRoundCheck /> : <UserRoundX />}
-                  text={blocked ? 'Odblokuj' : 'Zablokuj'}
+                  text={blocked ? tr('Odblokuj') : tr('Zablokuj')}
                   run={() => {
                     close()
                     void wall()
@@ -244,9 +259,9 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
           </Menu>
         )}
       </header>
-      <div className="mail-log" ref={list} role="log" aria-label={'Rozmowa: ' + pal.nick} tabIndex={0}>
+      <div className="mail-log" ref={list} role="log" aria-label={tr`Rozmowa: ${pal.nick}`} tabIndex={0}>
         {(letters?.length === 0 || pal.id === undefined) && (
-          <p className="chat-empty">Tu pojawi się Wasza rozmowa. Widzicie ją tylko Wy dwoje.</p>
+          <p className="chat-empty">{tr('Tu pojawi się Wasza rozmowa. Widzicie ją tylko Wy dwoje.')}</p>
         )}
         <ol>
           {letters?.map((one: Letter) => {
@@ -265,13 +280,13 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
                   {theirs && (
                     <button
                       type="button"
-                      aria-label="Zgłoś wiadomość"
-                      title="Zgłoś wiadomość organizatorowi"
+                      aria-label={tr('Zgłoś wiadomość')}
+                      title={tr('Zgłoś wiadomość organizatorowi')}
                       onClick={async () =>
                         setNote(
                           (await mail.complain(one.id))
-                            ? 'Zgłoszone. Organizator zobaczy tylko tę wiadomość.'
-                            : 'Serwer nie odpowiada.',
+                            ? tr('Zgłoszone. Organizator zobaczy tylko tę wiadomość.')
+                            : tr('Serwer nie odpowiada.'),
                         )
                       }
                     >
@@ -286,13 +301,13 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
       </div>
       <div className="chat-foot">
         {(refusal || (failed && !letters)) && (
-          <p role="alert">{refusal || 'Serwer nie odpowiada. Rozmowa pojawi się, gdy wróci.'}</p>
+          <p role="alert">{refusal || tr('Serwer nie odpowiada. Rozmowa pojawi się, gdy wróci.')}</p>
         )}
         <p role="status">{note}</p>
         {blocked ? (
           <div className="chat-bar">
             <button type="button" className="chat-login" onClick={() => void wall()}>
-              Odblokuj i pisz
+              {tr('Odblokuj i pisz')}
             </button>
           </div>
         ) : (
@@ -308,8 +323,8 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
                 ref={field}
                 rows={1}
                 value={text}
-                aria-label="Napisz prywatnie"
-                placeholder={'Napisz do: ' + pal.nick}
+                aria-label={tr('Napisz prywatnie')}
+                placeholder={tr`Napisz do: ${pal.nick}`}
                 enterKeyHint="send"
                 autoComplete="off"
                 maxLength={LONG * 2}
@@ -323,14 +338,18 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
               {left < 60 && <small data-over={left < 0 || undefined}>{left}</small>}
               <button
                 type="button"
-                aria-label="Emotki"
-                title="Emotki"
+                aria-label={tr('Emotki')}
+                title={tr('Emotki')}
                 aria-expanded={smiles}
                 onClick={() => setSmiles(!smiles)}
               >
                 <Smile />
               </button>
-              <button className="mail-send" aria-label="Wyślij prywatnie" disabled={!text.trim() || busy}>
+              <button
+                className="mail-send"
+                aria-label={tr('Wyślij prywatnie')}
+                disabled={!text.trim() || busy}
+              >
                 <SendHorizontal />
               </button>
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { ask } from '../konto'
 import { socialUrl } from './social'
+import { tr } from '../lang'
 
 export function ProfileLink({ id, platform }: { id?: number; platform: string }) {
   const [link, setLink] = useState<string>()
@@ -24,9 +25,10 @@ export function ProfileLink({ id, platform }: { id?: number; platform: string })
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      title={platform === 'YouTube' ? 'Kanał wskazany przez gracza' : undefined}
+      title={platform === 'YouTube' ? tr('Kanał wskazany przez gracza') : undefined}
     >
-      {platform === 'YouTube' ? 'Kanał gracza' : 'Profil'} na {platform} <ArrowUpRight size={15} />
+      {tr`${platform === 'YouTube' ? tr('Kanał gracza') : tr('Profil')} na ${platform}`}{' '}
+      <ArrowUpRight size={15} />
     </a>
   )
 }

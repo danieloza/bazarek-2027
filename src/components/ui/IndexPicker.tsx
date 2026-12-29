@@ -4,6 +4,7 @@ import { countriesFor, countryName, Flag } from '../../countries'
 import { benchmark, benchmarks, regions, type Benchmark, type IndexName } from '../../indices'
 import { fold } from '../../model'
 import './indices.css'
+import { tr } from '../../lang'
 
 export function findIndices(query: string) {
   const words = fold(query).split(/\s+/).filter(Boolean)
@@ -13,7 +14,7 @@ export function findIndices(query: string) {
       (word, i) =>
         places[i].has(b.country) ||
         fold(
-          [b.name, b.name.replace(/[^a-z0-9]/gi, ''), countryName(b.country), b.region].join(' '),
+          [b.name, b.name.replace(/[^a-z0-9]/gi, ''), countryName(b.country), tr(b.region)].join(' '),
         ).includes(word),
     ),
   )
@@ -58,12 +59,12 @@ export function IndexList({
         <input
           ref={input}
           role="combobox"
-          aria-label="Szukaj indeksu lub kraju"
+          aria-label={tr('Szukaj indeksu lub kraju')}
           aria-expanded="true"
           aria-controls={id}
           aria-autocomplete="list"
           aria-activedescendant={current >= 0 ? id + '-' + current : undefined}
-          placeholder="Indeks lub kraj"
+          placeholder={tr('Indeks lub kraj')}
           autoComplete="off"
           value={query}
           onChange={(e) => {
@@ -89,13 +90,13 @@ export function IndexList({
           }}
         />
       </label>
-      <div className="index-rows" role="listbox" aria-label="Indeksy" id={id} ref={list}>
+      <div className="index-rows" role="listbox" aria-label={tr('Indeksy')} id={id} ref={list}>
         {regions.map((region) => {
           const group = items.filter((b) => b.region === region)
           if (!group.length) return null
           return (
-            <div key={region} role="group" aria-label={region}>
-              <small>{region}</small>
+            <div key={region} role="group" aria-label={tr(region)}>
+              <small>{tr(region)}</small>
               {group.map((b) => {
                 const i = items.indexOf(b)
                 return (
@@ -122,7 +123,7 @@ export function IndexList({
             </div>
           )
         })}
-        {!items.length && <p role="status">Nie mamy takiego indeksu.</p>}
+        {!items.length && <p role="status">{tr('Nie mamy takiego indeksu.')}</p>}
       </div>
     </div>
   )
@@ -174,7 +175,7 @@ export function IndexPicker({
       </button>
       {open && (
         <div className="index-pop">
-          <p className="index-purpose">Indeks odniesienia</p>
+          <p className="index-purpose">{tr('Indeks odniesienia')}</p>
           <IndexList
             focused
             value={value}

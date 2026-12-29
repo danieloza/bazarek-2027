@@ -2,11 +2,12 @@ import { load, store } from '../model'
 import { amount } from './format'
 import type { Asset, Candle } from './market'
 import { clamp } from './math'
+import { point, tr, words } from '../lang'
 
 // Rysunki na wykresie. Każdy punkt to chwila i cena, więc rysunek zostaje na miejscu przy innej świecy,
 // innej skali i po powrocie na stronę.
 export type Dot = { t: number; p: number }
-export const drawings = {
+export const drawings = words({
   trend: { name: 'Linia trendu', dots: 2 },
   ray: { name: 'Promień', dots: 2 },
   level: { name: 'Linia pozioma', dots: 1 },
@@ -22,7 +23,7 @@ export const drawings = {
   box: { name: 'Prostokąt', dots: 2 },
   text: { name: 'Tekst', dots: 1 },
   emoji: { name: 'Emoji', dots: 1 },
-} as const
+} as const)
 export type Drawing = keyof typeof drawings
 // Linijka i lupa znikają po użyciu, więc nie trafiają na listę rysunków.
 export type Tool = Drawing | 'cross' | 'ruler' | 'zoom'
@@ -34,7 +35,16 @@ export type Shape = {
   text?: string
 }
 export const inksOf = ['#7cc7ff', '#ffd166', '#c9a7ff', '#7fe3c4', '#ff9f68', '#ffffff']
-export const words = ['Kupuję tu', 'Sprzedaję tu', 'Wsparcie', 'Opór', 'Cel', 'Uwaga', 'Wybicie', 'Luka']
+export const bubbles = words([
+  'Kupuję tu',
+  'Sprzedaję tu',
+  'Wsparcie',
+  'Opór',
+  'Cel',
+  'Uwaga',
+  'Wybicie',
+  'Luka',
+])
 export const faces = ['🚀', '🐂', '🐻', '🔥', '💎', '🎯', '⚠️', '😱', '🤑', '👀', '💀', '🍀']
 
 const keyOf = (asset: string) => 'cfd-rysunki.' + asset
@@ -208,8 +218,8 @@ export function hitShape(f: Frame, shapes: Shape[], chosen: string, p: Point, re
 const spell = (ms: number) => {
   const minutes = Math.round(Math.abs(ms) / 60_000)
   if (minutes < 60) return `${minutes} min`
-  if (minutes < 1440) return `${amount(minutes / 60, minutes % 60 ? 1 : 0)} godz.`
-  return `${amount(minutes / 1440, minutes % 1440 ? 1 : 0)} d.`
+  if (minutes < 1440) return tr`${amount(minutes / 60, minutes % 60 ? 1 : 0)} godz.`
+  return tr`${amount(minutes / 1440, minutes % 1440 ? 1 : 0)} d.`
 }
 
 export function drawShape(
@@ -299,9 +309,9 @@ export function drawShape(
       up = b.y < a.y,
       // Podpis znika razem ze swoją ceną, zamiast zatrzymać się na brzegu wykresu.
       seen = ({ y }: Point) => y > 0 && y < f.bottom && middle > 0 && a.x < f.right
-    if (seen(b)) plate(['Cel ' + move(goal)], middle, up ? b.y - 25 * u : b.y + 3 * u, '#7fe3a9')
-    if (seen(c)) plate(['Strata ' + move(stop)], middle, up ? c.y + 3 * u : c.y - 25 * u, '#ff9aa1')
-    if (seen(a)) plate([`Zysk do ryzyka ${amount(ratio, 1)}`], middle, a.y - 11 * u, '#ffffff')
+    if (seen(b)) plate([tr`Cel ${move(goal)}`], middle, up ? b.y - 25 * u : b.y + 3 * u, '#7fe3a9')
+    if (seen(c)) plate([tr`Strata ${move(stop)}`], middle, up ? c.y + 3 * u : c.y - 25 * u, '#ff9aa1')
+    if (seen(a)) plate([tr`Zysk do ryzyka ${amount(ratio, 1)}`], middle, a.y - 11 * u, '#ffffff')
   } else if (kind === 'fib') {
     if (!b) return
     const lines = edges(f, shape, dots).slice(1)
@@ -314,7 +324,7 @@ export function drawShape(
       }
       stroke(m, n, ink, 1.2)
       const price = shape.dots[1].p + (shape.dots[0].p - shape.dots[1].p) * k
-      note(`${String(k).replace('.', ',')} (${rate(price)})`, m.x + 4 * u, m.y - 7 * u, ink)
+      note(`${point(k)} (${rate(price)})`, m.x + 4 * u, m.y - 7 * u, ink)
     })
     stroke(a, b, '#ffffff66', 1, [4, 4])
   } else if (kind === 'xabcd' || kind === 'abcd') {
@@ -358,7 +368,7 @@ export function drawShape(
     plate(
       [
         `${sign}${rate(to.p - from.p)} (${sign}${amount((to.p / from.p - 1) * 100, 2)}%)`,
-        `Świece: ${bars}, czas: ${spell(to.t - from.t)}`,
+        tr`Świece: ${bars}, czas: ${spell(to.t - from.t)}`,
       ],
       middle.x,
       rise ? Math.min(a.y, b.y) - 44 * u : Math.max(a.y, b.y) + 6 * u,

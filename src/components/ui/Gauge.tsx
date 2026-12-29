@@ -6,6 +6,7 @@ import { indices, last, type Player } from '../../simulation'
 import { useSeason } from '../../stage'
 import { IndexList } from './IndexPicker'
 import { useCountUp, useReducedMotion } from './motion'
+import { tr } from '../../lang'
 
 // Kliknięcie odwraca kafelek. Z tyłu jest lista indeksów z udziałem graczy, którzy je pobijają.
 export function Gauge({ players }: { players: Player[] }) {
@@ -30,7 +31,7 @@ export function Gauge({ players }: { players: Player[] }) {
       close.current?.focus({ preventScroll: true })
   }, [open])
   return (
-    <section className={'tile gauge' + (open ? ' open' : '')} aria-label={'Powyżej ' + index}>
+    <section className={'tile gauge' + (open ? ' open' : '')} aria-label={tr`Powyżej ${index}`}>
       <div className="gauge-turn">
         <button
           type="button"
@@ -38,7 +39,7 @@ export function Gauge({ players }: { players: Player[] }) {
           className="gauge-side gauge-front"
           inert={open}
           aria-expanded={open}
-          aria-label={`${Math.round(100 * share(count))}% graczy powyżej ${index}. Zmień indeks`}
+          aria-label={tr`${Math.round(100 * share(count))}% graczy powyżej ${index}. Zmień indeks`}
           onClick={() => {
             use(true)
             turn(true)
@@ -46,7 +47,7 @@ export function Gauge({ players }: { players: Player[] }) {
         >
           <span className="gauge-name">
             <Flag code={benchmark(index).country} />
-            <span>Powyżej {index}</span>
+            <span>{tr`Powyżej ${index}`}</span>
           </span>
           <svg className="gauge-dial" viewBox="0 0 150 86" fill="none" aria-hidden="true">
             <path d="M13 78 A62 62 0 0 1 137 78" stroke="#33323d" strokeWidth="10" strokeLinecap="round" />
@@ -66,11 +67,11 @@ export function Gauge({ players }: { players: Player[] }) {
           </svg>
           <strong>{Math.round(t * 100)}%</strong>
           <span className="gauge-count">
-            {month ? `${count} z ${players.length} graczy` : 'Bez wyników'} ·{' '}
+            {month ? tr`${count} z ${players.length} graczy` : tr('Bez wyników')} ·{' '}
             {countryName(benchmark(index).country)}
           </span>
           <span className="gauge-more">
-            <RefreshCw size={15} /> {benchmarks.length} indeksów
+            <RefreshCw size={15} /> {tr`${benchmarks.length} indeksów`}
           </span>
         </button>
         <div
@@ -84,7 +85,7 @@ export function Gauge({ players }: { players: Player[] }) {
             type="button"
             ref={close}
             className="gauge-close"
-            aria-label="Wróć do wyniku"
+            aria-label={tr('Wróć do wyniku')}
             onClick={back}
           >
             <X size={17} />

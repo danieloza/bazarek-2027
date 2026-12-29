@@ -16,6 +16,7 @@ import {
   type Vec3,
 } from './math'
 import { INK, LAYOUT, LILAC, LIME, mesh, PAPER, PINK, type Art, type Color } from './mesh'
+import { tr } from '../lang'
 
 // Druga część animacji: sześć pojęć stoi na okręgu, a wokół środkowego rysuje się świetlna linia.
 // Jednostką jest piksel kadru 1440 × 728, środek kadru to zero. Rozmiary i promienie pochodzą z pliku wzorcowego.
@@ -81,7 +82,7 @@ function prints() {
     }
     word('CFD', 214)
     g.font = '400 47px Anton'
-    const around = 'KONTRAKT NA RÓŻNICĘ KURSU  ✦  '
+    const around = tr('KONTRAKT NA RÓŻNICĘ KURSU  ✦  ')
     for (let i = 0; i < around.length * 2; i++) {
       g.save()
       g.rotate((i / (around.length * 2)) * 2 * Math.PI)
@@ -98,8 +99,8 @@ function prints() {
     word('SHORT', 142)
   })
   cell('times', 1000, 0, 420, 420, () => word('×100', 214))
-  cell('deposit', 1000, 440, 480, 120, () => word('DEPOZYT', 94))
-  for (const n of [1, 2, 3]) cell('place' + n, 200 * (n - 1), 700, 180, 260, () => word('' + n, 200))
+  cell('deposit', 1000, 440, 480, 120, () => word(tr('DEPOZYT'), 94))
+  for (const n of [1, 2, 3]) cell(`place${n}`, 200 * (n - 1), 700, 180, 260, () => word('' + n, 200))
   cell('call', 1500, 0, 500, 990, () => {
     g.fillStyle = '#17131f'
     g.fillRect(-250, -495, 500, 990)
@@ -115,7 +116,7 @@ function prints() {
     word('CALL', 142, '#ffa1d6', 0, 40)
     g.fillStyle = '#d9d5ea'
     g.font = '600 42px "Manrope Variable"'
-    g.fillText('Dzwoni broker', 0, 168)
+    g.fillText(tr('Dzwoni broker'), 0, 168)
     for (const [x, color, turn] of [
       [-112, '#ffa1d6', 2.36],
       [112, '#d0ff63', 0],

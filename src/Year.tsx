@@ -8,6 +8,7 @@ import { yearOf } from './season'
 import { sample } from './stage'
 import { ShareBody } from './Share'
 import './year.css'
+import { tr } from './lang'
 
 const duration = 6500
 export default function Year({ entry, self, moments, close }: YearProps & { close: () => void }) {
@@ -46,30 +47,34 @@ export default function Year({ entry, self, moments, close }: YearProps & { clos
       entry.nick,
       percent(final.value),
       cash
-        ? 'Cztery puste pola przez cały rok. Wynik został na zerze.'
+        ? tr('Cztery puste pola przez cały rok. Wynik został na zerze.')
         : final.value < 0
-          ? 'Rok na minusie. Zobacz, jak zmieniał się wynik.'
+          ? tr('Rok na minusie. Zobacz, jak zmieniał się wynik.')
           : final.value > 0
-            ? 'Tyle zyskał Twój skład w 2027 roku.'
-            : 'Rok zamknięty na zero.',
+            ? tr('Tyle zyskał Twój skład w 2027 roku.')
+            : tr('Rok zamknięty na zero.'),
     ],
     [
-      cash ? 'Dwanaście miesięcy' : best.move < 0 ? 'Najmniejsza strata' : 'Najlepszy miesiąc',
+      cash ? tr('Dwanaście miesięcy') : best.move < 0 ? tr('Najmniejsza strata') : tr('Najlepszy miesiąc'),
       cash ? '0,00%' : months[best.month - 1],
-      cash ? 'Od stycznia do grudnia bez żadnej zmiany.' : percent(best.move) + ' w jednym miesiącu.',
+      cash ? tr('Od stycznia do grudnia bez żadnej zmiany.') : tr`${percent(best.move)} w jednym miesiącu.`,
     ],
     [
-      cash ? 'Wszystkie cztery miejsca' : stock.points < 0 ? 'Najmniejszy spadek' : 'Największy wkład',
-      cash ? 'Puste' : stock.label,
-      cash ? 'Żadna spółka nie wpłynęła na wynik.' : delta(stock.points) + ' w wyniku za cały rok.',
+      cash
+        ? tr('Wszystkie cztery miejsca')
+        : stock.points < 0
+          ? tr('Najmniejszy spadek')
+          : tr('Największy wkład'),
+      cash ? tr('Puste') : stock.label,
+      cash ? tr('Żadna spółka nie wpłynęła na wynik.') : tr`${delta(stock.points)} w wyniku za cały rok.`,
     ],
-    ['Najwyższe miejsce', '#' + peak.rank, months[peak.month - 1] + ' 2027 · Ranking graczy'],
+    [tr('Najwyższe miejsce'), '#' + peak.rank, tr`${months[peak.month - 1]} 2027 · Ranking graczy`],
   ]
   const card = cards[step]
   return (
     <dialog
       className="year"
-      aria-label="Twój rok"
+      aria-label={tr('Twój rok')}
       ref={box}
       onCancel={close}
       onKeyDown={(e) => {
@@ -83,7 +88,7 @@ export default function Year({ entry, self, moments, close }: YearProps & { clos
         <div
           className="year-progress"
           role="progressbar"
-          aria-label="Plansza"
+          aria-label={tr('Plansza')}
           aria-valuemin={1}
           aria-valuemax={5}
           aria-valuenow={step + 1}
@@ -99,14 +104,14 @@ export default function Year({ entry, self, moments, close }: YearProps & { clos
         </div>
         <header>
           <strong>
-            Bazarek <span>2027</span>
+            {tr('Bazarek')} <span>2027</span>
           </strong>
           {!reduce && !last && (
-            <button aria-label={paused ? 'Wznów' : 'Pauza'} onClick={() => pause(!paused)}>
+            <button aria-label={paused ? tr('Wznów') : tr('Pauza')} onClick={() => pause(!paused)}>
               {paused ? <Play /> : <Pause />}
             </button>
           )}
-          <button aria-label="Zamknij" onClick={close}>
+          <button aria-label={tr('Zamknij')} onClick={close}>
             <X />
           </button>
         </header>
@@ -129,14 +134,14 @@ export default function Year({ entry, self, moments, close }: YearProps & { clos
           </div>
         )}
         <div className="year-nav">
-          <button aria-label="Poprzednia plansza" disabled={!step} onClick={() => move(step - 1)}>
+          <button aria-label={tr('Poprzednia plansza')} disabled={!step} onClick={() => move(step - 1)}>
             <ArrowLeft />
           </button>
-          <span>{step === 0 || last ? (sample ? 'Symulacja' : 'Sezon 2027') : entry.team}</span>
+          <span>{step === 0 || last ? (sample ? tr('Symulacja') : tr('Sezon 2027')) : entry.team}</span>
           {last ? (
-            <button onClick={close}>Koniec</button>
+            <button onClick={close}>{tr('Koniec')}</button>
           ) : (
-            <button aria-label="Następna plansza" onClick={() => move(step + 1)}>
+            <button aria-label={tr('Następna plansza')} onClick={() => move(step + 1)}>
               <ArrowRight />
             </button>
           )}

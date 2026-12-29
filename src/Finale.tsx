@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Entry } from './model'
 import { Crews } from './Signup'
 import './finale.css'
+import { tr } from './lang'
 
 // Słupki w kropce: wykres, który idzie dalej, gdy Bazarek już stoi.
 const bars = [
@@ -37,13 +38,16 @@ export function Finale({
       <div className="wrap">
         <div className="signup-top">
           <div>
-            <h2>Stawiamy kropkę</h2>
-            <p>
-              Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród.{' '}
-              {entry
-                ? 'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.'
-                : 'Zostają skład i karta gracza dla zabawy, a gra CFD na prawdziwych kursach rozwija się dalej.'}
-            </p>
+            <h2>{tr('Stawiamy kropkę')}</h2>
+            <p>{tr`Sezon 2027 na tej stronie się nie odbędzie: nie ma terminów, wyników ani nagród. ${
+              entry
+                ? tr(
+                    'Twój skład i karta zostają w panelu, a gra CFD na prawdziwych kursach rozwija się dalej.',
+                  )
+                : tr(
+                    'Zostają skład i karta gracza dla zabawy, a gra CFD na prawdziwych kursach rozwija się dalej.',
+                  )
+            }`}</p>
             <button className="pill solid" onClick={play}>
               {label}
               <ArrowUpRight />
@@ -71,7 +75,7 @@ export function Finale({
           team={team}
           fixed={!!entry}
           join={join}
-          title={team ? 'Twoja ekipa: ' + team : 'Wybierz ekipę'}
+          title={team ? tr`Twoja ekipa: ${team}` : tr('Wybierz ekipę')}
         />
       </div>
     </section>

@@ -2,6 +2,7 @@
 // W głębi wycięcia spada ten sam kod co w tle sekcji. Bez bibliotek, czysty WebGL2.
 
 import { engrave, type IconName } from './wild-ace-icons'
+import { tr } from '../../lang'
 
 export type Face = { big: string; label: string; icon?: IconName }
 
@@ -327,11 +328,11 @@ function drawBack() {
   x.textAlign = 'center'
   x.textBaseline = 'middle'
   x.font = '400 52px Anton, Impact, sans-serif'
-  x.fillText('DZIKA KARTA', TEX_W / 2, 114)
+  x.fillText(tr('DZIKA KARTA'), TEX_W / 2, 114)
   x.save()
   x.translate(TEX_W / 2, TEX_H - 112)
   x.rotate(Math.PI)
-  x.fillText('DZIKA KARTA', 0, 2)
+  x.fillText(tr('DZIKA KARTA'), 0, 2)
   x.restore()
   x.strokeStyle = '#0f0'
   logo(x, TEX_W / 2 + 2, TEX_H / 2 + 4, 4.3)

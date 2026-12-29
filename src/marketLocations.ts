@@ -1,6 +1,8 @@
+import { words } from './lang'
+
 // Visual anchors denote listing markets in the catalogue, never the issuer's headquarters.
 type Place = [city: string, country: string, lat: number, lon: number]
-export const locations: Record<string, Place> = {
+export const locations: Record<string, Place> = words({
   PL: ['Warszawa', 'Polska', 52.23, 21.01],
   US: ['Nowy Jork', 'USA', 40.71, -74.01],
   Cboe: ['Chicago', 'USA', 41.88, -87.63],
@@ -35,7 +37,7 @@ export const locations: Record<string, Place> = {
   CZ: ['Praga', 'Czechy', 50.08, 14.44],
   FI: ['Helsinki', 'Finlandia', 60.17, 24.94],
   HU: ['Budapeszt', 'Węgry', 47.5, 19.04],
-  MX: ['Meksyk', 'Meksyk', 19.43, -99.13],
+  MX: ['Miasto Meksyk', 'Meksyk', 19.43, -99.13],
   TR: ['Stambuł', 'Turcja', 41.01, 28.98],
   ID: ['Dżakarta', 'Indonezja', -6.21, 106.85],
   TH: ['Bangkok', 'Tajlandia', 13.76, 100.5],
@@ -49,4 +51,4 @@ export const locations: Record<string, Place> = {
   LV: ['Ryga', 'Łotwa', 56.95, 24.11],
   LT: ['Wilno', 'Litwa', 54.69, 25.28],
   SZSE: ['Shenzhen', 'Chiny', 22.54, 114.06],
-}
+})

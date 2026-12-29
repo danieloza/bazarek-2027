@@ -19,6 +19,7 @@ import {
   type Template,
   type Trial,
 } from './studies'
+import { tr } from '../lang'
 
 export type Report = Trial & { bars: number; span: number }
 const same = (a: Chosen[], b: Chosen[]) => JSON.stringify(a) === JSON.stringify(b)
@@ -31,27 +32,27 @@ function Result({ trial }: { trial: Report }) {
     days = Math.round(hours / 24),
     span =
       hours < 48
-        ? times(Math.max(1, Math.round(hours)), 'godziny', 'godzin', 'godzin')
+        ? times(Math.max(1, Math.round(hours)), tr('godziny'), tr('godzin'), tr('godzin'))
         : days < 730
-          ? `${days} dni`
-          : `${Math.round(days / 365.25)} lat`
+          ? tr`${days} dni`
+          : tr`${Math.round(days / 365.25)} lat`
   return (
     <div className="desk-trial">
       {trial.deals ? (
         <>
+          <p>{tr`Na świecach z wykresu, czyli z ostatnich ${span}, ta strategia zrobiłaby ${times(trial.deals, tr('transakcję'), tr('transakcje'), tr('transakcji'))}, z zyskiem ${trial.wins}.`}</p>
           <p>
-            Na świecach z wykresu, czyli z ostatnich {span}, ta strategia zrobiłaby{' '}
-            {times(trial.deals, 'transakcję', 'transakcje', 'transakcji')}, z zyskiem {trial.wins}.
-          </p>
-          <p>
-            <b className={trial.result < 0 ? 'minus' : 'plus'}>{percent(trial.result)}</b> bez dźwigni i po
-            odjęciu spreadu. Kupno na początku i trzymanie dałoby <b>{percent(trial.hold)}</b>.
+            <b className={trial.result < 0 ? 'minus' : 'plus'}>{percent(trial.result)}</b>{' '}
+            {tr('bez dźwigni i po odjęciu spreadu. Kupno na początku i trzymanie dałoby')}{' '}
+            <b>{percent(trial.hold)}</b>.
           </p>
         </>
       ) : (
-        <p>Na świecach z wykresu ta strategia nie dała ani jednego sygnału. Wybierz inną świecę.</p>
+        <p>{tr('Na świecach z wykresu ta strategia nie dała ani jednego sygnału. Wybierz inną świecę.')}</p>
       )}
-      <small>Wynik z przeszłości nie mówi, co będzie dalej. Strzałki na wykresie pokazują sygnały.</small>
+      <small>
+        {tr('Wynik z przeszłości nie mówi, co będzie dalej. Strzałki na wykresie pokazują sygnały.')}
+      </small>
     </div>
   )
 }
@@ -99,12 +100,12 @@ export function StudyMenu({
   const count = chosen.length + (strategy ? 1 : 0)
   return (
     <Menu
-      name="Wskaźniki, strategie i szablony"
+      name={tr('Wskaźniki, strategie i szablony')}
       className="desk-study"
       icon={<ChartSpline />}
       text={
         <>
-          <span>Wskaźniki</span>
+          <span>{tr('Wskaźniki')}</span>
           {count > 0 && <i>{count}</i>}
         </>
       }
@@ -113,11 +114,11 @@ export function StudyMenu({
       {() => (
         <>
           <Tabs
-            label="Co pokazać na wykresie"
+            label={tr('Co pokazać na wykresie')}
             list={[
-              ['studies', 'Wskaźniki'],
-              ['strategies', 'Strategie'],
-              ['sets', 'Szablony'],
+              ['studies', tr('Wskaźniki')],
+              ['strategies', tr('Strategie')],
+              ['sets', tr('Szablony')],
             ]}
             value={tab}
             pick={setTab}
@@ -132,7 +133,7 @@ export function StudyMenu({
                         <b>{studyOf(c.kind).name}</b>
                         <button
                           type="button"
-                          aria-label={`Usuń wskaźnik ${label(c)}`}
+                          aria-label={tr`Usuń wskaźnik ${label(c)}`}
                           onClick={() => change({ studies: chosen.filter((_, j) => j !== i) })}
                         >
                           <X />
@@ -198,14 +199,14 @@ export function StudyMenu({
                   <input
                     value={name}
                     maxLength={24}
-                    placeholder={`Mój szablon ${sets.length + 1}`}
-                    aria-label="Nazwa szablonu"
+                    placeholder={tr`Mój szablon ${sets.length + 1}`}
+                    aria-label={tr('Nazwa szablonu')}
                     onChange={(e) => setName(e.target.value)}
                   />
-                  <button disabled={!chosen.length}>Zapisz obecne</button>
+                  <button disabled={!chosen.length}>{tr('Zapisz obecne')}</button>
                 </form>
                 {!chosen.length && (
-                  <p className="desk-note">Dodaj najpierw wskaźniki, a potem zapisz je razem.</p>
+                  <p className="desk-note">{tr('Dodaj najpierw wskaźniki, a potem zapisz je razem.')}</p>
                 )}
                 <ul>
                   {[...sets, ...templates].map((set, i) => (
@@ -218,7 +219,7 @@ export function StudyMenu({
                       {i < sets.length && (
                         <button
                           type="button"
-                          aria-label={`Usuń szablon ${set.name}`}
+                          aria-label={tr`Usuń szablon ${set.name}`}
                           onClick={() => change({ sets: sets.filter((other) => other !== set) })}
                         >
                           <Trash2 />

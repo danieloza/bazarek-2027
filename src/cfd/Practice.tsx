@@ -29,13 +29,17 @@ import { Ticket } from './Ticket'
 import { guideOf, Tools, type Hand } from './Tools'
 import './journal.css'
 import './practice.css'
+import { local, locale, tr, words } from '../lang'
 
 const DAY = 864e5
-const dates = new Intl.DateTimeFormat('pl-PL', {
-  ...{ day: 'numeric', month: 'long', year: 'numeric' },
-  timeZone: 'Europe/Warsaw',
-})
-const moment = (t: number, step: number) => dates.format(t) + (step < DAY ? `, ${clock(t)}` : '')
+const dates = local(
+  (locale) =>
+    new Intl.DateTimeFormat(locale, {
+      ...{ day: 'numeric', month: 'long', year: 'numeric' },
+      timeZone: 'Europe/Warsaw',
+    }),
+)
+const moment = (t: number, step: number) => dates().format(t) + (step < DAY ? `, ${clock(t)}` : '')
 const tempoOf = (step: number) => tempos.find(([ms]) => ms === step)![1]
 // Rozpoczęty trening czeka, gdy gracz wróci na chwilę do gry.
 let kept: Drill | undefined
@@ -81,36 +85,35 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
     span = tape && spanOf(tape),
     past = results()
   const story = offline
-    ? 'Kopia bez internetu nie zna historii kursów.'
+    ? tr('Kopia bez internetu nie zna historii kursów.')
     : found && !tape
-      ? `${asset.pair ? 'Giełda Kraken nie podała' : asset.market === 'xyz' ? 'Hyperliquid nie podało' : 'Yahoo Finance nie podało'} historii.`
+      ? tr`${asset.pair ? tr('Giełda Kraken nie podała') : asset.market === 'xyz' ? tr('Hyperliquid nie podało') : tr('Yahoo Finance nie podało')} historii.`
       : tape && !span
-        ? 'Ten instrument ma za krótką historię na takich świecach. Wybierz krótszą świecę.'
+        ? tr('Ten instrument ma za krótką historię na takich świecach. Wybierz krótszą świecę.')
         : tape && span
-          ? `Historia sięga od ${dates.format(tape[span.first].t)} do ${dates.format(tape[span.last].t)}.`
-          : 'Wczytuję prawdziwą historię kursu.'
+          ? tr`Historia sięga od ${dates().format(tape[span.first].t)} do ${dates().format(tape[span.last].t)}.`
+          : tr('Wczytuję prawdziwą historię kursu.')
   return (
     <div className="drill-set">
       {tape && span && <Ghost key={key} list={tape.slice(0, LEAD)} />}
       <div className="drill-lead">
-        <h2>Cofnij wykres i{'\u00a0'}zagraj jeszcze raz</h2>
+        <h2>{tr('Cofnij wykres i zagraj jeszcze raz')}</h2>
         <p>
-          Dostajesz osobne 10 000 $ i prawdziwy wykres zatrzymany w przeszłości. Następne świece odsłaniasz
-          sam, a spread, noce, stop loss i margin call działają jak w grze.
+          {tr(
+            'Dostajesz osobne 10 000 $ i prawdziwy wykres zatrzymany w przeszłości. Następne świece odsłaniasz sam, a spread, noce, stop loss i margin call działają jak w grze.',
+          )}
         </p>
-        <p>Trening trwa najwyżej {LENGTH} świec i nie zmienia Twojego rachunku w rundzie.</p>
+        <p>{tr`Trening trwa najwyżej ${LENGTH} świec i nie zmienia Twojego rachunku w rundzie.`}</p>
         {past.length > 0 && (
           <section aria-labelledby="drill-past">
-            <h3 id="drill-past">Ostatnie treningi</h3>
+            <h3 id="drill-past">{tr('Ostatnie treningi')}</h3>
             <ul>
               {past.slice(0, 5).map((r) => (
                 <li key={r.from + r.asset + r.to + r.result}>
                   <Icon asset={assetOf(r.asset)} />
                   <span>
                     <b>{assetOf(r.asset).name}</b>
-                    <small>
-                      {dates.format(r.from)}, świeca {tempoOf(r.step)}
-                    </small>
+                    <small>{tr`${dates().format(r.from)}, świeca ${tempoOf(r.step)}`}</small>
                   </span>
                   <b className={toned(r.result)}>{percent(r.result)}</b>
                 </li>
@@ -121,7 +124,7 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
       </div>
       <form
         className="desk-ticket"
-        aria-label="Nowy trening"
+        aria-label={tr('Nowy trening')}
         onSubmit={(e) => {
           e.preventDefault()
           if (!tape || !span) return
@@ -131,10 +134,10 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
         }}
       >
         <label className="desk-field">
-          <span>Instrument</span>
+          <span>{tr('Instrument')}</span>
           <select className="drill-box" value={id} onChange={(e) => change({ asset: e.target.value })}>
             {groups.map((group) => (
-              <optgroup key={group} label={group}>
+              <optgroup key={group} label={tr(group)}>
                 {assets
                   .filter((a) => a.group === group)
                   .map((a) => (
@@ -146,8 +149,8 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
             ))}
           </select>
         </label>
-        <div className="desk-field" role="group" aria-label="Jedna świeca">
-          <span>Jedna świeca</span>
+        <div className="desk-field" role="group" aria-label={tr('Jedna świeca')}>
+          <span>{tr('Jedna świeca')}</span>
           <div className="desk-pick">
             {tempos.map(([ms, name]) => (
               <button type="button" key={ms} aria-pressed={ms === step} onClick={() => change({ step: ms })}>
@@ -156,11 +159,11 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
             ))}
           </div>
         </div>
-        <div className="desk-field" role="group" aria-label="Początek">
-          <span>Początek</span>
+        <div className="desk-field" role="group" aria-label={tr('Początek')}>
+          <span>{tr('Początek')}</span>
           <div className="desk-pick">
             <button type="button" aria-pressed={!day} onClick={() => change({ day: '' })}>
-              Losowy moment
+              {tr('Losowy moment')}
             </button>
             <button
               type="button"
@@ -168,14 +171,14 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
               disabled={!span}
               onClick={() => change({ day: dayId(tape![span!.first].t) })}
             >
-              Wybrany dzień
+              {tr('Wybrany dzień')}
             </button>
           </div>
           {day && span && (
             <input
               type="date"
               className="drill-box"
-              aria-label="Dzień, od którego rusza trening"
+              aria-label={tr('Dzień, od którego rusza trening')}
               required
               value={day}
               min={dayId(tape![span.first].t)}
@@ -186,15 +189,15 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
         </div>
         <p className="desk-risk" role="status">
           {story}
-          {!day && span && ' Datę zobaczysz dopiero na końcu, żeby nikt nie grał z pamięci.'}
+          {!day && span && tr(' Datę zobaczysz dopiero na końcu, żeby nikt nie grał z pamięci.')}
         </p>
         {found && !tape && !offline ? (
           <button type="button" className="desk-open" onClick={() => setTries(tries + 1)}>
-            Spróbuj ponownie
+            {tr('Spróbuj ponownie')}
           </button>
         ) : (
           <button className="desk-open" disabled={!span}>
-            Zacznij trening
+            {tr('Zacznij trening')}
           </button>
         )}
       </form>
@@ -202,11 +205,11 @@ function Setup({ first, start }: { first: string; start: (drill: Drill, from: El
   )
 }
 
-const speeds: [string, string, string][] = [
+const speeds: [string, string, string][] = words([
   ['1000', '1×', 'Świeca co sekundę'],
   ['500', '2×', 'Dwie świece na sekundę'],
   ['200', '5×', 'Pięć świec na sekundę'],
-]
+])
 // Pasek pod wykresem, jak w odtwarzaczu filmu.
 function Reel({ drill, view }: { drill: Drill; view: DrillView }) {
   const [speed, setSpeed] = useState('500')
@@ -233,7 +236,7 @@ function Reel({ drill, view }: { drill: Drill; view: DrillView }) {
       <div
         className="drill-track"
         role="progressbar"
-        aria-label="Postęp treningu"
+        aria-label={tr('Postęp treningu')}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
@@ -243,21 +246,21 @@ function Reel({ drill, view }: { drill: Drill; view: DrillView }) {
       <button
         type="button"
         className="drill-next"
-        title="Strzałka w prawo robi to samo"
+        title={tr('Strzałka w prawo robi to samo')}
         disabled={over || running}
         onClick={drill.next}
       >
-        <SkipForward /> Następna świeca
+        <SkipForward /> {tr('Następna świeca')}
       </button>
       <button type="button" aria-pressed={running} disabled={over} onClick={() => setGoing(!running)}>
-        {running ? <Pause /> : <Play />} {running ? 'Zatrzymaj' : 'Odtwarzaj'}
+        {running ? <Pause /> : <Play />} {running ? tr('Zatrzymaj') : tr('Odtwarzaj')}
       </button>
-      <Tabs label="Tempo" list={speeds} value={speed} pick={setSpeed} />
+      <Tabs label={tr('Tempo')} list={speeds} value={speed} pick={setSpeed} />
       <p role="status" className={said?.tone}>
-        {said ? <span key={said.id}>{said.text}</span> : `${done} z ${total} świec`}
+        {said ? <span key={said.id}>{said.text}</span> : tr`${done} z ${total} świec`}
       </p>
       <button type="button" className="drill-stop" disabled={over} onClick={drill.finish}>
-        Zakończ
+        {tr('Zakończ')}
       </button>
     </div>
   )
@@ -285,38 +288,36 @@ function Ending({
       tabIndex={-1}
       ref={box}
     >
-      <p>{account.out ? 'Rachunek wyzerowany' : 'Koniec treningu'}</p>
+      <p>{account.out ? tr('Rachunek wyzerowany') : tr('Koniec treningu')}</p>
       <h2 id="drill-end">{percent(result)}</h2>
       <p>
-        Samo trzymanie dałoby <b>{percent(hold)}</b>.
+        {tr('Samo trzymanie dałoby')} <b>{percent(hold)}</b>.
       </p>
-      <p>
-        {asset.name} od {moment(began, step)} do {moment(now, step)}.
-      </p>
+      <p>{tr`${asset.name} od ${moment(began, step)} do ${moment(now, step)}.`}</p>
       {s.count > 0 && (
         <dl>
           <div>
-            <dt>Pozycje</dt>
+            <dt>{tr('Pozycje')}</dt>
             <dd>{s.count}</dd>
           </div>
           <div>
-            <dt>Na plusie</dt>
+            <dt>{tr('Na plusie')}</dt>
             <dd>{share(s.rate!, 0)}</dd>
           </div>
           <div>
-            <dt>Największy spadek</dt>
+            <dt>{tr('Największy spadek')}</dt>
             <dd>{share(s.drop, 1)}</dd>
           </div>
         </dl>
       )}
       <button type="button" className="desk-open" onClick={another}>
-        Zagraj w innym momencie
+        {tr('Zagraj w innym momencie')}
       </button>
       <button type="button" onClick={repeat}>
-        Powtórz ten sam
+        {tr('Powtórz ten sam')}
       </button>
       <button type="button" onClick={choose}>
-        Zmień instrument
+        {tr('Zmień instrument')}
       </button>
     </section>
   )
@@ -351,24 +352,24 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
         {top}
         <dl>
           <div className={toned(result)}>
-            <dt>Rachunek treningowy</dt>
+            <dt>{tr('Rachunek treningowy')}</dt>
             <dd>{dollars(value, 2)}</dd>
-            <dd>{percent(result)} od początku</dd>
+            <dd>{tr`${percent(result)} od początku`}</dd>
           </div>
           <div>
-            <dt>Wolne środki</dt>
+            <dt>{tr('Wolne środki')}</dt>
             <dd>{dollars(moneyOf(view).free)}</dd>
-            <dd>w pozycjach {dollars(account.open.reduce((sum, p) => sum + p.stake, 0))}</dd>
+            <dd>{tr`w pozycjach ${dollars(account.open.reduce((sum, p) => sum + p.stake, 0))}`}</dd>
           </div>
           <div>
-            <dt>Samo trzymanie</dt>
+            <dt>{tr('Samo trzymanie')}</dt>
             <dd>{percent(hold)}</dd>
-            <dd>kupno na początku</dd>
+            <dd>{tr('kupno na początku')}</dd>
           </div>
           <div>
-            <dt>Zostało</dt>
+            <dt>{tr('Zostało')}</dt>
             <dd>{over ? 0 : total - done}</dd>
-            <dd>świec po {tempoOf(step)}</dd>
+            <dd>{tr`świec po ${tempoOf(step)}`}</dd>
           </div>
         </dl>
       </header>
@@ -380,13 +381,13 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
               <div>
                 <h2 id="desk-asset">{asset.name}</h2>
                 <small>
-                  Prawdziwa historia z {sourceOf(asset)}
-                  {!over && ', data zasłonięta'}
+                  {tr`Prawdziwa historia z ${sourceOf(asset)}`}
+                  {!over && tr(', data zasłonięta')}
                 </small>
               </div>
               <p>
                 <strong>{quote(price!, asset)}</strong>
-                <small className={toned(day!)}>{percent(day!)} od początku</small>
+                <small className={toned(day!)}>{tr`${percent(day!)} od początku`}</small>
               </p>
               <div className="desk-bar">
                 <div className="desk-tools">
@@ -394,8 +395,8 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
                   <button
                     type="button"
                     className="desk-pencil"
-                    aria-label="Rysowanie"
-                    title="Rysowanie"
+                    aria-label={tr('Rysowanie')}
+                    title={tr('Rysowanie')}
                     aria-pressed={kit}
                     onClick={() => {
                       setKit(!kit)
@@ -407,8 +408,8 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
                   <button
                     type="button"
                     className="desk-fresh"
-                    aria-label="Zresetuj wykres"
-                    title="Zresetuj wykres: najnowsze świece, zwykłe powiększenie i skala"
+                    aria-label={tr('Zresetuj wykres')}
+                    title={tr('Zresetuj wykres: najnowsze świece, zwykłe powiększenie i skala')}
                     onClick={() => {
                       setHand({ tool: 'cross' })
                       setCleared(cleared + 1)
@@ -416,7 +417,7 @@ function Match({ drill, restart, top }: { drill: Drill; restart: (drill?: Drill)
                     }}
                   >
                     <RotateCcw key={cleared} data-turn={!!cleared || undefined} />{' '}
-                    <span>Zresetuj wykres</span>
+                    <span>{tr('Zresetuj wykres')}</span>
                   </button>
                 </div>
               </div>
@@ -487,9 +488,9 @@ export function Practice({ first, leave }: { first: string; leave: (from: Elemen
   const top = (
     <>
       <button type="button" className="drill-back" onClick={(e) => leave(e.currentTarget)}>
-        <ArrowLeft /> Wróć do gry
+        <ArrowLeft /> {tr('Wróć do gry')}
       </button>
-      <h1>Trening</h1>
+      <h1>{tr('Trening')}</h1>
     </>
   )
   return (

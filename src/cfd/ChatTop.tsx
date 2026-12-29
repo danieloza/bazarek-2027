@@ -7,6 +7,7 @@ import { ENTRY, lackOf, type Round } from './ledger'
 import type { Row } from './rivals'
 import { GUEST, type Post } from './wire'
 import { Words } from './Words'
+import { tr } from '../lang'
 
 type Slide = { key: string; head: ReactNode; text: string; nick: string; part?: number }
 // Co się dzieje w tej rundzie: kto prowadzi i gdzie stoi gracz. Bez konta widać tylko własny wynik, więc nie ma z kim
@@ -22,10 +23,10 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
       key: 'lider',
       head: (
         <>
-          {monthName(round.from)}: {place === 0 ? 'prowadzisz' : 'prowadzi'} <b>{first.nick}</b>
+          {monthName(round.from)}: {place === 0 ? tr('prowadzisz') : tr('prowadzi')} <b>{first.nick}</b>
         </>
       ),
-      text: percent(first.result) + (second ? `, za plecami ${second.nick} ${percent(second.result)}` : ''),
+      text: percent(first.result) + (second ? tr`, za plecami ${second.nick} ${percent(second.result)}` : ''),
       nick: first.nick,
     })
   if (place > 0)
@@ -33,10 +34,10 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
       key: 'ja',
       head: (
         <>
-          Twoje miejsce: <b>#{place + 1}</b>
+          {tr('Twoje miejsce:')} <b>#{place + 1}</b>
         </>
       ),
-      text: `${percent(me!.result)}, wyżej ${rows[place - 1].nick} ${percent(rows[place - 1].result)}`,
+      text: tr`${percent(me!.result)}, wyżej ${rows[place - 1].nick} ${percent(rows[place - 1].result)}`,
       nick: me!.nick,
     })
   const { entry } = me ?? {}
@@ -45,8 +46,8 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
       days = Math.min(entry.days, ENTRY.days)
     list.push({
       key: 'próg',
-      head: 'Twoja droga do rankingu',
-      text: `${closed}/${ENTRY.closed} pozycji, ${days}/${ENTRY.days} dni`,
+      head: tr('Twoja droga do rankingu'),
+      text: tr`${closed}/${ENTRY.closed} pozycji, ${days}/${ENTRY.days} dni`,
       nick: me!.nick,
       part: (closed + days) / (ENTRY.closed + ENTRY.days),
     })
@@ -70,9 +71,9 @@ export function ChatStrip({
   if (!slide) return null
   const turn = (way: number) => setAt((at + way + slides.length) % slides.length)
   return (
-    <section className="chat-strip" aria-label="Ranking w skrócie">
+    <section className="chat-strip" aria-label={tr('Ranking w skrócie')}>
       {slides.length > 1 && (
-        <button type="button" aria-label="Poprzednia wiadomość" onClick={() => turn(-1)}>
+        <button type="button" aria-label={tr('Poprzednia wiadomość')} onClick={() => turn(-1)}>
           <ChevronLeft />
         </button>
       )}
@@ -80,7 +81,7 @@ export function ChatStrip({
         type="button"
         key={slide.key}
         className="chat-slide"
-        title="Karta gracza"
+        title={tr('Karta gracza')}
         onClick={() => show(slide.nick)}
       >
         <span>{slide.head}</span>
@@ -88,7 +89,7 @@ export function ChatStrip({
         {slide.part !== undefined && <i style={{ '--part': slide.part } as CSSProperties} />}
       </button>
       {slides.length > 1 && (
-        <button type="button" aria-label="Następna wiadomość" onClick={() => turn(1)}>
+        <button type="button" aria-label={tr('Następna wiadomość')} onClick={() => turn(1)}>
           <ChevronRight />
         </button>
       )}
@@ -100,30 +101,32 @@ export function ChatStrip({
 export function ChatPin({ pin, unpin }: { pin?: Post; unpin?: () => void }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="chat-pin" aria-label="Przypięte" data-open={open || undefined}>
+    <section className="chat-pin" aria-label={tr('Przypięte')} data-open={open || undefined}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         <small>
           <Pin />
           {pin ? (
             <>
-              Przypięty wpis: <From platform={pin.platform} /> {pin.nick}
+              {tr('Przypięty wpis:')} <From platform={pin.platform} /> {pin.nick}
             </>
           ) : (
-            'Zasady czatu'
+            tr('Zasady czatu')
           )}
         </small>
         <span>
           {pin ? (
             <Words text={pin.text} />
           ) : (
-            'Bez linków, wyzwisk i wulgaryzmów. Kliknij nick, żeby odpowiedzieć, napisać prywatnie albo zgłosić wpis.'
+            tr(
+              'Bez linków, wyzwisk i wulgaryzmów. Kliknij nick, żeby odpowiedzieć, napisać prywatnie albo zgłosić wpis.',
+            )
           )}
         </span>
         <ChevronDown />
       </button>
       {open && pin && unpin && (
         <button type="button" onClick={unpin}>
-          Odepnij
+          {tr('Odepnij')}
         </button>
       )}
     </section>

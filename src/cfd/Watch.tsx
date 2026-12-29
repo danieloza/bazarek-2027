@@ -20,6 +20,7 @@ import { assets as every, entryPrice, groups, offered, played, type Asset, type 
 import { clamp } from './math'
 import { Menu } from './Pop'
 import { useStrip } from './strip'
+import { later, local, tr, words } from '../lang'
 
 const plain = (text: string) =>
   text
@@ -34,12 +35,12 @@ const also: Record<string, string> = {
   OIL: 'oil wti cme',
   HLXYZ100: 'nasdaq100 nas100 ustec xyz100 tech usa',
   HLSP500: 'sp500 spx usa',
-  HLJP225: 'japonia nikkei',
+  HLJP225: later('japonia nikkei'),
   HLKR200: 'korea kospi',
   HLGOLD: 'gold xau',
   HLSILVER: 'silver xag',
   HLCL: 'oil wti',
-  HLBRENTOIL: 'ropa oil brent',
+  HLBRENTOIL: later('ropa oil brent'),
   HLCOPPER: 'copper',
   HLNATGAS: 'natural gas',
   HLPLATINUM: 'platinum',
@@ -47,12 +48,12 @@ const also: Record<string, string> = {
   NDX: 'nasdaq100 tech',
   DJI: 'djia dow jones',
   GOOGL: 'google',
-  SPX: 'sp500 usa ameryka',
-  W20: 'gpw polska wig',
-  DAX: 'niemcy',
-  CDR: 'cdprojekt wiedzmin cyberpunk',
+  SPX: later('sp500 usa ameryka'),
+  W20: later('gpw polska wig'),
+  DAX: later('niemcy'),
+  CDR: later('cdprojekt wiedzmin cyberpunk'),
   PKN: 'pkn',
-  KGH: 'miedz',
+  KGH: later('miedz'),
   XRP: 'ripple',
   BNB: 'binance',
   XLM: 'lumen',
@@ -75,26 +76,33 @@ const also: Record<string, string> = {
   CRO: 'cryptocom',
 }
 // Nazwy walut, po których szuka się par.
-const names: Record<string, string> = {
+const names: Record<string, string> = words({
   ...{ EUR: 'euro', USD: 'dolar amerykanski', PLN: 'zloty', CHF: 'frank szwajcarski', GBP: 'funt brytyjski' },
   ...{ JPY: 'jen japonski', AUD: 'dolar australijski', CAD: 'dolar kanadyjski', NZD: 'dolar nowozelandzki' },
   ...{ HUF: 'forint wegierski', SEK: 'korona szwedzka', NOK: 'korona norweska' },
   ...{ MXN: 'peso meksykanskie', ZAR: 'rand poludniowoafrykanski' },
-}
-const about = new Map(
-  every.map(({ id, name, group, market }) => {
-    const words = group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [also[id]]
-    return [id, plain([name, id, group, market === 'gpw' ? 'polska gpw' : market, ...words].join(' '))]
-  }),
+})
+const about = local(
+  () =>
+    new Map(
+      every.map(({ id, name, group, market }) => {
+        const more =
+          group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [tr(also[id] ?? '')]
+        return [
+          id,
+          plain([name, id, tr(group), market === 'gpw' ? tr('polska gpw') : market, ...more].join(' ')),
+        ]
+      }),
+    ),
 )
 // Całe słowo jest lepszym trafieniem niż jego początek, a początek lepszym niż środek.
 const fit = (id: string, word: string) => {
-  const own = about.get(id)!.split(' ')
+  const own = about().get(id)!.split(' ')
   return own.includes(word) ? 2 : own.some((one) => one.startsWith(word)) ? 1 : 0
 }
 // Skrót na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
 const membersOf = (group: Group) => offered.filter((asset) => asset.group === group)
-const long: Partial<Record<Group, string>> = { Krypto: 'krypto', Waluty: 'waluty' }
+const long: Partial<Record<Group, string>> = words({ Krypto: 'krypto', Waluty: 'waluty' })
 const few = [
   ...membersOf('Akcje').slice(0, 6),
   ...membersOf('Indeksy').slice(0, 3),
@@ -107,20 +115,20 @@ const spare = membersOf('Waluty')
   .slice(2, 6)
   .map(({ id }) => id)
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
-const pace: Record<Group, string> = {
+const pace: Record<Group, string> = words({
   Krypto: 'na żywo',
   Akcje: 'USA na żywo, GPW po 15 min',
   Indeksy: 'USA na żywo · UE 15 min',
   Surowce: 'na żywo',
   Waluty: 'na żywo',
-}
-const places: Partial<Record<Market, string>> = {
+})
+const places: Partial<Record<Market, string>> = words({
   gpw: 'GPW',
   usa: 'USA',
   xetra: 'Frankfurt',
   xyz: '24/7',
-}
-const reopens = ({ market }: Asset, { now }: View) => 'zamknięte do ' + soon(nextOpen(market!, now), now)
+})
+const reopens = ({ market }: Asset, { now }: View) => tr`zamknięte do ${soon(nextOpen(market!, now), now)}`
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
 function stateOf(group: Group, view: View) {
   const own = membersOf(group),
@@ -129,25 +137,22 @@ function stateOf(group: Group, view: View) {
   if (group === 'Indeksy' && up.length)
     return {
       open: true,
-      text:
-        'otwarte: ' +
-        [...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', '),
+      text: tr`otwarte: ${[...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', ')}`,
     }
   if (up.length)
     return {
       open: true,
-      text: 'otwarte: ' + [...new Set(up.map(({ market }) => places[market!]))].join(' i '),
+      text: tr`otwarte: ${[...new Set(up.map(({ market }) => places[market!]))].join(tr(' i '))}`,
     }
   const first = own.reduce((a, b) => (nextOpen(b.market!, view.now) < nextOpen(a.market!, view.now) ? b : a))
   return { open: false, text: reopens(first, view) }
 }
-const hints: Partial<Record<Sort, string>> = {
+const hints: Partial<Record<Sort, string>> = words({
   stars: 'Gwiazdka przy instrumencie dodaje go tutaj.',
   hot: 'Największe ruchy na początku.',
   mood: 'Ilu graczy stawia na wzrost, a ilu na spadek.',
   popular: 'Na czym gracze zawarli najwięcej transakcji przez ostatnią dobę.',
-}
-if (sample) for (const sort of ['mood', 'popular'] as const) hints[sort] += ' Rywale są wymyśleni.'
+})
 // „Personalizuj Market Watch”: które wartości widać na liście i w jakiej kolejności.
 function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) => void; close: () => void }) {
   const [draft, setDraft] = useState(watch)
@@ -166,13 +171,13 @@ function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) =
     })
   return (
     <>
-      <h3>Personalizuj Market Watch</h3>
+      <h3>{tr('Personalizuj Market Watch')}</h3>
       <div className="desk-both-ways">
         <button type="button" className="desk-link" onClick={() => setDraft({ ...draft, shown: [...order] })}>
-          Zaznacz wszystko
+          {tr('Zaznacz wszystko')}
         </button>
         <button type="button" className="desk-link" onClick={() => setDraft(usualWatch)}>
-          <RotateCcw /> Przywróć domyślne
+          <RotateCcw /> {tr('Przywróć domyślne')}
         </button>
       </div>
       <ul ref={list}>
@@ -188,13 +193,13 @@ function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) =
               {name === 'change' && ` (${periods.find(([n]) => n === days)![1]})`}
             </button>
             {name === 'change' && (
-              <div className="desk-tabs" role="group" aria-label="Okres zmiany">
+              <div className="desk-tabs" role="group" aria-label={tr('Okres zmiany')}>
                 {periods.map(([n, short, long]) => (
                   <button
                     type="button"
                     key={n}
                     aria-pressed={n === days}
-                    title={'Zmiana ' + long}
+                    title={tr`Zmiana ${long}`}
                     onClick={() => setDraft({ ...draft, days: n })}
                   >
                     {short}
@@ -205,8 +210,8 @@ function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) =
             <button
               type="button"
               className="desk-handle"
-              aria-label={`Przesuń: ${columns[name]}, miejsce ${i + 1} z ${order.length}`}
-              title="Przeciągnij albo użyj strzałek"
+              aria-label={tr`Przesuń: ${columns[name]}, miejsce ${i + 1} z ${order.length}`}
+              title={tr('Przeciągnij albo użyj strzałek')}
               onKeyDown={(e) => {
                 const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]
                 if (!by) return
@@ -234,7 +239,7 @@ function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) =
       </ul>
       <div className="desk-ends">
         <button type="button" onClick={close}>
-          Anuluj
+          {tr('Anuluj')}
         </button>
         <button
           type="button"
@@ -244,7 +249,7 @@ function Personal({ watch, save, close }: { watch: Setup; save: (watch: Setup) =
             close()
           }}
         >
-          Potwierdź
+          {tr('Potwierdź')}
         </button>
       </div>
     </>
@@ -303,7 +308,7 @@ export function Watch({
   const held = new Set([...view.account.open, ...view.account.orders].map((own) => own.asset)),
     assets = every.filter(({ id, old }) => !old || held.has(id))
   let list = text.trim()
-    ? assets.filter(({ id }) => words.every((word) => about.get(id)!.includes(word)))
+    ? assets.filter(({ id }) => words.every((word) => about().get(id)!.includes(word)))
     : groups.includes(sort as Group)
       ? assets.filter(
           (asset) => asset.group === sort && (!venue || !venues.includes(venue) || venue === asset.market),
@@ -363,17 +368,17 @@ export function Watch({
           type="button"
           className="desk-asset"
           aria-current={asset.id === id}
-          title={`${asset.name}: ${price ? quote(price, asset) : 'brak kursu'}${open ? '' : ', ' + reopens(asset, view)}`}
+          title={`${asset.name}: ${price ? quote(price, asset) : tr('brak kursu')}${open ? '' : ', ' + reopens(asset, view)}`}
           onClick={() => pick(asset.id)}
         >
           <Icon asset={asset} />
           {/* Długa nazwa nie zmieściłaby się obok kursu z wieloma cyframi. Pełna stoi nad wykresem. */}
           <b>
             {asset.pair && asset.name.length + asset.digits > 17 ? asset.id : asset.name}
-            {asset.market === 'goods' && <sup> 10 min</sup>}
-            {open && price && feed !== 'on' && <sup> · stary kurs</sup>}
+            {asset.market === 'goods' && <sup> {tr('10 min')}</sup>}
+            {open && price && feed !== 'on' && <sup> {tr('· stary kurs')}</sup>}
           </b>
-          {!open && <MoonStar aria-label="Rynek zamknięty" />}
+          {!open && <MoonStar aria-label={tr('Rynek zamknięty')} />}
           {shown.slice(0, 2).map((name) => (
             <span key={name} className="cell">
               {value(asset, name)}
@@ -391,18 +396,18 @@ export function Watch({
           {sort === 'mood' && !text && (
             <small className="mood" style={{ '--long': up ?? 0.5 } as CSSProperties}>
               {up === undefined
-                ? 'Nikt nie ma tu pozycji'
-                : `${Math.round(up * 100)}% na wzrost, ${100 - Math.round(up * 100)}% na spadek`}
+                ? tr('Nikt nie ma tu pozycji')
+                : tr`${Math.round(up * 100)}% na wzrost, ${100 - Math.round(up * 100)}% na spadek`}
             </small>
           )}
-          {sort === 'popular' && !text && <small>{`Transakcje przez dobę: ${amount(pulse.trades)}`}</small>}
+          {sort === 'popular' && !text && <small>{tr`Transakcje przez dobę: ${amount(pulse.trades)}`}</small>}
         </button>
         <button
           type="button"
           className="desk-star"
           aria-pressed={star}
-          aria-label={`Ulubione: ${asset.name}`}
-          title={star ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+          aria-label={tr`Ulubione: ${asset.name}`}
+          title={star ? tr('Usuń z ulubionych') : tr('Dodaj do ulubionych')}
           onClick={() =>
             change({ stars: star ? stars.filter((other) => other !== asset.id) : [...stars, asset.id] })
           }
@@ -415,23 +420,23 @@ export function Watch({
   // Opis pod filtrem jednej grupy.
   const story = (group: Group) => {
     const { text } = stateOf(group, view),
-      from = `Prawdziwe kursy z ${group === 'Krypto' ? 'giełdy Kraken' : group === 'Surowce' ? 'Hyperliquid' : group === 'Indeksy' ? 'Yahoo Finance i Hyperliquid' : 'Yahoo Finance'}, ${pace[group]}.`
+      from = tr`Prawdziwe kursy z ${group === 'Krypto' ? tr('giełdy Kraken') : group === 'Surowce' ? tr('Hyperliquid') : group === 'Indeksy' ? tr('Yahoo Finance i Hyperliquid') : tr('Yahoo Finance')}, ${pace[group]}.`
     return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [
     ...(Object.entries(sorts) as [Sort, string][]),
-    ...groups.map((group): [Sort, string] => [group, group]),
+    ...groups.map((group): [Sort, string] => [group, tr(group)]),
   ]
   return (
-    <nav className="desk-assets" aria-label="Instrumenty">
+    <nav className="desk-assets" aria-label={tr('Instrumenty')}>
       <div className="desk-find">
         <label>
           <Search />
           <input
             type="search"
             value={text}
-            placeholder="Szukaj instrumentu"
-            aria-label="Szukaj instrumentu"
+            placeholder={tr('Szukaj instrumentu')}
+            aria-label={tr('Szukaj instrumentu')}
             autoComplete="off"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -443,16 +448,16 @@ export function Watch({
             }}
           />
           {text && (
-            <button type="button" aria-label="Wyczyść szukanie" onClick={() => setText('')}>
+            <button type="button" aria-label={tr('Wyczyść szukanie')} onClick={() => setText('')}>
               <X />
             </button>
           )}
         </label>
-        <Menu name="Personalizuj Market Watch" icon={<Settings />} pop="personal">
+        <Menu name={tr('Personalizuj Market Watch')} icon={<Settings />} pop="personal">
           {(close) => <Personal {...{ watch, close }} save={(watch) => change({ watch })} />}
         </Menu>
       </div>
-      <div className="desk-tabs desk-sorts" role="group" aria-label="Sortowanie i filtry" ref={strip}>
+      <div className="desk-tabs desk-sorts" role="group" aria-label={tr('Sortowanie i filtry')} ref={strip}>
         {chips.map(([key, name]) => (
           <button type="button" key={key} aria-pressed={sort === key} onClick={() => change({ sort: key })}>
             {name}
@@ -465,7 +470,7 @@ export function Watch({
           groups.map((group) => {
             const { open, text } = stateOf(group, view)
             return (
-              <section key={group} aria-label={group}>
+              <section key={group} aria-label={tr(group)}>
                 <h2>
                   {long[group] ? (
                     group
@@ -473,12 +478,10 @@ export function Watch({
                     <button
                       className="market-expand"
                       type="button"
-                      aria-label={
-                        'Pokaż wszystkie ' + group.toLowerCase() + ' (' + membersOf(group).length + ')'
-                      }
+                      aria-label={tr`Pokaż wszystkie ${tr(group).toLowerCase()} (${membersOf(group).length})`}
                       onClick={() => change({ sort: group })}
                     >
-                      {group} <span>{membersOf(group).length}</span>
+                      {tr(group)} <span>{membersOf(group).length}</span>
                     </button>
                   )}
                   <small className={open ? 'open' : undefined}>
@@ -490,9 +493,10 @@ export function Watch({
                   {list.filter((asset) => asset.group === group).map(row)}
                   {long[group] && (
                     <li className="desk-more">
-                      <button type="button" onClick={() => change({ sort: group })}>
-                        Pokaż wszystkie {long[group]} ({membersOf(group).length})
-                      </button>
+                      <button
+                        type="button"
+                        onClick={() => change({ sort: group })}
+                      >{tr`Pokaż wszystkie ${long[group]} (${membersOf(group).length})`}</button>
                     </li>
                   )}
                 </ul>
@@ -500,16 +504,17 @@ export function Watch({
             )
           })
         ) : (
-          <section aria-label="Wybrane instrumenty">
+          <section aria-label={tr('Wybrane instrumenty')}>
             {(!text || !list.length) && (
               <p className="desk-hint">
                 {!list.length && text
-                  ? `Nie ma instrumentu „${text.trim()}”.`
-                  : (hints[sort] ?? story(sort as Group))}
+                  ? tr`Nie ma instrumentu „${text.trim()}”.`
+                  : (hints[sort] ?? story(sort as Group)) +
+                    (sample && (sort === 'mood' || sort === 'popular') ? tr(' Rywale są wymyśleni.') : '')}
               </p>
             )}
             {!text && venues.length > 1 && (
-              <div className="venue-filters" role="group" aria-label="Rynek">
+              <div className="venue-filters" role="group" aria-label={tr('Rynek')}>
                 {[undefined, ...venues].map((m) => (
                   <button
                     type="button"
@@ -517,7 +522,7 @@ export function Watch({
                     aria-pressed={venue === m}
                     onClick={() => setVenue(m)}
                   >
-                    {m ? places[m] : 'Wszystkie'}
+                    {m ? places[m] : tr('Wszystkie')}
                   </button>
                 ))}
               </div>

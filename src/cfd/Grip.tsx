@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { fitLow, usual } from './look'
+import { tr } from '../lang'
 
 // Uchwyt między wykresem a dolnymi panelami. Przeciąganie i strzałki zmieniają wysokość wykresu.
 export function Grip({ low, change }: { low: number; change: (low: number) => void }) {
@@ -9,7 +10,7 @@ export function Grip({ low, change }: { low: number; change: (low: number) => vo
       className="desk-grip"
       role="separator"
       aria-orientation="horizontal"
-      aria-label="Wysokość wykresu"
+      aria-label={tr('Wysokość wykresu')}
       aria-valuemin={fitLow(0)}
       aria-valuemax={fitLow(Infinity)}
       aria-valuenow={Math.round(low)}

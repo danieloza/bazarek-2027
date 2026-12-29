@@ -5,14 +5,15 @@ import { clock } from './format'
 import { deed, inkOf } from './speech'
 import type { ChatAct, Post } from './wire'
 import { Words } from './Words'
+import { tr, words } from '../lang'
 
 type Tool = 'reply' | 'hide' | 'mute' | 'ban'
-const tools = {
+const tools = words({
   reply: ['Odpowiedz', <Reply key="r" />],
   hide: ['Usuń wpis', <Trash2 key="h" />],
   mute: ['Wycisz na 10 minut', <Clock key="m" />],
   ban: ['Zbanuj', <Ban key="b" />],
-} as const
+} as const)
 
 // Jeden wpis: godzina, znaczki, nick i treść. Narzędzia pokazują się po najechaniu, tak jak na Kicku.
 export function ChatLine({
@@ -36,12 +37,12 @@ export function ChatLine({
 }) {
   const deedText = /^\/me\s+(.+)$/is.exec(post.text)?.[1]
   const ink = inkOf(post.who),
-    badge = post.boss ? 'Właściciel czatu' : post.mod ? 'Moderator' : ''
+    badge = post.boss ? tr('Właściciel czatu') : post.mod ? tr('Moderator') : ''
   return (
     <div className="chat-line" data-me={!!deedText || undefined}>
       {post.re && (
         <button type="button" className="chat-quote" onClick={() => jump(post.re!.id)}>
-          <Reply /> Odpowiedź do <b>@{post.re.nick}</b>: {post.re.text}
+          <Reply /> {tr('Odpowiedź do')} <b>@{post.re.nick}</b>: {post.re.text}
         </button>
       )}
       {hours && <time dateTime={new Date(post.t).toISOString()}>{clock(post.t)}</time>}
@@ -66,7 +67,7 @@ export function ChatLine({
           <i
             className="chat-medal"
             data-place={medal}
-            title={`${medal}. miejsce w rankingu`}
+            title={tr`${medal}. miejsce w rankingu`}
             aria-hidden="true"
           >
             {medal}
@@ -119,10 +120,10 @@ export function ChatDeed({
         </>
       )}
       {deed(act)}
-      <small> ({act.by ?? 'organizator'})</small>
+      <small> ({act.by ?? tr('organizator')})</small>
       {undo && (
         <button type="button" className="chat-undo" onClick={undo}>
-          Cofnij
+          {tr('Cofnij')}
         </button>
       )}
     </p>

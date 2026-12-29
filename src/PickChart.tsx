@@ -8,6 +8,7 @@ import { listingPath } from './simulation'
 import { quoteFor } from './tradingview'
 import './components/ui/portfolio.css'
 import './pickchart.css'
+import { tr } from './lang'
 
 // Wykres spółki w trakcie wybierania. Zasłania globus i listę, a pod spodem czeka to samo miejsce na liście.
 export function PickChart({
@@ -28,7 +29,7 @@ export function PickChart({
     <div
       className="pick-chart"
       role="group"
-      aria-label={'Wykres ' + stock.name}
+      aria-label={tr`Wykres ${stock.name}`}
       onKeyDown={(e) => {
         // Escape wraca do listy, a nie zamyka całego kreatora.
         if (e.key !== 'Escape') return
@@ -41,7 +42,7 @@ export function PickChart({
           type="button"
           className="pick-chart-back"
           ref={back}
-          aria-label="Wróć do listy"
+          aria-label={tr('Wróć do listy')}
           onClick={close}
         >
           <ArrowLeft size={19} />
@@ -55,11 +56,11 @@ export function PickChart({
         </div>
         {state === 'free' ? (
           <button type="button" className="pill lime" onClick={choose}>
-            Wybierz
+            {tr('Wybierz')}
           </button>
         ) : (
           <p>
-            <Check size={17} /> {state === 'chosen' ? 'Wybrana' : 'Już w składzie'}
+            <Check size={17} /> {state === 'chosen' ? tr('Wybrana') : tr('Już w składzie')}
           </p>
         )}
       </div>
@@ -68,7 +69,7 @@ export function PickChart({
         series={listingPath(stock)}
         name={quote.code}
         market={stock.market}
-        note="Prawdziwe notowania, mogą być opóźnione."
+        note={tr('Prawdziwe notowania, mogą być opóźnione.')}
       />
     </div>
   )

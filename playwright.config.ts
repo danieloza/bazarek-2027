@@ -28,6 +28,8 @@ export default defineConfig({
       ],
   use: {
     baseURL,
+    // Bez tego Chromium mówi po angielsku i strona też. Testy angielskiej wersji ustawiają język same.
+    locale: 'pl-PL',
     reducedMotion: 'reduce',
     actionTimeout: 12000,
   },

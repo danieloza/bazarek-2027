@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { percent } from '../model'
 import { dollars, gain, lever as times } from './format'
+import { tr } from '../lang'
 
 const LEVERS = [1, 2, 5, 10, 20, 50, 100]
 const STAKE = 1000
@@ -34,18 +35,18 @@ export function Leverage() {
     <div className={'cfd-calc' + (result < 0 ? ' down' : '')}>
       <div className="cfd-calc-set">
         <fieldset>
-          <legend>Kierunek</legend>
+          <legend>{tr('Kierunek')}</legend>
           <div className="cfd-sides">
             <button type="button" aria-pressed={long} onClick={() => setLong(true)}>
-              <TrendingUp size={19} /> Long
+              <TrendingUp size={19} /> {tr('Long')}
             </button>
             <button type="button" aria-pressed={!long} onClick={() => setLong(false)}>
-              <TrendingDown size={19} /> Short
+              <TrendingDown size={19} /> {tr('Short')}
             </button>
           </div>
         </fieldset>
         <fieldset>
-          <legend>Dźwignia</legend>
+          <legend>{tr('Dźwignia')}</legend>
           <div className="cfd-levers">
             {LEVERS.map((n) => (
               <button type="button" key={n} aria-pressed={n === lever} onClick={() => setLever(n)}>
@@ -56,7 +57,7 @@ export function Leverage() {
         </fieldset>
         <label>
           <span>
-            Zmiana ceny <b>{percent(move)}</b>
+            {tr('Zmiana ceny')} <b>{percent(move)}</b>
           </span>
           <input
             type="range"
@@ -74,7 +75,7 @@ export function Leverage() {
           <line className="open" x2={W} y1={y(0)} y2={y(0)} />
           {/* Podpis mieści się na styk między kropką na końcu ceny a linią straty przy ×100. */}
           <text x={W} y={move > 0 ? y(0) + 25 : y(0) - 10.5} textAnchor="end">
-            Cena otwarcia
+            {tr('Cena otwarcia')}
           </text>
           {Math.abs(limit) < RANGE && (
             <>
@@ -86,7 +87,7 @@ export function Leverage() {
               />
               <line className="limit" x2={W} y1={y(limit)} y2={y(limit)} />
               <text className="limit" x="4" y={edge} dy={long ? '-0.5em' : '1.2em'}>
-                Tu przepada wkład
+                {tr('Tu przepada wkład')}
               </text>
             </>
           )}
@@ -96,14 +97,13 @@ export function Leverage() {
       </div>
       <div className="cfd-calc-out" aria-live="polite">
         <strong>{gain(result)}</strong>
-        <p>
-          {dead
-            ? 'Cały wkład przepadł, a gra zamknęła pozycję.'
+        <p>{tr`${
+          dead
+            ? tr('Cały wkład przepadł, a gra zamknęła pozycję.')
             : result === 0
-              ? 'Cena stoi, więc wynik też.'
-              : `${result > 0 ? 'Zysk' : 'Strata'} to ${Math.abs(Math.round(result / 10))}% wkładu.`}{' '}
-          Stawiasz {dollars(STAKE)}, a obracasz kwotą {dollars(STAKE * lever)}.
-        </p>
+              ? tr('Cena stoi, więc wynik też.')
+              : tr`${result > 0 ? tr('Zysk') : tr('Strata')} to ${Math.abs(Math.round(result / 10))}% wkładu.`
+        } Stawiasz ${dollars(STAKE)}, a obracasz kwotą ${dollars(STAKE * lever)}.`}</p>
       </div>
     </div>
   )

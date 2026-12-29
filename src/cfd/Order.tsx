@@ -3,6 +3,7 @@ import { ChevronDown, Pin, PinOff, ReceiptText } from 'lucide-react'
 import { whole, type Deal } from './deal'
 import { lever } from './format'
 import { Ticket } from './Ticket'
+import { tr } from '../lang'
 
 export type Slip = '' | 'auto' | 'hand'
 const IDLE = 8000
@@ -40,7 +41,7 @@ export function Order({
     }, IDLE)
     return () => clearInterval(timer)
   }, [pinned, slip, aim, draft.long, draft.stake, draft.lever, draft.sl, draft.tp, draft.trail])
-  const word = `${draft.long ? 'Kup' : 'Sprzedaj'} ${lever(draft.lever)} za ${whole(draft.stake)}`
+  const word = `${draft.long ? tr('Kup') : tr('Sprzedaj')} ${lever(draft.lever)} za ${whole(draft.stake)}`
   return (
     <div
       ref={box}
@@ -60,11 +61,11 @@ export function Order({
           className="desk-strip"
           aria-expanded={open}
           aria-controls={id}
-          title={open ? 'Schowaj zlecenie' : 'Pokaż zlecenie'}
+          title={open ? tr('Schowaj zlecenie') : tr('Pokaż zlecenie')}
           onClick={() => setSlip(slip ? '' : 'hand')}
         >
           <ReceiptText />
-          <b>Zlecenie</b>
+          <b>{tr('Zlecenie')}</b>
           <span>{word}</span>
           <ChevronDown />
         </button>
@@ -76,11 +77,11 @@ export function Order({
             <button
               type="button"
               className="desk-pin-order"
-              aria-label={pinned ? 'Chowaj zlecenie' : 'Przypnij zlecenie'}
+              aria-label={pinned ? tr('Chowaj zlecenie') : tr('Przypnij zlecenie')}
               title={
                 pinned
-                  ? 'Chowaj zlecenie: wysunie się przy transakcji'
-                  : 'Przypnij zlecenie, żeby było widać je zawsze'
+                  ? tr('Chowaj zlecenie: wysunie się przy transakcji')
+                  : tr('Przypnij zlecenie, żeby było widać je zawsze')
               }
               onClick={pin}
             >

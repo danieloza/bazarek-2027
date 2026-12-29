@@ -3,6 +3,7 @@ import { percent } from '../model'
 import { plural } from '../season'
 import { deskOf } from './engine'
 import { toned } from './Icon'
+import { tr } from '../lang'
 
 // Rachunek gracza poza grą: w panelu konta i w nagłówku strony. Zegar i kursy prowadzi wtedy Watcher.
 export function useAccount(nick: string) {
@@ -20,8 +21,8 @@ export default function Line({ nick }: { nick: string }): ReactNode {
     <>
       {result !== undefined && <b className={toned(result)}>{percent(result)}</b>}{' '}
       {count
-        ? `${count} ${plural(count, 'otwarta pozycja', 'otwarte pozycje', 'otwartych pozycji')}`
-        : 'bez otwartych pozycji'}
+        ? `${count} ${plural(count, tr('otwarta pozycja'), tr('otwarte pozycje'), tr('otwartych pozycji'))}`
+        : tr('bez otwartych pozycji')}
     </>
   )
 }

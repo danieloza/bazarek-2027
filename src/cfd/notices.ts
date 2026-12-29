@@ -1,15 +1,16 @@
 import { load, store, STORE } from '../model'
 import { gain } from './format'
+import { language, tr, words } from '../lang'
 
 // Powiadomienia zalogowanego gracza. Dymek pokazuje się na chwilę, a lista trzyma ostatnie pięćdziesiąt.
-export const topics = {
+export const topics = words({
   trade: 'Zlecenia i pozycje',
   risk: 'Blisko margin call i duże zyski',
   alert: 'Alarmy cenowe',
   market: 'Otwarcie i zamknięcie rynków',
   link: 'Połączenie z giełdą',
   rank: 'Ranking i rundy',
-}
+})
 export type Topic = keyof typeof topics
 export type Notice = {
   // Druga karta z tym samym kontem widzi to samo zdarzenie, więc id wynika ze zdarzenia.
@@ -28,7 +29,7 @@ export type Notice = {
   pnl?: number
 }
 export const textOf = ({ text, pnl }: Pick<Notice, 'text' | 'pnl'>) =>
-  pnl === undefined ? text : `${text}, wynik ${gain(pnl, 2)}`
+  pnl === undefined ? text : tr`${text}, wynik ${gain(pnl, 2)}`
 // far: czy gracz chce też powiadomień od systemu, gdy karta z Bazarkiem jest schowana.
 type Kept = { on: boolean; off: Topic[]; list: Notice[]; read: number; far?: boolean }
 // asked: instrument z powiadomienia, w które gracz kliknął. Gra pokaże go na wykresie.
@@ -39,7 +40,12 @@ export const unread = (box: Box) => box.list.filter((n) => n.got > box.read && w
 export function announce(notice: Pick<Notice, 'id' | 'title' | 'text' | 'pnl'>, go = () => {}) {
   try {
     const { id, title } = notice
-    const note = new Notification(title, { body: textOf(notice), tag: id, icon: './znak.svg', lang: 'pl' })
+    const note = new Notification(title, {
+      body: textOf(notice),
+      tag: id,
+      icon: './znak.svg',
+      lang: language.view(),
+    })
     note.onclick = () => {
       focus()
       note.close()
@@ -52,7 +58,7 @@ export function announce(notice: Pick<Notice, 'id' | 'title' | 'text' | 'pnl'>, 
 }
 
 function create(nick: string) {
-  const key = 'powiadomienia.' + nick
+  const key = `powiadomienia.${nick}`
   const listeners = new Set<() => void>()
   const read = (): Kept => ({ on: true, off: [], list: [], read: 0, ...load<Partial<Kept>>(key, {}) })
   let box: Box = { ...read(), shown: [] }

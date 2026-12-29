@@ -55,6 +55,7 @@ import { countdown, inkOf, LONG, why } from './speech'
 import { chat, PACE, unseen } from './talk'
 import { RULES, type ChatAct, type ChatActName, type Face, type Post } from './wire'
 import './chat.css'
+import { tr } from '../lang'
 
 const LOOK = 'czat.wyglad'
 const paces = [3, 10, 30, 60, 120]
@@ -74,16 +75,14 @@ export function ChatKnob({ open, flip }: { open: boolean; flip: () => void }) {
       type="button"
       className="desk-talk"
       data-goal="chat"
-      aria-label={
-        'Czat' + (fresh ? `, nowe wpisy: ${fresh}` : '') + (letters ? `, prywatne: ${letters}` : '')
-      }
+      aria-label={tr`Czat${fresh ? tr`, nowe wpisy: ${fresh}` : ''}${letters ? tr`, prywatne: ${letters}` : ''}`}
       aria-expanded={open}
       aria-controls="desk-chat"
-      title={open ? 'Schowaj czat' : 'Pokaż czat'}
+      title={open ? tr('Schowaj czat') : tr('Pokaż czat')}
       onClick={flip}
     >
       <MessagesSquare />
-      <b>Czat</b>
+      <b>{tr('Czat')}</b>
       {count > 0 && (
         <i key={count} data-mail={letters > 0 || undefined}>
           {count > 99 ? '99+' : count}
@@ -284,7 +283,7 @@ export function Chat({
     setBusy(false)
     if (powod) return setRefusal(why(powod))
     setText('')
-    if (order.do === 'whisper') setNote(`Wysłane prywatnie do: ${order.nick}.`)
+    if (order.do === 'whisper') setNote(tr`Wysłane prywatnie do: ${order.nick}.`)
   }
   const write = (next: string) => {
     setText(next)
@@ -319,7 +318,7 @@ export function Chat({
     close()
   }
   const act = async (job: Promise<boolean>, done: string) =>
-    setNote((await job) ? done : 'Serwer nie odpowiada. Spróbuj jeszcze raz.')
+    setNote((await job) ? done : tr('Serwer nie odpowiada. Spróbuj jeszcze raz.'))
 
   // Polecenia moderatora. Moderator nie rusza moderatora, a właściciel czatu może wszystko.
   const command = async (what: ChatActName, who?: Face, ile?: number) => {
@@ -333,7 +332,7 @@ export function Chat({
   const use = (post: Post, tool: Tool) => {
     const who = { id: post.who, nick: post.nick, platform: post.platform }
     if (tool === 'reply') answer(post.id)
-    else if (tool === 'hide') void act(chat.order(post.id, 'ukryj'), 'Wpis zniknął z czatu.')
+    else if (tool === 'hide') void act(chat.order(post.id, 'ukryj'), tr('Wpis zniknął z czatu.'))
     else void command(tool === 'ban' ? 'ban' : 'cisza', who, tool === 'mute' ? 600 : undefined)
   }
   const blockOf = (id?: number) =>
@@ -349,41 +348,45 @@ export function Chat({
   const choices = ({ who, post }: { who: Face; post?: Post }) => {
     const list: [icon: ReactNode, text: string, run: () => void][] = [],
       own = who.id === me?.id
-    if (ready && post) list.push([<Reply />, 'Odpowiedz', () => answer(post.id)])
-    if (ready && !own) list.push([<Mail />, 'Napisz prywatnie', () => whisper(who)])
-    if (player) list.push([<UserRound />, 'Karta gracza', () => show(player.nick)])
+    if (ready && post) list.push([<Reply />, tr('Odpowiedz'), () => answer(post.id)])
+    if (ready && !own) list.push([<Mail />, tr('Napisz prywatnie'), () => whisper(who)])
+    if (player) list.push([<UserRound />, tr('Karta gracza'), () => show(player.nick)])
     if (ready && !own && post)
-      list.push([<Flag />, 'Zgłoś wpis', () => void act(chat.report(post.id), 'Zgłoszone. Dzięki.')])
+      list.push([<Flag />, tr('Zgłoś wpis'), () => void act(chat.report(post.id), tr('Zgłoszone. Dzięki.'))])
     if (ready && post && (own || touch))
       list.push([
         <EyeOff />,
-        own ? 'Usuń wpis' : 'Ukryj wpis',
-        () => void act(chat.order(post.id, 'ukryj'), 'Wpis zniknął z czatu.'),
+        own ? tr('Usuń wpis') : tr('Ukryj wpis'),
+        () => void act(chat.order(post.id, 'ukryj'), tr('Wpis zniknął z czatu.')),
       ])
     if (ready && rank && post)
       list.push(
         pin?.id === post.id
           ? [
               <PinOff />,
-              'Odepnij',
-              () => void act(chat.order(post.id, 'odepnij'), 'Wpis nie jest już przypięty.'),
+              tr('Odepnij'),
+              () => void act(chat.order(post.id, 'odepnij'), tr('Wpis nie jest już przypięty.')),
             ]
-          : [<Pin />, 'Przypnij', () => void act(chat.order(post.id, 'przypnij'), 'Wpis jest przypięty.')],
+          : [
+              <Pin />,
+              tr('Przypnij'),
+              () => void act(chat.order(post.id, 'przypnij'), tr('Wpis jest przypięty.')),
+            ],
       )
     if (touch) {
       const held = blockOf(who.id)
       if (held)
         list.push([
           <Mic />,
-          held.until ? 'Cofnij wyciszenie' : 'Cofnij bana',
+          held.until ? tr('Cofnij wyciszenie') : tr('Cofnij bana'),
           () => void command(held.until ? 'glos' : 'odban', who),
         ])
-      if (!held || held.until) list.push([<Ban />, 'Zbanuj', () => void command('ban', who)])
+      if (!held || held.until) list.push([<Ban />, tr('Zbanuj'), () => void command('ban', who)])
       if (rank > 1)
         list.push(
           post?.mod
-            ? [<ShieldMinus />, 'Odwołaj moderatora', () => void command('odmod', who)]
-            : [<ShieldPlus />, 'Mianuj moderatorem', () => void command('mod', who)],
+            ? [<ShieldMinus />, tr('Odwołaj moderatora'), () => void command('odmod', who)]
+            : [<ShieldPlus />, tr('Mianuj moderatorem'), () => void command('mod', who)],
         )
     }
     return list
@@ -394,7 +397,7 @@ export function Chat({
     // Pierwszy wpis, którego gracz jeszcze nie widział.
     news = mark === undefined ? -1 : posts.findIndex(({ id, who }) => id > mark && who !== me?.id),
     medals = new Map(rows.slice(0, 3).map(({ id }, i) => [id, i + 1])),
-    hello = <p className="chat-hello">Siema na czacie graczy!</p>
+    hello = <p className="chat-hello">{tr('Siema na czacie graczy!')}</p>
   // Wpisy i polecenia moderatorów w kolejności, w jakiej się działy.
   const log = [
     ...posts.map((post) => ({ t: post.t, post, act: undefined })),
@@ -403,25 +406,25 @@ export function Chat({
   const today = Date.now()
   let dayOf = dayName(today, today)
   const gear = (
-    <Menu name="Ustawienia czatu" icon={<Settings />} className="chat-gear" pop="chat-menu">
+    <Menu name={tr('Ustawienia czatu')} icon={<Settings />} className="chat-gear" pop="chat-menu">
       {(close) => (
         <>
           <Item
-            text="Godziny przy wpisach"
-            note={look.hours ? 'Widać' : 'Schowane'}
+            text={tr('Godziny przy wpisach')}
+            note={look.hours ? tr('Widać') : tr('Schowane')}
             pressed={look.hours}
             run={() => dress({ hours: !look.hours })}
           />
           <Item
-            text="Większe litery"
-            note={look.big ? 'Tak' : 'Nie'}
+            text={tr('Większe litery')}
+            note={look.big ? tr('Tak') : tr('Nie')}
             pressed={look.big}
             run={() => dress({ big: !look.big })}
           />
           {ready && rank > 0 && (
             <>
-              <div className="chat-mutes" role="group" aria-label="Tryb wolny">
-                <small>Tryb wolny: wpis co</small>
+              <div className="chat-mutes" role="group" aria-label={tr('Tryb wolny')}>
+                <small>{tr('Tryb wolny: wpis co')}</small>
                 {paces.map((seconds) => (
                   <button
                     key={seconds}
@@ -435,7 +438,7 @@ export function Chat({
               </div>
               <Item
                 icon={<ShieldBan />}
-                text="Zablokowani"
+                text={tr('Zablokowani')}
                 note={blocks.length || undefined}
                 run={() => {
                   close()
@@ -444,7 +447,7 @@ export function Chat({
               />
               <Item
                 icon={<Eraser />}
-                text="Wyczyść czat"
+                text={tr('Wyczyść czat')}
                 run={() => {
                   close()
                   void command('czysc')
@@ -462,7 +465,7 @@ export function Chat({
       id="desk-chat"
       className={'desk-chat' + (rolling ? ' rolling' : '')}
       data-open={open || undefined}
-      aria-label="Stream Chat"
+      aria-label={tr('Stream Chat')}
       inert={!open}
       tabIndex={-1}
       onKeyDown={(e) => {
@@ -475,22 +478,23 @@ export function Chat({
       {open && narrow && <Outside {...{ box, close }} />}
       <div className="chat-room" inert={!!side}>
         <header>
-          <button type="button" aria-label="Zamknij: Czat" title="Schowaj czat" onClick={leave}>
+          <button type="button" aria-label={tr('Zamknij: Czat')} title={tr('Schowaj czat')} onClick={leave}>
             {narrow ? <X /> : <ArrowRightToLine />}
           </button>
-          <h2>Stream Chat</h2>
+          <h2>{tr('Stream Chat')}</h2>
           <div>
-            <p data-link={link} title={link === 'on' ? 'Tyle osób ma teraz otwartą grę' : undefined}>
+            <p data-link={link} title={link === 'on' ? tr('Tyle osób ma teraz otwartą grę') : undefined}>
               {link !== 'on' ? (
                 <>
-                  Łączę się<span className="sr-only"> z czatem</span>
+                  {tr('Łączę się')}
+                  <span className="sr-only"> {tr('z czatem')}</span>
                 </>
               ) : (
                 online && (
                   <>
                     <Users />
                     {online}
-                    <span className="sr-only"> {plural(online, 'osoba', 'osoby', 'osób')}</span>
+                    <span className="sr-only"> {plural(online, tr('osoba'), tr('osoby'), tr('osób'))}</span>
                   </>
                 )
               )}
@@ -499,8 +503,8 @@ export function Chat({
               <button
                 type="button"
                 className="chat-mail"
-                aria-label={'Prywatne wiadomości' + (unread ? ', nowe: ' + unread : '')}
-                title="Prywatne wiadomości"
+                aria-label={tr`Prywatne wiadomości${unread ? tr`, nowe: ${unread}` : ''}`}
+                title={tr('Prywatne wiadomości')}
                 onClick={() => setSide('mail')}
               >
                 <Mail />
@@ -515,7 +519,7 @@ export function Chat({
           pin={pin}
           unpin={
             pin && ready && rank
-              ? () => void act(chat.order(pin.id, 'odepnij'), 'Wpis nie jest już przypięty.')
+              ? () => void act(chat.order(pin.id, 'odepnij'), tr('Wpis nie jest już przypięty.'))
               : undefined
           }
         />
@@ -524,7 +528,7 @@ export function Chat({
           data-big={look.big || undefined}
           ref={list}
           role="log"
-          aria-label="Wpisy"
+          aria-label={tr('Wpisy')}
           tabIndex={0}
           onScroll={({ currentTarget: node }) => {
             const low = node.scrollHeight - node.scrollTop - node.clientHeight < 48
@@ -579,7 +583,7 @@ export function Chat({
                   {i === news && (
                     <>
                       {hello}
-                      <p className="chat-new">Nowe</p>
+                      <p className="chat-new">{tr('Nowe')}</p>
                     </>
                   )}
                   <ChatLine
@@ -601,7 +605,7 @@ export function Chat({
           </ol>
           {news < 0 && hello}
           {link === 'on' && !posts.length && (
-            <p className="chat-none">Nikt jeszcze nic nie napisał. Zacznij!</p>
+            <p className="chat-none">{tr('Nikt jeszcze nic nie napisał. Zacznij!')}</p>
           )}
         </div>
         <div className="chat-foot">
@@ -609,13 +613,13 @@ export function Chat({
             <button
               type="button"
               className="chat-back"
-              aria-label={missed ? `Najnowsze wpisy, nowe: ${missed}` : 'Najnowsze wpisy'}
+              aria-label={missed ? tr`Najnowsze wpisy, nowe: ${missed}` : tr('Najnowsze wpisy')}
               onClick={() => {
                 setFrom(undefined)
                 down()
               }}
             >
-              <ArrowDown /> {missed ? `Nowe wpisy: ${missed}` : 'Na dół'}
+              <ArrowDown /> {missed ? tr`Nowe wpisy: ${missed}` : tr('Na dół')}
             </button>
           )}
           {refusal && <p role="alert">{refusal}</p>}
@@ -625,11 +629,11 @@ export function Chat({
               <span>
                 {block.until ? (
                   <>
-                    Wyciszenie mija za <b>{countdown(block.until - now)}</b>
+                    {tr('Wyciszenie mija za')} <b>{countdown(block.until - now)}</b>
                   </>
                 ) : (
                   <>
-                    <b>Masz bana na tym czacie.</b> Cofnąć go może moderator.
+                    <b>{tr('Masz bana na tym czacie.')}</b> {tr('Cofnąć go może moderator.')}
                   </>
                 )}
               </span>
@@ -646,10 +650,10 @@ export function Chat({
                 <div className="chat-goal">
                   <Reply />
                   <span>
-                    Odpowiadasz: <b>@{target.nick}</b>
+                    {tr('Odpowiadasz:')} <b>@{target.nick}</b>
                     <small>{target.text}</small>
                   </span>
-                  <button type="button" aria-label="Nie odpowiadaj" onClick={() => setGoal(undefined)}>
+                  <button type="button" aria-label={tr('Nie odpowiadaj')} onClick={() => setGoal(undefined)}>
                     <X />
                   </button>
                 </div>
@@ -661,7 +665,7 @@ export function Chat({
                   className="chat-hints"
                   id="chat-hints"
                   role="listbox"
-                  aria-label="Podpowiedzi"
+                  aria-label={tr('Podpowiedzi')}
                   data-pop=""
                 >
                   {offers.map((hint, i) => (
@@ -686,8 +690,8 @@ export function Chat({
                   ref={field}
                   rows={1}
                   value={text}
-                  aria-label="Napisz na czacie"
-                  placeholder="Napisz coś"
+                  aria-label={tr('Napisz na czacie')}
+                  placeholder={tr('Napisz coś')}
                   aria-controls={offers.length ? 'chat-hints' : undefined}
                   aria-activedescendant={offers[aim] ? 'chat-hint-' + aim : undefined}
                   enterKeyHint="send"
@@ -721,8 +725,8 @@ export function Chat({
                 )}
                 <button
                   type="button"
-                  aria-label="Emotki"
-                  title="Emotki"
+                  aria-label={tr('Emotki')}
+                  title={tr('Emotki')}
                   aria-expanded={smiles}
                   onClick={() => setSmiles(!smiles)}
                 >
@@ -730,25 +734,27 @@ export function Chat({
                 </button>
               </div>
               <div className="chat-bar">
-                <span title={`Tryb wolny: po każdym wpisie jest ${pace / 1000} s przerwy`}>
-                  <Timer /> co {pace / 1000} s
+                <span title={tr`Tryb wolny: po każdym wpisie jest ${pace / 1000} s przerwy`}>
+                  <Timer /> {tr`co ${pace / 1000} s`}
                 </span>
                 {gear}
                 <button
                   className="chat-send"
-                  aria-label={left ? `Wyślij na czat, za ${Math.ceil(left / 1000)} s` : 'Wyślij na czat'}
+                  aria-label={
+                    left ? tr`Wyślij na czat, za ${Math.ceil(left / 1000)} s` : tr('Wyślij na czat')
+                  }
                   aria-disabled={left > 0}
                   disabled={!text.trim() || busy}
                   style={{ '--part': Math.min(1, left / (rank ? PACE : pace)) } as CSSProperties}
                 >
-                  {left ? `${Math.ceil(left / 1000)} s` : 'Czat'}
+                  {left ? `${Math.ceil(left / 1000)} s` : tr('Czat')}
                 </button>
               </div>
             </form>
           ) : (
             <div className="chat-bar">
               <button type="button" className="chat-login" onClick={login}>
-                Zaloguj się i pisz
+                {tr('Zaloguj się i pisz')}
               </button>
               {gear}
             </div>
@@ -765,7 +771,7 @@ export function Chat({
       )}
       {picked && (
         <Floating
-          label={(picked.post ? 'Wpis: ' : 'Gracz: ') + picked.who.nick}
+          label={(picked.post ? tr('Wpis: ') : tr('Gracz: ')) + picked.who.nick}
           anchor={picked.node}
           className="chat-menu"
           close={() => setPicked(undefined)}
@@ -778,15 +784,12 @@ export function Chat({
             {picked.post && (
               <small>
                 {picked.post.platform} ·{' '}
-                {picked.post.boss ? 'Właściciel czatu' : picked.post.mod ? 'Moderator' : 'Gracz'} ·{' '}
-                {clock(picked.post.t)}
+                {picked.post.boss ? tr('Właściciel czatu') : picked.post.mod ? tr('Moderator') : tr('Gracz')}{' '}
+                · {clock(picked.post.t)}
               </small>
             )}
             {player && (
-              <span>
-                {place >= 0 ? '#' + (place + 1) : 'Poza rankingiem'} · {percent(player.result)} · Transakcje:{' '}
-                {player.trades}
-              </span>
+              <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · ${percent(player.result)} · Transakcje: ${player.trades}`}</span>
             )}
             {picked.who.platform && (
               <ProfileLink key={picked.who.id} id={picked.who.id} platform={picked.who.platform} />

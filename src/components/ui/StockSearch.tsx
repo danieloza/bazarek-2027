@@ -9,11 +9,12 @@ import { sample } from '../../stage'
 import { findIndices } from './IndexPicker'
 import type { Spot } from './Holdings'
 import './stock-search.css'
+import { locale, tr } from '../../lang'
 
 const CRYPTO = INDEX + 1
 
 export const players = (n: number) =>
-  n === 1 ? '1 gracz' : n + (/(^|[^1])[2-4]$/.test(String(n)) ? ' gracze' : ' graczy')
+  n === 1 ? tr('1 gracz') : n + (/(^|[^1])[2-4]$/.test(String(n)) ? tr(' gracze') : tr(' graczy'))
 
 export function StockSearch({
   popular,
@@ -70,7 +71,7 @@ export function StockSearch({
     list.current?.scrollTo(0, 0)
   }, [search, country, kind, menu])
   const total = indices.length + stocks.length
-  const chosen = kind === CRYPTO ? { name: 'Krypto', icon: Bitcoin } : kind ? kindOf(kind) : null
+  const chosen = kind === CRYPTO ? { name: tr('Krypto'), icon: Bitcoin } : kind ? kindOf(kind) : null
   const KindIcon = chosen?.icon ?? Layers
   const pick = (next: () => void) => {
     next()
@@ -78,12 +79,12 @@ export function StockSearch({
   }
   return (
     <section className="tile stock-search" aria-labelledby="stock-search-title">
-      <h3 id="stock-search-title">Znajdź spółkę, indeks lub krypto</h3>
+      <h3 id="stock-search-title">{tr('Znajdź spółkę, indeks lub krypto')}</h3>
       <label className="index-search">
         <Search size={16} />
         <input
-          aria-label="Szukaj spółki, indeksu lub krypto"
-          placeholder="Nazwa lub symbol, np. PKO, BTC"
+          aria-label={tr('Szukaj spółki, indeksu lub krypto')}
+          placeholder={tr('Nazwa lub symbol, np. PKO, BTC')}
           autoComplete="off"
           maxLength={60}
           value={query}
@@ -93,7 +94,7 @@ export function StockSearch({
           }}
         />
         {query && (
-          <button type="button" aria-label="Wyczyść szukanie" onClick={() => setQuery('')}>
+          <button type="button" aria-label={tr('Wyczyść szukanie')} onClick={() => setQuery('')}>
             <X size={16} />
           </button>
         )}
@@ -103,36 +104,36 @@ export function StockSearch({
           type="button"
           aria-expanded={menu === 'country'}
           disabled={kind === CRYPTO}
-          aria-label={'Kraj: ' + (country ? countryName(country) : 'wszystkie')}
+          aria-label={tr`Kraj: ${country ? countryName(country) : tr('wszystkie')}`}
           className={country ? 'set' : ''}
           onClick={() => open(menu === 'country' ? '' : 'country')}
         >
           {country ? <Flag code={country} /> : <Globe2 size={16} />}
-          <span>{country ? countryName(country) : 'Kraj'}</span>
+          <span>{country ? countryName(country) : tr('Kraj')}</span>
           <ChevronDown size={14} />
         </button>
         <button
           type="button"
           aria-expanded={menu === 'kind'}
-          aria-label={'Branża: ' + (chosen?.name ?? 'wszystkie')}
+          aria-label={tr`Branża: ${chosen?.name ?? tr('wszystkie')}`}
           className={kind ? 'set' : ''}
           onClick={() => open(menu === 'kind' ? '' : 'kind')}
         >
           <KindIcon size={16} />
-          <span>{chosen?.name ?? 'Branża / typ'}</span>
+          <span>{chosen?.name ?? tr('Branża / typ')}</span>
           <ChevronDown size={14} />
         </button>
       </div>
       <p className="stock-count" role="status">
         {menu === 'country'
-          ? 'Wybierz kraj'
+          ? tr('Wybierz kraj')
           : menu === 'kind'
-            ? 'Wybierz branżę lub typ'
+            ? tr('Wybierz branżę lub typ')
             : !searching
               ? sample
-                ? 'Najczęściej w składach graczy'
-                : 'Najbardziej znane spółki'
-              : `Wyniki: ${total.toLocaleString('pl-PL')}`}
+                ? tr('Najczęściej w składach graczy')
+                : tr('Najbardziej znane spółki')
+              : tr`Wyniki: ${total.toLocaleString(locale())}`}
       </p>
       <div
         className="stock-results"
@@ -150,7 +151,7 @@ export function StockSearch({
               <span className="flag">
                 <Globe2 />
               </span>
-              <b>Wszystkie</b>
+              <b>{tr('Wszystkie')}</b>
             </button>
             {countries.map(([code, n]) => (
               <button
@@ -170,7 +171,7 @@ export function StockSearch({
           <div className="stock-options">
             <button type="button" aria-pressed={!kind} onClick={() => pick(() => setKind(0))}>
               <Layers size={18} />
-              <b>Wszystkie</b>
+              <b>{tr('Wszystkie')}</b>
             </button>
             <button
               type="button"
@@ -182,7 +183,7 @@ export function StockSearch({
                 })
               }
             >
-              <Bitcoin size={18} /> <b>Krypto</b> <small>{catalog?.crypto.length ?? 0}</small>
+              <Bitcoin size={18} /> <b>{tr('Krypto')}</b> <small>{catalog?.crypto.length ?? 0}</small>
             </button>
             {kinds.map(({ id, name, icon: Icon }) => (
               <button
@@ -210,7 +211,7 @@ export function StockSearch({
                 <Flag code={b.country} />
                 <span>
                   <b>{b.name}</b>
-                  <small>Indeks · {countryName(b.country)}</small>
+                  <small>{tr`Indeks · ${countryName(b.country)}`}</small>
                 </span>
               </button>
             ))}
@@ -237,9 +238,11 @@ export function StockSearch({
                 </button>
               )
             })}
-            {catalog === undefined && kind !== INDEX && <p>Wczytuję spółki…</p>}
-            {catalog === null && kind !== INDEX && <p>Nie udało się wczytać spółek. Odśwież stronę.</p>}
-            {catalog && !total && <p>Brak wyników. Zmień kraj, branżę albo nazwę.</p>}
+            {catalog === undefined && kind !== INDEX && <p>{tr('Wczytuję spółki…')}</p>}
+            {catalog === null && kind !== INDEX && (
+              <p>{tr('Nie udało się wczytać spółek. Odśwież stronę.')}</p>
+            )}
+            {catalog && !total && <p>{tr('Brak wyników. Zmień kraj, branżę albo nazwę.')}</p>}
           </>
         )}
       </div>

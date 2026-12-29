@@ -1,4 +1,5 @@
 import type { Candle } from './market'
+import { point, tr, words } from '../lang'
 
 // Wskaźniki, strategie i szablony. Wszystko liczy się z tych samych świec, które widać na wykresie.
 export type Values = (number | undefined)[]
@@ -139,7 +140,7 @@ function sar(list: Candle[], step: number, most: number): Values {
 }
 
 type Param = { name: string; value: number; least: number; most: number; step: number }
-const period = (value: number, name = 'Okres'): Param => ({ name, value, least: 2, most: 300, step: 1 })
+const period = (value: number, name = tr('Okres')): Param => ({ name, value, least: 2, most: 300, step: 1 })
 type Study = {
   name: string
   short: string
@@ -150,7 +151,7 @@ type Study = {
   draw: (list: Candle[], params: number[]) => Omit<Drawn, 'id' | 'title' | 'under'>
 }
 const line = (values: Values, color: Line['color'], look?: Line['look']): Line => ({ values, color, look })
-export const studies = {
+export const studies = words({
   ema: {
     name: 'Średnia wykładnicza',
     short: 'EMA',
@@ -260,7 +261,7 @@ export const studies = {
     params: [period(14)],
     draw: (list, [n]) => ({ lines: [line(atr(list, n), MINT)] }),
   },
-} satisfies Record<string, Study>
+} satisfies Record<string, Study>)
 export type StudyKind = keyof typeof studies
 export type Chosen = { kind: StudyKind; params: number[] }
 export const studyOf = (kind: StudyKind): Study => studies[kind]
@@ -268,8 +269,7 @@ export const usualStudy = (kind: StudyKind): Chosen => ({
   kind,
   params: studyOf(kind).params.map((p) => p.value),
 })
-export const label = ({ kind, params }: Chosen) =>
-  `${studies[kind].short} ${params.map((n) => String(n).replace('.', ',')).join(' ')}`
+export const label = ({ kind, params }: Chosen) => `${studies[kind].short} ${params.map(point).join(' ')}`
 // Kilka średnich naraz dostaje różne kolory.
 const inks = [GOLD, SKY, IRIS, PEACH, MINT] as const
 export function compute(chosen: Chosen[], list: Candle[]): Drawn[] {
@@ -294,7 +294,7 @@ const crossed = (a: Values, b: Values) => (i: number) => {
     is = a[i]! > b[i]!
   return was === is ? undefined : is
 }
-export const strategies = {
+export const strategies = words({
   cross: {
     name: 'Przecięcie średnich',
     hint: 'Kupuje, gdy szybka średnia z 9 świec przebije od dołu wolną z 21, a sprzedaje, gdy spadnie pod nią.',
@@ -335,7 +335,7 @@ export const strategies = {
       return crossed(line, signal)
     },
   },
-} satisfies Record<string, Strategy>
+} satisfies Record<string, Strategy>)
 export type StrategyKind = keyof typeof strategies
 export type Trial = { signals: Signal[]; deals: number; wins: number; result: number; hold: number }
 // Sprawdza strategię na świecach z wykresu. Decyzja zapada po zamknięciu świecy, a transakcja na otwarciu
@@ -372,10 +372,10 @@ const set = (name: string, ...list: [StudyKind, ...number[]][]): Template => ({
   name,
   studies: list.map(([kind, ...params]) => ({ kind, params })),
 })
-export const templates: Template[] = [
+export const templates: Template[] = words([
   set('Trend', ['ema', 20], ['ema', 50], ['ema', 200]),
   set('Szybka gra', ['ema', 9], ['ema', 21], ['stoch', 14, 3]),
   set('Pęd', ['rsi', 14], ['macd', 12, 26, 9]),
   set('Zmienność', ['bands', 20, 2], ['atr', 14]),
   set('Podążanie', ['trend', 10, 3], ['sar', 0.02]),
-]
+])

@@ -6,6 +6,7 @@ import type { Standing } from '../../rank'
 import type { Player } from '../../simulation'
 import { useSeason } from '../../stage'
 import { CrewLink, TeamFace } from '../../Teams'
+import { tr, words } from '../../lang'
 
 // The supplied LeaderboardCard adapted to the game's standings and shared period.
 type LeaderboardCardProps = {
@@ -14,7 +15,7 @@ type LeaderboardCardProps = {
   onPick: (player: Player) => void
 }
 
-const free = ['pierwsze', 'drugie', 'trzecie']
+const free = words(['pierwsze', 'drugie', 'trzecie'])
 export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProps) {
   const [all, setAll] = useState(false)
   const { stage, month } = useSeason()
@@ -24,7 +25,7 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
       <section className="leaders" aria-label={title}>
         <div className="leaders-title">
           <h3>{title}</h3>
-          <span>bez wyników</span>
+          <span>{tr('bez wyników')}</span>
         </div>
         <div className="podium">
           {free.map((what, i) => (
@@ -33,7 +34,7 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
                 {!i && <Crown size={18} />}0{i + 1}
               </span>
               <span className="podium-user">
-                <b>Wolne miejsce</b>
+                <b>{tr('Wolne miejsce')}</b>
                 <small>{what}</small>
               </span>
               <strong>{percent(0)}</strong>
@@ -48,7 +49,7 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
     <section className="leaders" aria-label={title}>
       <div className="leaders-title">
         <h3>{title}</h3>
-        <span>{stage === 'during' ? 'od 4 stycznia do dziś' : '4 sty – 31 gru 2027'}</span>
+        <span>{stage === 'during' ? tr('od 4 stycznia do dziś') : tr('4 sty – 31 gru 2027')}</span>
       </div>
       <div className="podium">
         {visible.map(({ player, rank, score, tied }) => (
@@ -60,13 +61,13 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
               <b>
                 <a className="person-link" href={profileLink(player.nick)}>
                   {player.nick}
-                  {player.self ? ' · Ty' : ''}
+                  {player.self ? tr(' · Ty') : ''}
                 </a>
               </b>
               {player.streamer ? (
                 <small className="crew">
                   <TeamFace team={player.team} />
-                  <span>Streamer</span>
+                  <span>{tr('Streamer')}</span>
                 </small>
               ) : (
                 <small>
@@ -78,20 +79,20 @@ export function LeaderboardCard({ title, rankings, onPick }: LeaderboardCardProp
             <button
               className="row-open"
               onClick={() => onPick(player)}
-              title={'Pokaż skład gracza ' + player.nick}
-              aria-label={
-                'Pokaż skład gracza ' + player.nick + ', miejsce ' + rank + (tied > 1 ? ' ex aequo' : '')
-              }
+              title={tr`Pokaż skład gracza ${player.nick}`}
+              aria-label={tr`Pokaż skład gracza ${player.nick}, miejsce ${rank}${tied > 1 ? tr(' ex aequo') : ''}`}
             />
           </div>
         ))}
       </div>
       {leaders.some(({ tied }) => tied > 1) && (
         <div className="podium-ties">
-          <span>{leaders[0].tied === leaders.length ? 'Pierwsze miejsce ex aequo' : 'Remis na podium'}</span>
+          <span>
+            {leaders[0].tied === leaders.length ? tr('Pierwsze miejsce ex aequo') : tr('Remis na podium')}
+          </span>
           {leaders.length > 3 && (
             <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>
-              {all ? 'Zwiń' : 'Pokaż wszystkich (' + leaders.length + ')'}
+              {all ? tr('Zwiń') : tr`Pokaż wszystkich (${leaders.length})`}
               {all ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
             </button>
           )}

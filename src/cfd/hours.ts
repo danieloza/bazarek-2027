@@ -1,4 +1,5 @@
 import { lastUpTo } from './math'
+import { words } from '../lang'
 
 // Godziny handlu. Poza nimi cena stoi, a pozycji nie da się otworzyć ani zamknąć.
 // Sesje i dni wolne są takie jak na prawdziwych giełdach. Surowce i waluty mają godziny uproszczone.
@@ -12,7 +13,7 @@ const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 10, xyz: 0, us
 // cenę po kliknięciu.
 export const instant = ({ market }: { market?: Market }) => !market || market === 'xyz'
 export const lagOf = ({ market }: { market?: Market }) => (market ? late[market] * 60_000 : 0)
-export const markets: Record<Market, { name: string; open: string; shut: string }> = {
+export const markets: Record<Market, { name: string; open: string; shut: string }> = words({
   gpw: {
     name: 'Giełda w Warszawie',
     open: 'Giełda w Warszawie jest otwarta',
@@ -35,7 +36,7 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     shut: 'Rynek surowców jest zamknięty',
   },
   money: { name: 'Rynek walut', open: 'Rynek walut jest otwarty', shut: 'Rynek walut jest zamknięty' },
-}
+})
 
 // Dzień to północ czasu uniwersalnego, więc strefa przeglądarki niczego nie zmienia.
 const dayOf = (year: number, month: number, date: number) => Date.UTC(year, month - 1, date)

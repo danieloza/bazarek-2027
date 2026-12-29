@@ -1,4 +1,5 @@
 import type { ChatAct, ChatRefusal } from './wire'
+import { tr, words } from '../lang'
 
 export const LONG = 300
 // Kolory nicków na ciemnym tle. Każdy gracz ma zawsze ten sam.
@@ -13,21 +14,23 @@ export const spell = (ms: number) =>
     : ms < 90 * 60_000
       ? `${Math.ceil(ms / 60_000)} min`
       : ms < 48 * 36e5
-        ? `${Math.ceil(ms / 36e5)} godz.`
-        : `${Math.ceil(ms / 864e5)} dni`
+        ? tr`${Math.ceil(ms / 36e5)} godz.`
+        : tr`${Math.ceil(ms / 864e5)} dni`
 // Odliczanie do końca wyciszenia: 9:58, a przy dłuższym godziny albo dni.
 export const countdown = (ms: number) => {
   const left = Math.max(0, Math.round(ms / 1000))
   return left < 3600 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : spell(ms)
 }
 // Dlaczego serwer odmówił. Zdania pasują do wpisu, prywatnej wiadomości i polecenia moderatora.
-const reasons: Partial<Record<ChatRefusal | 'cisza-serwera', string>> = {
+const reasons: Partial<Record<ChatRefusal | 'cisza-serwera', string>> = words({
   zaloguj: 'Sesja wygasła. Zaloguj się jeszcze raz.',
   warunki: 'Najpierw przyjmij warunki gry.',
   cisza: 'To konto nie może pisać na czacie.',
   ban: 'To konto ma bana na czacie.',
   pusto: 'Najpierw coś napisz.',
-  dlugie: `Zmieści się najwyżej ${LONG} znaków.`,
+  get dlugie() {
+    return tr`Zmieści się najwyżej ${LONG} znaków.`
+  },
   linki: 'Linków tu nie wysyłamy.',
   slowa: 'Tych słów czat nie przepuści.',
   powtorka: 'Ten wpis już jest na czacie.',
@@ -40,30 +43,30 @@ const reasons: Partial<Record<ChatRefusal | 'cisza-serwera', string>> = {
   'nie-wolno': 'Tego gracza nie możesz ruszyć.',
   'bez-zmian': 'Nic się nie zmienia, już tak jest.',
   'cisza-serwera': 'Serwer nie odpowiada. Tekst czeka w polu.',
-}
+})
 export const why = (powod: ChatRefusal | 'cisza-serwera', za?: number) =>
   powod === 'cisza' && za
-    ? `To konto jest wyciszone jeszcze przez ${spell(za)}.`
+    ? tr`To konto jest wyciszone jeszcze przez ${spell(za)}.`
     : powod === 'wolniej'
-      ? `Za szybko. Spróbuj za ${spell(za ?? 1000)}.`
-      : (reasons[powod] ?? 'Nie udało się. Spróbuj jeszcze raz.')
+      ? tr`Za szybko. Spróbuj za ${spell(za ?? 1000)}.`
+      : (reasons[powod] ?? tr('Nie udało się. Spróbuj jeszcze raz.'))
 // Co zrobił moderator, bez form męskich i żeńskich. Nick gracza stoi na początku osobno.
 export function deed({ what, t, until, pace = 0 }: ChatAct) {
   switch (what) {
     case 'ban':
-      return 'dostaje bana'
+      return tr('dostaje bana')
     case 'cisza':
-      return `milczy przez ${spell((until ?? t) - t)}`
+      return tr`milczy przez ${spell((until ?? t) - t)}`
     case 'odban':
     case 'glos':
-      return 'znowu może pisać'
+      return tr('znowu może pisać')
     case 'mod':
-      return 'jest teraz moderatorem czatu'
+      return tr('jest teraz moderatorem czatu')
     case 'odmod':
-      return 'nie jest już moderatorem czatu'
+      return tr('nie jest już moderatorem czatu')
     case 'czysc':
-      return 'Czat jest wyczyszczony'
+      return tr('Czat jest wyczyszczony')
     case 'wolno':
-      return pace > 3000 ? `Tryb wolny: jeden wpis co ${spell(pace)}` : 'Tryb wolny jest wyłączony'
+      return pace > 3000 ? tr`Tryb wolny: jeden wpis co ${spell(pace)}` : tr('Tryb wolny jest wyłączony')
   }
 }

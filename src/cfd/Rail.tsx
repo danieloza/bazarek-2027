@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { View } from './engine'
 import { offline } from './feed'
+import { tr } from '../lang'
 
 // Stan połączenia: internet w przeglądarce i oba źródła kursów.
 export function useLink({
@@ -38,17 +39,17 @@ export function useLink({
       removeEventListener('offline', check)
     }
   }, [])
-  if (offline) return { tone: 'bad', text: 'Kopia bez internetu', short: 'offline' }
-  if (!online) return { tone: 'bad', text: 'Brak internetu', short: 'offline' }
-  if (server === 'off') return { tone: 'bad', text: 'Serwer gry nie odpowiada', short: 'przerwa' }
-  if (feed === 'off') return { tone: 'bad', text: 'Giełda Kraken nie odpowiada', short: 'przerwa' }
-  if (shares === 'off') return { tone: 'bad', text: 'Yahoo Finance nie odpowiada', short: 'przerwa' }
-  if (server === 'wait') return { tone: 'wait', text: 'Łączę się z serwerem gry', short: 'łączę się' }
+  if (offline) return { tone: 'bad', text: tr('Kopia bez internetu'), short: 'offline' }
+  if (!online) return { tone: 'bad', text: tr('Brak internetu'), short: 'offline' }
+  if (server === 'off') return { tone: 'bad', text: tr('Serwer gry nie odpowiada'), short: tr('przerwa') }
+  if (feed === 'off') return { tone: 'bad', text: tr('Giełda Kraken nie odpowiada'), short: tr('przerwa') }
+  if (shares === 'off') return { tone: 'bad', text: tr('Yahoo Finance nie odpowiada'), short: tr('przerwa') }
+  if (server === 'wait') return { tone: 'wait', text: tr('Łączę się z serwerem gry'), short: tr('łączę się') }
   if (feed === 'wait' || shares === 'wait')
-    return { tone: 'wait', text: 'Łączę się z giełdą', short: 'łączę się' }
+    return { tone: 'wait', text: tr('Łączę się z giełdą'), short: tr('łączę się') }
   return {
     tone: 'good',
-    text: delay === undefined ? 'Połączono z giełdą' : `Połączono, ${delay} ms`,
+    text: delay === undefined ? tr('Połączono z giełdą') : tr`Połączono, ${delay} ms`,
     short: delay === undefined ? 'online' : `${delay} ms`,
   }
 }
@@ -108,7 +109,7 @@ export function Rail({
     <nav
       ref={nav}
       className={'desk-rail' + (sheet ? ' pocket' : '') + (open || pinned || sheet ? ' open' : '')}
-      aria-label="Menu gry"
+      aria-label={tr('Menu gry')}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
       onPointerLeave={() => setOpen(false)}
       // Klawiszem Tab pasek się rozwija. Gdy fokus tylko wraca tu z zamkniętego panelu, zostaje zwinięty.
@@ -116,35 +117,35 @@ export function Rail({
       onBlur={(e) => !nav.current?.contains(e.relatedTarget) && setOpen(false)}
     >
       <div>
-        {item('start', <House />, 'Start')}
-        {item('mine', <Briefcase />, 'Moje pozycje')}
-        {item('rank', <Trophy />, 'Ranking')}
-        {item('journal', <NotebookPen />, 'Dziennik')}
-        {item('drill', <GraduationCap />, 'Trening na historii')}
+        {item('start', <House />, tr('Start'))}
+        {item('mine', <Briefcase />, tr('Moje pozycje'))}
+        {item('rank', <Trophy />, tr('Ranking'))}
+        {item('journal', <NotebookPen />, tr('Dziennik'))}
+        {item('drill', <GraduationCap />, tr('Trening na historii'))}
         <hr />
-        {item('alarms', <BellRing />, 'Alarmy cenowe', alarms)}
-        {item('news', <Bell />, 'Powiadomienia', news)}
-        {item('hours', <Clock3 />, 'Godziny rynków')}
-        {item('about', <CircleHelp />, 'Jak to działa')}
-        {item('tour', <MessageCircle />, 'Samouczek')}
+        {item('alarms', <BellRing />, tr('Alarmy cenowe'), alarms)}
+        {item('news', <Bell />, tr('Powiadomienia'), news)}
+        {item('hours', <Clock3 />, tr('Godziny rynków'))}
+        {item('about', <CircleHelp />, tr('Jak to działa'))}
+        {item('tour', <MessageCircle />, tr('Samouczek'))}
         <hr />
-        {item('look', <Settings />, 'Ustawienia')}
-        {item('account', <CircleUserRound />, guest ? 'Zaloguj się' : 'Moje konto')}
+        {item('look', <Settings />, tr('Ustawienia'))}
+        {item('account', <CircleUserRound />, guest ? tr('Zaloguj się') : tr('Moje konto'))}
         <p className={'desk-link-state ' + link.tone}>
           <Signal link={link} />
           <span>{link.text}</span>
         </p>
-        {!guest && item('logout', <LogOut />, 'Wyloguj')}
+        {!guest && item('logout', <LogOut />, tr('Wyloguj'))}
         {!sheet && (
           <button
             type="button"
             className="desk-pinned"
             aria-pressed={pinned}
-            aria-label="Zablokuj pasek"
+            aria-label={tr('Zablokuj pasek')}
             onClick={pin}
           >
             {pinned ? <PinOff /> : <Pin />}
-            <span>{pinned ? 'Zwijaj pasek' : 'Zablokuj pasek'}</span>
+            <span>{pinned ? tr('Zwijaj pasek') : tr('Zablokuj pasek')}</span>
           </button>
         )}
       </div>

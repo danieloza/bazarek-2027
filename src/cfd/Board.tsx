@@ -7,7 +7,7 @@ import { Mark } from '../Mark'
 import { sample } from '../stage'
 import { called, type Desk, type Filter, type View } from './engine'
 import { clock, date, day, dollars, gain, lever, monthName, monthOf, monthYear, quote } from './format'
-import { ENTRY, lackOf, roundOf, type Closed, type Entry, type Position } from './ledger'
+import { ENTRY, lackOf, roundOf, type Closed, type Entry, type Position, START } from './ledger'
 import { Icon } from './Icon'
 import { assetOf } from './market'
 import { ProfileLink } from './ProfileLink'
@@ -15,16 +15,18 @@ import { Item, Menu } from './Pop'
 import type { Move, Row } from './rivals'
 import { useStrip } from './strip'
 import './journal.css'
+import { tr, words } from '../lang'
 
-export const side = (p: Pick<Position, 'long' | 'lever'>) => `${p.long ? 'Long' : 'Short'} ${lever(p.lever)}`
-export const reasons: Record<Closed['why'], string> = {
+export const side = (p: Pick<Position, 'long' | 'lever'>) =>
+  `${p.long ? tr('Long') : tr('Short')} ${lever(p.lever)}`
+export const reasons: Record<Closed['why'], string> = words({
   hand: 'zamknięta ręcznie',
   sl: 'stop loss',
   tp: 'take profit',
   burn: 'margin call',
   sunk: 'margin call rachunku',
   round: 'koniec rundy',
-}
+})
 
 export function Tabs<T extends string>({
   label,
@@ -79,7 +81,7 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
   const who = show && (
     <button type="button" className="desk-nick" onClick={() => show(move.nick)}>
       {!self && <From platform={move.platform} />}
-      {self ? 'Ty' : move.nick}
+      {self ? tr('Ty') : move.nick}
     </button>
   )
   if (move.kind === 'out')
@@ -88,9 +90,9 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
         {when}
         <X />
         <p>
-          {who} <span>{self ? 'zerujesz rachunek' : 'zeruje rachunek'}</span>
+          {who} <span>{self ? tr('zerujesz rachunek') : tr('zeruje rachunek')}</span>
         </p>
-        <b>0&nbsp;$</b>
+        <b>{dollars(0)}</b>
       </li>
     )
   if (move.kind === 'again')
@@ -99,12 +101,9 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
         {when}
         <RotateCcw />
         <p>
-          {who}{' '}
-          <span>
-            {self ? 'zaczynasz' : 'zaczyna'} {move.count}. podejście
-          </span>
+          {who} <span>{tr`${self ? tr('zaczynasz') : tr('zaczyna')} ${move.count}. podejście`}</span>
         </p>
-        <em>10&nbsp;000&nbsp;$</em>
+        <em>{dollars(START)}</em>
       </li>
     )
   const { trade } = move,
@@ -112,10 +111,10 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
   const burned = move.kind === 'close' && called(move.trade)
   // Na wspólnej liście czasownik stoi po nicku, a w historii gracza zdanie zaczyna nazwa ruchu.
   const words = burned
-    ? ['dostajesz margin call:', 'dostaje margin call:', 'Margin call:']
+    ? [tr('dostajesz margin call:'), tr('dostaje margin call:'), tr('Margin call:')]
     : move.kind === 'open'
-      ? ['otwierasz', 'otwiera', 'Otwarcie:']
-      : ['zamykasz', 'zamyka', 'Zamknięcie:']
+      ? [tr('otwierasz'), tr('otwiera'), tr('Otwarcie:')]
+      : [tr('zamykasz'), tr('zamyka'), tr('Zamknięcie:')]
   const Sign = burned ? PhoneCall : trade.long ? TrendingUp : TrendingDown
   return (
     <li className={(burned ? 'burn' : trade.long ? 'up' : 'down') + (self ? ' self' : '')}>
@@ -136,11 +135,11 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
   )
 }
 
-const filters: [Filter, string][] = [
+const filters: [Filter, string][] = words([
   ['all', 'Wszystkie'],
   ['close', 'Zamknięcia'],
   ['burn', 'Margin call'],
-]
+])
 // Jedna cena potrafi ruszyć kilka pozycji w tej samej chwili, więc ruch poznajemy po pozycji, a nie po czasie.
 const keyOf = (move: Move) => move.nick + move.kind + ('trade' in move ? move.trade.id : move.t)
 
@@ -161,8 +160,8 @@ export function Moves({
   return (
     <section className="desk-moves desk-pane" aria-labelledby="desk-moves">
       <header>
-        <h2 id="desk-moves">Ruchy graczy</h2>
-        <Tabs label="Które ruchy" list={filters} value={filter} pick={setFilter} />
+        <h2 id="desk-moves">{tr('Ruchy graczy')}</h2>
+        <Tabs label={tr('Które ruchy')} list={filters} value={filter} pick={setFilter} />
       </header>
       <div className="desk-scroll">
         {list.length ? (
@@ -174,10 +173,10 @@ export function Moves({
         ) : (
           <p className="desk-empty">
             {!view.ready
-              ? 'Zbieram ruchy z całego miesiąca.'
+              ? tr('Zbieram ruchy z całego miesiąca.')
               : filter === 'all'
-                ? 'Tu pojawi się każde otwarcie i zamknięcie pozycji.'
-                : 'Nikt jeszcze nie wykonał takiego ruchu.'}
+                ? tr('Tu pojawi się każde otwarcie i zamknięcie pozycji.')
+                : tr('Nikt jeszcze nie wykonał takiego ruchu.')}
           </p>
         )}
       </div>
@@ -185,24 +184,25 @@ export function Moves({
   )
 }
 
-const RULE = `dostaje, kto zamknie ${ENTRY.closed} pozycji w co najmniej ${ENTRY.days} różnych dniach.`
-const positions = (n: number) => `${n} ${plural(n, 'pozycja', 'pozycje', 'pozycji')}`
+const positions = (n: number) => `${n} ${plural(n, tr('pozycja'), tr('pozycje'), tr('pozycji'))}`
 // Ile brakuje do rankingu, w kilku słowach.
 export const lacking = ({ closed, days }: Entry) =>
-  positions(closed) + (days ? ` i ${days} ${plural(days, 'dzień', 'dni', 'dni')}` : '')
+  days
+    ? tr`${positions(closed)} i ${days} ${plural(days, tr('dzień'), tr('dni'), tr('dni'))}`
+    : positions(closed)
 // To samo jako rada, co zrobić.
 function advice({ closed, days }: Entry, started: boolean) {
-  const what = 'Zamknij jeszcze ' + (closed === 1 ? 'jedną pozycję' : positions(closed))
+  const what = tr`Zamknij jeszcze ${closed === 1 ? tr('jedną pozycję') : positions(closed)}`
   if (!days) return what + '.'
-  if (days === 1) return what + (closed > 1 ? ', w tym jedną innego dnia.' : ', innego dnia.')
-  if (closed <= days) return what + ', każdą innego dnia.'
-  return `${what}, w ${days} ${started ? 'kolejnych' : 'różnych'} dniach.`
+  if (days === 1) return what + (closed > 1 ? tr(', w tym jedną innego dnia.') : tr(', innego dnia.'))
+  if (closed <= days) return tr`${what}, każdą innego dnia.`
+  return tr`${what}, w ${days} ${started ? tr('kolejnych') : tr('różnych')} dniach.`
 }
 // Kropki: ile już jest, a ile brakuje.
 const Pips = ({ name, have, all }: { name: string; have: number; all: number }) => (
   <div>
     <dt>{name}</dt>
-    <dd aria-label={`${have} z ${all}`}>
+    <dd aria-label={tr`${have} z ${all}`}>
       {Array.from({ length: all }, (_, i) => (
         <i key={i} className={i < have ? 'on' : undefined} />
       ))}
@@ -210,10 +210,10 @@ const Pips = ({ name, have, all }: { name: string; have: number; all: number }) 
   </div>
 )
 const Gate = ({ entry, lack }: { entry: Entry; lack: Entry }) => (
-  <div className="desk-gate" role="group" aria-label="Droga do rankingu">
+  <div className="desk-gate" role="group" aria-label={tr('Droga do rankingu')}>
     <dl>
-      <Pips name="Pozycje" have={Math.min(entry.closed, ENTRY.closed)} all={ENTRY.closed} />
-      <Pips name="Dni" have={Math.min(entry.days, ENTRY.days)} all={ENTRY.days} />
+      <Pips name={tr('Pozycje')} have={Math.min(entry.closed, ENTRY.closed)} all={ENTRY.closed} />
+      <Pips name={tr('Dni')} have={Math.min(entry.days, ENTRY.days)} all={ENTRY.days} />
     </dl>
     <p>{advice(lack, entry.days > 0)}</p>
   </div>
@@ -241,13 +241,10 @@ function RankLine({ row, place, show }: { row: Row; place?: number; show?: (nick
           {day(row.out)}, {clock(row.out)}
         </small>
       ) : row.entry && !place ? (
-        <small>
-          {Math.min(row.entry.closed, ENTRY.closed)}/{ENTRY.closed} pozycji,{' '}
-          {Math.min(row.entry.days, ENTRY.days)}/{ENTRY.days} dni
-        </small>
+        <small>{tr`${Math.min(row.entry.closed, ENTRY.closed)}/${ENTRY.closed} pozycji, ${Math.min(row.entry.days, ENTRY.days)}/${ENTRY.days} dni`}</small>
       ) : (
         <small>
-          {row.tries > 1 && `${row.tries}. podejście, `}
+          {row.tries > 1 && tr`${row.tries}. podejście, `}
           {dollars(row.value)}
         </small>
       )}
@@ -261,10 +258,7 @@ function Marks({ view: { marks, result } }: { view: View }) {
   return (
     <div className="desk-marks">
       <h3>
-        Rywale z rynku{' '}
-        <small>
-          wyprzedzasz {beaten} z {marks.length}
-        </small>
+        {tr('Rywale z rynku')} <small>{tr`wyprzedzasz ${beaten} z ${marks.length}`}</small>
       </h3>
       <dl>
         {[...marks]
@@ -274,7 +268,7 @@ function Marks({ view: { marks, result } }: { view: View }) {
               <Icon asset={assetOf(mark.asset)} />
               <dt>
                 {mark.name}
-                {result > mark.result && <Check aria-label="wyprzedzony" />}
+                {result > mark.result && <Check aria-label={tr('wyprzedzony')} />}
               </dt>
               <dd className={mark.result < 0 ? 'minus' : 'plus'}>{percent(mark.result)}</dd>
             </div>
@@ -321,10 +315,10 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
   return (
     <section className="desk-rank desk-pane" aria-labelledby="desk-rank" tabIndex={-1}>
       <header>
-        <h2 id="desk-rank">Ranking</h2>
+        <h2 id="desk-rank">{tr('Ranking')}</h2>
         <Tabs
-          label="Który ranking"
-          list={[['out', `Wyzerowani${dead.length ? ` (${dead.length})` : ''}`]]}
+          label={tr('Który ranking')}
+          list={[['out', tr`Wyzerowani${dead.length ? ` (${dead.length})` : ''}`]]}
           value={tab}
           mark={tab + shown.id}
           pick={(next) => {
@@ -336,7 +330,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
             name={name}
             text={name}
             icon={null}
-            label="Miesiące rankingu"
+            label={tr('Miesiące rankingu')}
             className="desk-month"
             pop="months"
             chosen={tab === 'all'}
@@ -347,7 +341,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
               <>
                 <Item
                   text={monthYear(round.from)}
-                  note="trwa"
+                  note={tr('trwa')}
                   pressed={!past}
                   run={() => {
                     choose()
@@ -358,7 +352,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
                   <Item
                     key={id}
                     text={monthYear(roundOf(id).from)}
-                    note="zakończony"
+                    note={tr('zakończony')}
                     pressed={past?.id === id}
                     run={() => {
                       choose(id)
@@ -377,7 +371,7 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
         {!past && tab === 'all' && view.road && <Gate {...view.road} />}
         {past && tab === 'all' && old && old.length > 1 && (
           <p className="desk-winner">
-            <Crown /> Zwycięzca {monthOf(shown.from)}: <From platform={old[0].platform} />
+            <Crown /> {tr`Zwycięzca ${monthOf(shown.from)}:`} <From platform={old[0].platform} />
             {old[0].nick}
           </p>
         )}
@@ -393,26 +387,26 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
         ) : (
           <p className="desk-empty">
             {!ready
-              ? 'Liczę wyniki graczy.'
+              ? tr('Liczę wyniki graczy.')
               : past && !rows?.length
-                ? 'Nie udało się wczytać tego miesiąca. Wybierz go z listy jeszcze raz.'
+                ? tr('Nie udało się wczytać tego miesiąca. Wybierz go z listy jeszcze raz.')
                 : tab === 'out'
                   ? past
-                    ? 'Nikt nie wyzerował wtedy rachunku.'
-                    : 'Nikt jeszcze nie wyzerował rachunku.'
+                    ? tr('Nikt nie wyzerował wtedy rachunku.')
+                    : tr('Nikt jeszcze nie wyzerował rachunku.')
                   : view.server && round.id >= ENTRY.from
-                    ? 'W tej rundzie nikt nie ma jeszcze miejsca.'
-                    : 'Nikt jeszcze nie otworzył pozycji w tej rundzie.'}
+                    ? tr('W tej rundzie nikt nie ma jeszcze miejsca.')
+                    : tr('Nikt jeszcze nie otworzył pozycji w tej rundzie.')}
           </p>
         )}
         {!!rowsOf && rowsOf.length > SHORT && (
           <button type="button" className="desk-link" onClick={() => setWhole(!whole)}>
-            {whole ? 'Zwiń listę' : `Pokaż wszystkich (${rowsOf.length})`}
+            {whole ? tr('Zwiń listę') : tr`Pokaż wszystkich (${rowsOf.length})`}
           </button>
         )}
         {!past && tab === 'all' && view.outside.length > 0 && (
           <div className="desk-queue">
-            <h3>W drodze do rankingu</h3>
+            <h3>{tr('W drodze do rankingu')}</h3>
             <ul>
               {view.outside
                 .filter((row, i) => i < SHORT || row.self)
@@ -426,12 +420,17 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
       </div>
       <p className="desk-note">
         {sample
-          ? 'Rywale są wymyśleni, a ich ruchy liczy program.'
+          ? tr('Rywale są wymyśleni, a ich ruchy liczy program.')
           : view.server
-            ? `${round.id < ENTRY.from ? 'Od stycznia miejsce' : 'Miejsce'} ${RULE} Wyniki liczy serwer gry, po tych samych kursach.`
+            ? (round.id < ENTRY.from
+                ? tr`Od stycznia miejsce dostaje, kto zamknie ${ENTRY.closed} pozycji w co najmniej ${ENTRY.days} różnych dniach.`
+                : tr`Miejsce dostaje, kto zamknie ${ENTRY.closed} pozycji w co najmniej ${ENTRY.days} różnych dniach.`) +
+              tr(' Wyniki liczy serwer gry, po tych samych kursach.')
             : live
-              ? 'Grasz bez konta, więc widzisz tylko swój wynik. Po zalogowaniu wejdziesz do wspólnego rankingu.'
-              : 'Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.'}
+              ? tr(
+                  'Grasz bez konta, więc widzisz tylko swój wynik. Po zalogowaniu wejdziesz do wspólnego rankingu.',
+                )
+              : tr('Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.')}
       </p>
     </section>
   )
@@ -480,7 +479,7 @@ export function TraderCard({
           <button
             type="button"
             className="desk-x"
-            aria-label="Zamknij"
+            aria-label={tr('Zamknij')}
             onClick={() => dialog.current?.close()}
           >
             <X />
@@ -488,27 +487,29 @@ export function TraderCard({
         </div>
         {row.platform && (
           <p className="desk-card-from">
-            <From platform={row.platform} /> Konto {row.platform}
+            <From platform={row.platform} /> {tr`Konto ${row.platform}`}
             <ProfileLink key={row.id} id={row.id} platform={row.platform} />
           </p>
         )}
         <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>
         <p>
           {row.out
-            ? `Rachunek wyzerowany ${date(row.out)} o ${clock(row.out)}.`
-            : `${place >= 0 && view.rows.length > 1 ? `${place + 1}. miejsce, na` : 'Na'} rachunku ${dollars(row.value)}.`}{' '}
-          {lack && `Do rankingu brakuje: ${lacking(lack)}. `}
+            ? tr`Rachunek wyzerowany ${date(row.out)} o ${clock(row.out)}.`
+            : place >= 0 && view.rows.length > 1
+              ? tr`${place + 1}. miejsce, na rachunku ${dollars(row.value)}.`
+              : tr`Na rachunku ${dollars(row.value)}.`}{' '}
+          {lack && tr`Do rankingu brakuje: ${lacking(lack)}. `}
           {!trader
-            ? 'Wczytuję pozycje i ruchy.'
+            ? tr('Wczytuję pozycje i ruchy.')
             : done
-              ? `Zamkniętych pozycji: ${done}, z zyskiem: ${wins}.`
-              : 'Nie ma jeszcze zamkniętych pozycji.'}
+              ? tr`Zamkniętych pozycji: ${done}, z zyskiem: ${wins}.`
+              : tr('Nie ma jeszcze zamkniętych pozycji.')}
         </p>
         {trader?.open.map((p) => (
-          <p className="desk-card-open" key={p.id}>
-            Teraz: {side(p)}, {assetOf(p.asset).name}, wkład {dollars(p.stake)}, wejście{' '}
-            {quote(p.entry, assetOf(p.asset))}
-          </p>
+          <p
+            className="desk-card-open"
+            key={p.id}
+          >{tr`Teraz: ${side(p)}, ${assetOf(p.asset).name}, wkład ${dollars(p.stake)}, wejście ${quote(p.entry, assetOf(p.asset))}`}</p>
         ))}
         {moves.length > 0 && (
           <ul className="desk-list">

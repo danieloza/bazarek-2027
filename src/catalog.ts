@@ -1,4 +1,5 @@
 import type { Stock } from './model'
+import { locale, tr } from './lang'
 
 // Kolejność w pliku to kolejność na liście: najpierw najbardziej znane.
 // Ostatnia liczba wskazuje ikonkę w arkuszach ikony/*.webp, po 16 na plik.
@@ -34,7 +35,7 @@ export type Catalog = {
 // Arkusze dzikich kart mają własny folder, więc ich ikonki liczymy od dużej liczby.
 export const WILD_ICONS = 1_600_000
 export const money = ({ value, unit }: Price) =>
-  value.toLocaleString('pl-PL', value < 100 ? { minimumFractionDigits: 2 } : undefined) + ' ' + unit
+  value.toLocaleString(locale(), value < 100 ? { minimumFractionDigits: 2 } : undefined) + ' ' + tr(unit)
 
 function unpackWild(raw: RawWild | null) {
   const icons: [string, number][] = []
@@ -75,7 +76,7 @@ function unpack(raw: Raw, wild: RawWild | null): Catalog {
     }
   }
   const crypto = raw.crypto.map(([symbol, name, icon]) => {
-    icons.set('crypto:' + symbol, icon)
+    icons.set(`crypto:${symbol}`, icon)
     return { symbol, name, country: 'crypto', market: 'Krypto' }
   })
   const { icons: wildIcons, ...extra } = unpackWild(wild)

@@ -6,6 +6,7 @@ import { locations } from '../../marketLocations'
 import { LAND } from './globe-land'
 import { MarketQuote } from './MarketQuote'
 import './globe.css'
+import { tr } from '../../lang'
 
 // Orthographic projection and packed dot map adapted from 21st.dev Globe Traffic.
 type V3 = [number, number, number]
@@ -46,7 +47,7 @@ function About({ stock, market }: { stock: Stock; market: string }) {
     return (
       <div className="globe-about">
         <strong>{stock.name}</strong>
-        <p>Nie zarobi i nie straci.</p>
+        <p>{tr('Nie zarobi i nie straci.')}</p>
       </div>
     )
   const id = stockId(stock)
@@ -58,7 +59,7 @@ function About({ stock, market }: { stock: Stock; market: string }) {
       <div className="globe-meta">
         <span>
           {[stock.symbol, market].filter(Boolean).join(' · ')}
-          {!quote.embed && ' · kurs tylko w TradingView'}
+          {!quote.embed && tr(' · kurs tylko w TradingView')}
         </span>
         {/* Ten sam kurs co w panelu notowań i w dymku. Z widżetu widać tylko cenę, zmianę dnia i znak TradingView. */}
         {quote.embed && (
@@ -292,10 +293,10 @@ export function GlobeTraffic({ country, market, label, stock }: Props) {
           <About stock={stock} market={market} />
         ) : (
           <>
-            <small>Rynek notowań</small>
-            <strong>{location?.[0] ?? 'Świat'}</strong>
+            <small>{tr('Rynek notowań')}</small>
+            <strong>{location?.[0] ?? tr('Świat')}</strong>
             <span>
-              {location ? [market, location[1]].filter(Boolean).join(' · ') : 'Giełdy zagraniczne'}
+              {location ? [market, location[1]].filter(Boolean).join(' · ') : tr('Giełdy zagraniczne')}
               {label && <span className="sr-only"> · {label}</span>}
             </span>
           </>

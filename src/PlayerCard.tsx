@@ -9,8 +9,12 @@ import { Mystery, teamPhoto } from './Teams'
 import { WildMark } from './WildMark'
 
 import type { CardData } from './cardImage'
+import { local, locale, tr } from './lang'
+import { wildLabel } from './wild'
 const Share = lazy(() => import('./Share'))
-const day = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeZone: 'Europe/Warsaw' })
+const day = local(
+  (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Warsaw' }),
+)
 
 type Face = {
   nick: string
@@ -31,7 +35,7 @@ export function CardFace({ nick, team, picks, wild, wildId, provider, stands }: 
   return (
     <>
       <span className="me-card-head">
-        Bazarek 2027
+        {tr('Bazarek 2027')}
         <AccountMark provider={provider} />
       </span>
       <span className="me-art" aria-hidden="true">
@@ -39,7 +43,7 @@ export function CardFace({ nick, team, picks, wild, wildId, provider, stands }: 
       </span>
       <div className="me-plate">
         <b style={{ '--len': Math.max(8, nick.length) } as CSSProperties}>{nick}</b>
-        <small>{team ? 'Team ' + team : stands ? 'Na trybunach' : 'Team do wyboru'}</small>
+        <small>{team ? tr`Team ${team}` : stands ? 'Na trybunach' : tr('Team do wyboru')}</small>
         <span className="me-slots">
           {slots.map((s, i) =>
             s ? (
@@ -50,7 +54,7 @@ export function CardFace({ nick, team, picks, wild, wildId, provider, stands }: 
               </i>
             ),
           )}
-          <span className={'me-slot-wild' + (wild ? '' : ' off')} title={wild || undefined}>
+          <span className={'me-slot-wild' + (wild ? '' : ' off')} title={wild ? wildLabel(wild) : undefined}>
             <WildMark id={wild ? wildId : undefined} />
           </span>
         </span>
@@ -90,8 +94,8 @@ export function PlayerCard({
     const x = (e.clientX - box.left) / box.width
     const y = (e.clientY - box.top) / box.height
     const set = (name: string, value: string) => card.current!.style.setProperty(name, value)
-    set('--rx', (0.5 - y) * 18 + 'deg')
-    set('--ry', (x - 0.5) * 22 + 'deg')
+    set('--rx', `${(0.5 - y) * 18}deg`)
+    set('--ry', `${(x - 0.5) * 22}deg`)
     set('--mx', x * 100 + '%')
     set('--my', y * 100 + '%')
   }
@@ -99,17 +103,17 @@ export function PlayerCard({
     for (const name of ['--rx', '--ry', '--mx', '--my']) card.current?.style.removeProperty(name)
   }
   const rows = [
-    ['Konto', provider],
-    ['Założone', account?.since ? day.format(new Date(account.since)) : ''],
+    [tr('Konto'), provider],
+    [tr('Założone'), account?.since ? day().format(new Date(account.since)) : ''],
     [
-      'Skład',
+      tr('Skład'),
       lockedAt
-        ? 'zatwierdzony ' + day.format(new Date(lockedAt))
+        ? tr`zatwierdzony ${day().format(new Date(lockedAt))}`
         : stands
-          ? 'bez składu w sezonie 2027'
-          : 'jeszcze nie zatwierdzony',
+          ? tr('bez składu w sezonie 2027')
+          : tr('jeszcze nie zatwierdzony'),
     ],
-    ['Team', team],
+    [tr('Team'), team],
   ].filter(([, value]) => value)
   return (
     <div className="me-card">
@@ -130,7 +134,7 @@ export function PlayerCard({
           <CardFace {...{ nick, team, picks, wild, wildId, provider, stands }} />
         </div>
         <div className="me-back" inert={!turned}>
-          <h3>Twoje konto</h3>
+          <h3>{tr('Twoje konto')}</h3>
           <dl>
             {rows.map(([name, value]) => (
               <div key={name}>
@@ -141,26 +145,26 @@ export function PlayerCard({
           </dl>
           <p>
             {provider === 'E-mail'
-              ? 'Wracaj przez link w wiadomości.'
-              : 'Konto jest jedno i zostaje przy tej platformie.'}{' '}
-            {live ? 'Skład jest tylko w tej przeglądarce.' : 'Dane są tylko w tej przeglądarce.'}
+              ? tr('Wracaj przez link w wiadomości.')
+              : tr('Konto jest jedno i zostaje przy tej platformie.')}{' '}
+            {live ? tr('Skład jest tylko w tej przeglądarce.') : tr('Dane są tylko w tej przeglądarce.')}
           </p>
           <button type="button" className="pill" onClick={logout}>
-            <LogOut /> Wyloguj
+            <LogOut /> {tr('Wyloguj')}
           </button>
         </div>
       </div>
       <button type="button" className="me-turn" aria-pressed={turned} onClick={() => turn(!turned)}>
-        <RotateCw size={16} /> {turned ? 'Pokaż kartę' : 'Dane konta'}
+        <RotateCw size={16} /> {turned ? tr('Pokaż kartę') : tr('Dane konta')}
       </button>
       {share && (
         <button className="me-share pill" ref={trigger} onClick={() => setSharing(true)}>
           <Share2 size={16} />
-          Udostępnij kartę
+          {tr('Udostępnij kartę')}
         </button>
       )}
       {share && sharing && (
-        <Suspense fallback={<span role="status">Przygotowuję kartę…</span>}>
+        <Suspense fallback={<span role="status">{tr('Przygotowuję kartę…')}</span>}>
           <Share
             data={share}
             close={() => {

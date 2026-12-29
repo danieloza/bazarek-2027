@@ -18,6 +18,7 @@ import {
   type Order,
 } from './ledger'
 import { assetOf, entryPrice, exitPrice, type Asset, type Candle, type Span } from './market'
+import { tr, words } from '../lang'
 
 // Trening na historii: prawdziwe świece odsłaniane po kolei i osobny rachunek, który nie dotyka rundy.
 // Zasady są te same co w grze, bo liczy je ten sam ledger.ts.
@@ -26,12 +27,12 @@ import { assetOf, entryPrice, exitPrice, type Asset, type Candle, type Span } fr
 export const LEAD = 120
 export const LENGTH = 150
 export const LEAST_LEFT = 40
-export const tempos: [number, string][] = [
+export const tempos: [number, string][] = words([
   [9e5, '15 min'],
   [36e5, '1 godz.'],
   [144e5, '4 godz.'],
   [864e5, '1 dzień'],
-]
+])
 // Historia instrumentu bez świecy, która jeszcze trwa.
 export const tapeOf = async (asset: Asset, step: number, now = Date.now()) =>
   (await history(asset, step / 1000, now - 720 * step)).filter(({ t }) => t + step <= now)
@@ -61,15 +62,15 @@ export const results = () => load<Result[]>(KEY, [])
 
 const spoken = (event: Event, asset: Asset): Omit<Said, 'id'> => {
   if (event.kind === 'reject')
-    return { tone: 'minus', text: 'Zlecenie przepadło, bo zabrakło wolnych środków.' }
+    return { tone: 'minus', text: tr('Zlecenie przepadło, bo zabrakło wolnych środków.') }
   if (event.kind === 'fill')
-    return { tone: 'plain', text: `Zlecenie weszło po ${quote(event.trade.entry, asset)}.` }
+    return { tone: 'plain', text: tr`Zlecenie weszło po ${quote(event.trade.entry, asset)}.` }
   const { why, pnl } = event.trade
   const what = {
-    sl: 'Stop loss',
-    tp: 'Take profit',
-    burn: 'Margin call',
-    sunk: 'Margin call rachunku',
+    sl: tr('Stop loss'),
+    tp: tr('Take profit'),
+    burn: tr('Margin call'),
+    sunk: tr('Margin call rachunku'),
     hand: '',
     round: '',
   }[why]

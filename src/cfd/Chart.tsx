@@ -37,6 +37,7 @@ import {
 } from './shapes'
 import type { Drawn, Signal } from './studies'
 import type { Hand } from './Tools'
+import { tr } from '../lang'
 
 const COUNT = 720
 const keyOf = (asset: Asset, step: number) => asset.id + '/' + step
@@ -715,7 +716,7 @@ export function Chart({
         ref={canvas}
         className="desk-canvas"
         role="img"
-        aria-label={`Wykres: ${asset.name}, teraz ${quote(price, asset)}`}
+        aria-label={tr`Wykres: ${asset.name}, teraz ${quote(price, asset)}`}
         onDoubleClick={(e) => {
           const { frame } = shot.current!
           if (local(e).x > frame.right) fixRange(null)
@@ -786,20 +787,20 @@ export function Chart({
         ref={adder}
         hidden
         className="desk-plus"
-        aria-label="Dodaj przy tej cenie"
-        title="Alarm, zlecenie albo linia przy tej cenie"
+        aria-label={tr('Dodaj przy tej cenie')}
+        title={tr('Alarm, zlecenie albo linia przy tej cenie')}
         aria-expanded={asked !== null}
         onClick={() => pointer.current && ask(pointer.current.y)}
       >
         <Plus />
       </button>
       {asked !== null && (
-        <Floating label="Dodaj przy tej cenie" anchor={adder} close={close}>
+        <Floating label={tr('Dodaj przy tej cenie')} anchor={adder} close={close}>
           {offer(asked, close)}
         </Floating>
       )}
       {picked && (
-        <div className="desk-ink" role="group" aria-label="Wybrany rysunek">
+        <div className="desk-ink" role="group" aria-label={tr('Wybrany rysunek')}>
           {picked.kind !== 'emoji' &&
             picked.kind !== 'long' &&
             picked.kind !== 'short' &&
@@ -808,7 +809,7 @@ export function Chart({
               <button
                 type="button"
                 key={color}
-                aria-label={`Kolor ${i + 1} z ${inksOf.length}`}
+                aria-label={tr`Kolor ${i + 1} z ${inksOf.length}`}
                 aria-pressed={picked.color === color}
                 style={{ background: color }}
                 onClick={() => {
@@ -820,8 +821,8 @@ export function Chart({
           <button
             type="button"
             className="bin"
-            aria-label="Usuń ten rysunek"
-            title="Usuń ten rysunek"
+            aria-label={tr('Usuń ten rysunek')}
+            title={tr('Usuń ten rysunek')}
             onClick={() => board.set(shapes.filter((shape) => shape !== picked))}
           >
             <Trash2 />
@@ -832,8 +833,8 @@ export function Chart({
         <button
           type="button"
           className="desk-newest"
-          aria-label="Do najnowszych świec"
-          title="Do najnowszych świec"
+          aria-label={tr('Do najnowszych świec')}
+          title={tr('Do najnowszych świec')}
           onClick={() => {
             slide(0)
             draw.current()
@@ -843,27 +844,27 @@ export function Chart({
         </button>
       )}
       {active && (
-        <div className="desk-axis" role="group" aria-label="Skala wykresu">
+        <div className="desk-axis" role="group" aria-label={tr('Skala wykresu')}>
           <button
             type="button"
-            aria-label="Węższe świece"
-            title="Węższe świece"
+            aria-label={tr('Węższe świece')}
+            title={tr('Węższe świece')}
             onClick={() => change({ slot: fitSlot(look.slot / 1.3) })}
           >
             <Minus />
           </button>
           <button
             type="button"
-            aria-label="Szersze świece"
-            title="Szersze świece"
+            aria-label={tr('Szersze świece')}
+            title={tr('Szersze świece')}
             onClick={() => change({ slot: fitSlot(look.slot * 1.3) })}
           >
             <Plus />
           </button>
           <button
             type="button"
-            aria-label="Skala procentowa"
-            title="Skala procentowa"
+            aria-label={tr('Skala procentowa')}
+            title={tr('Skala procentowa')}
             aria-pressed={look.scale === 'percent'}
             onClick={() => change({ scale: look.scale === 'percent' ? 'linear' : 'percent' })}
           >
@@ -871,24 +872,24 @@ export function Chart({
           </button>
           <button
             type="button"
-            aria-label="Skala logarytmiczna"
-            title="Skala logarytmiczna"
+            aria-label={tr('Skala logarytmiczna')}
+            title={tr('Skala logarytmiczna')}
             aria-pressed={look.scale === 'log'}
             onClick={() => change({ scale: look.scale === 'log' ? 'linear' : 'log' })}
           >
-            log
+            {tr('log')}
           </button>
           <button
             type="button"
-            aria-label="Skala automatyczna"
-            title="Skala automatyczna: ceny zawsze wypełniają wykres"
+            aria-label={tr('Skala automatyczna')}
+            title={tr('Skala automatyczna: ceny zawsze wypełniają wykres')}
             aria-pressed={auto}
             onClick={() => {
               const f = shot.current?.frame
               fixRange(auto && f ? { lo: f.lo, hi: f.hi } : null)
             }}
           >
-            auto
+            {tr('auto')}
           </button>
         </div>
       )}

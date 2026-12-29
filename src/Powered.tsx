@@ -1,4 +1,5 @@
 import './powered.css'
+import { tr } from './lang'
 
 export const PORTFOLIO = 'https://danieloza.vercel.app/'
 // Znak DANIELOZA z portfolio. Ścieżka jest osobno, bo rysuje ją też karta gracza.
@@ -7,11 +8,11 @@ export const studioMark =
 
 export const Signature = () => (
   <>
-    powered by{' '}
+    {tr('powered by')}{' '}
     <svg viewBox="0 0 42 32" fill="currentColor" aria-hidden="true">
       <path d={studioMark} />
     </svg>
-    <b>DANIELOZA</b>
+    <b>{tr('DANIELOZA')}</b>
   </>
 )
 export const Powered = () => (

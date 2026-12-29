@@ -1,6 +1,7 @@
 import type { CardData } from './cardImage'
 import { percent } from './model'
 import { sample } from './stage'
+import { tr, words } from './lang'
 
 // Żadna z tych stron nie przyjmuje obrazka z linku. Karta trafia więc do schowka albo do pobranych,
 // a gracz dodaje ją w nowym poście. X potrafi dostać z linku gotowy tekst.
@@ -12,14 +13,14 @@ export type Network = {
   file?: boolean
   link: (text: string, page: string) => string
 }
-export const networks: Network[] = [
+export const networks: Network[] = words([
   {
     name: 'X',
     step: 'Tekst posta już tam czeka.',
     link: (text, page) =>
       'https://x.com/intent/tweet?text=' +
       encodeURIComponent(text) +
-      (page && '&url=' + encodeURIComponent(page)),
+      (page && `&url=${encodeURIComponent(page)}`),
   },
   {
     name: 'YouTube',
@@ -29,15 +30,15 @@ export const networks: Network[] = [
   },
   { name: 'Facebook', step: 'Zacznij nowy post.', link: () => 'https://www.facebook.com/' },
   { name: 'Discord', step: 'Otwórz dowolny czat.', link: () => 'https://discord.com/channels/@me' },
-]
+])
 
 // Adres strony trafia do posta tylko z opublikowanej wersji, a nie z pliku na dysku.
 export const pageLink = () => (location.protocol === 'https:' ? location.origin + location.pathname : '')
 
 export function postText({ entry, result }: CardData) {
   const picks = entry.picks.map((p) => p.symbol).filter(Boolean)
-  const team = entry.team && !entry.streamer ? ` Gram dla: ${entry.team}.` : ''
+  const team = entry.team && !entry.streamer ? tr` Gram dla: ${entry.team}.` : ''
   if (result)
-    return `Mój wynik w Bazarku 2027${sample ? ' (symulacja)' : ''}: ${percent(result.value)}, miejsce #${result.rank}.${team}`
-  return `Mój skład ${sample ? 'na Bazarek 2027' : 'z Bazarka 2.0'}${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
+    return tr`Mój wynik w Bazarku 2027${sample ? tr(' (symulacja)') : ''}: ${percent(result.value)}, miejsce #${result.rank}.${team}`
+  return tr`Mój skład ${sample ? tr('na Bazarek 2027') : tr('z Bazarka 2.0')}${picks.length ? ': ' + picks.join(', ') : ''}.${team}`
 }

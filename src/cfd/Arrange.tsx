@@ -32,6 +32,7 @@ import {
   type Tile,
   type Zone,
 } from './tiles'
+import { tr, words } from '../lang'
 
 const icons = {
   assets: List,
@@ -41,12 +42,12 @@ const icons = {
   rank: Trophy,
   moves: Activity,
 }
-const nameOf = (block: Block) => (block === 'chart' ? 'Wykres' : panels[block])
-const places: Record<Zone, string> = {
+const nameOf = (block: Block) => (block === 'chart' ? tr('Wykres') : panels[block])
+const places: Record<Zone, string> = words({
   left: 'lewa kolumna',
   low: 'pod wykresem',
   right: 'prawa kolumna',
-}
+})
 type Rect = { x: number; y: number; w: number; h: number }
 const styleOf = ({ x, y, w, h }: Rect) => ({ left: x, top: y, width: w, height: h }) as CSSProperties
 export const plainTiles = (): Partial<Look> => ({ seats: usualSeats, pile: usualPile, off: [], pin: false })
@@ -151,7 +152,7 @@ export function Arrange({
       list: Block[] = zone ? next.seats[zone] : flat ? inRow(next.pile) : next.pile,
       shown = list.filter(seen)
     setTold(
-      `${nameOf(block)}: ${zone ? places[zone] + ', ' : ''}miejsce ${shown.indexOf(block) + 1} z ${shown.length}`,
+      tr`${nameOf(block)}: ${zone ? places[zone] + ', ' : ''}miejsce ${shown.indexOf(block) + 1} z ${shown.length}`,
     )
   }
   const move = (block: Block, part?: Partial<Look>) => {
@@ -217,16 +218,16 @@ export function Arrange({
       >
         <Icon />
         <b>{name}</b>
-        {block === 'chart' && !free && <small>stoi zawsze w środku</small>}
+        {block === 'chart' && !free && <small>{tr('stoi zawsze w środku')}</small>}
         {(free || block === 'assets') && block !== 'chart' && (
           <button
             type="button"
             className="hide"
-            aria-label="Ukryj"
-            title={`Ukryj: ${name}`}
+            aria-label={tr('Ukryj')}
+            title={tr`Ukryj: ${name}`}
             onClick={() => {
               change({ off: [...off, block] })
-              setTold(`${name}: ukryte`)
+              setTold(tr`${name}: ukryte`)
               ready.current!.focus({ preventScroll: true })
             }}
           >
@@ -239,8 +240,8 @@ export function Arrange({
               <button
                 type="button"
                 key={by}
-                aria-label={by < 0 ? 'Wcześniej' : 'Dalej'}
-                title={by < 0 ? 'Wcześniej' : 'Dalej'}
+                aria-label={by < 0 ? tr('Wcześniej') : tr('Dalej')}
+                title={by < 0 ? tr('Wcześniej') : tr('Dalej')}
                 aria-disabled={!step(block, by)}
                 onClick={() => move(block, step(block, by))}
               >
@@ -257,14 +258,14 @@ export function Arrange({
     <div
       ref={box}
       role="group"
-      aria-label="Układanie kafelków"
+      aria-label={tr('Układanie kafelków')}
       className={'desk-arrange' + (narrow ? ' narrow' : '') + (drag ? ' busy' : '')}
     >
       {zones.map(
         (zone) =>
           rects[zone] && (
             <p key={zone} className="desk-hole" data-void={zone} style={styleOf(rects[zone])}>
-              Upuść tutaj
+              {tr('Upuść tutaj')}
             </p>
           ),
       )}
@@ -272,11 +273,11 @@ export function Arrange({
       {goal && <i className="desk-goal" style={styleOf(goal.rect)} />}
       <div className="desk-setter" style={narrow || !rects.chart ? undefined : styleOf(rects.chart)}>
         <div>
-          <h2>Ułóż po swojemu</h2>
+          <h2>{tr('Ułóż po swojemu')}</h2>
           <p>
             {narrow
-              ? 'Przeciągaj klocki w górę i w dół. Oko chowa kafelek.'
-              : 'Przeciągnij klocek w nowe miejsce albo przestaw go strzałkami. Oko chowa kafelek.'}
+              ? tr('Przeciągaj klocki w górę i w dół. Oko chowa kafelek.')
+              : tr('Przeciągnij klocek w nowe miejsce albo przestaw go strzałkami. Oko chowa kafelek.')}
           </p>
           {gone.length > 0 && (
             <ul>
@@ -285,10 +286,10 @@ export function Arrange({
                   <button
                     type="button"
                     data-block={tile}
-                    aria-label={`Przywróć: ${nameOf(tile)}`}
+                    aria-label={tr`Przywróć: ${nameOf(tile)}`}
                     onClick={() => {
                       change({ off: off.filter((one) => one !== tile) })
-                      setTold(`${nameOf(tile)}: przywrócone`)
+                      setTold(tr`${nameOf(tile)}: przywrócone`)
                       ready.current!.focus({ preventScroll: true })
                     }}
                   >
@@ -300,10 +301,10 @@ export function Arrange({
           )}
           <p className="desk-setter-end">
             <button type="button" onClick={() => change(plainTiles())}>
-              <RotateCcw /> Przywróć domyślne
+              <RotateCcw /> {tr('Przywróć domyślne')}
             </button>
             <button type="button" ref={ready} className="go" onClick={close}>
-              <Check /> Gotowe
+              <Check /> {tr('Gotowe')}
             </button>
           </p>
         </div>

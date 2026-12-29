@@ -10,6 +10,7 @@ import { START } from './ledger'
 import { assetOf } from './market'
 import { resultImage } from './resultCard'
 import './journal.css'
+import { tr } from '../lang'
 
 const [W, H] = [320, 120]
 // Stan rachunku po każdym zamknięciu. Linia przerywana to pieniądze na start.
@@ -30,8 +31,8 @@ function Curve({ curve }: { curve: Point[] }) {
         <path className="line" d={line} />
       </svg>
       <figcaption>
-        <span>najwyżej {dollars(high)}</span>
-        <span>najniżej {dollars(low)}</span>
+        <span>{tr`najwyżej ${dollars(high)}`}</span>
+        <span>{tr`najniżej ${dollars(low)}`}</span>
       </figcaption>
     </figure>
   )
@@ -39,8 +40,8 @@ function Curve({ curve }: { curve: Point[] }) {
 const lasting = (ms: number) => {
   const minutes = Math.round(ms / 60_000)
   if (minutes < 60) return `${minutes} min`
-  if (minutes < 2880) return `${Math.round(minutes / 60)} godz.`
-  return `${Math.round(minutes / 1440)} dni`
+  if (minutes < 2880) return tr`${Math.round(minutes / 60)} godz.`
+  return tr`${Math.round(minutes / 1440)} dni`
 }
 
 const SHORT = 6
@@ -85,68 +86,62 @@ export function Journal({ desk, view, nick }: { desk: Desk; view: View; nick: st
     <div className="desk-journal">
       <p className={'desk-journal-now ' + (toned(view.result) ?? '')}>
         <b>{percent(view.result)}</b>
-        <span>
-          {monthName(round.from)}, {dollars(value, 2)} na rachunku
-          {s.tries > 1 && `, ${s.tries}. podejście`}
+        <span>{tr`${monthName(round.from)}, ${dollars(value, 2)} na rachunku`}{s.tries > 1 && tr`, ${s.tries}. podejście`}
         </span>
       </p>
       <Curve curve={s.curve} />
       {s.count ? (
         <dl className="desk-tiles">
           <div>
-            <dt>Skuteczność</dt>
+            <dt>{tr('Skuteczność')}</dt>
             <dd>{share(s.rate!, 0)}</dd>
-            <dd>
-              {s.wins} z {s.count} na plusie
-            </dd>
+            <dd>{tr`${s.wins} z ${s.count} na plusie`}</dd>
           </div>
           <div>
-            <dt>Największy spadek</dt>
+            <dt>{tr('Największy spadek')}</dt>
             <dd>{share(s.drop, 1)}</dd>
-            <dd>od szczytu rachunku</dd>
+            <dd>{tr('od szczytu rachunku')}</dd>
           </div>
           <div>
-            <dt>Średni zysk</dt>
-            <dd className="plus">{s.win === undefined ? 'brak' : gain(s.win)}</dd>
-            {s.best && s.best.pnl > 0 && <dd>najlepsza {gain(s.best.pnl)}</dd>}
+            <dt>{tr('Średni zysk')}</dt>
+            <dd className="plus">{s.win === undefined ? tr('brak') : gain(s.win)}</dd>
+            {s.best && s.best.pnl > 0 && <dd>{tr`najlepsza ${gain(s.best.pnl)}`}</dd>}
           </div>
           <div>
-            <dt>Średnia strata</dt>
-            <dd className="minus">{s.loss === undefined ? 'brak' : gain(s.loss)}</dd>
-            {s.worst && s.worst.pnl <= 0 && <dd>najgorsza {gain(s.worst.pnl)}</dd>}
+            <dt>{tr('Średnia strata')}</dt>
+            <dd className="minus">{s.loss === undefined ? tr('brak') : gain(s.loss)}</dd>
+            {s.worst && s.worst.pnl <= 0 && <dd>{tr`najgorsza ${gain(s.worst.pnl)}`}</dd>}
           </div>
         </dl>
       ) : (
-        <p className="desk-empty">Zamknij pierwszą pozycję, a pokażę Ci skuteczność, średnie i koszty.</p>
+        <p className="desk-empty">{tr('Zamknij pierwszą pozycję, a pokażę Ci skuteczność, średnie i koszty.')}</p>
       )}
       <dl className="desk-costs">
         <div>
-          <dt>Koszt spreadów</dt>
+          <dt>{tr('Koszt spreadów')}</dt>
           <dd>{dollars(s.spread, 2)}</dd>
         </div>
         <div>
-          <dt>Koszt nocy</dt>
+          <dt>{tr('Koszt nocy')}</dt>
           <dd>{dollars(s.nights, 2)}</dd>
         </div>
         {s.held !== undefined && (
           <div>
-            <dt>Pozycja trwa średnio</dt>
+            <dt>{tr('Pozycja trwa średnio')}</dt>
             <dd>{lasting(s.held)}</dd>
           </div>
         )}
       </dl>
       {s.assets.length > 0 && (
         <>
-          <h3>Na czym zarabiasz</h3>
+          <h3>{tr('Na czym zarabiasz')}</h3>
           <ul className="desk-shares">
             {s.assets.map(({ asset: id, count, wins, pnl }) => (
               <li key={id}>
                 <Icon asset={assetOf(id)} />
                 <span>
                   <b>{assetOf(id).name}</b>
-                  <small>
-                    {wins} z {count} na plusie
-                  </small>
+                  <small>{tr`${wins} z ${count} na plusie`}</small>
                 </span>
                 <b className={toned(pnl)}>{gain(pnl, 2)}</b>
                 <span className={'desk-bar ' + (toned(pnl) ?? '')}>
@@ -155,7 +150,7 @@ export function Journal({ desk, view, nick }: { desk: Desk; view: View; nick: st
               </li>
             ))}
           </ul>
-          <h3>Notatki do pozycji</h3>
+          <h3>{tr('Notatki do pozycji')}</h3>
           <ul className="desk-notes">
             {account.closed.slice(0, all ? undefined : SHORT).map((p) => (
               <li key={p.id}>
@@ -168,7 +163,7 @@ export function Journal({ desk, view, nick }: { desk: Desk; view: View; nick: st
                   </span>
                   <input
                     maxLength={140}
-                    placeholder="Dlaczego tak zagrałem?"
+                    placeholder={tr('Dlaczego tak zagrałem?')}
                     defaultValue={notes[p.id] ?? ''}
                     onBlur={(e) => desk.note(p.id, e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -179,22 +174,22 @@ export function Journal({ desk, view, nick }: { desk: Desk; view: View; nick: st
           </ul>
           {account.closed.length > SHORT && (
             <button type="button" className="desk-link" onClick={() => setAll(!all)}>
-              {all ? 'Zwiń listę' : `Pokaż wszystkie (${account.closed.length})`}
+              {all ? tr('Zwiń listę') : tr`Pokaż wszystkie (${account.closed.length})`}
             </button>
           )}
-          <p className="desk-note">Notatki widzisz tylko Ty. Są w tej przeglądarce i znikają z końcem rundy.</p>
+          <p className="desk-note">{tr('Notatki widzisz tylko Ty. Są w tej przeglądarce i znikają z końcem rundy.')}</p>
         </>
       )}
-      <h3>Karta wyniku</h3>
+      <h3>{tr('Karta wyniku')}</h3>
       <div className="desk-save">
         <button type="button" className="main" disabled={!!busy} onClick={() => void save(false)}>
-          <Download /> {busy === 'square' ? 'Rysuję' : 'Do posta'}
+          <Download /> {busy === 'square' ? tr('Rysuję') : tr('Do posta')}
         </button>
         <button type="button" className="main" disabled={!!busy} onClick={() => void save(true)}>
-          <Download /> {busy === 'tall' ? 'Rysuję' : 'Na relację'}
+          <Download /> {busy === 'tall' ? tr('Rysuję') : tr('Na relację')}
         </button>
       </div>
-      {failed && <p role="alert">Nie udało się narysować karty. Spróbuj jeszcze raz.</p>}
+      {failed && <p role="alert">{tr('Nie udało się narysować karty. Spróbuj jeszcze raz.')}</p>}
     </div>
   )
 }

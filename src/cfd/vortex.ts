@@ -24,6 +24,7 @@ import {
 } from './math'
 import { INK, LAYOUT, LIME, mesh, PINK, type Color } from './mesh'
 import { train, type Quiet } from './train'
+import { later } from '../lang'
 
 // Pierwsza część animacji. Zamiast kawy kurs leje się do wielkiej monety, a w środku kręci się płynny rynek.
 // Czas ft to sekundy filmu z pliku wzorcowego: 0,12–0,6 strumień spada, 1,1–2,0 najazd kamery,
@@ -115,8 +116,8 @@ function rainSheet() {
 // Wstęgi wylatujące z wiru. a: kierunek na ekranie, rf i rn: odległość końców od środka, dn: o ile bliżej jest
 // koniec zewnętrzny, w: szerokość. Liczby z pliku wzorcowego.
 const BANDS = [
-  { text: 'DŹWIGNIA ×100', paint: ['#101015', '#d0ff63'], a: 17.7, rf: 113, rn: 226, dn: -400, w: 42 },
-  { text: 'LONG ALBO SHORT', paint: ['#d0ff63', '#101015'], a: 4, rf: 239, rn: 370, dn: -350, w: 36 },
+  { text: later('DŹWIGNIA ×100'), paint: ['#101015', '#d0ff63'], a: 17.7, rf: 113, rn: 226, dn: -400, w: 42 },
+  { text: later('LONG ALBO SHORT'), paint: ['#d0ff63', '#101015'], a: 4, rf: 239, rn: 370, dn: -350, w: 36 },
   { text: 'MARGIN CALL', paint: ['#ffa1d6', '#101015'], a: -170.4, rf: 198, rn: 351, dn: -380, w: 40 },
   { text: 'FAKE MONEY', paint: ['#101015', '#ffffff'], a: -27, rf: 171, rn: 346, dn: -360, w: 40 },
   { text: '', paint: ['#101015', ''], a: 154, rf: 199, rn: 370, dn: -250, w: 9 },

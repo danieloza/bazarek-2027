@@ -5,6 +5,7 @@ import { amount, lever as times, quote } from './format'
 import { entryFor, LEAST, leversOf, stakeDown, stakeUp } from './ledger'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
+import { tr } from '../lang'
 
 // Kupno i sprzedaż prosto z wykresu, jednym kliknięciem. Wkład, dźwignia, stop loss i take profit
 // są wspólne ze zleceniem obok.
@@ -29,7 +30,7 @@ export function Trade({
     at = levers.indexOf(draft.lever),
     poor = cash < LEAST
   const button = (long: boolean) => {
-    const word = long ? 'Kup' : 'Sprzedaj',
+    const word = long ? tr('Kup') : tr('Sprzedaj'),
       entry = price && entryFor({ asset: asset.id, long }, price),
       text = entry ? amount(entry, asset.digits) : '…'
     return (
@@ -60,8 +61,8 @@ export function Trade({
       aria-label={name + (draft[key] === undefined ? '' : ' ' + part(draft[key]))}
       title={
         draft[key] === undefined
-          ? `Dodaj ${name.toLowerCase()} do nowej pozycji`
-          : `${name} ${part(draft[key])}. Linię na wykresie możesz przeciągnąć.`
+          ? tr`Dodaj ${name.toLowerCase()} do nowej pozycji`
+          : tr`${name} ${part(draft[key])}. Linię na wykresie możesz przeciągnąć.`
       }
       aria-pressed={draft[key] !== undefined}
       onClick={() => change({ [key]: draft[key] === undefined ? usual : undefined })}
@@ -73,21 +74,21 @@ export function Trade({
     <div
       className={'desk-quick' + (small ? ' small' : '')}
       role="group"
-      aria-label="Kup albo sprzedaj na wykresie"
+      aria-label={tr('Kup albo sprzedaj na wykresie')}
       onPointerLeave={() => peek(null)}
     >
       {button(false)}
       {!small && (
         <div>
           <Step
-            name="Wkład"
+            name={tr('Wkład')}
             less={stake > LEAST ? () => money.pick(stakeDown(stake)) : undefined}
             more={stake < cash ? () => money.pick(stakeUp(stake, cash)) : undefined}
           >
             <StakeField money={money} note="desk-quick-note" />
           </Step>
           <Step
-            name="Dźwignia"
+            name={tr('Dźwignia')}
             text={times(draft.lever)}
             less={at > 0 ? () => change({ lever: levers[at - 1] }) : undefined}
             more={at < levers.length - 1 ? () => change({ lever: levers[at + 1] }) : undefined}
@@ -97,17 +98,17 @@ export function Trade({
       {button(true)}
       {!small && (
         <div className="desk-guards">
-          {guard('sl', 'Stop loss', 'SL', -0.5)}
-          {guard('tp', 'Take profit', 'TP', 1)}
+          {guard('sl', tr('Stop loss'), 'SL', -0.5)}
+          {guard('tp', tr('Take profit'), 'TP', 1)}
           <button
             type="button"
-            aria-label="Złóż zlecenie stop/limit z wykresu z SL i TP"
-            title="Złóż zlecenie stop/limit z wykresu z SL i TP"
+            aria-label={tr('Złóż zlecenie stop/limit z wykresu z SL i TP')}
+            title={tr('Złóż zlecenie stop/limit z wykresu z SL i TP')}
             aria-pressed={aim !== null}
             disabled={poor || !price}
             onClick={() => target(aim === null ? (aimed() ?? null) : null)}
           >
-            <ChartNoAxesGantt /> Stop/limit
+            <ChartNoAxesGantt /> {tr('Stop/limit')}
           </button>
         </div>
       )}
@@ -124,28 +125,24 @@ export function Aim({ deal }: { deal: Deal }) {
     stake = Math.min(draft.stake, cash),
     name = kindOf(asset, long, aim, price)
   return (
-    <div className="desk-aim" role="group" aria-label="Zlecenie z wykresu">
-      <div className="desk-tabs" role="group" aria-label="Kierunek zlecenia">
+    <div className="desk-aim" role="group" aria-label={tr('Zlecenie z wykresu')}>
+      <div className="desk-tabs" role="group" aria-label={tr('Kierunek zlecenia')}>
         <button type="button" aria-pressed={!long} onClick={() => change({ long: false })}>
-          Sprzedaj
+          {tr('Sprzedaj')}
         </button>
         <button type="button" aria-pressed={long} onClick={() => change({ long: true })}>
-          Kup
+          {tr('Kup')}
         </button>
       </div>
       <p>
-        <b>
-          {name} po {quote(entryOf(deal)!, asset)}
-        </b>
-        <small>
-          {whole(stake)} {times(draft.lever)}, przeciągnij linie na wykresie
-        </small>
+        <b>{tr`${name} po ${quote(entryOf(deal)!, asset)}`}</b>
+        <small>{tr`${whole(stake)} ${times(draft.lever)}, przeciągnij linie na wykresie`}</small>
       </p>
       <button type="button" className={long ? 'up' : 'down'} disabled={cash < LEAST} onClick={place}>
-        Złóż zlecenie
+        {tr('Złóż zlecenie')}
       </button>
       <button type="button" onClick={() => target(null)}>
-        Anuluj
+        {tr('Anuluj')}
       </button>
     </div>
   )

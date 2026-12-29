@@ -9,10 +9,14 @@ import { seal } from './Rules'
 import { entriesOpen, sample } from './stage'
 import { TeamFace, teamTone } from './Teams'
 import './lineup.css'
+import { local, locale, tr } from './lang'
+import { wildLabel } from './wild'
 
 const Share = lazy(() => import('./Share'))
 
-const day = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeZone: 'Europe/Warsaw' })
+const day = local(
+  (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'Europe/Warsaw' }),
+)
 
 function Ticket({ entry }: { entry: Entry }) {
   return (
@@ -21,21 +25,21 @@ function Ticket({ entry }: { entry: Entry }) {
         <div key={i}>
           <Mark name={p.symbol} country={p.country} />
           <b>{p.symbol || p.name}</b>
-          <span>{!isCash(p) ? p.name : sample ? '0% przez cały rok' : 'Bez spółki'}</span>
+          <span>{!isCash(p) ? p.name : sample ? tr('0% przez cały rok') : tr('Bez spółki')}</span>
           <small>25%</small>
         </div>
       ))}
       {entry.wild && (
         <div>
           <WildMark id={entry.wildId} />
-          <b>Dzika karta</b>
-          <span>{entry.wild}</span>
-          <small>Osobno</small>
+          <b>{tr('Dzika karta')}</b>
+          <span>{wildLabel(entry.wild)}</span>
+          <small>{tr('Osobno')}</small>
         </div>
       )}
       <div>
         <TeamFace team={entry.team} />
-        <b>Team</b>
+        <b>{tr('Team')}</b>
         <span>{entry.team}</span>
         <small />
       </div>
@@ -50,7 +54,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   return {
     '--x': Math.round(Math.cos(a) * far) + 'px',
     '--y': Math.round(Math.sin(a) * far) + 'px',
-    '--turn': ((i * 71) % 240) - 120 + 'deg',
+    '--turn': `${((i * 71) % 240) - 120}deg`,
     '--c': ['#d0ff63', '#ffa1d6', '#d3c8ff', '#a8dcff', '#fff'][i % 5],
   } as CSSProperties
 })
@@ -90,32 +94,31 @@ export function Locked({
               <path d={seal} />
             </svg>
             <LockKeyhole />
-            <b>Zatwierdzone</b>
+            <b>{tr('Zatwierdzone')}</b>
           </span>
         </div>
       </div>
       <div className="lineup-head">
         <h2>
           {fresh === 'change'
-            ? 'Zmiany zapisane'
+            ? tr('Zmiany zapisane')
             : !fresh
-              ? 'Twój skład'
+              ? tr('Twój skład')
               : sample
-                ? 'Wchodzisz do gry'
-                : 'Skład gotowy'}
+                ? tr('Wchodzisz do gry')
+                : tr('Skład gotowy')}
         </h2>
         <p>
           <span className="sr-only">{entry.nick}. </span>
-          {entry.lockedAt && <>Zatwierdzono {day.format(new Date(entry.lockedAt))}. </>}
+          {entry.lockedAt && <>{tr`Zatwierdzono ${day().format(new Date(entry.lockedAt))}.`} </>}
           {sample ? (
-            <>
-              {entriesOpen()
-                ? 'Do końca 30 grudnia zmienisz go w swoim panelu. Potem zostaje na cały sezon.'
-                : 'Skład jest zamknięty na cały sezon.'}{' '}
-              Wynik liczymy od ceny otwarcia giełd 4&nbsp;stycznia do końca 2027 roku.
-            </>
+            <>{tr`${
+              entriesOpen()
+                ? tr('Do końca 30 grudnia zmienisz go w swoim panelu. Potem zostaje na cały sezon.')
+                : tr('Skład jest zamknięty na cały sezon.')
+            } Wynik liczymy od ceny otwarcia giełd 4 stycznia do końca 2027 roku.`}</>
           ) : (
-            'Zmienisz go w swoim panelu, kiedy chcesz. Kartę możesz od razu zapisać i pokazać innym.'
+            tr('Zmienisz go w swoim panelu, kiedy chcesz. Kartę możesz od razu zapisać i pokazać innym.')
           )}
         </p>
       </div>
@@ -127,19 +130,19 @@ export function Locked({
         {panel && (
           <>
             <button className="pill lime" ref={trigger} onClick={() => share(true)}>
-              <Share2 size={18} /> Udostępnij kartę
+              <Share2 size={18} /> {tr('Udostępnij kartę')}
             </button>
             <button className="pill soft" onClick={panel}>
-              Wejdź do swojego panelu <ArrowRight />
+              {tr('Wejdź do swojego panelu')} <ArrowRight />
             </button>
           </>
         )}
         <a className={panel ? '' : 'pill lime'} href="#ranking" onClick={close}>
-          Zobacz ranking {!panel && <ArrowRight />}
+          {tr('Zobacz ranking')} {!panel && <ArrowRight />}
         </a>
       </div>
       {sharing && (
-        <Suspense fallback={<span role="status">Przygotowuję kartę…</span>}>
+        <Suspense fallback={<span role="status">{tr('Przygotowuję kartę…')}</span>}>
           <Share
             data={{ entry }}
             close={() => {
@@ -160,15 +163,16 @@ export function Closed({ close }: { close: () => void }) {
   return (
     <div className="summary" tabIndex={-1} ref={body}>
       <small className="kicker">
-        <Lock size={15} /> Sezon 2027
+        <Lock size={15} /> {tr('Sezon 2027')}
       </small>
-      <h2>Zapisy zamknięte</h2>
+      <h2>{tr('Zapisy zamknięte')}</h2>
       <p className="sealed">
-        Składy można było zatwierdzać i zmieniać do 30 grudnia 2026. Każda spółka startuje od ceny otwarcia
-        giełdy 4 stycznia, takiej samej dla wszystkich, żeby szanse były równe.
+        {tr(
+          'Składy można było zatwierdzać i zmieniać do 30 grudnia 2026. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia, takiej samej dla wszystkich, żeby szanse były równe.',
+        )}
       </p>
       <a className="pill solid w-full" href="#ranking" onClick={close}>
-        Zobacz ranking <ArrowRight />
+        {tr('Zobacz ranking')} <ArrowRight />
       </a>
     </div>
   )
@@ -192,43 +196,49 @@ export function Review({
     <div className="review">
       <div>
         <Ticket entry={entry} />
-        <button className="why" onClick={() => setDetails(!details)} aria-expanded={details}>
-          {details ? '− Ukryj' : '+ Dodaj'} uzasadnienie (opcjonalne)
-        </button>
+        <button
+          className="why"
+          onClick={() => setDetails(!details)}
+          aria-expanded={details}
+        >{tr`${details ? tr('− Ukryj') : tr('+ Dodaj')} uzasadnienie (opcjonalne)`}</button>
         {details && (
           <textarea
-            placeholder="Dlaczego właśnie te spółki?"
-            aria-label="Uzasadnienie"
+            placeholder={tr('Dlaczego właśnie te spółki?')}
+            aria-label={tr('Uzasadnienie')}
             maxLength={360}
             defaultValue={entry.reason}
             onChange={(e) => reason(e.target.value)}
           />
         )}
-        <p className="fine">{info}</p>
+        <p className="fine">{tr(info)}</p>
       </div>
       <div>
         {account}
         <div className="vow">
           <h3>
-            <Lock size={19} /> {sample ? 'Zmiany do 30 grudnia' : 'Zapis w tej przeglądarce'}
+            <Lock size={19} /> {sample ? tr('Zmiany do 30 grudnia') : tr('Zapis w tej przeglądarce')}
           </h3>
           <p>
             {sample
-              ? 'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.'
-              : 'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.'}
+              ? tr(
+                  'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.',
+                )
+              : tr(
+                  'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.',
+                )}
           </p>
           <label>
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
             <span>
               {sample ? (
-                'Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.'
+                tr('Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.')
               ) : (
                 <>
-                  Znam{' '}
+                  {tr('Znam')}{' '}
                   <a href={TERMS} target="_blank">
-                    regulamin
+                    {tr('regulamin')}
                   </a>{' '}
-                  i wiem, że to zabawa bez wyników i nagród.
+                  {tr('i wiem, że to zabawa bez wyników i nagród.')}
                 </>
               )}
             </span>

@@ -21,6 +21,7 @@ import { Feed, Switches } from './News'
 import type { Box, Notices } from './notices'
 import { useLeave } from './Pop'
 import type { Drawer } from './Rail'
+import { point, tr, words } from '../lang'
 
 // Panel wysuwany obok bocznego paska, a na telefonie od dołu.
 export function Sheet({
@@ -57,7 +58,7 @@ export function Sheet({
       <header>
         <h2>{title}</h2>
         {tool}
-        <button type="button" aria-label={`Zamknij: ${name}`} onClick={close}>
+        <button type="button" aria-label={tr`Zamknij: ${name}`} onClick={close}>
           <X />
         </button>
       </header>
@@ -95,15 +96,15 @@ export function Alarms({
           <Icon asset={asset} />
           <span>
             <b>{asset.name}</b>
-            <small>{price ? `teraz ${quote(price, asset)}` : 'czekam na kurs'}</small>
+            <small>{price ? tr`teraz ${quote(price, asset)}` : tr('czekam na kurs')}</small>
           </span>
         </p>
         {from && price ? (
           <>
-            <div className="desk-step" role="group" aria-label="Cena alarmu">
+            <div className="desk-step" role="group" aria-label={tr('Cena alarmu')}>
               <button
                 type="button"
-                aria-label="Cena alarmu: mniej"
+                aria-label={tr('Cena alarmu: mniej')}
                 onClick={() => setLevel(nudge(asset, from, -1))}
               >
                 <Minus />
@@ -111,7 +112,7 @@ export function Alarms({
               <output>{amount(from, asset.digits)}</output>
               <button
                 type="button"
-                aria-label="Cena alarmu: więcej"
+                aria-label={tr('Cena alarmu: więcej')}
                 onClick={() => setLevel(nudge(asset, from, 1))}
               >
                 <Plus />
@@ -125,18 +126,20 @@ export function Alarms({
                   onClick={() => setLevel(Number((price * (1 + n / 100)).toFixed(asset.digits)))}
                 >
                   {n > 0 ? '+' : ''}
-                  {String(n).replace('.', ',')}%
+                  {point(n)}%
                 </button>
               ))}
             </div>
-            <button type="button" className="main" onClick={() => desk.ring(asset.id, from)}>
-              Ustaw alarm {from > price ? 'nad' : 'pod'} ceną
-            </button>
+            <button
+              type="button"
+              className="main"
+              onClick={() => desk.ring(asset.id, from)}
+            >{tr`Ustaw alarm ${from > price ? tr('nad') : tr('pod')} ceną`}</button>
           </>
         ) : null}
       </div>
       <div className="desk-both-ways">
-        <h3>Czekają na cenę</h3>
+        <h3>{tr('Czekają na cenę')}</h3>
         <button
           type="button"
           className="desk-link"
@@ -145,7 +148,7 @@ export function Alarms({
             change({ hide: hidden ? look.hide.filter((l) => l !== 'alerts') : [...look.hide, 'alerts'] })
           }
         >
-          {hidden ? <EyeOff /> : <Eye />} {hidden ? 'Pokaż na wykresie' : 'Ukryj na wykresie'}
+          {hidden ? <EyeOff /> : <Eye />} {hidden ? tr('Pokaż na wykresie') : tr('Ukryj na wykresie')}
         </button>
       </div>
       {view.alerts.length ? (
@@ -160,15 +163,15 @@ export function Alarms({
                   <span>
                     <b>{own.name}</b>
                     <small>
-                      {alert.above ? 'gdy wzrośnie do' : 'gdy spadnie do'} {quote(alert.price, own)}
-                      {price ? `, brakuje ${share(Math.abs(alert.price / price - 1) * 100)}` : ''}
+                      {alert.above ? tr('gdy wzrośnie do') : tr('gdy spadnie do')} {quote(alert.price, own)}
+                      {price ? tr`, brakuje ${share(Math.abs(alert.price / price - 1) * 100)}` : ''}
                     </small>
                   </span>
                   {alert.above ? <TrendingUp className="plus" /> : <TrendingDown className="minus" />}
                 </button>
                 <button
                   type="button"
-                  aria-label={`Usuń alarm: ${own.name} ${quote(alert.price, own)}`}
+                  aria-label={tr`Usuń alarm: ${own.name} ${quote(alert.price, own)}`}
                   onClick={() => desk.unring(alert.id)}
                 >
                   <X />
@@ -179,8 +182,9 @@ export function Alarms({
         </ul>
       ) : (
         <p className="desk-empty">
-          Puste pole. Alarm ustawisz tutaj albo na wykresie, plusem przy osi ceny. Działa, dopóki strona jest
-          otwarta.
+          {tr(
+            'Puste pole. Alarm ustawisz tutaj albo na wykresie, plusem przy osi ceny. Działa, dopóki strona jest otwarta.',
+          )}
         </p>
       )}
     </>
@@ -204,11 +208,11 @@ export function News({
   // Otwarcie listy znaczy, że wszystko jest przeczytane. Kropki przy nowych zostają do zamknięcia.
   const [seen] = useState(box.read)
   useEffect(() => notices.read(), [notices, box.list.length])
-  const turn = setup ? 'Wróć do powiadomień' : 'Ustawienia powiadomień'
+  const turn = setup ? tr('Wróć do powiadomień') : tr('Ustawienia powiadomień')
   return (
     <Sheet
-      name="Powiadomienia"
-      title={setup ? 'Ustawienia' : undefined}
+      name={tr('Powiadomienia')}
+      title={setup ? tr('Ustawienia') : undefined}
       goal="news"
       close={close}
       tool={
@@ -226,7 +230,7 @@ export function News({
   )
 }
 
-const usual: Record<Market, string> = {
+const usual: Record<Market, string> = words({
   gpw: 'W dni robocze od 9:15 do 17:15, bo kursy są opóźnione o 15 minut.',
   xetra: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   usa: 'W dni robocze od 15:30 do 22:00 czasu polskiego.',
@@ -234,14 +238,14 @@ const usual: Record<Market, string> = {
   goods:
     'Od nocy z niedzieli na poniedziałek do piątku wieczorem, z godziną przerwy na dobę. Kursy są opóźnione o 10 minut.',
   money: 'Bez przerwy od niedzieli wieczorem do piątku wieczorem.',
-}
+})
 export function Hours({ now }: { now: number }) {
   return (
     <ul className="desk-hours">
       <li className="open">
-        <b>Krypto</b>
-        <em>otwarte</em>
-        <small>Bez przerwy, także w nocy, w weekendy i święta.</small>
+        <b>{tr('Krypto')}</b>
+        <em>{tr('otwarte')}</em>
+        <small>{tr('Bez przerwy, także w nocy, w weekendy i święta.')}</small>
       </li>
       {(Object.keys(markets) as Market[]).map((market) => {
         const open = isOpen({ market }, now),
@@ -250,17 +254,17 @@ export function Hours({ now }: { now: number }) {
         return (
           <li key={market} className={open ? 'open' : undefined}>
             <b>{markets[market].name}</b>
-            <em>{open ? 'otwarte' : 'zamknięte'}</em>
+            <em>{open ? tr('otwarte') : tr('zamknięte')}</em>
             <p>
               {market === 'xyz'
                 ? '24/7'
                 : open
-                  ? `Zamknięcie ${when(stretch(market, now).to, now)}.`
-                  : `Otwarcie ${when(nextOpen(market, now), now)}.`}
+                  ? tr`Zamknięcie ${when(stretch(market, now).to, now)}.`
+                  : tr`Otwarcie ${when(nextOpen(market, now), now)}.`}
             </p>
             <small>
               {usual[market]}
-              {free.length > 0 && ` Bez handlu: ${free.map((day) => date(day + 432e5)).join(', ')}.`}
+              {free.length > 0 && tr` Bez handlu: ${free.map((day) => date(day + 432e5)).join(', ')}.`}
             </small>
             <small>{names.join(', ')}</small>
           </li>

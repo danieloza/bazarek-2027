@@ -1,6 +1,7 @@
 import catalog from '../../api/instruments.json' with { type: 'json' }
 import { coins } from './coins'
 import type { Market } from './hours'
+import { later, words } from '../lang'
 
 // Instrumenty w grze. Kursy są prawdziwe: krypto idzie prosto z giełdy, a reszta przez nasz serwer (feed.ts).
 export type Group = 'Krypto' | 'Akcje' | 'Indeksy' | 'Surowce' | 'Waluty'
@@ -25,7 +26,7 @@ export type Asset = {
 const crypto = ([id, name, digits, spread = 0.06, pair = id + '/USD']: (typeof coins)[number]): Asset => ({
   ...{ id, name, digits, pair },
   group: 'Krypto',
-  icon: 'crypto:' + id,
+  icon: `crypto:${id}`,
   unit: '$',
   spread: spread / 100,
 })
@@ -64,9 +65,9 @@ const every: Asset[] = [
     contracts('HL' + id, String(name), String(icon), '$', Number(digits)),
   ),
   // Kontrakty z CME, opóźnione o 10 minut. Zastąpiły je te z góry, z kursem na żywo.
-  { ...good('XAU', 'Złoto CME', 'metal:Au', '$', 1), old: true },
-  { ...good('XAG', 'Srebro CME', 'metal:Ag', '$', 3), old: true },
-  { ...good('OIL', 'Ropa CME', 'oil', '$', 2), old: true },
+  { ...good('XAU', later('Złoto CME'), 'metal:Au', '$', 1), old: true },
+  { ...good('XAG', later('Srebro CME'), 'metal:Ag', '$', 3), old: true },
+  { ...good('OIL', later('Ropa CME'), 'oil', '$', 2), old: true },
   money('EURPLN', 'EUR/PLN', 'EU,PL', 'zł', 4),
   money('USDPLN', 'USD/PLN', 'US,PL', 'zł', 4),
   cross('CHFPLN', 'CHF/PLN', 'CH,PL', 'zł', 4),
@@ -98,9 +99,10 @@ const every: Asset[] = [
     made('Indeksy', 0.0008, 'xyz')('HL' + id, name, flag, 'pkt', 1),
   ),
 ]
+// Nazwę po polsku mają surowce, więc każda tłumaczy się dopiero przy czytaniu.
 export const assets = every.map((asset) => {
   const own = wider[asset.id]
-  return own ? { ...asset, spread: own / 100 } : asset
+  return words({ ...asset, spread: own ? own / 100 : asset.spread }, 'name')
 })
 // Czym można grać.
 export const offered = assets.filter(({ old }) => !old)

@@ -4,12 +4,13 @@ import { assets, groups, offered, type Group } from './market'
 import { clamp } from './math'
 import { readPile, readSeats, usualPile, usualSeats, type Block, type Seats } from './tiles'
 import { strategies, studies, studyOf, type Chosen, type StrategyKind, type Template } from './studies'
+import { words } from '../lang'
 
 // Ustawienia gry, które gracz zmienia sam. Zapisują się w tej przeglądarce.
-export const kinds = { candles: 'Świece', bars: 'Słupki', line: 'Linia', area: 'Obszar' }
+export const kinds = words({ candles: 'Świece', bars: 'Słupki', line: 'Linia', area: 'Obszar' })
 export type Kind = keyof typeof kinds
 // Czas jednej świecy: milisekundy, skrót na przycisku i pełna nazwa.
-export const intervals: [string, string, string][] = [
+export const intervals: [string, string, string][] = words([
   ['60000', '1m', '1 minuta'],
   ['300000', '5m', '5 minut'],
   ['900000', '15m', '15 minut'],
@@ -19,26 +20,26 @@ export const intervals: [string, string, string][] = [
   [String(WEEK), '1W', '1 tydzień'],
   [String(MONTH), '1MN', '1 miesiąc'],
   [String(YEAR), '1R', '1 rok'],
-]
-export const inks = [
+])
+export const inks = words([
   { name: 'Limonkowy i różowy', up: '#d0ff63', down: '#ffa1d6' },
   { name: 'Zielony i czerwony', up: '#2fd07f', down: '#ff5d67' },
   { name: 'Niebieski i pomarańczowy', up: '#5cb8ff', down: '#ffab40' },
   { name: 'Biały i szary', up: '#ffffff', down: '#8f8ca0' },
-]
-export const backs: [string, string][] = [
+])
+export const backs: [string, string][] = words([
   ['#101015', 'Czarne'],
   ['#1c1d24', 'Grafitowe'],
   ['#0f1830', 'Granatowe'],
   ['#0c211d', 'Zielone'],
-]
-export const sizes: [number, string][] = [
+])
+export const sizes: [number, string][] = words([
   [0.88, 'Mała'],
   [1, 'Domyślna'],
   [1.15, 'Duża'],
   [1.3, 'Największa'],
-]
-export const panels = {
+])
+export const panels = words({
   assets: 'Instrumenty',
   ticket: 'Zlecenie',
   mine: 'Twoje pozycje',
@@ -46,26 +47,26 @@ export const panels = {
   moves: 'Ruchy graczy',
   quick: 'Kup i sprzedaj na wykresie',
   tools: 'Narzędzia do rysowania',
-}
+})
 export type Panel = keyof typeof panels
-export const plans = { usual: 'Domyślny', tall: 'Pionowy', flat: 'Poziomy' }
+export const plans = words({ usual: 'Domyślny', tall: 'Pionowy', flat: 'Poziomy' })
 export type Plan = keyof typeof plans
-export const scales = { linear: 'Zwykła', log: 'Logarytmiczna', percent: 'Procentowa' }
+export const scales = words({ linear: 'Zwykła', log: 'Logarytmiczna', percent: 'Procentowa' })
 export type Scale = keyof typeof scales
 // Co można schować z wykresu bez usuwania.
-export const layers = {
+export const layers = words({
   shapes: 'Rysunki',
   studies: 'Wskaźniki',
   trades: 'Pozycje i zlecenia',
   alerts: 'Alarmy cenowe',
-}
+})
 export type Layer = keyof typeof layers
 export const counts = [1, 2, 4] as const
 export type Count = (typeof counts)[number]
 export type Cell = { asset: string; step: string }
 
 // Lista instrumentów: kolumny, które gracz wybrał, ich kolejność i okres zmiany.
-export const columns = {
+export const columns = words({
   price: 'Kurs',
   change: 'Zmiana',
   bid: 'Bid',
@@ -73,21 +74,21 @@ export const columns = {
   spread: 'Spread',
   low: 'Min',
   high: 'Max',
-}
+})
 export type Column = keyof typeof columns
-export const periods: [number, string, string][] = [
+export const periods: [number, string, string][] = words([
   [1, '1D', 'od poprzedniego zamknięcia'],
   [7, '1W', 'przez tydzień'],
   [30, '1MN', 'przez miesiąc'],
   [90, '3MN', 'przez trzy miesiące'],
-]
-export const sorts = {
+])
+export const sorts = words({
   all: 'Wszystkie',
   stars: 'Ulubione',
   hot: 'Hot',
   mood: 'Sentyment',
   popular: 'Popularne',
-}
+})
 export type Sort = keyof typeof sorts | Group
 export type Watch = { order: Column[]; shown: Column[]; days: number }
 export const usualWatch: Watch = {

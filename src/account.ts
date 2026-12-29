@@ -1,9 +1,14 @@
 import { live } from './konto'
 import { load, platforms, store, type Entry } from './model'
+import { later } from './lang'
 
 export const local = live
-  ? 'Logujesz się na stronie platformy, więc hasła nie widzimy. Skład zapisuje się tylko w tej przeglądarce, a rachunek z gry CFD na serwerze.'
-  : 'Strona nie łączy się z platformami i nie prosi o hasło, a konto i skład zapisują się tylko w tej przeglądarce.'
+  ? later(
+      'Logujesz się na stronie platformy, więc hasła nie widzimy. Skład zapisuje się tylko w tej przeglądarce, a rachunek z gry CFD na serwerze.',
+    )
+  : later(
+      'Strona nie łączy się z platformami i nie prosi o hasło, a konto i skład zapisują się tylko w tej przeglądarce.',
+    )
 
 // Konto na Bazarku. Zakłada je pierwsze wejście przez platformę i zostaje z nią na stałe.
 export type Account = { provider: string; since: string }

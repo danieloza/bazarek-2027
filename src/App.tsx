@@ -1,4 +1,14 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  useSyncExternalStore,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowUp, ArrowUpRight, Menu, X, UserRound } from 'lucide-react'
 import { register, savedAccount } from './account'
@@ -32,6 +42,8 @@ import { Film, type Spot } from './Film'
 import { crews, empty, load, platforms, store, STORE, type Entry } from './model'
 import { EMAIL } from './streamers'
 import { deskTitle, joined } from './cfd/pass'
+import { language, tr, words } from './lang'
+import { wildLabel } from './wild'
 
 // Animacja CFD i gra mają własne sceny, więc wczytują się dopiero po wejściu.
 const cfdIntro = () => import('./cfd/Intro')
@@ -39,9 +51,9 @@ const cfdPrime = () => import('./cfd/prime')
 // Po nowym wdrożeniu pliki starej wersji znikają z serwera, więc karta otwarta wcześniej musi się odświeżyć.
 const Stale = () => (
   <main className="cfd-wait">
-    <p>Ta część strony się nie wczytała. Pewnie jest już nowsza wersja.</p>
+    <p>{tr('Ta część strony się nie wczytała. Pewnie jest już nowsza wersja.')}</p>
     <button className="pill solid" onClick={() => location.reload()}>
-      Odśwież stronę
+      {tr('Odśwież stronę')}
     </button>
   </main>
 )
@@ -61,13 +73,13 @@ const cfdDesk = () =>
     },
   )
 
-const routes: Record<string, Omit<Route, 'go'>> = {
+const routes: Record<string, Omit<Route, 'go'>> = words({
   ranking: { word: 'Ranking', tone: '#d0ff63', from: 'left' },
   wykresy: { word: 'Notowania', tone: '#a8dcff', from: 'center' },
   porownania: { word: 'Porównania', tone: '#d3c8ff', from: 'center' },
   spolecznosci: { word: 'Społeczności', tone: '#ffa1d6', from: 'edges' },
   zasady: { word: 'Zasady gry', tone: '#d0ff63', from: 'right' },
-}
+})
 const PANEL = '#panel'
 const CFD = '#cfd'
 const DESK = '#cfd-gra'
@@ -85,7 +97,7 @@ function Logo({ home }: { home: () => void }) {
     <a
       className="brand"
       href="#start"
-      aria-label="Bazarek 2.0, początek"
+      aria-label={tr('Bazarek 2.0, początek')}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return
         // Przy ograniczonym ruchu zostaje zwykły link.
@@ -105,7 +117,8 @@ function Logo({ home }: { home: () => void }) {
       >
         <path d="M4 26 16 11l8 10L38 4m-13 1 13-1-.5 13" />
       </svg>
-      Bazarek<sup>2.0</sup>
+      {tr('Bazarek')}
+      <sup>2.0</sup>
     </a>
   )
 }
@@ -124,6 +137,8 @@ export default function App() {
     return { via: known ? via : '', streamer: known && via === EMAIL ? streamer : '' }
   })
   const [own, setAccount] = useState(savedAccount)
+  // Zmiana języka rysuje całą stronę od nowa, ale niczego nie zeruje: wybory i rachunek zostają.
+  const lang = useSyncExternalStore(language.subscribe, language.view)
   // Strona z serwerem gry zna gracza z serwera. Bez serwera konto jest tylko w tej przeglądarce.
   const { me, down } = useKonto()
   const account = live
@@ -145,7 +160,7 @@ export default function App() {
       const { me } = konto.view(),
         fresh = returned === 'ok' && me
       return {
-        word: fresh ? me.nick || 'Jeszcze nick' : '',
+        word: fresh ? me.nick || tr('Jeszcze nick') : '',
         go() {
           flushSync(() => {
             setHidden(false)
@@ -185,7 +200,7 @@ export default function App() {
   const terms = view === TERMS || (live && view === PRIVACY)
   const [bright, setBright] = useState(true)
   const mast = useRef<HTMLElement>(null)
-  const players = useMemo(() => simulate(entry, month), [entry, month])
+  const players = useMemo(() => simulate(entry, month), [entry, month, lang])
   const comparison = useComparison(players)
   const [notice, notify] = useState(false)
   const visiting = view.startsWith('#gracz/')
@@ -264,7 +279,7 @@ export default function App() {
     const nick = (!live && (saved?.nick || asStreamer)) || nickAt(as)
     curtain(
       to === DESK
-        ? { word: live && plays ? 'Gra CFD' : deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
+        ? { word: live && plays ? tr('Gra CFD') : deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
         : { word: nick, tone: '#a8dcff', from: 'center', go },
     )
   }
@@ -295,7 +310,7 @@ export default function App() {
   const plays = live && me?.nick ? me.rules > 0 : gamer && joined(nick)
   const toCfd = plays ? trade : discover
   const cfdDoor = {
-    label: plays ? 'Graj w CFD' : 'Poznaj grę CFD',
+    label: plays ? tr('Graj w CFD') : tr('Poznaj grę CFD'),
     go: toCfd,
     warm: () => void Promise.all([cfdIntro(), cfdPrime()]).catch(() => {}),
   }
@@ -336,10 +351,19 @@ export default function App() {
       },
     })
   }
-  const label = entry ? 'Mój skład' : registrationOpen ? 'Zbuduj skład' : 'Zapisy zamknięte'
+  const label = entry ? tr('Mój skład') : registrationOpen ? tr('Zbuduj skład') : tr('Zapisy zamknięte')
   useEffect(() => {
     // Pod notowaniami jest tabela graczy, czyli dalej ranking.
-    const ids = ['kropka', 'zapisy', 'ranking', 'wykresy', 'gracze', 'porownania', 'spolecznosci', 'zasady']
+    const ids = [
+      'kropka',
+      'zapisy',
+      'ranking',
+      'wykresy',
+      tr('gracze'),
+      'porownania',
+      'spolecznosci',
+      'zasady',
+    ]
     const visibleSection = () => {
       const styles = getComputedStyle(document.documentElement)
       const offset =
@@ -512,24 +536,28 @@ export default function App() {
           <div onClick={() => setMenu(false)}>
             <Logo home={leave} />
           </div>
-          <nav className={menu ? 'open' : ''} aria-label="Nawigacja główna" onClick={() => setMenu(false)}>
+          <nav
+            className={menu ? 'open' : ''}
+            aria-label={tr('Nawigacja główna')}
+            onClick={() => setMenu(false)}
+          >
             <a className={here === 'ranking' ? 'active' : ''} href="#ranking" onClick={travel}>
-              Ranking
+              {tr('Ranking')}
             </a>
             <a className={here === 'wykresy' ? 'active' : ''} href="#wykresy" onClick={travel}>
-              Notowania
+              {tr('Notowania')}
             </a>
             <a className={here === 'porownania' ? 'active' : ''} href="#porownania" onClick={travel}>
-              Porównania
+              {tr('Porównania')}
             </a>
             <a className={here === 'spolecznosci' ? 'active' : ''} href="#spolecznosci" onClick={travel}>
-              Społeczności
+              {tr('Społeczności')}
             </a>
             <a className={here === 'zasady' ? 'active' : ''} href="#zasady" onClick={travel}>
-              Zasady
+              {tr('Zasady')}
             </a>
             {menu && <button onClick={play}>{label} ↗</button>}
-            {menu && !profile && player && <button onClick={logout}>Wyloguj się</button>}
+            {menu && !profile && player && <button onClick={logout}>{tr('Wyloguj się')}</button>}
           </nav>
           <div className="mast-actions">
             {/* Gra ma własny dzwonek na swoim pasku. */}
@@ -545,7 +573,7 @@ export default function App() {
               title={provider ? nick : undefined}
               onClick={() => (!player ? open('account') : panel ? glide(() => 0) : enter())}
             >
-              <span>{provider ? nick : me ? 'Wybierz nick' : 'Zaloguj się'}</span>
+              <span>{provider ? nick : me ? tr('Wybierz nick') : tr('Zaloguj się')}</span>
               {provider ? <UserRound /> : <ArrowUpRight />}
               {!provider && <UserRound className="who" />}
             </button>
@@ -556,7 +584,7 @@ export default function App() {
             )}
             <button
               className="hamburger"
-              aria-label="Menu"
+              aria-label={tr('Menu')}
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
             >
@@ -570,12 +598,12 @@ export default function App() {
         />
         {notice && (
           <div role="status" className="profile-notice">
-            Nie znaleziono gracza. Sprawdź nick w rankingu.
+            {tr('Nie znaleziono gracza. Sprawdź nick w rankingu.')}
           </div>
         )}
         {stuck && (
           <div role="alert" className="profile-notice">
-            Serwer gry nie odpowiada, więc dalej jesteś w grze. Spróbuj wylogować się za chwilę.
+            {tr('Serwer gry nie odpowiada, więc dalej jesteś w grze. Spróbuj wylogować się za chwilę.')}
           </div>
         )}
         {asking && <main className="cfd-wait" aria-busy="true" />}
@@ -607,7 +635,7 @@ export default function App() {
               header={mast}
               bright={setBright}
               start={trade}
-              label={plays ? 'Wejdź do gry' : 'Zagraj za fake money'}
+              label={plays ? tr('Wejdź do gry') : tr('Zagraj za fake money')}
               home={home}
             />
           </Suspense>
@@ -643,10 +671,10 @@ export default function App() {
               covered={!!dialog || !!film || separate}
               next={
                 !sample
-                  ? { id: 'kropka', name: 'Co dalej' }
+                  ? { id: 'kropka', name: tr('Co dalej') }
                   : stage === 'before'
-                    ? { id: 'zapisy', name: 'Zapisy' }
-                    : { id: 'ranking', name: 'Ranking' }
+                    ? { id: 'zapisy', name: tr('Zapisy') }
+                    : { id: 'ranking', name: tr('Ranking') }
               }
             />
             {!sample && (
@@ -671,19 +699,20 @@ export default function App() {
               <div className="wrap">
                 <WildAce {...(entry ?? draft)} locked={!!entry} />
                 <div>
-                  <h2>Dzika karta</h2>
+                  <h2>{tr('Dzika karta')}</h2>
                   <p>
-                    Karta kolekcjonerska, kryptowaluta czy cena metra kwadratowego mieszkania? Wybierz jeden
-                    dodatkowy typ i sprawdź, kto ma najlepsze oko.
+                    {tr(
+                      'Karta kolekcjonerska, kryptowaluta czy cena metra kwadratowego mieszkania? Wybierz jeden dodatkowy typ i sprawdź, kto ma najlepsze oko.',
+                    )}
                   </p>
                   {entry && (
                     <p>
                       {entry.wild ? (
                         <>
-                          Twoja dzika karta: <b>{entry.wild}</b>
+                          {tr('Twoja dzika karta:')} <b>{wildLabel(entry.wild)}</b>
                         </>
                       ) : (
-                        'Grasz bez dzikiej karty.'
+                        tr('Grasz bez dzikiej karty.')
                       )}
                     </p>
                   )}
@@ -691,8 +720,8 @@ export default function App() {
                     {entry || !registrationOpen
                       ? label
                       : draft.wild
-                        ? 'Zmień dziką kartę'
-                        : 'Dodaj dziką kartę'}
+                        ? tr('Zmień dziką kartę')
+                        : tr('Dodaj dziką kartę')}
                     <ArrowUpRight />
                   </button>
                 </div>
@@ -706,10 +735,10 @@ export default function App() {
           <footer>
             <div className="wrap">
               <Logo home={leave} />
-              <a href={TERMS}>Regulamin</a>
-              {live && <a href={PRIVACY}>Prywatność</a>}
+              <a href={TERMS}>{tr('Regulamin')}</a>
+              {live && <a href={PRIVACY}>{tr('Prywatność')}</a>}
               <a href="https://bazarekfinansowy.pl/" target="_blank" rel="noreferrer">
-                bazarekfinansowy.pl <ArrowUpRight size={17} />
+                {'bazarekfinansowy.pl'} <ArrowUpRight size={17} />
               </a>
               <a
                 href={separate ? view : '#start'}
@@ -720,22 +749,23 @@ export default function App() {
                   }
                 }}
               >
-                Na górę <ArrowUp size={17} />
+                {tr('Na górę')} <ArrowUp size={17} />
               </a>
             </div>
             <div className="wrap">
               <p>
-                Bezpłatna gra edukacyjna. Składy nie są rekomendacjami inwestycyjnymi. Wyniki historyczne nie
-                gwarantują przyszłych zysków.
+                {tr(
+                  'Bezpłatna gra edukacyjna. Składy nie są rekomendacjami inwestycyjnymi. Wyniki historyczne nie gwarantują przyszłych zysków.',
+                )}
               </p>
-              <span className="mono">#bajka #zabawa #gra</span>
+              <span className="mono">{tr('#bajka #zabawa #gra')}</span>
               <Powered />
             </div>
           </footer>
         )}
         <dialog
           ref={modal}
-          aria-label={dialog === 'account' ? 'Konto' : 'Twój skład'}
+          aria-label={dialog === 'account' ? tr('Konto') : tr('Twój skład')}
           onCancel={() => setDialog('')}
           onClick={(e) => {
             if (e.target === e.currentTarget) setDialog('')
@@ -743,7 +773,7 @@ export default function App() {
         >
           {dialog && (
             <div className={'sheet ' + dialog}>
-              <button className="close" aria-label="Zamknij" onClick={() => setDialog('')}>
+              <button className="close" aria-label={tr('Zamknij')} onClick={() => setDialog('')}>
                 <X size={21} />
               </button>
               {dialog === 'account' && live ? (

@@ -6,6 +6,7 @@ import { Sign, topicIcons, TopicTile } from './Icon'
 import { assetOf } from './market'
 import { announce, topics, type Box, type Notice, type Notices, type Topic } from './notices'
 import './news.css'
+import { tr } from '../lang'
 
 export function Switch({
   name,
@@ -51,20 +52,22 @@ function Far({ notices, box }: { notices: Notices; box: Box }) {
     setTrouble('')
     if (on) return notices.reach(false)
     if ((await Notification.requestPermission()) !== 'granted')
-      return setTrouble('Przeglądarka blokuje powiadomienia tej strony. Odblokujesz je w jej ustawieniach.')
+      return setTrouble(
+        tr('Przeglądarka blokuje powiadomienia tej strony. Odblokujesz je w jej ustawieniach.'),
+      )
     // Pierwsze przychodzi od razu, żeby było widać, że działa. Chrome na Androidzie mimo zgody go nie pokaże.
     const works = announce({
       id: 'próba',
-      title: 'Gra CFD',
-      text: 'Tak dam znać, gdy karta będzie schowana.',
+      title: tr('Gra CFD'),
+      text: tr('Tak dam znać, gdy karta będzie schowana.'),
     })
     if (works) notices.reach(true)
-    else setTrouble('Ta przeglądarka nie pokazuje powiadomień poza kartą.')
+    else setTrouble(tr('Ta przeglądarka nie pokazuje powiadomień poza kartą.'))
   }
   return (
     <>
       <Switch
-        name="Na pulpicie, gdy karta jest schowana"
+        name={tr('Na pulpicie, gdy karta jest schowana')}
         className="line"
         icon={<MonitorUp />}
         on={on}
@@ -82,7 +85,7 @@ export function Switches({ notices, box }: { notices: Notices; box: Box }) {
   return (
     <div className="desk-switches">
       <Switch
-        name="Powiadomienia na ekranie"
+        name={tr('Powiadomienia na ekranie')}
         className="line main"
         icon={box.on ? <Bell /> : <BellOff />}
         on={box.on}
@@ -118,19 +121,19 @@ function groupsOf(list: Notice[], seen: number, now: number) {
     days.set(day, [...(days.get(day) ?? []), notice])
   }
   return [
-    ...(fresh.length ? [{ name: 'Nowe', list: fresh }] : []),
-    ...[...days.values()].map((list) => ({ name: dayName(list[0].t, now), list })),
+    ...(fresh.length ? [{ name: tr('Nowe'), list: fresh, fresh: true }] : []),
+    ...[...days.values()].map((list) => ({ name: dayName(list[0].t, now), list, fresh: false })),
   ]
 }
 
-function Line({ notice, now, name }: { notice: Notice; now: number; name: string }) {
+function Line({ notice, now, fresh }: { notice: Notice; now: number; fresh: boolean }) {
   const { asset, topic, long, pnl } = notice
   return (
     <>
       {asset ? <Sign asset={assetOf(asset)} {...{ long, topic }} /> : <TopicTile {...{ topic }} />}
       <span className="news-words">
         <span>
-          <b>{notice.title}</b> <time>{lately(notice.t, now, name === 'Nowe')}</time>
+          <b>{notice.title}</b> <time>{lately(notice.t, now, fresh)}</time>
         </span>
         <span>
           <small>{notice.text}</small>{' '}
@@ -185,20 +188,20 @@ export function Feed({
     return (
       <div className="news-none">
         <Nap />
-        <b>Cisza na rynku</b>
-        <p>Tu trafi wszystko, co stanie się na Twoim rachunku.</p>
+        <b>{tr('Cisza na rynku')}</b>
+        <p>{tr('Tu trafi wszystko, co stanie się na Twoim rachunku.')}</p>
       </div>
     )
   let serial = 0
   return (
     <div className="desk-news" data-leaving={leaving || undefined}>
-      {groupsOf(box.list, seen, now).map(({ name, list }, i) => (
+      {groupsOf(box.list, seen, now).map(({ name, list, fresh }, i) => (
         <section key={name}>
           <header>
             <h3>{name}</h3>
             {!i && (
               <button type="button" onClick={sweep} disabled={leaving}>
-                <Eraser /> Wyczyść
+                <Eraser /> {tr('Wyczyść')}
               </button>
             )}
           </header>
@@ -206,7 +209,7 @@ export function Feed({
             {list.map((notice) => (
               <li
                 key={notice.id}
-                className={(name === 'Nowe' ? 'fresh ' : '') + notice.tone}
+                className={(fresh ? 'fresh ' : '') + notice.tone}
                 data-topic={notice.topic}
                 // Dalsze wiersze są pod dolną krawędzią, więc nie ma na co czekać.
                 style={{ '--i': Math.min(serial++, 9) } as CSSProperties}
@@ -216,7 +219,7 @@ export function Feed({
                   disabled={!notice.asset && !other}
                   onClick={() => (notice.asset ? pick(notice.asset) : other?.())}
                 >
-                  <Line {...{ notice, now, name }} />
+                  <Line {...{ notice, now, fresh }} />
                 </button>
               </li>
             ))}

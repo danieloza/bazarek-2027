@@ -3,6 +3,7 @@ import { ArrowUpRight, LayoutGrid, Users } from 'lucide-react'
 import { Mark } from '../../Mark'
 import { stockId, type Stock } from '../../model'
 import './atlas-heat.css'
+import { tr } from '../../lang'
 
 type Cell = { stock: Stock; count: number }
 type Rect = { left: number; top: number; width: number; height: number }
@@ -71,15 +72,20 @@ export function AtlasHeat({
         {!cells.length ? (
           <div className="atlas-heat-empty">
             <LayoutGrid aria-hidden size={30} />
-            <strong>{early ? 'Heatmapa czeka na pierwsze składy' : 'Brak typów graczy'}</strong>
+            <strong>{early ? tr('Heatmapa czeka na pierwsze składy') : tr('Brak typów graczy')}</strong>
             <span>
               {early
-                ? 'Im więcej osób wybierze spółkę, tym większe będzie jej pole.'
-                : 'Zmień filtr, żeby zobaczyć inne spółki.'}
+                ? tr('Im więcej osób wybierze spółkę, tym większe będzie jej pole.')
+                : tr('Zmień filtr, żeby zobaczyć inne spółki.')}
             </span>
           </div>
         ) : (
-          <div className="atlas-heat-grid" style={{ height }} role="group" aria-label="Popularność spółek">
+          <div
+            className="atlas-heat-grid"
+            style={{ height }}
+            role="group"
+            aria-label={tr('Popularność spółek')}
+          >
             {tiles.map(({ stock, count, width, height, left, top }, i) => {
               const heat = most === least ? 1 : (count - least) / (most - least)
               const tone = heat === 1 ? 4 : Math.floor(heat * 4)
@@ -104,9 +110,7 @@ export function AtlasHeat({
                     animationDelay: Math.min(i, 30) * 4 + 'ms',
                   }}
                   onClick={() => onPick(stock)}
-                  aria-label={
-                    stock.name + ' (' + stock.symbol + '), liczba graczy ' + count + '. Otwórz notowania'
-                  }
+                  aria-label={tr`${stock.name} (${stock.symbol}), liczba graczy ${count}. Otwórz notowania`}
                   title={stock.name + ' · ' + stock.market}
                 >
                   {logo && <Mark name={stock.symbol} country={stock.country} />}
@@ -125,7 +129,7 @@ export function AtlasHeat({
       </div>
       {!!cells.length && (
         <div className="atlas-heat-key">
-          <span>Im więcej graczy, tym większe pole</span>
+          <span>{tr('Im więcej graczy, tym większe pole')}</span>
           {most !== least && (
             <span>
               {least}

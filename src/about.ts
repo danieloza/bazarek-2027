@@ -1,7 +1,8 @@
 import type { Stock } from './model'
+import { tr, words } from './lang'
 
 // Krótko, czym zajmuje się spółka. Ręcznie opisane są te najczęściej wybierane, reszta ma opis z branży.
-const gpw: Record<string, string> = {
+const gpw: Record<string, string> = words({
   CDR: 'Twórcy Wiedźmina i Cyberpunka 2077.',
   PKO: 'Największy polski bank.',
   KGH: 'Wydobywa miedź i srebro, głównie na Dolnym Śląsku.',
@@ -60,8 +61,8 @@ const gpw: Record<string, string> = {
   FTE: 'Meble do samodzielnego montażu.',
   MNC: 'Bije monety i sprzedaje złoto inwestycyjne.',
   NWG: 'Produkuje lokomotywy i pociągi w Nowym Sączu.',
-}
-const world: Record<string, string> = {
+})
+const world: Record<string, string> = words({
   'US:NVDA': 'Czipy do sztucznej inteligencji i karty graficzne.',
   'US:AAPL': 'iPhone, Mac, iPad i usługi wokół nich.',
   'US:MSFT': 'Windows, Office, Xbox i chmura Azure.',
@@ -212,14 +213,14 @@ const world: Record<string, string> = {
   'US:CSCO': 'Routery i sprzęt sieciowy dla firm.',
   'US:CCJ': 'Kanadyjski producent uranu.',
   'US:FCX': 'Miedź i złoto.',
-}
-const crypto: Record<string, string> = {
+})
+const crypto: Record<string, string> = words({
   BTC: 'Pierwsza i największa kryptowaluta.',
   ETH: 'Sieć, na której działają aplikacje i inne tokeny.',
   SOL: 'Szybka sieć z niskimi opłatami.',
   DOGE: 'Moneta z psem, która zaczęła się od żartu.',
-}
-const byKind = [
+})
+const byKind = words([
   'Spółka',
   'Firma technologiczna',
   'Firma z branży gier',
@@ -237,16 +238,16 @@ const byKind = [
   'Firma transportowa',
   'Podróże, sport i rozrywka',
   'Firma przemysłowa',
-]
+])
 
 export function aboutCompany(id: string, stock?: Stock) {
   const at = id.indexOf(':')
   const country = id.slice(0, at)
   const symbol = id.slice(at + 1)
-  if (country === 'crypto') return crypto[symbol] ?? 'Kryptowaluta.'
+  if (country === 'crypto') return crypto[symbol] ?? tr('Kryptowaluta.')
   const known = country === 'PL' ? gpw[symbol] : world[id]
   if (known) return known
   if (!stock) return ''
-  return `${byKind[stock.kind ?? 0] ?? byKind[0]}, rynek: ${stock.market}.`
+  return tr`${byKind[stock.kind ?? 0] ?? byKind[0]}, rynek: ${tr(stock.market)}.`
 }
 export const described = { gpw, world }

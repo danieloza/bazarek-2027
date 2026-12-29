@@ -99,7 +99,7 @@ const images = new Map([
     ([name, id]) => [name, 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/2.0'] as const,
   ),
   ...Object.entries(kick).map(
-    ([name, id]) => [name, 'https://files.kick.com/emotes/' + id + '/fullsize'] as const,
+    ([name, id]) => [name, `https://files.kick.com/emotes/${id}/fullsize`] as const,
   ),
   ...Object.entries(bttv).map(
     ([name, id]) =>

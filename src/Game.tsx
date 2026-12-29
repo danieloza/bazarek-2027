@@ -15,11 +15,12 @@ import { countryName, Flag } from './countries'
 import { Mark } from './Mark'
 import { AccountMark, StreamerLogin } from './StreamerLogin'
 import { EMAIL, reserved } from './streamers'
+import { later, tr } from './lang'
 
 const nothing: Stock[] = []
 // Podpowiedzi w stopce kreatora. Termin i wynik ma tylko tryb pokazowy.
-const until = sample ? 'Zmiany do 30 grudnia' : 'Potem też go zmienisz',
-  blank = sample ? 'Puste pole daje 0% przez cały rok' : 'Pole może zostać puste'
+const until = sample ? later('Zmiany do 30 grudnia') : later('Potem też go zmienisz'),
+  blank = sample ? later('Puste pole daje 0% przez cały rok') : later('Pole może zostać puste')
 type Auth = {
   provider: string
   streamer: string
@@ -44,15 +45,15 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
           <Mark name={asked} />
           <span>
             <b>{platformNick(asked)}</b>
-            <small>Taki nick dostaniesz na tej stronie</small>
+            <small>{tr('Taki nick dostaniesz na tej stronie')}</small>
           </span>
         </span>
-        <p>Konto na Bazarku zakładasz raz. Potem nie zmienisz platformy ani nie założysz drugiego.</p>
+        <p>{tr('Konto na Bazarku zakładasz raz. Potem nie zmienisz platformy ani nie założysz drugiego.')}</p>
         <button type="button" className="pill solid w-full" ref={confirm} onClick={() => login(asked)}>
-          Załóż konto <Check />
+          {tr('Załóż konto')} <Check />
         </button>
         <button type="button" className="back" onClick={() => ask('')}>
-          <ArrowLeft size={17} /> Inna platforma
+          <ArrowLeft size={17} /> {tr('Inna platforma')}
         </button>
       </div>
     )
@@ -93,28 +94,28 @@ export function Accounts({
   return (
     <div className="account-body">
       <small className="kicker">
-        <UserRound size={15} /> Twoje konto
+        <UserRound size={15} /> {tr('Twoje konto')}
       </small>
-      <h2>{entry?.provider || account ? 'Zaloguj się' : 'Załóż konto'}</h2>
+      <h2>{entry?.provider || account ? tr('Zaloguj się') : tr('Załóż konto')}</h2>
       <p>
         {entry?.provider
           ? entry.streamer
-            ? `Skład w tej przeglądarce należy do konta ${entry.nick}. Wejdź przez ten sam adres e-mail.`
-            : `Twój skład jest przypisany do konta ${entry.provider}. Zaloguj się tą samą platformą.`
+            ? tr`Skład w tej przeglądarce należy do konta ${entry.nick}. Wejdź przez ten sam adres e-mail.`
+            : tr`Twój skład jest przypisany do konta ${entry.provider}. Zaloguj się tą samą platformą.`
           : account
-            ? `Masz już konto przez ${account.provider}. Wejdź tą samą platformą.`
-            : 'Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.'}
+            ? tr`Masz już konto przez ${account.provider}. Wejdź tą samą platformą.`
+            : tr('Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.')}
       </p>
       <Providers {...{ account, streamer, login }} owner={entry} />
       {proceed && (
         <button className="pill solid w-full" onClick={proceed}>
-          {entriesOpen() ? 'Ułóż skład bez logowania' : 'Zapisy zamknięte'} <ArrowRight />
+          {entriesOpen() ? tr('Ułóż skład bez logowania') : tr('Zapisy zamknięte')} <ArrowRight />
         </button>
       )}
       <small>
-        {local}{' '}
+        {tr(local)}{' '}
         <a href={TERMS} target="_blank">
-          Regulamin
+          {tr('Regulamin')}
         </a>
       </small>
     </div>
@@ -192,7 +193,7 @@ function Builder({
   useEffect(() => {
     getCatalog()
       .then(setCatalog)
-      .catch(() => setError('Katalog jest niedostępny.'))
+      .catch(() => setError(tr('Katalog jest niedostępny.')))
   }, [request])
   // Skromne przejście między krokami: treść wjeżdża z kierunku, w którym idzie gracz.
   const place = useRef(step * 4 + slot)
@@ -297,29 +298,25 @@ function Builder({
         {step === 0 ? (
           <>
             <h2 aria-live="polite">
-              Wybierz {(slot % 2) + 1}. spółkę <em>{marketIndex ? 'ze świata' : 'z GPW'}</em>
+              {tr`Wybierz ${(slot % 2) + 1}. spółkę`} <em>{marketIndex ? tr('ze świata') : tr('z GPW')}</em>
             </h2>
-            <nav className="pick-slots" aria-label="Pozycje w składzie">
+            <nav className="pick-slots" aria-label={tr('Pozycje w składzie')}>
               {cards.map((item, i) => {
                 const stock = item && !isCash(item) ? item : undefined
-                const place = i < 2 ? 'GPW' : 'Świat'
+                const place = i < 2 ? tr('GPW') : tr('Świat')
                 return (
                   <div key={i}>
                     <button
                       ref={(el) => void (tiles.current[i] = el)}
                       onClick={() => setSlot(i)}
                       disabled={i > 0 && !cards[i - 1]}
-                      aria-label={
-                        'Pozycja ' +
-                        (i + 1) +
-                        ', ' +
-                        place +
-                        (stock
+                      aria-label={tr`Pozycja ${i + 1}, ${place}${
+                        stock
                           ? ', ' + stock.symbol + ', ' + countryName(stock.country)
                           : item
-                            ? ', ' + item.name
-                            : '')
-                      }
+                            ? ', ' + tr(item.name)
+                            : ''
+                      }`}
                       aria-current={i === slot ? 'step' : undefined}
                       className={'slot' + (stock ? ' filled' : '')}
                     >
@@ -336,8 +333,10 @@ function Builder({
                         <span className="slot-card" key={i}>
                           <i>{i + 1}</i>
                           <span>
-                            <b>{item ? item.name : place}</b>
-                            <small>{item ? place : i === slot ? 'Wybierasz teraz' : 'Wolne miejsce'}</small>
+                            <b>{item ? tr(item.name) : place}</b>
+                            <small>
+                              {item ? place : i === slot ? tr('Wybierasz teraz') : tr('Wolne miejsce')}
+                            </small>
                           </span>
                         </span>
                       )}
@@ -345,8 +344,8 @@ function Builder({
                     {stock && (
                       <button
                         className="slot-drop"
-                        aria-label={'Odznacz ' + stock.symbol}
-                        title="Odznacz"
+                        aria-label={tr`Odznacz ${stock.symbol}`}
+                        title={tr('Odznacz')}
                         onClick={() => {
                           leaveEmpty(i)
                           setSlot(i)
@@ -366,15 +365,15 @@ function Builder({
             <h2>
               {
                 [
-                  'Wybierz cztery spółki',
-                  'Dzika karta',
-                  streamer ? 'Twój team' : 'Wybierz team',
-                  change ? 'Sprawdź zmiany' : 'Sprawdź i zatwierdź',
+                  tr('Wybierz cztery spółki'),
+                  tr('Dzika karta'),
+                  streamer ? tr('Twój team') : tr('Wybierz team'),
+                  change ? tr('Sprawdź zmiany') : tr('Sprawdź i zatwierdź'),
                 ][step]
               }
             </h2>
-            <nav aria-label="Kroki typowania">
-              {['Spółki', 'Dzika karta', 'Team', 'Zatwierdź'].map((l, i) => (
+            <nav aria-label={tr('Kroki typowania')}>
+              {[tr('Spółki'), tr('Dzika karta'), tr('Team'), tr('Zatwierdź')].map((l, i) => (
                 <button
                   key={l}
                   disabled={(i === 2 && !complete) || (i === 3 && !ready)}
@@ -400,11 +399,11 @@ function Builder({
                     refresh(request + 1)
                   }}
                 >
-                  Spróbuj ponownie
+                  {tr('Spróbuj ponownie')}
                 </button>
               </p>
             ) : !stocks.length ? (
-              <p>Ładowanie katalogu…</p>
+              <p>{tr('Ładowanie katalogu…')}</p>
             ) : (
               <Market
                 key={slot}
@@ -424,7 +423,7 @@ function Builder({
             <TeamBust team={streamer} />
             <div>
               <h3>{streamer}</h3>
-              <p>To Twój team. Streamer gra we własnej ekipie i zbiera dla niej punkty.</p>
+              <p>{tr('To Twój team. Streamer gra we własnej ekipie i zbiera dla niej punkty.')}</p>
             </div>
           </div>
         )}
@@ -432,8 +431,10 @@ function Builder({
           <>
             <p className="team-lead">
               {sample
-                ? 'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.'
-                : 'Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.'}
+                ? tr(
+                    'Grasz dla jednego streamera przez cały sezon. Jeśli wygracie miesiąc, wskażecie cel charytatywny.',
+                  )
+                : tr('Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.')}
             </p>
             <TeamCarousel value={d.team} at={card} go={setCard} choose={(team) => update({ team })} />
           </>
@@ -447,23 +448,23 @@ function Builder({
               account={
                 provider ? (
                   <>
-                    <h3>Twoje konto</h3>
+                    <h3>{tr('Twoje konto')}</h3>
                     <div className="nick" role="status">
                       <AccountMark provider={provider} />
                       {taken ? (
                         <span>
-                          Nick <b>{nick}</b> jest zastrzeżony dla streamera {taken}. Zmień go na platformie{' '}
-                          {provider} i zaloguj się jeszcze raz.
+                          {tr('Nick')} <b>{nick}</b>{' '}
+                          {tr`jest zastrzeżony dla streamera ${taken}. Zmień go na platformie ${provider} i zaloguj się jeszcze raz.`}
                         </span>
                       ) : (
                         <>
                           <span>
-                            Grasz jako <b>{nick}</b>
+                            {tr('Grasz jako')} <b>{nick}</b>
                           </span>
                           <small>
                             {streamer
-                              ? 'Zastrzeżony nick streamera. Nikt inny go nie użyje.'
-                              : 'Taki nick masz na tej stronie.'}
+                              ? tr('Zastrzeżony nick streamera. Nikt inny go nie użyje.')
+                              : tr('Taki nick masz na tej stronie.')}
                           </small>
                         </>
                       )}
@@ -471,15 +472,14 @@ function Builder({
                   </>
                 ) : (
                   <>
-                    <h3>{account ? 'Zaloguj się i zatwierdź' : 'Załóż konto i zatwierdź'}</h3>
-                    <p className="need-account">
-                      Skład czeka gotowy. Żeby go zatwierdzić, potrzebujesz konta na Bazarku.{' '}
-                      {live
-                        ? 'Po zalogowaniu wrócisz do panelu i dokończysz.'
+                    <h3>{account ? tr('Zaloguj się i zatwierdź') : tr('Załóż konto i zatwierdź')}</h3>
+                    <p className="need-account">{tr`Skład czeka gotowy. Żeby go zatwierdzić, potrzebujesz konta na Bazarku. ${
+                      live
+                        ? tr('Po zalogowaniu wrócisz do panelu i dokończysz.')
                         : account
-                          ? `Masz je przez ${account.provider}.`
-                          : 'Zakładasz je raz, przez jedną z tych platform.'}
-                    </p>
+                          ? tr`Masz je przez ${account.provider}.`
+                          : tr('Zakładasz je raz, przez jedną z tych platform.')
+                    }`}</p>
                     <Providers {...{ account, streamer, login }} owner={owner} />
                   </>
                 )
@@ -487,7 +487,7 @@ function Builder({
             />
             {blocked && (
               <p role="alert" className="error">
-                Pamięć przeglądarki jest zablokowana. Włącz ją, aby zatwierdzić skład.
+                {tr('Pamięć przeglądarki jest zablokowana. Włącz ją, aby zatwierdzić skład.')}
               </p>
             )}
           </>
@@ -496,26 +496,28 @@ function Builder({
       <div className="game-footer">
         {step > 0 || slot > 0 ? (
           <button className="back" onClick={() => (step === 0 ? setSlot(slot - 1) : setStep(step - 1))}>
-            <ArrowLeft size={17} /> Wstecz
+            <ArrowLeft size={17} /> {tr('Wstecz')}
           </button>
         ) : (
           <b className="count">
-            {d.picks.filter((s) => !isCash(s)).length}/4 <span>wybrane</span>
+            {d.picks.filter((s) => !isCash(s)).length}/4 <span>{tr('wybrane')}</span>
           </b>
         )}
         {step === 2 && (
           <small>
             {team ? (
               <>
-                Twój team: <b>{team}</b>
+                {tr('Twój team:')} <b>{team}</b>
               </>
             ) : (
-              'Wybierz kartę'
+              tr('Wybierz kartę')
             )}
           </small>
         )}
-        {step === 3 && <small>{!provider ? 'Potrzebne konto' : !sure ? 'Zaznacz zgodę' : until}</small>}
-        {step < 2 && <small>{step === 0 && empty ? blank : until}</small>}
+        {step === 3 && (
+          <small>{!provider ? tr('Potrzebne konto') : !sure ? tr('Zaznacz zgodę') : tr(until)}</small>
+        )}
+        {step < 2 && <small>{tr(step === 0 && empty ? blank : until)}</small>}
         <button
           className="pill solid"
           ref={nextButton}
@@ -524,19 +526,19 @@ function Builder({
         >
           {step === 0
             ? empty
-              ? 'Zostaw puste'
-              : 'Dalej'
+              ? tr('Zostaw puste')
+              : tr('Dalej')
             : step === 1
               ? !complete
-                ? 'Wybierz spółki'
+                ? tr('Wybierz spółki')
                 : d.wild.trim()
-                  ? 'Dalej'
-                  : 'Pomiń'
+                  ? tr('Dalej')
+                  : tr('Pomiń')
               : step === 2
-                ? 'Dalej'
+                ? tr('Dalej')
                 : change
-                  ? 'Zapisz zmiany'
-                  : 'Zatwierdź skład'}
+                  ? tr('Zapisz zmiany')
+                  : tr('Zatwierdź skład')}
           {step === 3 ? <Lock /> : <ArrowRight />}
         </button>
       </div>

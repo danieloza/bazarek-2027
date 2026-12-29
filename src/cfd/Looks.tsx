@@ -3,6 +3,7 @@ import { Check, RotateCcw } from 'lucide-react'
 import { Tabs } from './Board'
 import { backs, inks, kinds, plain, scales, sizes, type Kind, type Look, type Scale } from './look'
 import { calm } from '../glide'
+import { tr } from '../lang'
 
 // Panel „Wygląd”. Każda zmiana działa od razu, więc widać ją na wykresie obok.
 export function Looks({
@@ -49,27 +50,27 @@ export function Looks({
     return () => listen.abort()
   }, [])
   return (
-    <section className="desk-looks" role="dialog" aria-label="Wygląd" tabIndex={-1} ref={box}>
+    <section className="desk-looks" role="dialog" aria-label={tr('Wygląd')} tabIndex={-1} ref={box}>
       <fieldset>
-        <legend>Wykres</legend>
+        <legend>{tr('Wykres')}</legend>
         <Tabs
-          label="Rodzaj wykresu"
+          label={tr('Rodzaj wykresu')}
           list={Object.entries(kinds) as [Kind, string][]}
           value={look.kind}
           pick={(kind) => change({ kind })}
         />
       </fieldset>
       <fieldset>
-        <legend>Skala cen</legend>
+        <legend>{tr('Skala cen')}</legend>
         <Tabs
-          label="Skala cen"
+          label={tr('Skala cen')}
           list={Object.entries(scales) as [Scale, string][]}
           value={look.scale}
           pick={(scale) => change({ scale })}
         />
       </fieldset>
       <fieldset>
-        <legend>Kolory wzrostu i spadku</legend>
+        <legend>{tr('Kolory wzrostu i spadku')}</legend>
         <div className="desk-inks">
           {inks.map(({ name, up, down }) => (
             <button
@@ -87,17 +88,17 @@ export function Looks({
           <label>
             <input type="color" value={look.up} onChange={(e) => change({ up: e.target.value })} />
             <i style={{ background: look.up }} />
-            Wzrost
+            {tr('Wzrost')}
           </label>
           <label>
             <input type="color" value={look.down} onChange={(e) => change({ down: e.target.value })} />
             <i style={{ background: look.down }} />
-            Spadek
+            {tr('Spadek')}
           </label>
         </div>
       </fieldset>
       <fieldset>
-        <legend>Tło</legend>
+        <legend>{tr('Tło')}</legend>
         <div className="desk-backs">
           {backs.map(([back, name]) => (
             <button
@@ -116,21 +117,21 @@ export function Looks({
             aria-pressed={look.grid}
             onClick={() => change({ grid: !look.grid })}
           >
-            <Check /> Siatka
+            <Check /> {tr('Siatka')}
           </button>
         </div>
       </fieldset>
       <fieldset>
-        <legend>Wielkość</legend>
+        <legend>{tr('Wielkość')}</legend>
         <Tabs
-          label="Wielkość interfejsu"
+          label={tr('Wielkość interfejsu')}
           list={sizes.map(([n, name]): [string, string] => [String(n), name])}
           value={String(look.size)}
           pick={(n) => change({ size: +n })}
         />
       </fieldset>
       <button type="button" className="desk-link" onClick={() => change(plain)}>
-        <RotateCcw /> Przywróć domyślne
+        <RotateCcw /> {tr('Przywróć domyślne')}
       </button>
     </section>
   )

@@ -10,6 +10,7 @@ import { assetOf } from './market'
 import { Item, Menu } from './Pop'
 import { percent } from '../model'
 import { Step } from './Step'
+import { tr } from '../lang'
 
 const lists = { sl: [-0.25, -0.5, -0.75], tp: [0.5, 1, 2] }
 const trails = [0.1, 0.25, 0.5]
@@ -18,7 +19,7 @@ function Slice({ desk, p, pnl, frozen }: { desk: Acts; p: Position; pnl: number;
   const { name } = assetOf(p.asset)
   return (
     <Menu
-      name={`Część pozycji, ${name}`}
+      name={tr`Część pozycji, ${name}`}
       className="desk-guard"
       icon="½"
       pop="guard"
@@ -26,11 +27,11 @@ function Slice({ desk, p, pnl, frozen }: { desk: Acts; p: Position; pnl: number;
     >
       {(close) => (
         <>
-          <h3>Zamknij część</h3>
+          <h3>{tr('Zamknij część')}</h3>
           {[0.25, 0.5, 0.75].map((n) => (
             <Item
               key={n}
-              text={`${n * 100}% pozycji`}
+              text={tr`${n * 100}% pozycji`}
               note={gain(pnl * n, 2)}
               disabled={p.stake * Math.min(n, 1 - n) < LEAST}
               run={() => {
@@ -39,7 +40,7 @@ function Slice({ desk, p, pnl, frozen }: { desk: Acts; p: Position; pnl: number;
               }}
             />
           ))}
-          <p>Reszta gra dalej z tą samą ceną wejścia i dźwignią.</p>
+          <p>{tr('Reszta gra dalej z tą samą ceną wejścia i dźwignią.')}</p>
         </>
       )}
     </Menu>
@@ -62,7 +63,7 @@ function Guard({
 }) {
   const value = p[kind],
     asset = assetOf(p.asset),
-    name = kind === 'sl' ? 'Stop loss' : 'Take profit',
+    name = kind === 'sl' ? tr('Stop loss') : tr('Take profit'),
     least = kind === 'sl' ? -0.95 : Math.max(0.05, (now ?? 0) + 0.01),
     most = kind === 'sl' ? Math.min(3, (now ?? 0) - 0.01) : 20
   const put = (n?: number) => desk.guard(p.id, { [kind]: n })
@@ -89,11 +90,10 @@ function Guard({
                 more={step(1) <= most ? () => put(step(1)) : undefined}
               />
               <p>
-                Pozycja zamknie się przy {quote(levelFor(p, value), asset)}, z wynikiem{' '}
-                {gain(value * p.stake, (value * p.stake) % 1 ? 2 : 0)}.
+                {tr`Pozycja zamknie się przy ${quote(levelFor(p, value), asset)}, z wynikiem ${gain(value * p.stake, (value * p.stake) % 1 ? 2 : 0)}.`}
                 {kind === 'sl' &&
                   p.trail &&
-                  ` Poziom idzie za ceną w odstępie ${part(p.trail).slice(1)} wkładu.`}
+                  tr` Poziom idzie za ceną w odstępie ${part(p.trail).slice(1)} wkładu.`}
               </p>
             </>
           )}
@@ -112,8 +112,8 @@ function Guard({
           </div>
           {kind === 'sl' && (
             <>
-              <h3>Kroczący, odstęp od najlepszego wyniku</h3>
-              <div className="desk-pick" role="group" aria-label="Kroczący stop loss">
+              <h3>{tr('Kroczący, odstęp od najlepszego wyniku')}</h3>
+              <div className="desk-pick" role="group" aria-label={tr('Kroczący stop loss')}>
                 {trails.map((n) => (
                   <button
                     type="button"
@@ -130,7 +130,7 @@ function Guard({
           )}
           {value !== undefined && (
             <Item
-              text={kind === 'sl' ? 'Usuń stop loss' : 'Usuń take profit'}
+              text={kind === 'sl' ? tr('Usuń stop loss') : tr('Usuń take profit')}
               run={() => {
                 put(undefined)
                 close()
@@ -182,9 +182,7 @@ export function Mine({
           <Icon asset={asset} />
           <span>
             <b>{asset.name}</b>
-            <small>
-              {side(p)}, wkład {dollars(p.stake)}
-            </small>
+            <small>{tr`${side(p)}, wkład ${dollars(p.stake)}`}</small>
           </span>
         </button>
         <p className={toned(pnl)}>
@@ -192,7 +190,7 @@ export function Mine({
           <small>{percent((pnl / p.stake) * 100)}</small>
         </p>
         <button type="button" className="desk-shut" disabled={frozen} onClick={() => desk.close(p.id)}>
-          {leaving ? 'Zamykam' : 'Zamknij'}
+          {leaving ? tr('Zamykam') : tr('Zamknij')}
         </button>
         <i
           className="desk-fuel"
@@ -201,15 +199,15 @@ export function Mine({
         <small className="desk-far">
           <span>
             {leaving && !instant(asset)
-              ? 'Serwer zamknie pozycję po pierwszym kursie po kliknięciu.'
+              ? tr('Serwer zamknie pozycję po pierwszym kursie po kliknięciu.')
               : !trading
-                ? 'Rynek zamknięty, więc pozycja czeka na otwarcie.'
+                ? tr('Rynek zamknięty, więc pozycja czeka na otwarcie.')
                 : lost
-                  ? 'Czekam na kurs z giełdy.'
+                  ? tr('Czekam na kurs z giełdy.')
                   : burn > 0 && price
-                    ? `Wejście ${quote(p.entry, asset)}. Do margin call${shared ? ' całego rachunku' : ''} brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
-                    : `Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
-            {!!p.paid && ` Noce: ${gain(-p.paid * p.stake, 2)}.`}
+                    ? tr`Wejście ${quote(p.entry, asset)}. Do margin call${shared ? tr(' całego rachunku') : ''} brakuje ${share(Math.abs(burn / price - 1) * 100)}.`
+                    : tr`Wejście ${quote(p.entry, asset)}. Bez dźwigni margin call Ci nie grozi.`}
+            {!!p.paid && tr` Noce: ${gain(-p.paid * p.stake, 2)}.`}
           </span>
           <Slice {...{ desk, p, pnl, frozen }} />
           <Guard {...{ desk, p, off }} kind="sl" now={price && shareAt(p, price)} />
@@ -229,14 +227,12 @@ export function Mine({
           <Icon asset={asset} />
           <span>
             <b>{asset.name}</b>
-            <small>
-              {side(order)}, wkład {dollars(order.stake)}
-            </small>
+            <small>{tr`${side(order)}, wkład ${dollars(order.stake)}`}</small>
           </span>
         </button>
         <p>
-          <b>{due === undefined ? 'Wysyłam' : 'Czeka na kurs'}</b>
-          <small>{due === undefined ? 'do serwera gry' : `z ${clock(due)} albo następny`}</small>
+          <b>{due === undefined ? tr('Wysyłam') : tr('Czeka na kurs')}</b>
+          <small>{due === undefined ? tr('do serwera gry') : tr`z ${clock(due)} albo następny`}</small>
         </p>
       </li>
     )
@@ -255,19 +251,19 @@ export function Mine({
   return (
     <section className="desk-mine desk-pane" aria-labelledby="desk-mine" tabIndex={-1}>
       <header>
-        <h2 id="desk-mine">Twoje pozycje</h2>
+        <h2 id="desk-mine">{tr('Twoje pozycje')}</h2>
         {sum && (
           <p className="desk-sum">
-            <span>Razem</span> <b className={toned(sum.pnl)}>{gain(sum.pnl, 2)}</b>{' '}
+            <span>{tr('Razem')}</span> <b className={toned(sum.pnl)}>{gain(sum.pnl, 2)}</b>{' '}
             <small>{percent((sum.pnl / sum.stake) * 100)}</small>
           </p>
         )}
         <Tabs
-          label="Które pozycje"
+          label={tr('Które pozycje')}
           list={[
-            ['open', count('Otwarte', open.length)],
-            ['orders', count('Zlecenia', orders.length)],
-            ['closed', count('Historia', closed.length)],
+            ['open', count(tr('Otwarte'), open.length)],
+            ['orders', count(tr('Zlecenia'), orders.length)],
+            ['closed', count(tr('Historia'), closed.length)],
           ]}
           value={tab}
           pick={setTab}
@@ -283,8 +279,8 @@ export function Mine({
           ) : (
             <p className="desk-empty">
               {view.account.out
-                ? 'Rachunek jest pusty, więc nie otworzysz już nic w tej rundzie.'
-                : 'Puste pole. Wybierz instrument, kierunek i wkład, a pozycja pojawi się tutaj.'}
+                ? tr('Rachunek jest pusty, więc nie otworzysz już nic w tej rundzie.')
+                : tr('Puste pole. Wybierz instrument, kierunek i wkład, a pozycja pojawi się tutaj.')}
             </p>
           )
         ) : tab === 'orders' ? (
@@ -309,17 +305,17 @@ export function Mine({
                       <b>{quote(order.price, asset)}</b>
                       <small>
                         {price
-                          ? `brakuje ${share(Math.abs(order.price / price - 1) * 100)}`
-                          : 'czeka na kurs'}
+                          ? tr`brakuje ${share(Math.abs(order.price / price - 1) * 100)}`
+                          : tr('czeka na kurs')}
                       </small>
                     </p>
                     <button
                       type="button"
                       className="desk-shut"
-                      aria-label={`Anuluj zlecenie ${orderName(order)}, ${asset.name}`}
+                      aria-label={tr`Anuluj zlecenie ${orderName(order)}, ${asset.name}`}
                       onClick={() => desk.cancel(order.id)}
                     >
-                      Anuluj
+                      {tr('Anuluj')}
                     </button>
                   </li>
                 )
@@ -327,8 +323,9 @@ export function Mine({
             </ul>
           ) : (
             <p className="desk-empty">
-              Zlecenie stop albo limit czeka tu, aż cena dojdzie tam, gdzie chcesz. Złożysz je z wykresu
-              przyciskiem „Stop/limit”.
+              {tr(
+                'Zlecenie stop albo limit czeka tu, aż cena dojdzie tam, gdzie chcesz. Złożysz je z wykresu przyciskiem „Stop/limit”.',
+              )}
             </p>
           )
         ) : closed.length ? (
@@ -344,7 +341,7 @@ export function Mine({
                       <small>
                         {side(p)},{' '}
                         {view.account.round === 'trening' && p.why === 'round'
-                          ? 'koniec treningu'
+                          ? tr('koniec treningu')
                           : reasons[p.why]}
                       </small>
                     </span>
@@ -359,13 +356,13 @@ export function Mine({
             {!all && closed.length > 40 && (
               <li>
                 <button type="button" className="desk-link" onClick={() => setAll(true)}>
-                  Pokaż wszystkie
+                  {tr('Pokaż wszystkie')}
                 </button>
               </li>
             )}
           </ul>
         ) : (
-          <p className="desk-empty">Tu trafią pozycje, które zamkniesz.</p>
+          <p className="desk-empty">{tr('Tu trafią pozycje, które zamkniesz.')}</p>
         )}
       </div>
     </section>

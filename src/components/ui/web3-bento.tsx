@@ -37,6 +37,8 @@ import { IndexPicker } from './IndexPicker'
 import { QuickLink } from './QuickLink'
 import { Plot, tone } from './plot'
 import { useCountUp, useReducedMotion } from './motion'
+import { marks, point, tr, words } from '../../lang'
+import { wildLabel } from '../../wild'
 
 function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ')
@@ -63,11 +65,11 @@ function Chart({ player }: { player?: Player }) {
         <span className="crew">
           {player?.streamer && <TeamFace team={player.team} />}
           <span>
-            {player?.nick ?? 'Twój skład'}
-            {player?.self ? ' · Ty' : ''}
+            {player?.nick ?? tr('Twój skład')}
+            {player?.self ? tr(' · Ty') : ''}
           </span>
         </span>
-        <IndexPicker label="Indeks porównawczy" value={index} choose={choose} />
+        <IndexPicker label={tr('Indeks porównawczy')} value={index} choose={choose} />
       </h3>
       <div className="chart-stats">
         <strong style={{ color: tone(series[cursor]) }}>
@@ -77,18 +79,18 @@ function Chart({ player }: { player?: Player }) {
           {index} <b>{percent(ref[cursor])}</b>
           <small>
             {series.length > 1
-              ? `${checkpoints[cursor]} 2027 · ${delta(gap)} względem indeksu`
-              : 'Obie linie stoją na starcie'}
+              ? tr`${checkpoints[cursor]} 2027 · ${delta(gap)} względem indeksu`
+              : tr('Obie linie stoją na starcie')}
           </small>
         </span>
       </div>
       <Plot
         key={player?.nick}
-        label="Miesiąc na wykresie"
+        label={tr('Miesiąc na wykresie')}
         cursor={cursor}
         seek={setCursor}
         lines={[
-          { series, name: player?.nick ?? 'Twój skład' },
+          { series, name: player?.nick ?? tr('Twój skład') },
           { series: ref, name: index, color: 'var(--lilac)', dashed: true },
         ]}
       />
@@ -97,11 +99,11 @@ function Chart({ player }: { player?: Player }) {
 }
 
 const views = ['Gracze', 'Streamerzy', 'Dzikie karty'] as const
-const nobody: Record<(typeof views)[number], string> = {
+const nobody: Record<(typeof views)[number], string> = words({
   Gracze: 'Tu stanie Twój skład, gdy go zatwierdzisz.',
   Streamerzy: 'Bez sezonu nie ma składów streamerów.',
   'Dzikie karty': 'Tu stanie Twój skład, jeśli dobierzesz do niego dziką kartę.',
-}
+})
 function Standings({
   comparison,
   players,
@@ -146,9 +148,9 @@ function Standings({
   const rows = ranking.filter(
     ({ player: p }) =>
       (!only || p.stocks.some((s) => s.t === only.symbol && s.country === only.country)) &&
-      fold([p.nick, p.team, bonus ? p.wild : p.stocks.map((x) => x.label).join(' ')].join(' ')).includes(
-        term,
-      ),
+      fold(
+        [p.nick, p.team, bonus ? wildLabel(p.wild) : p.stocks.map((x) => x.label).join(' ')].join(' '),
+      ).includes(term),
   )
   if (term) rows.sort((a, b) => Number(fold(b.player.nick) === term) - Number(fold(a.player.nick) === term))
   const size = 10,
@@ -173,26 +175,36 @@ function Standings({
   }
   function csv() {
     const enc = (s: string) => '"' + s.replace(/^([=+@-])/, "'$1").replaceAll('"', '""') + '"'
+    // Arkusz z przecinkiem w liczbach rozdziela kolumny średnikiem, a z kropką przecinkiem.
+    const comma = marks().point === ',' ? ';' : ','
     const values = rows.map(({ player: p, rank, score }) =>
       [
         rank,
         enc(p.nick),
-        streamers ? crewsOf.get(p.team)!.average.toFixed(2).replace('.', ',') : enc(p.team),
-        enc(bonus ? p.wild : p.stocks.map((s) => s.label).join(', ')),
-        score.toFixed(2).replace('.', ','),
-      ].join(';'),
+        streamers ? point(crewsOf.get(p.team)!.average.toFixed(2)) : enc(p.team),
+        enc(bonus ? wildLabel(p.wild) : p.stocks.map((s) => s.label).join(', ')),
+        point(score.toFixed(2)),
+      ].join(comma),
     )
     const link = document.createElement('a')
     link.href = URL.createObjectURL(
       new Blob(
         [
-          `\ufeffMiejsce;Gracz;${streamers ? 'Średnia ekipy (%)' : 'Społeczność'};Typ;Wynik (%)\r\n`,
+          '\ufeff' +
+            [
+              tr('Miejsce'),
+              tr('Gracz'),
+              streamers ? tr('Średnia ekipy (%)') : tr('Społeczność'),
+              tr('Typ'),
+              tr('Wynik (%)'),
+            ].join(comma) +
+            '\r\n',
           values.join('\r\n'),
         ],
         { type: 'text/csv;charset=utf-8' },
       ),
     )
-    link.download = `bazarek-2027${bonus ? '-dzika-karta' : streamers ? '-streamerzy' : ''}.csv`
+    link.download = `bazarek-2027${bonus ? tr('-dzika-karta') : streamers ? tr('-streamerzy') : ''}.csv`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
   }
@@ -225,20 +237,18 @@ function Standings({
                 document.querySelector('.my-row')?.scrollIntoView({ block: 'center' }),
               )
             }}
-          >
-            Moje miejsce · #{mine.rank}
-          </button>
+          >{tr`Moje miejsce · #${mine.rank}`}</button>
         ) : (
           <button className="jump" onClick={play}>
-            Mój skład <ArrowUpRight size={16} />
+            {tr('Mój skład')} <ArrowUpRight size={16} />
           </button>
         )}
         <label className="lookup">
           <Search size={16} />
           <input
-            aria-label="Szukaj po nicku, ekipie lub symbolu"
+            aria-label={tr('Szukaj po nicku, ekipie lub symbolu')}
             id="nick-search"
-            placeholder="Szukaj po nicku"
+            placeholder={tr('Szukaj po nicku')}
             type="search"
             value={search}
             onChange={(e) => {
@@ -248,15 +258,17 @@ function Standings({
           />
         </label>
         {!!ranking.length && (
-          <button className="csv" aria-label="Pobierz ranking jako CSV" onClick={csv}>
-            <ArrowDownToLine size={17} /> CSV
+          <button className="csv" aria-label={tr('Pobierz ranking jako CSV')} onClick={csv}>
+            <ArrowDownToLine size={17} /> {tr('CSV')}
           </button>
         )}
       </div>
       {!search.trim() && !only && (
         <LeaderboardCard
           key={view}
-          title={bonus ? 'Podium dzikich kart' : streamers ? 'Podium streamerów' : 'Podium graczy'}
+          title={
+            bonus ? tr('Podium dzikich kart') : streamers ? tr('Podium streamerów') : tr('Podium graczy')
+          }
           rankings={ranking}
           onPick={showPlayer}
         />
@@ -277,17 +289,17 @@ function Standings({
               clearOnly()
             }}
           >
-            Wyczyść filtr
+            {tr('Wyczyść filtr')}
           </button>
         </div>
       )}
       {!!ranking.length && (
         <div className="rank-row head">
           <span>#</span>
-          <span>Gracz</span>
-          <span>{streamers ? 'Wynik ekipy' : 'Społeczność'}</span>
-          <span>{bonus ? 'Dzika karta' : 'Skład'}</span>
-          <span>Wynik</span>
+          <span>{tr('Gracz')}</span>
+          <span>{streamers ? tr('Wynik ekipy') : tr('Społeczność')}</span>
+          <span>{bonus ? tr('Dzika karta') : tr('Skład')}</span>
+          <span>{tr('Wynik')}</span>
         </div>
       )}
       <div className={folded(full)}>
@@ -310,7 +322,9 @@ function Standings({
                 select(p)
               }}
             >
-              <span title={tied > 1 ? 'Miejsce ex aequo' : undefined}>{String(rank).padStart(2, '0')}</span>
+              <span title={tied > 1 ? tr('Miejsce ex aequo') : undefined}>
+                {String(rank).padStart(2, '0')}
+              </span>
               <b>
                 {p.streamer ? (
                   <TeamFace team={p.team} />
@@ -320,10 +334,10 @@ function Standings({
                 <span className="row-nick">
                   <a className="person-link" href={profileLink(p.nick)}>
                     {p.nick}
-                    {p.self && ' (Ty)'}
+                    {p.self && tr(' (Ty)')}
                   </a>
                 </span>
-                {p.streamer && !streamers && <em>Streamer</em>}
+                {p.streamer && !streamers && <em>{tr('Streamer')}</em>}
               </b>
               {streamers ? (
                 <CrewScore {...crewsOf.get(p.team)!} />
@@ -336,7 +350,7 @@ function Standings({
                 {bonus ? (
                   <em>
                     <WildMark id={p.wildId} />
-                    {p.wild}
+                    {wildLabel(p.wild)}
                   </em>
                 ) : (
                   p.stocks.map((s, i) => (
@@ -351,7 +365,7 @@ function Standings({
               <ChevronDown size={16} />
               <button
                 className="row-open"
-                aria-label={'Szczegóły gracza ' + p.nick}
+                aria-label={tr`Szczegóły gracza ${p.nick}`}
                 aria-expanded={expanded === p}
               />
             </div>
@@ -362,15 +376,11 @@ function Standings({
                 ) : (
                   <CrewLink team={p.team} />
                 )}
-                {tied > 1 && (
-                  <span>
-                    {rank}. miejsce ex aequo · {tied} graczy
-                  </span>
-                )}
+                {tied > 1 && <span>{tr`${rank}. miejsce ex aequo · ${tied} graczy`}</span>}
                 {bonus ? (
                   <b>
                     <WildMark id={p.wildId} />
-                    {p.wild}
+                    {wildLabel(p.wild)}
                   </b>
                 ) : (
                   p.stocks.map((s, i) => (
@@ -381,20 +391,20 @@ function Standings({
                   ))
                 )}
                 <a href={profileLink(p.nick)}>
-                  Profil <ArrowUpRight size={15} />
+                  {tr('Profil')} <ArrowUpRight size={15} />
                 </a>
                 {!bonus && comparison.canAdd(p) && (
                   <a href="#porownania" onClick={() => comparison.add(p)}>
-                    Porównaj <ArrowUpRight size={15} />
+                    {tr('Porównaj')} <ArrowUpRight size={15} />
                   </a>
                 )}
                 {!bonus && (
                   <a href="#wykresy">
-                    Spółki <ArrowUpRight size={15} />
+                    {tr('Spółki')} <ArrowUpRight size={15} />
                   </a>
                 )}
                 <a href="#ranking">
-                  Wykres składu <ArrowUpRight size={15} />
+                  {tr('Wykres składu')} <ArrowUpRight size={15} />
                 </a>
               </div>
             )}
@@ -403,7 +413,7 @@ function Standings({
       </div>
       {Math.min(size, rows.length - here * size) > 5 && (
         <FoldButton open={full} toggle={unfold}>
-          Pokaż całą dziesiątkę
+          {tr('Pokaż całą dziesiątkę')}
         </FoldButton>
       )}
       {!ranking.length ? (
@@ -417,18 +427,22 @@ function Standings({
         </div>
       ) : (
         <>
-          {!rows.length && <p className="py-8">Brak wyników dla tej frazy.</p>}
+          {!rows.length && <p className="py-8">{tr('Brak wyników dla tej frazy.')}</p>}
           <div className="paging">
             <span>
-              {streamers ? `${rows.length} streamerów` : playerCount(rows.length)}
-              {sample && ' · symulacja'}
+              {streamers ? tr`${rows.length} streamerów` : playerCount(rows.length)}
+              {sample && tr(' · symulacja')}
             </span>
             <div>
-              <button aria-label="Poprzednia strona" onClick={() => setPage(here - 1)} disabled={!here}>
+              <button aria-label={tr('Poprzednia strona')} onClick={() => setPage(here - 1)} disabled={!here}>
                 <ChevronLeft size={17} />
               </button>
               {here + 1} / {end + 1}
-              <button aria-label="Następna strona" disabled={here === end} onClick={() => setPage(here + 1)}>
+              <button
+                aria-label={tr('Następna strona')}
+                disabled={here === end}
+                onClick={() => setPage(here + 1)}
+              >
                 <ChevronRight size={17} />
               </button>
             </div>
@@ -442,12 +456,12 @@ function Standings({
 const CrewScore = ({ size, average, shown }: { size: number; average: number; shown?: boolean }) => (
   <span
     className={cx('crew crew-score', shown && 'shown')}
-    title={'Średni wynik ' + size + ' graczy z ekipy streamera'}
+    title={tr`Średni wynik ${size} graczy z ekipy streamera`}
   >
     <UsersRound size={18} aria-hidden="true" />
     <span>
       <b className={average < 0 ? 'loss' : ''}>{percent(average)}</b>
-      <small>średnio · {playerCount(size)}</small>
+      <small>{tr`średnio · ${playerCount(size)}`}</small>
     </span>
   </span>
 )
@@ -501,16 +515,18 @@ export function Dashboard({
           {stage !== 'before' && <StageSwitch />}
           <div className="section-title">
             <div>
-              <h2>Ranking</h2>
+              <h2>{tr('Ranking')}</h2>
               <Sample />
-              {sample && stage !== 'before' && <p className="rank-data-note">Wyniki symulacji sezonu 2027</p>}
+              {sample && stage !== 'before' && (
+                <p className="rank-data-note">{tr('Wyniki symulacji sezonu 2027')}</p>
+              )}
             </div>
             <div className="rank-quick">
-              <QuickLink to="gracze" land=".tools .lookup" focus>
-                <Search size={16} /> Znajdź gracza
+              <QuickLink to={tr('gracze')} land=".tools .lookup" focus>
+                <Search size={16} /> {tr('Znajdź gracza')}
               </QuickLink>
               <QuickLink to="porownania" land="#porownania h2">
-                Porównania <ArrowUpRight size={16} />
+                {tr('Porównania')} <ArrowUpRight size={16} />
               </QuickLink>
             </div>
           </div>
@@ -518,33 +534,33 @@ export function Dashboard({
           {provider && (
             <div className="member-line">
               <div>
-                <small>{provider === EMAIL ? 'Streamer' : provider}</small>
+                <small>{provider === EMAIL ? tr('Streamer') : provider}</small>
                 <strong>{nick}</strong>
               </div>
               {self ? (
                 <>
                   {stage === 'before' ? (
                     <div>
-                      <small>Skład</small>
-                      <strong>Zatwierdzony</strong>
+                      <small>{tr('Skład')}</small>
+                      <strong>{tr('Zatwierdzony')}</strong>
                     </div>
                   ) : (
                     <>
                       <div>
-                        <small>Pozycja</small>
+                        <small>{tr('Pozycja')}</small>
                         <strong>
                           #{comparison.standings.find((row) => row.player === self)?.rank} / {players.length}
                         </strong>
                       </div>
                       <div>
-                        <small>Wynik</small>
+                        <small>{tr('Wynik')}</small>
                         <strong>{percent(last(self.series))}</strong>
                       </div>
                     </>
                   )}
                   {mine && (
                     <button onClick={mine}>
-                      Mój kokpit <ArrowUpRight size={16} />
+                      {tr('Mój kokpit')} <ArrowUpRight size={16} />
                     </button>
                   )}
                 </>
@@ -564,7 +580,7 @@ export function Dashboard({
             popular={popular}
             showHolders={(stock) => {
               filter(stock)
-              goTo('gracze')
+              goTo(tr('gracze'))
             }}
           />
           <Standings
@@ -585,7 +601,7 @@ export function Dashboard({
         select={select}
         play={play}
         join={join}
-        label={self || !signups ? label : 'Zagraj dla ekipy'}
+        label={self || !signups ? label : tr('Zagraj dla ekipy')}
       />
     </>
   )

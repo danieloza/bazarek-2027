@@ -1,1 +1,1 @@
-export const profileLink = (nick: string) => '#gracz/' + encodeURIComponent(nick)
+export const profileLink = (nick: string) => `#gracz/${encodeURIComponent(nick)}`

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { sets, type EmoteSet } from './emotes'
 import { Emote } from './Words'
+import { tr } from '../lang'
 
 const emoji = ['🚀', '📈', '📉', '💎', '🔥', '💀', '😭', '🤡', '🙏', '🐂', '🐻', '🧠', '👀', 'GG', 'F', 'XD']
 const tabs = ['Emoji', 'Twitch', 'Kick', 'BTTV'] as const
@@ -11,7 +12,7 @@ export function Smiles({ open, pick }: { open: boolean; pick: (word: string) => 
   return (
     <div className="chat-smiles" inert={!open}>
       <div>
-        <div className="emote-tabs" role="group" aria-label="Zestawy emotek">
+        <div className="emote-tabs" role="group" aria-label={tr('Zestawy emotek')}>
           {tabs.map((name) => (
             <button
               type="button"

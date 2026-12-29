@@ -1,9 +1,10 @@
 import { fold } from '../names'
 import type { ChatActName } from './wire'
+import { tr, words } from '../lang'
 
 // Komendy jak na Twitchu. rank: kto ich używa (1 moderator, 2 właściciel czatu), nick: czy pierwszy jest nick.
 type Command = { name: string; args?: string; text: string; rank?: number; nick?: boolean }
-export const commands: Command[] = [
+export const commands: Command[] = words([
   { name: 'w', args: 'nick tekst', text: 'Prywatna wiadomość', nick: true },
   { name: 'me', args: 'tekst', text: 'Wpis w kolorze nicka' },
   { name: 'timeout', args: 'nick 10m', text: 'Wycisza: 30s, 10m, 1h, 7d', rank: 1, nick: true },
@@ -15,7 +16,7 @@ export const commands: Command[] = [
   { name: 'clear', text: 'Czyści czat', rank: 1 },
   { name: 'mod', args: 'nick', text: 'Mianuje moderatora', rank: 2, nick: true },
   { name: 'unmod', args: 'nick', text: 'Odwołuje moderatora', rank: 2, nick: true },
-]
+])
 const allowed = (rank: number) => commands.filter((one) => (one.rank ?? 0) <= rank)
 const acts: Record<string, ChatActName> = {
   ...{ ban: 'ban', unban: 'odban', timeout: 'cisza', untimeout: 'glos', mod: 'mod', unmod: 'odmod' },
@@ -43,8 +44,8 @@ export function read(text: string, rank: number, nicks: string[]): Order {
   const [, name, rest] = /^\s*\/([a-z]*)\s*(.*)$/is.exec(text) ?? []
   if (name === undefined) return { do: 'say', text }
   const command = allowed(rank).find((one) => one.name === name.toLowerCase())
-  if (!command) return { do: 'wrong', text: 'Nie ma takiej komendy. Wpisz samo /, a zobaczysz listę.' }
-  const usage = { do: 'wrong' as const, text: `Wpisz tak: /${command.name} ${command.args ?? ''}`.trim() }
+  if (!command) return { do: 'wrong', text: tr('Nie ma takiej komendy. Wpisz samo /, a zobaczysz listę.') }
+  const usage = { do: 'wrong' as const, text: tr`Wpisz tak: /${command.name} ${command.args ?? ''}`.trim() }
   if (command.name === 'me') return rest ? { do: 'say', text: '/me ' + rest } : usage
   const act = acts[command.name]
   if (command.name === 'slow') {

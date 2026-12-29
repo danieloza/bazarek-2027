@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { percent } from '../../model'
 import { checkpoints, months } from '../../simulation'
 import './plot.css'
+import { tr } from '../../lang'
 
 type Point = readonly [x: number, y: number]
 // Krzywa przechodzi przez każdy punkt i nie wystaje ponad szczyty (monotoniczna, Fritsch–Carlson).
@@ -121,7 +122,7 @@ export function Plot({
             />
           ))}
           <div className={'plot-tip' + (cursor > end / 2 ? ' flip' : '')} aria-hidden="true">
-            <small>{cursor ? checkpoints[cursor] : 'Start'}</small>
+            <small>{cursor ? checkpoints[cursor] : tr('Start')}</small>
             {lines.map((l) => (
               <span key={l.name}>
                 <i style={{ background: l.color ?? tone(l.series[cursor]) }} />
@@ -153,7 +154,7 @@ export function Plot({
       </div>
       {children}
       <div className="plot-months" aria-hidden="true">
-        {['Start', ...months].map((m, i) => (
+        {[tr('Start'), ...months].map((m, i) => (
           <span
             key={m}
             className={i === cursor ? 'on' : i > now ? 'later' : ''}
