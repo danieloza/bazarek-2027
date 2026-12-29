@@ -25,6 +25,7 @@ const troubles: Record<string, string> = {
   wygaslo: 'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.',
   przerwane: 'Logowanie zostało przerwane. Nic się nie zmieniło.',
   usuniete: 'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.',
+  masz: 'Masz już konto w grze, tylko przez inną platformę. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.',
   mail: 'Ta platforma nie ma Twojego potwierdzonego adresu e-mail. Potwierdź go w jej ustawieniach i wróć albo wybierz inną.',
   blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
 }

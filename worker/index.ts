@@ -52,17 +52,18 @@ export class Czat extends DurableObject<Env> {
   private room: Room
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
-    this.room = new Room(sqlOf(ctx.storage), (news) => this.tell(news))
+    this.room = new Room(sqlOf(ctx.storage), (news, to) => this.tell(news, undefined, to))
     // Okno co jakiś czas pyta, czy łącze żyje. Na to odpowiada sam Cloudflare.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'))
   }
   async call(name: string, ...values: unknown[]): Promise<unknown> {
     return (this.room[name as keyof Room] as (...values: unknown[]) => unknown)(...values)
   }
-  private tell(news: ChatNews, except?: WebSocket) {
+  // to: numery graczy, do których idzie prywatna wiadomość. Bez nich słyszą wszystkie okna.
+  private tell(news: ChatNews, except?: WebSocket, to?: number[]) {
     const text = JSON.stringify(news)
     for (const window of this.ctx.getWebSockets())
-      if (window !== except)
+      if (window !== except && (!to || to.includes((window.deserializeAttachment() as number | null) ?? 0)))
         try {
           window.send(text)
         } catch {

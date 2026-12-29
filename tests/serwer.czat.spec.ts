@@ -130,7 +130,7 @@ test('trzy zgłoszenia od różnych graczy chowają wpis, a wpis moderatora zost
   room.report(5, bad.id)
   expect(texts()).toEqual(['zwykły'])
   expect(heard.at(-1)).toEqual({ k: 'gone', ids: [bad.id] })
-  room.trust(9, true)
+  room.trust(9, 1)
   const mine = say(9, 'spokojnie')
   for (const id of [1, 2, 3, 4]) room.report(id, mine.id)
   expect(texts()).toContain('spokojnie')
@@ -145,7 +145,7 @@ test('trzy zgłoszenia od różnych graczy chowają wpis, a wpis moderatora zost
 
 test('moderator chowa wpis i wycisza gracza, a zwykły gracz nie', () => {
   const { room, say, texts, who, wait, heard } = hall()
-  room.trust(9, true)
+  room.trust(9, 1)
   const [a, b] = [say(1, 'pierwszy'), say(1, 'drugi')]
   expect(room.order(2, a.id, 'ukryj')).toBe(false)
   expect(texts()).toHaveLength(2)
@@ -153,7 +153,10 @@ test('moderator chowa wpis i wycisza gracza, a zwykły gracz nie', () => {
   expect(texts()).toEqual(['drugi'])
   expect(room.order(9, b.id, 'cisza')).toBe(true)
   expect(texts()).toEqual([])
-  expect(heard.at(-1)).toEqual({ k: 'gone', ids: [b.id] })
+  expect(heard.slice(-2)).toEqual([
+    { k: 'gone', ids: [b.id] },
+    { k: 'act', act: expect.objectContaining({ what: 'cisza', who: 1, nick: 'gracz1' }) },
+  ])
   wait(10 * MINUTE)
   expect(room.say(who(1), 'jestem')).toEqual({ powod: 'cisza', za: 50 * MINUTE })
   wait(50 * MINUTE)
@@ -164,11 +167,11 @@ test('moderator chowa wpis i wycisza gracza, a zwykły gracz nie', () => {
   expect(room.order(3, slip.id, 'ukryj')).toBe(true)
   expect(texts()).not.toContain('literówka')
   // Moderator nie rusza drugiego moderatora, a jego wpisy mają znak.
-  room.trust(8, true)
+  room.trust(8, 1)
   const boss = say(8, 'to ja')
   expect(boss.mod).toBe(true)
   expect(room.order(9, boss.id, 'cisza')).toBe(false)
-  room.trust(8, false)
+  room.trust(8, 0)
   expect(room.start().posts.at(-1)!.mod).toBeUndefined()
 })
 
@@ -209,14 +212,15 @@ test('nowy nick stoi też przy starszych wpisach, a usunięte konto zabiera swoj
       { chwila: expect.any(Number), tekst: 'świeży', schowany: false },
     ],
     zgloszoneWpisy: [other.id],
-    ciszaDo: null,
-    moderator: false,
+    ...{ blokada: null, moderator: false, prywatne: [], zablokowane: [] },
   })
   room.forget(1)
   expect(room.start().posts.map((post) => post.text)).toEqual(['cudzy'])
   expect(heard.at(-1)).toEqual({ k: 'gone', ids: [1, 3] })
   expect(sql.all('SELECT * FROM reports')).toEqual([])
-  expect(room.dossier(1)).toEqual({ wpisy: [], zgloszoneWpisy: [], ciszaDo: null, moderator: false })
+  expect(room.dossier(1)).toEqual({
+    ...{ wpisy: [], zgloszoneWpisy: [], blokada: null, moderator: false, prywatne: [], zablokowane: [] },
+  })
 })
 
 test('odpowiedź niesie początek wpisu, na który odpowiada, dopóki ten wpis jest na czacie', () => {
@@ -249,7 +253,7 @@ test('odpowiedź niesie początek wpisu, na który odpowiada, dopóki ten wpis j
 
 test('moderator przypina jeden wpis, a znika on razem z wpisem', () => {
   const { room, say, heard, wait, sql } = hall()
-  room.trust(9, true)
+  room.trust(9, 1)
   const [a, b] = [say(1, 'pierwszy'), say(9, 'dziś konkurs')]
   expect(room.order(1, a.id, 'przypnij')).toBe(false)
   expect(room.start().pin).toBeUndefined()
@@ -366,7 +370,7 @@ test('zgłoszenia i porządki idą przez serwer, a wpisy są w danych gracza i z
   const { czat } = await ada.json('/api/konto/dane')
   expect(czat.wpisy).toEqual([{ chwila: expect.any(Number), tekst: 'mój wpis', schowany: false }])
   expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'przypnij' })).status).toBe(403)
-  room.trust(2, true)
+  room.trust(2, 1)
   const answer = await bob.call('/api/czat/wpis', 'POST', { text: 'też tak myślę', na: post.id })
   expect((await answer.json()).post.re.nick).toBe(post.nick)
   expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'przypnij' })).status).toBe(200)

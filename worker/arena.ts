@@ -37,17 +37,18 @@ import { billed, linesOf, seen, seenClosed, writer, type Book, type Line, type S
 import { awake, pathOf, type Bar, type Middle, type Path, type Price, type Source } from './prices'
 import { assetIn, fairPrice, fitted } from './steps'
 import { tables, type Sql } from './tables'
+import { cruel } from './words'
 
 const MINUTE = 60_000
 const DAY = 1440 * MINUTE
 // Ile jeden gracz może mieć naraz pozycji i zleceń, poleceń w kolejce i poleceń na minutę.
 const LIMITS = { items: 60, wait: 20, pace: 40 }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
-const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST)
+const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST) || cruel(nick)
 // Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
 const OWN = ['profiles', 'accounts', 'positions', 'trades', 'entries', 'feed', 'seals']
 // Ślady osoby przy wejściu: skróty adresu e-mail i łącza oraz konto, którym ktoś grał już na tym urządzeniu.
-// strict: bez potwierdzonego adresu nie ma nowego konta.
+// strict: platforma podaje tylko potwierdzone adresy i bez takiego nie ma nowego konta.
 export type Marks = { mail?: string; net?: string; device?: number; strict?: boolean }
 // Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
 const FIRST = '2026-12'
@@ -130,6 +131,14 @@ export class Arena {
     for (const player of found) if (!player.rules) this.wipe(player.id)
     return found.find(({ rules }) => rules)
   }
+  // Gracz po numerze albo po nicku, także z małpą na początku. Kto nie przyjął warunków, tego dla innych nie ma.
+  named(who: number | string) {
+    const [found] = this.sql.all<Player>(
+      `SELECT * FROM players WHERE ${typeof who === 'number' ? 'id' : 'handle'} = ? AND nick IS NOT NULL AND rules > 0`,
+      typeof who === 'number' ? who : fold(who.replace(/^\s*@/, '')),
+    )
+    return found && { id: found.id, nick: found.nick!, platform: found.platform }
+  }
   // Organizator wpuszcza na to samo urządzenie drugą osobę, na przykład brata.
   shared(id: number, on: boolean) {
     if (on) this.sealed(id, 'wspolny', 'tak')
@@ -141,13 +150,13 @@ export class Arena {
     who: { channel?: string; platform: string; subject: string; nick?: string; born?: number },
     hash: string,
     marks: Marks = {},
-  ): { id: number; session: number } | { masz: string } | 'usuniete' | 'mail' {
+  ): { id: number; session: number } | { masz?: string } | 'usuniete' | 'mail' {
     const now = this.clock()
     const gone = (...hashes: string[]) =>
       hashes.some((one) => this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', one, now).length)
     if (gone(hash)) return 'usuniete'
     const seal = (id: number) => {
-      this.sealed(id, 'mail', marks.mail)
+      this.sealed(id, marks.strict ? 'mail' : 'mail-niepewny', marks.mail)
       this.sealed(id, 'siec', marks.net)
     }
     const nick = nickOf(who.nick),
@@ -178,7 +187,8 @@ export class Arena {
     // Usunięte konto nie wraca do końca rundy także przez inną platformę.
     if (gone(marks.mail ?? '', 'gracz:' + marks.device)) return 'usuniete'
     const twin = this.twin(marks)
-    if (twin) return { masz: twin.platform }
+    // Przy niepewnym adresie nie mówimy, gdzie jest tamto konto, bo pytać mógłby ktoś obcy.
+    if (twin) return { masz: marks.strict || twin.id === marks.device ? twin.platform : undefined }
     const ok = nick && this.free(nick) ? nick : null
     const [made] = this.sql.all<{ id: number; session: number }>(
       `INSERT INTO players (platform, subject, nick, handle, wanted, born, joined, seen)
@@ -848,13 +858,13 @@ export class Arena {
       runda: round,
       gracze: this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM players')[0].n,
       pary: pairs,
-      // Konta, które mogą należeć do jednej osoby. Ten sam adres e-mail to pewność, a to samo łącze tylko poszlaka:
-      // tak samo wyglądają domownicy i sieci komórkowe.
+      // Konta, które mogą należeć do jednej osoby. Potwierdzony adres e-mail to pewność, a niepewny adres i to samo
+      // łącze tylko poszlaka: tak samo wyglądają domownicy i sieci komórkowe.
       podobne: this.sql.all<{ a: number; b: number; nickA: string | null; nickB: string | null; po: string }>(
-        `SELECT x.player a, y.player b, p.nick nickA, q.nick nickB, x.kind po FROM seals x
-         JOIN seals y ON y.kind = x.kind AND y.hash = x.hash AND y.player > x.player
+        `SELECT x.player a, y.player b, p.nick nickA, q.nick nickB, MAX(x.kind, y.kind) po FROM seals x
+         JOIN seals y ON y.hash = x.hash AND y.player > x.player
          JOIN players p ON p.id = x.player JOIN players q ON q.id = y.player
-         WHERE x.kind IN ('mail', 'siec') ORDER BY x.kind, x.player LIMIT 50`,
+         WHERE x.kind <> 'wspolny' AND y.kind <> 'wspolny' ORDER BY po, a LIMIT 50`,
       ),
       czolowka: table.rows.slice(0, 20).map((row) => {
         const { born, joined, platform } = this.player(row.id)!

@@ -5,10 +5,12 @@
 //   npm run serwer przeglad [2026-12]       czołówka, wiek kont i pary, które grają przeciwnie
 //   npm run serwer ukryj 12 | pokaz 12      zdejmuje gracza z rankingu i czatu albo go przywraca
 //   npm run serwer wspolny 12 | osobny 12   pozwala na drugie konto na urządzeniu gracza (np. dla brata) albo cofa zgodę
-//   npm run serwer czat                     ostatnie wpisy z numerami graczy, zgłoszenia, wyciszeni i moderatorzy
+//   npm run serwer czat                     ostatnie wpisy z numerami graczy, zgłoszenia, zablokowani i moderatorzy
 //   npm run serwer schowaj 345 | przywroc 345       jeden wpis
 //   npm run serwer cisza 12 [dni] | glos 12         odbiera graczowi głos na czacie (zwykle na dobę) albo go oddaje
+//   npm run serwer ban 12 | odban 12                ban na czacie i w prywatnych wiadomościach, do odwołania
 //   npm run serwer moderator 12 | gracz 12          mianuje moderatora czatu albo go odwołuje
+//   npm run serwer wlasciciel 12                    właściciel czatu: moderuje też moderatorów i sam ich mianuje
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
@@ -87,6 +89,9 @@ const orders = {
   przywroc: 'Wpis # wrócił na czat.',
   cisza: 'Gracz # nie może pisać na czacie.',
   glos: 'Gracz # znowu może pisać.',
+  ban: 'Gracz # ma bana na czacie.',
+  odban: 'Gracz # nie ma już bana.',
+  wlasciciel: 'Gracz # jest właścicielem czatu.',
   moderator: 'Gracz # jest moderatorem czatu.',
   gracz: 'Gracz # nie jest już moderatorem.',
 }
@@ -125,7 +130,9 @@ if (what === 'wdroz') {
   send({ [name + '_ID']: id, [name + '_SECRET']: secret })
   console.log(`Gotowe. Przycisk ${which} pojawi się w oknie logowania.`)
 } else if (what === 'przeglad') {
-  const { runda, gracze, pary, czolowka, ukryci, podobne } = await ask(which ? 'przeglad/' + which : 'przeglad')
+  const { runda, gracze, pary, czolowka, ukryci, podobne } = await ask(
+    which ? 'przeglad/' + which : 'przeglad',
+  )
   console.log(`Runda ${runda}, kont: ${gracze}`)
   console.table(
     czolowka.map(({ id, nick, platform, result, trades, tries, wiekKonta }) => ({
@@ -138,17 +145,19 @@ if (what === 'wdroz') {
   )
   if (pary.length) console.table(pary.map(({ a, b, count }) => ({ gracz: a, przeciw: b, razy: count })))
   if (podobne.length) {
-    console.log('Konta, które mogą należeć do jednej osoby (samo łącze to tylko poszlaka):')
+    console.log(
+      'Konta, które mogą należeć do jednej osoby (łącze i niepotwierdzony adres to tylko poszlaki):',
+    )
     console.table(
       podobne.map(({ a, b, nickA, nickB, po }) => ({
         ...{ gracz: a, nick: nickA, drugi: b, 'nick drugiego': nickB },
-        ...{ wspólne: po === 'mail' ? 'adres e-mail' : 'łącze' },
+        ...{ wspólne: { mail: 'adres e-mail', siec: 'łącze' }[po] ?? 'adres e-mail, niepotwierdzony' },
       })),
     )
   }
   if (ukryci.length) console.table(ukryci)
 } else if (what === 'czat') {
-  const { wpisy, moderatorzy, wyciszeni } = await ask('czat')
+  const { wpisy, moderatorzy, zablokowani, skargi } = await ask('czat')
   const time = (t) => new Date(t).toLocaleString('pl-PL')
   console.table(
     wpisy.map(({ id, gracz, nick, platform, tekst, chwila, zgloszenia, schowany }) => ({
@@ -157,11 +166,22 @@ if (what === 'wdroz') {
     })),
   )
   console.log('Moderatorzy: ' + (moderatorzy.join(', ') || 'brak'))
-  for (const mute of wyciszeni) console.log(`Gracz ${mute.gracz} milczy do ${time(mute.do)}`)
+  for (const { id, nick, until, by } of zablokowani)
+    console.log(
+      `${nick} (${id}): ${until ? 'wyciszenie do ' + time(until) : 'ban'}, ${by ? 'moderator ' + by : 'organizator'}`,
+    )
+  if (skargi.length) {
+    console.log('Zgłoszone prywatne wiadomości:')
+    console.table(
+      skargi.map(({ od, do: to, tekst, chwila }) => ({
+        ...{ kiedy: time(chwila), od: `${od.nick} (${od.id})`, do: `${to.nick} (${to.id})`, tekst },
+      })),
+    )
+  }
 } else if (Object.hasOwn(orders, what ?? '') && /^\d+$/.test(which ?? '') && /^\d*$/.test(long ?? '')) {
   await ask(`${what}/${which}${what === 'cisza' && long ? '?dni=' + long : ''}`, 'POST')
   console.log(orders[what].replace('#', which))
 } else
   stop(
-    'Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | czat | ukryj, pokaz, cisza, glos, moderator, gracz <numer gracza> | schowaj, przywroc <numer wpisu>',
+    'Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | czat | ukryj, pokaz, wspolny, osobny, cisza, glos, ban, odban, moderator, gracz, wlasciciel <numer gracza> | schowaj, przywroc <numer wpisu>',
   )

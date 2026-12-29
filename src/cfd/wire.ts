@@ -127,17 +127,64 @@ export type Post = {
   text: string
   t: number
   mod?: boolean
+  // Właściciel czatu: może to co moderator, a do tego mianuje moderatorów.
+  boss?: boolean
   // Wpis, na który to jest odpowiedź, z początkiem jego tekstu.
   re?: { id: number; who: number; nick: string; text: string }
 }
 // Co serwer mówi otwartym oknom czatu. start przychodzi raz, na wejściu.
 export type ChatNews =
-  | { k: 'start'; posts: Post[]; pin?: Post; online?: number; mod?: boolean }
+  | {
+      k: 'start'
+      posts: Post[]
+      pin?: Post
+      online?: number
+      mod?: boolean
+      boss?: boolean
+      // Przerwa między wpisami jednego gracza, w milisekundach.
+      pace?: number
+      // Czy ten gracz może pisać.
+      block?: Block
+      // Nieprzeczytane prywatne wiadomości, zablokowane osoby i to, czy gracz w ogóle przyjmuje wiadomości.
+      unread?: number
+      walls?: number[]
+      closed?: boolean
+    }
+  // Co zrobił moderator. Widzą to wszyscy, tak jak na Kicku.
+  | { k: 'act'; act: ChatAct }
+  // Prywatna wiadomość. Dostają ją tylko okna obu osób.
+  | { k: 'letter'; letter: Letter }
+  // Ten gracz przeczytał rozmowę w innym oknie.
+  | { k: 'read'; who: number }
   | { k: 'post'; post: Post }
   | { k: 'gone'; ids: number[] }
   // Przypięty wpis. Bez niego nic nie jest przypięte.
   | { k: 'pin'; pin?: Post }
   | { k: 'online'; n: number }
+// Bez until to ban, który trwa, dopóki moderator go nie cofnie.
+export type Block = { until?: number }
+export const chatActs = ['ban', 'odban', 'cisza', 'glos', 'mod', 'odmod', 'czysc', 'wolno'] as const
+export type ChatActName = (typeof chatActs)[number]
+export type ChatAct = {
+  what: ChatActName
+  t: number
+  // Nick moderatora. Bez niego zrobił to organizator.
+  by?: string
+  who?: number
+  nick?: string
+  // Do kiedy trwa wyciszenie.
+  until?: number
+  // Nowa przerwa między wpisami, w milisekundach.
+  pace?: number
+}
+// Zablokowany na liście dla moderatora.
+export type Blocked = Face & { until?: number; by?: string; t: number }
+export type Face = { id: number; nick: string; platform: string }
+export type Letter = { id: number; from: Face; to: Face; text: string; t: number }
+// Rozmowa na liście: z kim, ostatnia wiadomość i ile czeka na przeczytanie.
+export type Thread = { who: Face; last: Letter; unread: number }
+export type Threads = { rozmowy: Thread[]; zamkniete: boolean; mury: number[] }
+
 // Co można kazać zrobić z wpisem. Swój usunie każdy, reszta jest dla moderatora.
 export const chatOrders = ['ukryj', 'cisza', 'przypnij', 'odepnij'] as const
 export type ChatOrder = (typeof chatOrders)[number]
@@ -145,6 +192,14 @@ export type ChatRefusal =
   | 'zaloguj'
   | 'warunki'
   | 'cisza' // gracz jest wyciszony
+  | 'ban'
+  | 'nie-ma' // nie ma gracza z tym nickiem
+  | 'sam' // gracz pisze do siebie albo chce zablokować siebie
+  | 'mur' // ta osoba nie przyjmuje wiadomości od tego gracza
+  | 'twoj-mur' // gracz sam zablokował tę osobę
+  | 'nowe-osoby' // za dużo rozmów z nowymi osobami w jeden dzień
+  | 'nie-wolno'
+  | 'bez-zmian' // tego gracza nic nie blokuje
   | 'pusto'
   | 'dlugie'
   | 'linki'

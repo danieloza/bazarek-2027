@@ -2,7 +2,7 @@ import { sha256 } from './session'
 
 // Logowanie przez cztery platformy. Z każdej bierzemy tylko stały numer konta, nick i, jeśli platforma ją podaje,
 // datę założenia konta. Klucz dostępu służy do jednego odczytu i nigdzie nie zostaje.
-// mail to potwierdzony adres. Router robi z niego skrót, żeby jedna osoba miała jedno konto, i zaraz o nim zapomina.
+// Z adresu e-mail (mail) router robi z niego skrót, żeby jedna osoba miała jedno konto, a sam adres nigdzie nie zostaje.
 export type Who = { channel?: string; subject: string; nick?: string; born?: number; mail?: string }
 type Tokens = { access_token?: string; id_token?: string }
 type Platform = {
@@ -12,7 +12,8 @@ type Platform = {
   scope: string
   // Dodatkowe zabezpieczenie kodu logowania. Twitch opisuje je tylko dla aplikacji bez serwera.
   pkce: boolean
-  // Czy bez potwierdzonego adresu e-mail nie da się założyć konta. Kick nie mówi, czy adres jest potwierdzony.
+  // Czy bez potwierdzonego adresu e-mail nie da się założyć konta. Kick nie mówi, czy adres jest potwierdzony, więc
+  // jego adres nikomu nie zamyka drogi: inaczej ktoś mógłby wpisać tam cudzy.
   strict: boolean
   // Dodatkowe pola w adresie logowania.
   extra?: Record<string, string>

@@ -1,4 +1,4 @@
-import { chatOrders, RULES } from '../src/cfd/wire'
+import { chatActs, chatOrders, RULES } from '../src/cfd/wire'
 import { nickOf, type Arena, type Ticket } from './arena'
 import { keysOf, loginUrl, mailbox, netOf, platforms, whoIs } from './platforms'
 import type { Room } from './room'
@@ -27,6 +27,7 @@ export type Game = Later<
     | 'card'
     | 'hide'
     | 'shared'
+    | 'named'
     | 'review'
   >
 >
@@ -34,7 +35,23 @@ export type Game = Later<
 export type Chat = Later<
   Pick<
     Room,
-    'say' | 'report' | 'order' | 'look' | 'hide' | 'show' | 'sweep' | 'mute' | 'trust' | 'dossier' | 'forget'
+    | 'say'
+    | 'report'
+    | 'order'
+    | 'act'
+    | 'blocked'
+    | 'write'
+    | 'threads'
+    | 'thread'
+    | 'wall'
+    | 'complain'
+    | 'look'
+    | 'hide'
+    | 'show'
+    | 'sweep'
+    | 'trust'
+    | 'dossier'
+    | 'forget'
   >
 > & {
   // Otwiera łącze dla jednego okna. Gość nie ma numeru.
@@ -169,7 +186,7 @@ export async function handle(
           },
         )
       if (typeof found === 'string') return home(found)
-      if ('masz' in found) return home('masz', '&konto=' + keyOf(found.masz))
+      if (!('id' in found)) return home('masz', found.masz && '&konto=' + keyOf(found.masz))
       const ticket = await seal(env.SESJA, 'gra', [found.id, found.session], now + MONTH)
       return go(address('ok'), [
         ...[clear, cookie(pass, ticket, MONTH / 1000, safe)],
@@ -242,6 +259,14 @@ export async function handle(
         'Content-Disposition': 'attachment; filename="moje-dane-z-gry.json"',
       },
     )
+  // Prywatne wiadomości widzą tylko te dwie osoby, a listę zablokowanych tylko moderatorzy.
+  if (route === 'GET czat/listy' && !more) return say(await chat.threads(me.id))
+  if (route === 'GET czat/listy' && /^\d{1,12}$/.test(more ?? ''))
+    return say(await chat.thread(me.id, Number(more)))
+  if (route === 'GET czat/blokady' && !more) {
+    const list = await chat.blocked(me.id)
+    return list ? say({ blokady: list }) : no('nie-wolno', 403)
+  }
   if (method === 'GET') return no('nie-ma', 404)
 
   if (route === 'DELETE konto/' && !more) {
@@ -258,16 +283,31 @@ export async function handle(
   }
   const body = await bodyOf(request)
   if (!body) return no('bledne', 400)
-  if (route === 'POST czat/wpis') {
+  if (area === 'czat' && /^(wpis|list|moderacja)$/.test(what)) {
     if (!me.nick || me.rules !== RULES) return say({ powod: 'warunki' })
+    const own = { id: me.id, nick: me.nick, platform: me.platform }
     if (me.hidden) return say({ powod: 'cisza' })
-    return say(
-      await chat.say({ id: me.id, nick: me.nick, platform: me.platform }, body.text, count(body.na, 0)),
-    )
+    if (what === 'wpis') return say(await chat.say(own, body.text, count(body.na, 0)))
+    // Do kogo albo o kim to jest: numer z karty gracza albo nick z komendy.
+    const other =
+      typeof body.nick === 'string' ? body.nick.slice(0, 80) : body.gracz ? count(body.gracz, 0) : undefined
+    const face = other === undefined ? undefined : await game.named(other)
+    if (what === 'list') return say(face ? await chat.write(own, face, body.text) : { powod: 'nie-ma' })
+    const act = chatActs.find((one) => one === body.co)
+    if (!act) return no('bledne', 400)
+    if (other !== undefined && !face) return say({ powod: 'nie-ma' })
+    return say(await chat.act(own, act, face, count(body.ile, 0)))
+  }
+  if (route === 'POST czat/mur') {
+    const wall = count(body.gracz, -1)
+    if (wall < 0 || typeof body.jest !== 'boolean') return no('bledne', 400)
+    await chat.wall(me.id, wall, body.jest)
+    return say({ ok: true })
   }
   if (area === 'czat') {
     const id = count(body.id, 0)
     if (id < 1) return no('bledne', 400)
+    if (what === 'skarga') return (await chat.complain(me.id, id)) ? say({ ok: true }) : no('nie-ma', 404)
     if (what === 'zgloszenie') {
       await chat.report(me.id, id)
       return say({ ok: true })
@@ -304,11 +344,13 @@ async function watch(request: Request, env: Settings, game: Game, chat: Chat, wh
   } else if (what === 'wspolny' || what === 'osobny') await game.shared(id, what === 'wspolny')
   else if (what === 'schowaj') await chat.hide(id)
   else if (what === 'przywroc') await chat.show(id)
-  else if (what === 'cisza') {
-    const days = count(new URL(request.url).searchParams.get('dni'), 1)
-    await chat.mute(id, 1440 * Math.min(Math.max(days, 1), 365))
-  } else if (what === 'glos') await chat.mute(id, 0)
-  else if (what === 'moderator' || what === 'gracz') await chat.trust(id, what === 'moderator')
-  else return no('nie-ma', 404)
+  else if (what === 'moderator' || what === 'gracz' || what === 'wlasciciel')
+    await chat.trust(id, what === 'wlasciciel' ? 2 : what === 'moderator' ? 1 : 0)
+  else if (what === 'cisza' || what === 'glos' || what === 'ban' || what === 'odban') {
+    const days = count(new URL(request.url).searchParams.get('dni'), 1),
+      face = await game.named(id)
+    if (!face) return no('nie-ma', 404)
+    await chat.act(undefined, what, face, 1440 * 60 * Math.min(Math.max(days, 1), 365))
+  } else return no('nie-ma', 404)
   return say({ ok: true })
 }

@@ -225,7 +225,7 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   await menu.getByRole('button', { name: 'Zgłoś wpis' }).click()
   await expect(chat(page).getByRole('status')).toHaveText('Zgłoszone. Dzięki.')
   expect(at.room.look().wpisy[0].zgloszenia).toBe(1)
-  at.room.trust(1, true)
+  at.room.trust(1, 1)
   await page.reload()
   // Na komputerze czat wraca otwarty, a na telefonie zawsze jest zamknięty.
   if (phone(page)) await open(page)
@@ -366,7 +366,7 @@ test('na górze czatu stoi ranking i przypięty wpis, a bez niego zasady', async
   const low = (await pin.boundingBox())!.height
   await pin.getByRole('button').click()
   await expect.poll(async () => (await pin.boundingBox())!.height).toBeGreaterThan(low + 10)
-  at.room.trust(1, true)
+  at.room.trust(1, 1)
   await page.reload()
   if (phone(page)) await open(page)
   await lines(page).getByRole('button', { name: 'Rywal' }).click()

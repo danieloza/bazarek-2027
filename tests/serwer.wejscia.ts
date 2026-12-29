@@ -23,7 +23,9 @@ export function around(w: ReturnType<typeof world>) {
     windows = new Set<(news: ChatNews) => void>(),
     room = new Room(
       memory(),
-      (news) => windows.forEach((hear) => hear(news)),
+      // Prywatne idzie tylko do okien wymienionych graczy. Okno strony w testach należy do gracza 1.
+      (news, to) =>
+        windows.forEach((hear) => (!to || to.includes((hear as { who?: number }).who ?? 1)) && hear(news)),
       () => w.market.now,
     ),
     joined: (number | undefined)[] = [],

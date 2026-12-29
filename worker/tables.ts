@@ -104,8 +104,9 @@ export const tables = [
   ) WITHOUT ROWID`,
   // Skrót numeru usuniętego konta, do końca rundy.
   `CREATE TABLE IF NOT EXISTS gone (hash TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID`,
-  // Po czym poznajemy, że to wciąż ta sama osoba. kind: mail (skrót adresu e-mail), siec (skrót adresu łącza) albo
-  // wspolny (organizator zgodził się na drugie konto na tym samym urządzeniu). Samych adresów tu nie ma.
+  // Po czym poznajemy, że to wciąż ta sama osoba. kind: mail (skrót potwierdzonego adresu e-mail),
+  // mail-niepewny (platforma nie mówi, czy jest potwierdzony), siec (skrót adresu łącza) albo wspolny (organizator
+  // zgodził się na drugie konto na tym samym urządzeniu). Samych adresów tu nie ma.
   `CREATE TABLE IF NOT EXISTS seals (
     player INTEGER NOT NULL,
     kind TEXT NOT NULL,

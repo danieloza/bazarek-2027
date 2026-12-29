@@ -71,7 +71,9 @@ test('każda platforma loguje, a serwer nie zapisuje e-maila ani imienia', async
   )
   expect(kept).not.toMatch(/x\.test|Prawdziwe|klucz/)
   // Zostaje skrót, po którym poznajemy tę samą osobę.
-  expect(sql.all("SELECT hash FROM seals WHERE kind = 'mail'")).toHaveLength(4)
+  expect(sql.all('SELECT kind FROM seals ORDER BY kind').map(({ kind }) => kind)).toEqual([
+    ...['mail', 'mail', 'mail', 'mail-niepewny'],
+  ])
   expect(kept).toContain('1370286722000')
   // Sekret aplikacji idzie tylko do wymiany kodu.
   for (const { url, body } of asked) expect(!!body.client_secret).toBe(/token$/.test(url))
@@ -203,6 +205,26 @@ test('na urządzeniu, na którym ktoś już gra, nie da się założyć drugiego
   expect(sql.all('SELECT id FROM players')).toHaveLength(2)
 })
 
+test('niepotwierdzony adres z Kicka nikomu nie zamyka drogi, ale sam obok istniejącego konta nie przejdzie', async () => {
+  const { visitor, people, arena } = server(),
+    kick = 'https://api.kick.com/public/v1/users'
+  people[kick] = { data: [{ user_id: 77, name: 'cyd', email: 'a@x.test' }] }
+  // Ktoś wpisał na Kicku cudzy adres. Właściciel adresu dalej wchodzi, a organizator widzi parę.
+  const foe = visitor()
+  await foe.enter('kick')
+  await foe.json('/api/konto/warunki', 'POST', { rules: RULES })
+  const ada = visitor()
+  expect((await ada.enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
+  await ada.json('/api/konto/warunki', 'POST', { rules: RULES })
+  expect(arena.review().podobne).toEqual([{ a: 1, b: 2, nickA: 'cyd', nickB: 'ada', po: 'mail-niepewny' }])
+  // W drugą stronę odmowa nie zdradza, przez co gra właściciel adresu.
+  people[kick] = { data: [{ user_id: 78, name: 'dan', email: 'a@x.test' }] }
+  expect((await visitor().enter('kick')).back).toBe('/?logowanie=masz&przez=kick#cfd-gra')
+  // Usunięcie konta z cudzym adresem też nikogo nie blokuje.
+  await foe.json('/api/konto/', 'DELETE')
+  expect((await visitor().enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
+})
+
 test('konto bez przyjętych warunków ustępuje temu, którym ktoś naprawdę chce grać', async () => {
   const { visitor, sql } = server(),
     desk = visitor()
@@ -225,7 +247,7 @@ test('bez potwierdzonego adresu nie ma nowego konta, a dawne konta wchodzą dale
 test('organizator widzi konta z tym samym adresem albo łączem', async () => {
   const w = world(),
     enter = (nick: string, mail: string, net: string) =>
-      w.arena.enter({ platform: 'Kick', subject: nick, nick }, 'n' + nick, { mail, net })
+      w.arena.enter({ platform: 'Twitch', subject: nick, nick }, 'n' + nick, { mail, net, strict: true })
   enter('Ada', 'm1', 's1')
   enter('Bob', 'm2', 's1')
   enter('Cyd', 'm3', 's3')
