@@ -493,6 +493,7 @@ export default {
     'You play for one streamer all season. If you win a month, you choose the charity cause.',
   'Wybierz streamera, z którym trzymasz. Jego twarz trafi na Twoją kartę.':
     "Pick the streamer you're backing. Their face goes on your card.",
+  'Tryb gościa': 'Guest Mode',
   Nick: 'The nickname',
   'jest zastrzeżony dla streamera {0}. Zmień go na platformie {1} i zaloguj się jeszcze raz.':
     'is reserved for the streamer {0}. Change it on {1} and sign in again.',
@@ -523,7 +524,6 @@ export default {
   'Zapisz zmiany': 'Save changes',
   'Zatwierdź skład': 'Confirm lineup',
   // Guest.tsx
-  'Tryb gościa': 'Guest Mode',
   'Wirtualne środki': 'Virtual Funds',
   'Wszystko działa od razu i bez konta. Skład i rachunek są tylko w tej karcie przeglądarki i znikają razem z nią.':
     'Everything works right away, no account needed. Your lineup and trading account live only in this browser tab and disappear when you close it.',
@@ -602,6 +602,8 @@ export default {
   'Zapis w tej przeglądarce': 'Saved in this browser',
   'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.':
     'You can change your companies, wild card and team until the end of December 30. After that the lineup stays for the whole year. Every company starts from the market opening price on January 4, 2027, the same for all players.',
+  'Spółki, dziką kartę i team zmienisz potem w kokpicie, kiedy chcesz.':
+    'You can change your companies, wild card and team later in your dashboard, whenever you like.',
   'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.':
     'You can change your companies, wild card and team later in your dashboard, whenever you like. Your nickname and account stay.',
   'Rozumiem zasady gry. Po 30 grudnia tego wyboru nie da się już zmienić.':

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type S
 import { ArrowRight, ArrowLeft, Check, ChevronRight, Lock, UserRound, X } from 'lucide-react'
 import { cash, isCash, lockEntry, platformNick, platforms, stockId, type Stock, type Entry } from './model'
 import { local, type Account } from './account'
+import { demo } from './demo'
 import { live, nickAt } from './konto'
 import { Entrances } from './Login'
 import { entriesOpen, season } from './stage'
@@ -448,7 +449,7 @@ function Builder({
               account={
                 provider ? (
                   <>
-                    <h3>{tr('Twoje konto')}</h3>
+                    <h3>{demo ? tr('Tryb gościa') : tr('Twoje konto')}</h3>
                     <div className="nick" role="status">
                       <AccountMark provider={provider} />
                       {taken ? (

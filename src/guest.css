@@ -102,13 +102,6 @@
     display: none;
   }
 }
-/* Znacznik jest dłuższy niż przycisk logowania, więc menu dłużej stoi równo między logo a nim. */
-@media (min-width: 901px) and (max-width: 1599px) {
-  .mast:has(.guest) nav {
-    position: static;
-    transform: none;
-  }
-}
 @media (max-width: 900px) {
   .guest-chip {
     height: 40px;

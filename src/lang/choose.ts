@@ -38,7 +38,8 @@ function dress() {
 
 // Przed pierwszym rysowaniem strony. Gdy słownik się nie wczyta, na przykład po nowym wdrożeniu, strona działa po
 // polsku.
-export async function listenIn() {  const first = wanted(asked(), kept(), navigator.languages)
+export async function listenIn() {
+  const first = wanted(asked(), kept(), navigator.languages)
   if (known(asked()))
     try {
       sessionStorage.setItem(KEY, first)
@@ -58,7 +59,8 @@ export async function speak(next: Lang) {
   if (next === language.view()) return
   await turn(next)
   dress()
-  try {    localStorage.setItem(KEY, next)
+  try {
+    localStorage.setItem(KEY, next)
     sessionStorage.setItem(KEY, next)
   } catch {
     // Bez zapisu wybór działa do zamknięcia karty.

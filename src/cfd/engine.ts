@@ -92,7 +92,7 @@ import {
   type Table,
   type Waiting,
 } from './wire'
-import { tr, words } from '../lang'
+import { language, tr, words } from '../lang'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -1026,11 +1026,14 @@ function createDesk(nick: string, me?: Me) {
     const quit = listen(publish, () => [...watched().keys()].some((id) => assetOf(id).market))
     if (accepted) void remote?.wake()
     const timer = setInterval(tick, 1000)
+    // Nazwy w gotowym widoku są w języku, w którym powstał.
+    const hush = language.subscribe(publish)
     const look = () => (document.visibilityState === 'visible' ? tick() : save())
     document.addEventListener('visibilitychange', look)
     addEventListener('pagehide', save)
     return () => {
       clearInterval(timer)
+      hush()
       quit()
       save()
       document.removeEventListener('visibilitychange', look)

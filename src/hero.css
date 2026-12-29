@@ -891,19 +891,37 @@
     transform: none;
   }
 }
-@media (min-width: 901px) and (max-width: 1365px) {
+/* Z przełącznikiem języka, dzwonkiem i nickiem menu na środku ekranu wchodziłoby na przyciski. */
+@media (min-width: 901px) and (max-width: 1599px) {
   .mast nav {
     position: static;
     transform: none;
   }
 }
-@media (min-width: 901px) and (max-width: 1030px) {
+@media (min-width: 901px) and (max-width: 1110px) {
+  .mast-actions {
+    gap: 8px;
+  }
   .mast .login {
     gap: 6px;
     padding: 0 12px;
   }
+  .mast.dark .login span {
+    max-width: 52px;
+  }
+}
+/* Od 1366 px wracają oba języki, więc długi nick oddaje im trochę miejsca. */
+@media (min-width: 1366px) and (max-width: 1439px) {
+  .mast.dark.belled .login span {
+    max-width: 96px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1030px) {
   .mast.dark nav {
     gap: 16px;
+  }
+  .mast.dark.belled nav {
+    gap: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

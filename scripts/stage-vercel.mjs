@@ -25,4 +25,8 @@ await endpoint('skin-prices', ['api/skin-prices.cjs', 'public/dzikie.json'],
   'require("./skin-prices.cjs").createSkinPricesHandler(require("./dzikie.json").skins)')
 await endpoint('market-prices', ['api/market-prices.cjs', 'api/instruments.json'],
   'require("./market-prices.cjs").createMarketPricesHandler()')
-await writeFile(resolve(output, 'config.json'), '{"version":3}\n')
+// Angielska strona ma adres /en, tak samo jak na Cloudflare, a nie /en.html.
+await writeFile(
+  resolve(output, 'config.json'),
+  JSON.stringify({ version: 3, overrides: { 'en.html': { path: 'en' } } }) + '\n',
+)

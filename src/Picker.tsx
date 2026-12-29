@@ -377,7 +377,6 @@ export function WildPicker({
                 find.setQ('')
               }}
             >
-              {' '}
               {tr(t)}
             </button>
           ))}

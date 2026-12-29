@@ -229,9 +229,11 @@ export function Review({
               ? tr(
                   'Do końca 30 grudnia możesz zmienić spółki, dziką kartę i team. Potem skład zostaje na cały rok. Każda spółka startuje od ceny otwarcia giełdy 4 stycznia 2027, takiej samej dla wszystkich graczy.',
                 )
-              : tr(
-                  'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.',
-                )}
+              : demo
+                ? tr('Spółki, dziką kartę i team zmienisz potem w kokpicie, kiedy chcesz.')
+                : tr(
+                    'Spółki, dziką kartę i team zmienisz potem w swoim panelu, kiedy chcesz. Nick i konto zostają.',
+                  )}
           </p>
           <label>
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
