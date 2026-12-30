@@ -6,6 +6,8 @@ export const demo =
   typeof location !== 'undefined' && new URLSearchParams(location.search).get('demo') === 'true'
 // Nick i „platforma” gościa. Jedno słowo w każdym języku, bo pod nickiem zapisuje się rachunek.
 export const VISITOR = 'Demo'
+// Byk na stronie głównej. Gość z portfolio widzi autora strony.
+export const BULL = demo ? './bull-demo.webp' : './bull.webp'
 export const DEMO_STORE = 'bazarek.demo.'
 
 const SINCE = DEMO_STORE + 'od'

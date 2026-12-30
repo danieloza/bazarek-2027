@@ -1,5 +1,6 @@
 import { charts, zones } from './charts3d'
 import { words } from '../../lang'
+import { BULL } from '../../demo'
 
 // Każde hasło czyta się w języku strony, a obraz z hasłami rysuje się od nowa po jego zmianie (Hero.tsx).
 export const WORDS = words(['BAZAREK', 'BAJKA', 'ZABAWA', 'GRA'])
@@ -17,7 +18,7 @@ export function centered(s) {
 }
 export function paint(cv, gl, calm) {
   const SKY = './sky.webp',
-    STILL = './bull.webp'
+    STILL = BULL
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) return
   let imageAspect = 1,
     closed = false,

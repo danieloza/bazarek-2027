@@ -20,6 +20,7 @@ const stocks = read('dist/stocks.json').replaceAll('<', '\\u003c')
 const wild = read('dist/dzikie.json').replaceAll('<', '\\u003c')
 const sky = data('dist/sky.webp', 'image/webp')
 const bull = data('dist/bull.webp', 'image/webp')
+const guest = data('dist/bull-demo.webp', 'image/webp')
 const icon = data('dist/znak.svg', 'image/svg+xml')
 css = css
   .replace(
@@ -29,6 +30,7 @@ css = css
   .replaceAll('../sky.webp', sky)
 const inline = {
   'bull.webp': bull,
+  'bull-demo.webp': guest,
   'sky.webp': sky,
   'bajka-zabawa-gra.mp3': data('dist/bajka-zabawa-gra.mp3', 'audio/mpeg'),
   ...Object.fromEntries(
@@ -65,6 +67,7 @@ const licenses = ['dist/stock-world-license.txt', 'dist/licenses.txt', 'dist/sto
   .join('\n\n')
 const standalone = input
   .replace(/<link rel="preload".*>/g, '')
+  .replace(/<!-- Byk:[\s\S]*?<\/script>/, '')
   // Plik z dysku ma wszystko w sobie, więc pierwszy kadr zastępczy niczego nie przyspiesza.
   .replace(/<!-- Pierwszy kadr[\s\S]*?<\/script>/, '<div id="root"></div>')
   .replace('./znak.svg', icon)

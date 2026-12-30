@@ -37,6 +37,29 @@ async function play(page: Page, context: BrowserContext, start: Parameters<typeo
   return market
 }
 
+for (const [who, path, own, other] of [
+  ['gość widzi swojego byka', '/?demo=true&lang=en', 'bull-demo.webp', 'bull.webp'],
+  ['zwykła strona ma byka bez zmian', '/', 'bull.webp', 'bull-demo.webp'],
+])
+  test(`${who} od pierwszego kadru, a drugiego nawet nie pobiera`, async ({ page }) => {
+    const asked: string[] = []
+    page.on('request', (r) => asked.push(new URL(r.url()).pathname.slice(1)))
+    const poster = page.locator('#root .poster')
+    const drawn = () => poster.evaluate((i: HTMLImageElement) => i.naturalWidth && i.src.split('/').pop())
+    // Najpierw sam pierwszy kadr, zanim ruszy kod strony, potem cała strona.
+    const code = /\/(src\/main\.tsx|assets\/index-[\w-]+\.js)/
+    await page.route(code, (route) => route.abort())
+    await page.goto(path)
+    await expect.poll(drawn).toBe(own)
+    await page.unroute(code)
+    await page.goto('about:blank')
+    await page.goto(path)
+    await expect(page.locator('.track[data-slide]')).toBeAttached()
+    await expect.poll(drawn).toBe(own)
+    expect(asked).toContain(own)
+    expect(asked).not.toContain(other)
+  })
+
 test('link z portfolio otwiera grę od razu, po angielsku i z rachunkiem', async ({ page, context }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))

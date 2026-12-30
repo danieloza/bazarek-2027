@@ -4,7 +4,7 @@ import { centered, END, LAST, paint, STEP, WORDS } from './drift'
 import { glide, topOf } from '../../glide'
 import { useRevive } from '../../revive'
 import type { Spot } from '../../Film'
-import { demo } from '../../demo'
+import { BULL, demo } from '../../demo'
 import { season } from '../../stage'
 import { language, tr, words } from '../../lang'
 
@@ -186,7 +186,7 @@ export function Hero({
               {word}
             </div>
           ))}
-          <img className="poster" src="./bull.webp" alt="" />
+          <img className="poster" src={BULL} alt="" />
         </div>
         <canvas className="scene" key={life + lang} aria-hidden="true" />
         <h1 className="sr-only">{tr('Bazarek Finansowy 2027. Bezpłatna gra giełdowa.')}</h1>

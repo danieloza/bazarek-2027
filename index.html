@@ -8,7 +8,13 @@
     <title>Bazarek 2.0 i gra CFD</title>
     <link rel="icon" href="./znak.svg">
     <link rel="preload" href="./sky.webp" as="image">
-    <link rel="preload" href="./bull.webp" as="image">
+    <!-- Byk: gość (?demo=true) ma swojego, więc plik wybiera się przed pierwszym kadrem. To samo co BULL w demo.ts. -->
+    <script>
+      {
+        const bull = new URLSearchParams(location.search).get('demo') === 'true' ? './bull-demo.webp' : './bull.webp'
+        document.head.append(Object.assign(document.createElement('link'), { id: 'bull', rel: 'preload', as: 'image', href: bull }))
+      }
+    </script>
     <link rel="preload" href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <meta name="robots" content="noindex,nofollow">
     <meta property="og:type" content="website">
@@ -41,8 +47,9 @@
   </head>
   <body>
     <!-- Pierwszy kadr intro widać, zanim wczyta się kod. Te same klasy co w Hero.tsx, więc nic nie przeskakuje. -->
-    <div id="root"><section class="track"><div class="stage end0"><div class="backdrop" aria-hidden="true"><div style="--i:0">BAZAREK</div><img class="poster" src="./bull.webp" alt=""></div></div></section></div>
+    <div id="root"><section class="track"><div class="stage end0"><div class="backdrop" aria-hidden="true"><div style="--i:0">BAZAREK</div><img class="poster" alt=""></div></div></section></div>
     <script>
+      document.querySelector('.poster').src = document.getElementById('bull').href
       // Link do sekcji i odświeżenie w połowie strony prowadzą gdzie indziej, więc bez mignięcia intro.
       if (location.hash || /reload|back/.test(performance.getEntriesByType('navigation')[0]?.type))
         document.getElementById('root').textContent = ''
