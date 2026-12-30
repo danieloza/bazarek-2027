@@ -13,7 +13,7 @@ import { calm } from '../glide'
 import { Signature } from '../Powered'
 import { startOf, WEEK } from './calendar'
 import { history, livePrice, stampOf } from './feed'
-import { quote } from './format'
+import { quote, zoneAt } from './format'
 import { isOpen } from './hours'
 import { fitSlot, type Look } from './look'
 import type { Asset, Candle } from './market'
@@ -845,6 +845,9 @@ export function Chart({
       )}
       {active && (
         <div className="desk-axis" role="group" aria-label={tr('Skala wykresu')}>
+          {zoneAt(Date.now()) && (
+            <span title={tr('Godziny na wykresie są w czasie warszawskim')}>{zoneAt(Date.now())}</span>
+          )}
           <button
             type="button"
             aria-label={tr('Węższe świece')}

@@ -52,10 +52,9 @@ const weekdays = words([
 ])
 // Wszystkie godziny są warszawskie. Kto czyta w innym języku, dostaje przy zdaniu skrót strefy: „9:00 CET”.
 const zones = new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: 'short' })
-const place = (t: number) =>
-  language.view() === 'pl'
-    ? ''
-    : ' ' + zones.formatToParts(t).find(({ type }) => type === 'timeZoneName')!.value
+export const zoneAt = (t: number) =>
+  language.view() === 'pl' ? '' : zones.formatToParts(t).find(({ type }) => type === 'timeZoneName')!.value
+const place = (t: number) => (zoneAt(t) ? ' ' + zoneAt(t) : '')
 // Najbliższa chwila zdaniem: „dziś o 9:00”, „w poniedziałek o 9:00” albo „4 stycznia o 9:00”.
 export function when(t: number, now: number) {
   const far = dayNumber(t) - dayNumber(now)

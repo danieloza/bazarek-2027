@@ -211,6 +211,16 @@ for (const [place, hash] of [
     expect(leaks(await seen(page))).toEqual([])
   })
 
+test('kto czyta po angielsku, widzi przy osi wykresu strefę czasową', async ({ page, context }) => {
+  await exchange(context)
+  await page.goto('/?demo=true&lang=en#cfd')
+  const zone = page.getByTitle('Chart times are in Warsaw time')
+  await expect(zone.first()).toHaveText('CET')
+  await speak(page, 'PL')
+  await expect(page.locator('.desk-axis').first()).toBeVisible()
+  await expect(page.locator('.desk-axis span')).toHaveCount(0)
+})
+
 for (const lang of ['pl', 'en'])
   test(`nagłówek mieści się na każdej szerokości: ${lang}`, async ({ page, context, isMobile }) => {
     await exchange(context)

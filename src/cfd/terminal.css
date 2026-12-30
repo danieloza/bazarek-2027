@@ -667,6 +667,12 @@
   font-weight: 700;
   color: var(--quiet);
 }
+.desk-axis span {
+  align-self: center;
+  margin-right: calc(5 * var(--u));
+  font-size: calc(11 * var(--u));
+  color: var(--quiet);
+}
 .desk-axis button:hover {
   color: white;
 }

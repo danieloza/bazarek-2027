@@ -1597,6 +1597,7 @@ export default {
   'Usuń ten rysunek': 'Delete this drawing',
   'Do najnowszych świec': 'Go to the latest candles',
   'Skala wykresu': 'Chart scale',
+  'Godziny na wykresie są w czasie warszawskim': 'Chart times are in Warsaw time',
   'Węższe świece': 'Narrower candles',
   'Szersze świece': 'Wider candles',
   'Skala procentowa': 'Percentage scale',
