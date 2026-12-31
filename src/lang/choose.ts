@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom'
+import { calm } from '../glide'
 import { known, language, tr, turn, type Lang } from '.'
 
 const KEY = 'bazarek.jezyk'
@@ -54,11 +56,35 @@ export async function listenIn() {
     console.warn('Język:', error)
   }
 }
+// Stare napisy przechodzą w nowe, a zaznaczenie przesuwa się na wybrany przycisk. Przeglądarka robi to na dwóch
+// obrazach strony, więc nic nie skacze, choć zmienia się każdy tekst.
+let last: ViewTransition | undefined
+function ease(change: () => void, buttons: HTMLElement[]) {
+  if (!document.startViewTransition || document.hidden || calm()) return change()
+  const mark = () =>
+    buttons.forEach(({ style, ariaPressed }) =>
+      style.setProperty('view-transition-name', ariaPressed === 'true' ? 'langs-mark' : 'none'),
+    )
+  mark()
+  const move = (last = document.startViewTransition(() => {
+    flushSync(change)
+    mark()
+  }))
+  // Karta schowana w trakcie przerywa sam ruch, a język i tak jest już zmieniony.
+  move.ready.catch(() => {})
+  void move.finished.finally(() => {
+    if (last === move) buttons.forEach(({ style }) => style.removeProperty('view-transition-name'))
+  })
+}
 // Zmiana języka bez przeładowania. Adres z językiem idzie za wyborem, żeby odświeżenie go nie cofnęło.
-export async function speak(next: Lang) {
+export async function speak(next: Lang, buttons: HTMLElement[] = []) {
   if (next === language.view()) return
-  await turn(next)
-  dress()
+  await turn(next, (change) =>
+    ease(() => {
+      change()
+      dress()
+    }, buttons),
+  )
   try {
     localStorage.setItem(KEY, next)
     sessionStorage.setItem(KEY, next)

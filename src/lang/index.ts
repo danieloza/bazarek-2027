@@ -14,12 +14,15 @@ export const known = (value?: string | null): value is Lang => !!value && Object
 let lang: Lang = 'pl',
   book: Book = {}
 const listeners = new Set<() => void>()
-// Wczytuje słownik i zmienia język. Wybór języka i jego pamięć są w choose.ts, bo serwer gry ich nie ma.
-export async function turn(next: Lang) {
-  const pages = books[next]
-  book = pages ? (await pages()).default : {}
-  lang = next
-  listeners.forEach((notify) => notify())
+// Wczytuje słownik i zmienia język. Sama zmiana nie czeka na sieć, więc `show` może ją pokazać płynnie.
+// Wybór języka i jego pamięć są w choose.ts, bo serwer gry ich nie ma.
+export async function turn(next: Lang, show = (change: () => void) => change()) {
+  const read: Book = (await books[next]?.())?.default ?? {}
+  show(() => {
+    book = read
+    lang = next
+    listeners.forEach((notify) => notify())
+  })
 }
 export const language = {
   view: () => lang,

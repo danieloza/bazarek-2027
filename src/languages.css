@@ -34,6 +34,21 @@
   background: #fff;
   color: var(--ink);
 }
+/* Przejście z języka na język. Ruch włącza choose.ts, a przy ograniczonym ruchu w ogóle go nie ma. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.34s;
+  animation-timing-function: ease-in-out;
+}
+::view-transition-group(langs-mark) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+::view-transition-old(langs-mark),
+::view-transition-new(langs-mark) {
+  height: 100%;
+  animation-duration: 0.24s;
+}
 /* W ciasnym nagłówku zostaje jeden przycisk z drugim językiem. */
 @media (min-width: 901px) and (max-width: 1365px) {
   .langs button[aria-pressed='true'] {

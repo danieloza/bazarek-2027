@@ -15,7 +15,7 @@ export function Languages() {
           lang={lang}
           title={names[lang]}
           aria-pressed={lang === now}
-          onClick={() => void speak(lang)}
+          onClick={(e) => void speak(lang, [...e.currentTarget.parentElement!.querySelectorAll('button')])}
         >
           {lang.toUpperCase()}
         </button>
