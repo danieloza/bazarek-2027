@@ -75,7 +75,7 @@ test('w święta po północy krypto gra dalej, a WIG20 czeka na najbliższą se
   await exchange(context, { now: Date.parse('2026-12-25T00:21:00+01:00') })
   await join(page)
   await choose(page, /^WIG20 Rynek zamknięty/)
-  await expect(page.locator('.desk-chart')).toContainText(/rynek ruszy .*9:15/)
+  await expect(page.locator('.desk-chart')).toContainText(/Rynek ruszy .*9:15/)
   await expect(ticket(page).getByRole('button', { name: /^Kup ×/ })).toBeDisabled()
   await expect(quick(page).getByRole('button', { name: /^Kup/ })).toBeDisabled()
   await choose(page, /^Bitcoin/)
@@ -93,13 +93,13 @@ for (const [when, now, heads, shut] of [
   [
     'we wtorek rano',
     '2026-12-22T10:00:00+01:00',
-    ['na żywo', 'otwarte: GPW', 'otwarte: GPW, DE, 24/7', 'na żywo', 'na żywo'],
+    ['na żywo', 'otwarte: GPW, DE', 'otwarte: GPW, DE, 24/7', 'na żywo', 'na żywo'],
     4,
   ],
   [
     'we wtorek po południu',
     '2026-12-22T16:00:00+01:00',
-    ['na żywo', 'USA na żywo, GPW po 15 min', 'USA na żywo · UE 15 min', 'na żywo', 'na żywo'],
+    ['na żywo', 'USA na żywo · UE 15 min', 'USA na żywo · UE 15 min', 'na żywo', 'na żywo'],
     0,
   ],
 ] as const)
@@ -130,7 +130,7 @@ for (const [when, now, heads, shut] of [
     // Po kliknięciu filtra grupy opis mówi to samo.
     await page.getByRole('button', { name: 'Akcje', exact: true }).click()
     await expect(page.locator('.desk-hint')).toContainText(
-      shut === 15 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW.',
+      shut === 15 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW, DE.',
     )
   })
 

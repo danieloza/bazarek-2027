@@ -9,13 +9,21 @@ import {
   Trophy,
   Wifi,
 } from 'lucide-react'
-import { Flag } from '../countries'
+import { countryName, Flag } from '../countries'
 import { WildMark } from '../WildMark'
 import type { Asset } from './market'
 import type { Topic } from './notices'
 import './icon.css'
 
-export function Icon({ asset }: { asset: Asset }) {
+// flag: na liście mała flaga w rogu mówi, że spółka jest z innego kraju niż Polska i Stany.
+export function Icon({ asset, flag = false }: { asset: Asset; flag?: boolean }) {
+  if (flag && asset.land)
+    return (
+      <span className="desk-abroad" title={countryName(asset.land)}>
+        <Icon asset={asset} />
+        <Flag code={asset.land} />
+      </span>
+    )
   if (asset.icon === 'oil')
     return (
       <i aria-hidden="true" className="stamp desk-oil">

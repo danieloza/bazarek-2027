@@ -28,6 +28,20 @@
   width: 56%;
   height: 56%;
 }
+.desk-abroad {
+  position: relative;
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+.desk-abroad > .flag {
+  position: absolute;
+  right: calc(-3 * var(--u));
+  bottom: calc(-2 * var(--u));
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--pane);
+}
 /* Symbol z powiadomienia. Znaczek siedzi w rogu, na obwódce w kolorze tła. */
 .news-sign {
   position: relative;

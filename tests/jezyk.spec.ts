@@ -134,9 +134,11 @@ const polish = new Set(
     .filter((word) => !english.has(word)),
 )
 const json = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
+const strings = (value: unknown): string[] =>
+  typeof value === 'string' ? [value] : Object.values(value ?? {}).flatMap(strings)
 const own = [
   ...json('../public/stocks.json').stocks.flatMap((row: unknown[]) => row.slice(1, 3)),
-  ...Object.values(json('../api/instruments.json')).flatMap((group) => Object.values(group as object).flat()),
+  ...strings(json('../api/instruments.json')),
   ...[
     'Bielsku-Białej',
     'Wrocław',
@@ -259,4 +261,43 @@ test('strona /en ma angielski opis i obrazek dla podglądu linku, zanim ruszy ko
   expect(html.replace(/<!--[^]*?-->|<(script|style)[^]*?<\/\1>/g, '')).not.toMatch(/[ąćęłńóśźż]/i)
   const image = html.match(/og:image" content="https:\/\/[^/]+(\/podglad-en-\w+\.jpg)"/)?.[1]
   expect((await request.get(image!)).headers()['content-type']).toBe('image/jpeg')
+})
+
+// Ile razy przeglądarka przeszła płynnie z obrazu na obraz i czy przyciski zostały po tym czyste.
+const count = (page: Page) =>
+  page.evaluate(() => {
+    const go = document.startViewTransition,
+      seen = window as unknown as { moves: number }
+    seen.moves = 0
+    document.startViewTransition = (update) => {
+      seen.moves++
+      return go.call(document, update)
+    }
+  })
+const moves = (page: Page) => page.evaluate(() => (window as unknown as { moves: number }).moves)
+test.describe('płynna zmiana języka', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test('stary język przechodzi w nowy, także przy szybkich kliknięciach', async ({ page, context }) => {
+    await exchange(context)
+    await page.goto('/?demo=true&lang=pl#ranking')
+    await expect(page.locator('.mast .brand')).toBeVisible()
+    await count(page)
+    await speak(page, 'EN')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    expect(await moves(page)).toBe(1)
+    await speak(page, 'PL')
+    await speak(page, 'EN')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page).toHaveTitle(en['Bazarek 2.0 i gra CFD'])
+    await expect(page.locator('.langs button[style*="view-transition-name"]')).toHaveCount(0)
+  })
+})
+test('przy ograniczonym ruchu język zmienia się od razu, bez animacji', async ({ page, context }) => {
+  await exchange(context)
+  await page.goto('/?demo=true&lang=pl#ranking')
+  await expect(page.locator('.mast .brand')).toBeVisible()
+  await count(page)
+  await speak(page, 'EN')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  expect(await moves(page)).toBe(0)
 })

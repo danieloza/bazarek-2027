@@ -11,6 +11,7 @@ import {
   moves,
   notes,
   ranking,
+  running,
   ticket,
   title,
   watchCircle,
@@ -65,7 +66,7 @@ test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamkni
   await exchange(context)
   await join(page)
   await choose(page, /^Złoto/)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z Hyperliquid')
+  await running(page, 'Hyperliquid')
   await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
   await expect(ticket(page)).toContainText('Obracasz kwotą 100 000 $')
   await ticket(page).getByRole('button', { name: 'Kup ×100 za 1 000 $' }).click()
@@ -84,7 +85,7 @@ test('otwarta pozycja trafia do portfela, rankingu i na listę ruchów, a zamkni
 test('nad listą pozycji widać ich łączny wynik, a w historii sumę zamkniętych', async ({ page, context }) => {
   const market = await exchange(context)
   await join(page)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
+  await running(page)
   const sum = mine(page).locator('.desk-sum')
   await expect(sum).toHaveCount(0)
   await ticket(page).getByRole('button', { name: 'Kup ×20 za 1 000 $' }).click()
@@ -108,7 +109,7 @@ test('margin call na prawdziwym kursie zabiera wkład, a reszta rachunku zostaje
 }) => {
   const market = await exchange(context)
   await join(page)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
+  await running(page)
   await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
   await ticket(page)
     .getByRole('button', { name: /^Kup ×100/ })
@@ -131,7 +132,7 @@ test('kto wyzeruje rachunek, może zacząć drugie podejście, ale ze stratą pi
 }) => {
   const market = await exchange(context)
   await join(page)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken')
+  await running(page)
   await ticket(page).getByRole('button', { name: 'Short' }).click()
   await ticket(page).getByRole('button', { name: 'Wszystko', exact: true }).click()
   await ticket(page).getByRole('button', { name: '×100', exact: true }).click()
@@ -195,9 +196,7 @@ test('bez giełdy stoi tylko krypto', async ({ page, context }) => {
   // Po powrocie giełdy krypto wraca samo.
   market.works = true
   await choose(page, /^Bitcoin/)
-  await expect(page.locator('.desk-chart')).toContainText('Prawdziwy kurs z giełdy Kraken', {
-    timeout: 25_000,
-  })
+  await running(page, 'giełdy Kraken', 25_000)
   await expect(ticket(page).getByRole('button', { name: /^Kup ×/ })).toBeEnabled()
 })
 
@@ -205,13 +204,12 @@ test('gdy łącze z giełdą milknie, gra łączy się od nowa', async ({ page, 
   test.skip(isMobile, 'Połączenie działa tak samo w każdej przeglądarce.')
   const market = await exchange(context)
   await join(page)
-  const chart = page.locator('.desk-chart')
-  await expect(chart).toContainText('Prawdziwy kurs z giełdy Kraken')
+  await running(page)
   const { lines } = market
   market.mute = true
   await expect.poll(() => market.lines, { timeout: 20_000 }).toBeGreaterThan(lines)
   market.mute = false
-  await expect(chart).toContainText('Prawdziwy kurs z giełdy Kraken')
+  await running(page)
 })
 
 // Tu potrzeba wielu graczy, więc te testy biorą stronę z wymyślonymi rywalami.

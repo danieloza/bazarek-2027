@@ -274,12 +274,12 @@
 .desk-pencil {
   display: none !important;
 }
-@container (max-width: 71em) {
+@container (max-width: 84em) {
   .desk-tools :is(.desk-study, .desk-look, .desk-fresh) > span {
     display: none;
   }
 }
-@container (max-width: 66em) {
+@container (max-width: 71em) {
   .desk-bar > .desk-tabs {
     display: none;
   }
@@ -287,16 +287,35 @@
     display: flex;
   }
 }
-
-/* „Rynek ruszy w poniedziałek” mieści się wtedy obok wszystkich długości świecy. */
-.desk-chart > header small::first-letter {
-  text-transform: uppercase;
-}
-@container (max-width: 100em) {
-  .desk-real {
+/* W wąskim oknie i na telefonie ważniejsza jest cała nazwa instrumentu niż to, z jakiego czasu jest zmiana. */
+@container (max-width: 56em) {
+  .desk-chart > header p small > span {
     display: none;
   }
 }
+/* Na najmniejszych telefonach i w najwęższym układzie z kolumnami z przycisku analizy zostaje sama ikona. */
+@media (min-width: 1140px) {
+  @container (max-width: 50em) {
+    .desk-ai {
+      padding: 0 calc(7 * var(--u));
+    }
+    .desk-ai > span {
+      display: none;
+    }
+  }
+}
+@container (max-width: 25.5em) {
+  .desk-ai {
+    justify-content: center;
+    width: calc(34 * var(--u));
+    height: calc(34 * var(--u));
+    padding: 0;
+  }
+  .desk-ai > span {
+    display: none;
+  }
+}
+
 /* Od minuty do roku jest dziewięć długości, więc stoją ciaśniej niż inne zakładki. */
 .desk-bar > .desk-tabs button {
   padding: 0 calc(5 * var(--u));

@@ -25,9 +25,9 @@ dialog .watch-stack {
   right: auto;
   left: 14px;
 }
-/* Na dole otwartego czatu jest pole do pisania, więc powiadomienia stają obok niego. */
+/* Na dole otwartego czatu jest pole do pisania, a w kafelku analizy przyciski, więc powiadomienia stają obok. */
 @media (min-width: 1140px) {
-  body:has(.desk-chat[data-open]) .watch-stack {
+  body:has(.desk-lane[data-open]) .watch-stack {
     right: calc(21vw + 8px);
   }
 }

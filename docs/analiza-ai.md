@@ -1,10 +1,14 @@
 # Analiza AI: raporty spółek i ryzyko portfela
 
-MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Od tego samego dnia działa na żywo: [serwer gry](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra) i [strona na Vercelu](https://bazarek-2027-demo.vercel.app/?demo=true#cfd). Zakładka jest w menu gry CFD, działa też w trybie gościa, po polsku i po angielsku.
+MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Od tego samego dnia działa na żywo: [serwer gry](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra) i [strona na Vercelu](https://bazarek-2027-demo.vercel.app/?demo=true#cfd). Działa też w trybie gościa, po polsku i po angielsku.
+
+Przycisk **Analiza AI** stoi przy kursie nad wykresem i w menu gry. Otwiera kafelek na miejscu czatu, a na telefonie wysuwa go z dołu. Kafelek pokazuje instrument z wykresu i zmienia się razem z nim. Pełny raport i ryzyko portfela są na osobnej stronie, do której prowadzą dwa przyciski na dole kafelka.
 
 ## Co pokazuje
 
-**Spółka.** 52 spółki ze Stanów, które są w grze (`api/companies.json`). Przychody, zysk, marże, przepływy pieniężne i dług za kwartał, ostatnie 12 miesięcy i rok, zawsze obok tego samego okresu rok wcześniej. Każda liczba ma odnośnik do raportu na sec.gov.
+**Spółka.** 92 spółki z giełd w Nowym Jorku, które są w grze (`api/companies.json`): 49 ze Stanów i 43 z 22 innych krajów. Przychody, zysk, marże, przepływy pieniężne i dług za kwartał, ostatnie 12 miesięcy i rok, zawsze obok tego samego okresu rok wcześniej. Każda liczba ma odnośnik do raportu na sec.gov.
+
+**Rok kursu.** Tylko w kafelku i dla każdego instrumentu, także krypto i spółek bez raportów w SEC: najniższa i najwyższa cena, zmiana przez miesiąc i rok, odchylenie z jednego dnia i największy spadek. Liczy to przeglądarka z dziennych świec (`src/cfd/daily.ts`), a poniżej 60 dni notowań nie pokazuje żadnych liczb.
 
 **Mój portfel.** Otwarte pozycje z wirtualnego rachunku: koncentracja, branże, zmienność, historyczne obsunięcie i udział każdej pozycji w ryzyku. Wszystko liczy przeglądarka. Na zewnątrz idą tylko pytania o historię kursów, bez kwot, dźwigni i nicku.
 
@@ -16,7 +20,7 @@ Zdania podsumowania składa program z policzonych liczb. Model językowy jest do
 npm run dev
 ```
 
-Gra bez konta: <http://127.0.0.1:5277/?demo=true#cfd>, potem **Analiza AI** w pasku **Menu gry**. Po angielsku: `/?demo=true&lang=en#cfd`. Klucze nie są potrzebne. Pierwsze otwarcie spółki trwa parę sekund, bo serwer pobiera z SEC kilka megabajtów. Kolejne są z pamięci.
+Gra bez konta: <http://127.0.0.1:5277/?demo=true#cfd>, potem **Analiza AI** nad wykresem. Po angielsku: `/?demo=true&lang=en#cfd`. Klucze nie są potrzebne. Pierwsze otwarcie spółki trwa parę sekund, bo serwer pobiera z SEC kilka megabajtów. Kolejne są z pamięci.
 
 Zmienne środowiska, wszystkie nieobowiązkowe i tylko po stronie serwera:
 
@@ -38,14 +42,14 @@ npm run dev
 Testy tej części:
 
 ```powershell
-npx playwright test company risk analiza serwer.droga
+npx playwright test company risk analiza kafelek serwer.droga
 ```
 
 ## Jak to działa
 
 ```
 data.sec.gov ─► api/company-facts.cjs ─► api/company-figures.cjs ─► przeglądarka
-                (lista spółek, pamięć,      (wszystkie obliczenia)     (src/cfd/Analysis.tsx)
+                (lista spółek, pamięć,      (wszystkie obliczenia)     (src/cfd/Insight.tsx, Analysis.tsx)
                  odstępy między pytaniami)          │
                                                     └─► api/company-note.cjs (model, opcja)
 
@@ -96,7 +100,8 @@ Wybrane jest SEC API. EdgarTools wróci do rozmowy, gdy będą potrzebne segment
 ## Ograniczenia
 
 - Tylko spółki, które składają raporty w SEC. Polskie i niemieckie z gry ich nie składają.
-- TSMC i ASML podają do danych SEC tylko lata, w swojej walucie (dolar tajwański i euro). Liczb TSMC za 2025 rok jeszcze tam nie ma, więc strona pokazuje 2024 rok z ostrzeżeniem i odnośnikiem do nowszego raportu.
+- TSMC i ASML podają do danych SEC tylko lata, w swojej walucie (dolar tajwański i euro). Liczb TSMC za 2025 rok jeszcze tam nie ma, więc strona pokazuje 2024 rok z ostrzeżeniem i odnośnikiem do nowszego raportu. To samo dotyczy Toyoty, Sony, Ryanaira, Infosysa i BHP.
+- Novartis, HSBC, Santander i ICICI nie weszły na listę, bo w danych SEC brakuje ich przychodów albo całych sprawozdań.
 - Dane SEC to liczby przepisane przez spółki. Pomyłka w raporcie jest też tutaj.
 - Pamięć funkcji ginie po uśpieniu serwera, a każdy proces ma własną. Resztę trzyma pamięć podręczna Vercela.
 - SEC odpowiada serwerom Vercela: 31 grudnia 2026 podgląd podał wszystkie 52 spółki, zwykle w 1,5 sekundy. Podgląd działał bez `SEC_USER_AGENT`.

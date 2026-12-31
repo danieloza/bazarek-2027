@@ -164,6 +164,16 @@ export const quick = (page: Page) => page.getByRole('group', { name: 'Kup albo s
 export const chart = (page: Page) => page.getByRole('img', { name: /^Wykres/ })
 export const list = (page: Page) => page.getByRole('navigation', { name: 'Instrumenty' })
 export const notes = (page: Page) => page.locator('.watch-stack')
+// Kurs na żywo: pod nazwą instrumentu nie ma wtedy żadnej uwagi, a źródło kursu jest w podpowiedzi.
+export async function running(page: Page, source = 'giełdy Kraken', timeout?: number) {
+  const head = page.locator('.desk-chart > header')
+  await expect(head.locator('#desk-asset button')).toHaveAttribute(
+    'title',
+    `Zmień instrument. Kursy z ${source}.`,
+  )
+  await expect(head.locator('div > small')).toHaveCount(0, { timeout })
+  await expect(head.locator('strong')).toHaveText(/\d/)
+}
 // Nazwa od początku, bo obok stoi gwiazdka „Ulubione: …”.
 export const choose = (page: Page, name: RegExp) => list(page).getByRole('button', { name }).click()
 export const kept = (page: Page, key: string) =>

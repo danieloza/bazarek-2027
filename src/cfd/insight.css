@@ -1,0 +1,411 @@
+/* Przycisk przy kursie nad wykresem */
+.desk-ai {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(29 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(9 * var(--u));
+  border-radius: 99px;
+  background: var(--lilac);
+  color: var(--ink);
+  font-size: calc(12.5 * var(--u));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition:
+    background 0.25s,
+    scale 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.desk-ai:hover {
+  background: white;
+}
+.desk-ai:active {
+  scale: 0.93;
+}
+.desk-ai[aria-expanded='true'] {
+  background: var(--acid);
+}
+.desk-ai .ai-mark {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+
+/* Kafelek „Analiza AI”. Miejsce i ruch ma z lane.css, a kolory wykresu i raportów z analysis.css. */
+.insight > header {
+  display: grid;
+  flex: none;
+  grid-template-columns: calc(34 * var(--u)) 1fr calc(34 * var(--u));
+  align-items: center;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--acid);
+  color: var(--ink);
+}
+.insight > header h2 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  font: 400 calc(23 * var(--u)) / 1.35 var(--display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.insight > header .ai-mark {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+.insight > header button {
+  display: grid;
+  place-items: center;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: calc(8 * var(--u));
+}
+.insight > header button:hover {
+  background: #1010151a;
+}
+.insight > header button svg {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+.insight-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+  min-height: 0;
+  padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(16 * var(--u));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4b475f transparent;
+}
+.insight-name {
+  --icon: calc(40 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(11 * var(--u));
+}
+.insight-name > div {
+  min-width: 0;
+}
+.insight-name h3 {
+  font: 400 calc(27 * var(--u)) / 1.2 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.insight-name p {
+  display: flex;
+  align-items: baseline;
+  gap: calc(6 * var(--u));
+  color: #c9c6d6;
+  text-wrap: pretty;
+}
+.insight-name .flag {
+  flex: none;
+  align-self: center;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+.insight-block > h3 {
+  font-size: calc(14 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.insight-block > p {
+  color: #dddbe6;
+  text-wrap: pretty;
+}
+.insight-block > p + h3 {
+  margin-top: calc(14 * var(--u));
+}
+.insight-samples {
+  --icon: calc(24 * var(--u));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(6 * var(--u));
+  margin-top: calc(8 * var(--u));
+}
+.insight-samples button {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  min-width: 0;
+  height: calc(40 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #2a2638;
+  font-weight: 700;
+  transition: background 0.2s;
+}
+.insight-samples button:hover {
+  background: #3b3650;
+}
+.insight-samples button > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.insight-again {
+  font-weight: 750;
+  color: var(--lilac);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Wiersz: nazwa, liczba i zmiana. Liczby stoją w słupku, więc łatwo je porównać. */
+.insight-numbers {
+  margin-top: calc(6 * var(--u));
+}
+.insight-numbers > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto calc(62 * var(--u));
+  align-items: baseline;
+  gap: calc(8 * var(--u));
+  padding: calc(7 * var(--u)) 0;
+  border-top: 1px solid #35313f;
+  font-variant-numeric: tabular-nums;
+}
+.insight-numbers dt {
+  color: #c9c6d6;
+}
+.insight-numbers dt + dd {
+  font-size: calc(15.5 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.insight-numbers dd:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.insight .probe-warn {
+  margin: calc(8 * var(--u)) 0 0;
+}
+.insight .probe-plot {
+  height: calc(128 * var(--u));
+  margin: calc(24 * var(--u)) 0 calc(34 * var(--u)) calc(28 * var(--u));
+}
+.insight .probe-axis > small {
+  left: calc(-28 * var(--u));
+}
+.insight .probe-axis span {
+  right: calc(100% + 5 * var(--u));
+}
+.insight .probe-plot li.first {
+  margin-left: calc(4 * var(--u));
+  padding-left: calc(4 * var(--u));
+}
+.insight .probe-plot button > span {
+  font-size: calc(10.5 * var(--u));
+}
+.insight .probe-read {
+  gap: 0 calc(12 * var(--u));
+  min-height: calc(36 * var(--u));
+}
+.insight .probe-read > b {
+  flex-basis: 100%;
+  font-size: calc(12.5 * var(--u));
+  font-weight: 600;
+  color: #c9c6d6;
+}
+.insight-facts + .insight-facts {
+  margin-top: calc(12 * var(--u));
+}
+.insight-facts h4 {
+  display: inline-block;
+  padding: calc(1 * var(--u)) calc(9 * var(--u));
+  border-radius: 99px;
+  background: var(--gain);
+  color: var(--ink);
+  font-size: calc(12.5 * var(--u));
+  font-weight: 800;
+}
+.insight-facts.down h4 {
+  background: var(--loss);
+}
+.insight-facts ul {
+  display: grid;
+  gap: calc(6 * var(--u));
+  margin-top: calc(7 * var(--u));
+  color: #dddbe6;
+}
+.insight-from {
+  display: block;
+  margin-top: calc(12 * var(--u));
+}
+/* Gdzie teraz jest kurs między najniższą a najwyższą ceną z roku. */
+.insight-range {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: calc(12 * var(--u)) 0 calc(8 * var(--u));
+  font-size: calc(12 * var(--u));
+  color: #c9c6d6;
+  font-variant-numeric: tabular-nums;
+}
+.insight-range i {
+  position: relative;
+  flex: 0 0 100%;
+  height: calc(8 * var(--u));
+  margin-bottom: calc(6 * var(--u));
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--loss), #8478d6 50%, var(--gain));
+}
+.insight-range i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--place) * (100% - 14 * var(--u)));
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  border: calc(3 * var(--u)) solid var(--ink);
+  border-radius: 50%;
+  background: white;
+  transform: translateY(-50%);
+}
+.insight-swings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(8 * var(--u)) calc(12 * var(--u));
+  margin-bottom: calc(8 * var(--u));
+}
+.insight-swings dt {
+  font-size: calc(12 * var(--u));
+  color: #c9c6d6;
+}
+.insight-swings dd {
+  font-size: calc(17 * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.insight-note {
+  margin-top: auto;
+}
+.insight-shape {
+  display: grid;
+  gap: calc(10 * var(--u));
+}
+.insight-shape p {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  color: var(--lilac);
+  font-weight: 700;
+}
+.insight-shape .ai-mark {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+.insight-shape i {
+  height: calc(46 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #2a2638;
+}
+.insight-shape i.tall {
+  height: calc(150 * var(--u));
+}
+.insight > footer {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(6 * var(--u));
+  padding: calc(8 * var(--u));
+  border-top: 1px solid #35313f;
+}
+.insight > footer button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(36 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: #35313f;
+  color: white;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.insight > footer button:hover {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.insight > footer svg {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+
+@media (max-width: 1139px) {
+  .insight > header {
+    grid-template-columns: calc(40 * var(--u)) 1fr calc(40 * var(--u));
+    padding: calc(7 * var(--u)) calc(10 * var(--u));
+  }
+  .insight > header button {
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
+  }
+  .insight-body {
+    padding-inline: calc(18 * var(--u));
+    font-size: calc(14.5 * var(--u));
+  }
+  .insight .probe-plot {
+    height: calc(150 * var(--u));
+  }
+  .insight > footer {
+    padding: calc(10 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u) + env(safe-area-inset-bottom));
+  }
+  .insight > footer button {
+    height: calc(44 * var(--u));
+    font-size: calc(14 * var(--u));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .insight-block,
+  .insight-name {
+    animation: insight-in 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) calc(var(--i, 0) * 55ms) backwards;
+  }
+  /* Przy otwieraniu części wchodzą dopiero wtedy, gdy kafelek już się rozwija. */
+  .insight.rolling :is(.insight-block, .insight-name, .insight-shape, .insight-note) {
+    animation: lane-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) calc(220ms + var(--i, 0) * 60ms) backwards;
+  }
+  .insight.rolling > footer {
+    animation: lane-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) 520ms backwards;
+  }
+  .insight.rolling > header .ai-mark path {
+    animation: ai-spark 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.35s + var(--late, 0s));
+  }
+  .insight .probe-plot button > i {
+    transform-origin: 50% 100%;
+    animation: insight-grow 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) calc(140ms + var(--n, 0) * 30ms) backwards;
+  }
+  .insight .probe-plot button > .loss {
+    transform-origin: 50% 0;
+  }
+  .insight-range i::after {
+    transition: left 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .insight-shape i {
+    animation: insight-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes insight-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10 * var(--u)));
+  }
+}
+@keyframes insight-grow {
+  from {
+    transform: translateX(-50%) scaleY(0);
+  }
+}
+@keyframes insight-pulse {
+  to {
+    background: #383349;
+  }
+}

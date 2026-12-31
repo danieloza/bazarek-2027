@@ -26,7 +26,10 @@ for (const pair of `CHFPLN EURUSD GBPUSD USDJPY AUDUSD USDCHF USDCAD NZDUSD EURG
   symbols[pair] = pair + '=X'
 const base = Object.keys(symbols)
 const catalog = require('./instruments.json')
-for (const id of Object.keys(catalog.us)) symbols[id] = id
+// Spółki z innych krajów, których akcje są też w Nowym Jorku.
+const abroad = Object.values(catalog.world).flatMap(Object.keys)
+for (const id of [...Object.keys(catalog.us), ...abroad]) symbols[id] = id
+for (const id of Object.keys(catalog.de)) symbols[id] = id + '.DE'
 // ENA to już kryptowaluta Ethena.
 for (const id of Object.keys(catalog.pl)) symbols[id === 'ENA' ? 'ENAPL' : id] = id + '.WA'
 for (const [market, names] of Object.entries(catalog.indexes))
@@ -47,10 +50,11 @@ const american = [
   ...Object.keys(catalog.us),
 ]
 const money = Object.keys(symbols).filter((id) => symbols[id].endsWith('=X'))
-const late = Object.keys(symbols).filter((id) => !american.includes(id) && !money.includes(id))
+const late = Object.keys(symbols).filter((id) => ![...american, ...abroad, ...money].includes(id))
 const batches = [
   [8, american.slice(0, PART)],
   [15, american.slice(PART)],
+  [20, abroad],
   [8, money],
   [30, late],
 ].flatMap(([seconds, list]) =>

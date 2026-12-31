@@ -70,11 +70,11 @@ The whole game lives in one Durable Object with SQLite. That gives it one clock 
 | --- | --- | --- |
 | Crypto | Kraken | live |
 | Commodities and 4 index contracts, including US100 | Hyperliquid perpetual contracts | live |
-| US stocks and indices, currency pairs | Yahoo Finance | live |
-| Warsaw stocks and indices, Frankfurt indices | Yahoo Finance | 15 minutes |
-| Company financials in the AI analysis tab | SEC EDGAR filings | checked every 6 hours |
+| US stocks and indices, foreign companies listed in New York, currency pairs | Yahoo Finance | live |
+| Warsaw and Frankfurt stocks and indices | Yahoo Finance | 15 minutes |
+| Company financials in the AI analysis panel (92 companies from 23 countries) | SEC EDGAR filings | checked every 6 hours |
 
-The game shows the source and the delay under every instrument. When a source stops responding, trading pauses. It never fills the gap with an invented price. Yahoo Finance is an unofficial source, so a commercial product would need a licensed feed.
+The source is in the tooltip on the instrument's name, and a delayed price or a closed market is labelled under it. When a source stops responding, trading pauses. It never fills the gap with an invented price. Yahoo Finance is an unofficial source, so a commercial product would need a licensed feed.
 
 ### Accounts and security
 

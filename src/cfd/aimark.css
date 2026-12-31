@@ -1,0 +1,24 @@
+.ai-mark path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-mark path:nth-child(2) {
+    --late: 0.09s;
+  }
+  .ai-mark path:nth-child(3) {
+    --late: 0.18s;
+  }
+  :is(button, a):hover > .ai-mark path {
+    animation: ai-spark 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--late, 0s);
+  }
+  .ai-mark.busy path {
+    animation: ai-spark 1.4s ease-in-out calc(var(--late, 0s) * 3) infinite;
+  }
+}
+@keyframes ai-spark {
+  40% {
+    transform: scale(0.35) rotate(35deg);
+    opacity: 0.55;
+  }
+}

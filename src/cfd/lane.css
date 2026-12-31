@@ -1,0 +1,163 @@
+/* Pas przy prawej krawędzi gry: czat albo kafelek „Analiza AI”. Na komputerze zajmuje prawą kolumnę: kafelki odchylają
+   się jak drzwi, a pas rozwija się z góry. Zamknięcie to ta sama droga z powrotem, więc szybkie klikanie niczego nie
+   psuje. Na telefonie wysuwa się z dołu. */
+.desk-lane {
+  --lane: calc(290 * var(--u));
+  --roll: cubic-bezier(0.62, 0.02, 0.12, 1);
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 var(--lane);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-left: calc(-1 * var(--lane) - 7 * var(--u));
+  border-radius: calc(13 * var(--u));
+  background: #1d1a29;
+  outline: none;
+}
+.desk-lane:not([data-open]) {
+  visibility: hidden;
+}
+@media (min-width: 1140px) {
+  .desk.tall .desk-lane {
+    --lane: calc(276 * var(--u));
+  }
+  /* Bez prawej kolumny wykres sam się odsuwa. */
+  .desk-lane[data-open] {
+    margin-left: 0;
+  }
+  .desk:not(.wide) .desk-side ~ .desk-lane {
+    margin-left: calc(-1 * var(--lane) - 7 * var(--u));
+  }
+  .desk-side[data-away] > * {
+    visibility: hidden;
+  }
+  /* W układzie poziomym wszystko stoi w rzędach, więc pas bierze prawą krawędź na całą wysokość. */
+  .desk.flat .desk-lane {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--lane);
+    margin: 0;
+  }
+  .desk.flat .desk-floor:has(.desk-lane[data-open]) {
+    padding-right: calc(297 * var(--u));
+  }
+}
+@media (max-width: 1139px) {
+  .desk-lane {
+    position: fixed;
+    z-index: 33;
+    inset: auto 0 var(--keys, 0px);
+    height: min(78svh, 100svh - var(--keys, 0px) - 12px);
+    margin: 0;
+    border-radius: calc(24 * var(--u)) calc(24 * var(--u)) 0 0;
+    box-shadow: 0 -18px 60px #000b;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-lane.rolling h2 {
+    animation: lane-title 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 140ms backwards;
+  }
+  @media (min-width: 1140px) {
+    .desk-lane {
+      clip-path: inset(0 0 0 0 round calc(13 * var(--u)));
+      transition:
+        clip-path 0.62s var(--roll) 0.1s,
+        margin-left 0.5s var(--roll),
+        visibility 0s;
+    }
+    .desk-lane:not([data-open]) {
+      clip-path: inset(0 0 100% 0 round calc(13 * var(--u)));
+      transition:
+        clip-path 0.42s cubic-bezier(0.6, 0, 0.3, 1),
+        margin-left 0.5s var(--roll),
+        visibility 0s 0.5s;
+    }
+    /* Świecąca krawędź jedzie razem z rozwijanym dołem. */
+    .desk-lane.rolling::after {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: calc(90 * var(--u));
+      background: linear-gradient(transparent, #d0ff6338 96%, var(--acid) 96%);
+      opacity: 0;
+      translate: 0 -100%;
+      animation: lane-edge 0.62s var(--roll) 0.1s;
+      pointer-events: none;
+    }
+    .desk.flat .desk-floor {
+      transition:
+        opacity 0.3s,
+        padding-right 0.5s var(--roll, cubic-bezier(0.62, 0.02, 0.12, 1));
+    }
+    .desk-side {
+      perspective: calc(1100 * var(--u));
+      perspective-origin: 100% 50%;
+    }
+    .desk-side > * {
+      transform-origin: 100% 50%;
+      transition:
+        transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.16s + var(--turn, 0) * 0.06s),
+        opacity 0.3s calc(0.16s + var(--turn, 0) * 0.06s),
+        visibility 0s 0.1s;
+    }
+    .desk-side > :nth-child(2) {
+      --turn: 1;
+    }
+    .desk-side > :nth-child(n + 3) {
+      --turn: 2;
+    }
+    .desk-side[data-away] > * {
+      transform: rotateY(-86deg);
+      opacity: 0;
+      transition:
+        transform 0.38s cubic-bezier(0.5, 0, 0.75, 0.4) calc(var(--turn, 0) * 0.06s),
+        opacity 0.2s calc(0.2s + var(--turn, 0) * 0.06s),
+        visibility 0s calc(0.38s + var(--turn, 0) * 0.06s);
+    }
+  }
+  @media (max-width: 1139px) {
+    .desk-lane {
+      transition:
+        transform 0.52s cubic-bezier(0.16, 1.08, 0.3, 1),
+        bottom 0.2s,
+        height 0.2s,
+        visibility 0s;
+    }
+    .desk-lane:not([data-open]) {
+      transform: translateY(104%);
+      transition:
+        transform 0.32s cubic-bezier(0.5, 0, 0.8, 0.4),
+        visibility 0s 0.32s;
+    }
+  }
+}
+@keyframes lane-fall {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-16 * var(--u))) rotate(-2deg);
+  }
+}
+@keyframes lane-title {
+  from {
+    opacity: 0;
+    transform: translateY(-60%) rotate(-8deg);
+  }
+}
+@keyframes lane-edge {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  from {
+    top: 0;
+  }
+  to {
+    top: 100%;
+    opacity: 0;
+  }
+}

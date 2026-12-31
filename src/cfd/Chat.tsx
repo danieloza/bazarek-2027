@@ -6,7 +6,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -46,7 +45,8 @@ import { clock, dayName } from './format'
 import { Blocks, Mutes } from './Gavel'
 import type { Round } from './ledger'
 import { mail } from './mail'
-import { Floating, Item, Menu, useLeave } from './Pop'
+import { Outside, useRoll } from './Lane'
+import { Floating, Item, Menu } from './Pop'
 import { Private } from './Private'
 import { ProfileLink } from './ProfileLink'
 import type { Row } from './rivals'
@@ -92,17 +92,6 @@ export function ChatKnob({ open, flip }: { open: boolean; flip: () => void }) {
   )
 }
 
-// Na telefonie czat zamyka też stuknięcie obok niego.
-function Outside({ box, close }: { box: RefObject<HTMLElement | null>; close: () => void }) {
-  useLeave(
-    box,
-    close,
-    (target) => !!target.closest(`[data-goal='chat'], [data-pop], dialog`),
-    () => document.querySelector<HTMLElement>('.desk-talk'),
-  )
-  return null
-}
-
 export function Chat({
   open,
   narrow,
@@ -144,7 +133,6 @@ export function Chat({
   const [now, setNow] = useState(Date.now)
   const [picked, setPicked] = useState<{ who: Face; post?: Post; node: { current: HTMLButtonElement } }>()
   // Dopóki okno się rozwija, wpisy wpadają po kolei.
-  const [rolling, setRolling] = useState(false)
   // Na który wpis gracz właśnie odpowiada i który wpis mignie, bo gracz kliknął jego cytat.
   const [goal, setGoal] = useState<number>()
   const [lit, setLit] = useState<number>()
@@ -201,22 +189,11 @@ export function Chat({
     watcher.observe(list.current!)
     return () => watcher.disconnect()
   }, [])
-  const first = useRef(true)
-  useEffect(() => {
-    // Czat otwarty już po wczytaniu strony po prostu jest na miejscu.
-    if (first.current) return void (first.current = false)
-    if (!open) return
+  const rolling = useRoll(open, () => {
     setFrom(undefined)
     if (narrow) box.current!.focus({ preventScroll: true })
     else (field.current ?? box.current!).focus({ preventScroll: true })
-    if (calm()) return
-    setRolling(true)
-    const timer = setTimeout(() => setRolling(false), 1100)
-    return () => {
-      clearTimeout(timer)
-      setRolling(false)
-    }
-  }, [open])
+  })
   useEffect(() => {
     if (left <= 0) return
     const timer = setInterval(() => setNow(Date.now()), 250)
@@ -463,7 +440,7 @@ export function Chat({
     <aside
       ref={box}
       id="desk-chat"
-      className={'desk-chat' + (rolling ? ' rolling' : '')}
+      className={'desk-lane desk-chat' + (rolling ? ' rolling' : '')}
       data-open={open || undefined}
       aria-label={tr('Stream Chat')}
       inert={!open}
@@ -475,7 +452,7 @@ export function Chat({
         else leave()
       }}
     >
-      {open && narrow && <Outside {...{ box, close }} />}
+      {open && narrow && <Outside {...{ box, close }} goal="chat" />}
       <div className="chat-room" inert={!!side}>
         <header>
           <button type="button" aria-label={tr('Zamknij: Czat')} title={tr('Schowaj czat')} onClick={leave}>

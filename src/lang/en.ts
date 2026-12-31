@@ -380,6 +380,8 @@ export default {
   'francj francusk': 'france french',
   'wloch wlosk': 'italy italian',
   szwajcar: 'swiss switzerland',
+  luksembur: 'luxembourg',
+  urugwaj: 'uruguay',
   'dania dunsk': 'denmark danish',
   'szwecj szwedzk': 'swed',
   'norweg norwesk': 'norw',
@@ -1891,9 +1893,9 @@ export default {
   '{0}. Otwarcie {1}.': '{0}. Opens {1}.',
   'giełdy Kraken': 'Kraken',
   'Czekam na pierwszy kurs z {0}': 'Waiting for the first price from {0}',
-  'Prawdziwy kurs, rynek ruszy {0}': 'Real price, market opens {0}',
-  'Prawdziwy kurs, opóźniony o {0} min': 'Real price, delayed by {0} min',
-  'Prawdziwy kurs z {0}': 'Real price from {0}',
+  'Rynek ruszy {0}': 'Market opens {0}',
+  ' i ': ' and ',
+  'Kurs opóźniony o {0} min': 'Price delayed by {0} min',
   'Wejdzie po pierwszej cenie po kliknięciu, {0}.': 'Fills at the first price after your click, {0}.',
   'czyli za około {0} min': 'in about {0} min',
   'zwykle w ciągu minuty': 'usually within a minute',
@@ -1937,7 +1939,6 @@ export default {
   'sam wykres': 'chart only',
   Fullscreen: 'Fullscreen',
   'bez pasków przeglądarki': 'without browser bars',
-  'Kursy z {0}': 'Prices from {0}',
   'przez dobę': '24h',
   dzisiaj: 'today',
   'na ostatniej sesji': 'last session',
@@ -2213,7 +2214,6 @@ export default {
   wskaźniki: 'indicators',
   'Rysunki i wskaźniki usunięte.': 'Drawings and indicators removed.',
   'Na wykresie zostały {0}.': 'Still on the chart: {0}.',
-  ' i ': ' and ',
   'Usuń je': 'Remove them',
   // cfd/Leverage.tsx
   Kierunek: 'Direction',
@@ -2943,7 +2943,6 @@ export default {
   krypto: 'crypto',
   waluty: 'forex pairs',
   'na żywo': 'live',
-  'USA na żywo, GPW po 15 min': 'US live, Warsaw delayed 15 min',
   'USA na żywo · UE 15 min': 'US live · EU 15 min',
   'zamknięte do {0}': 'closed until {0}',
   'otwarte: {0}': 'open: {0}',
@@ -3012,6 +3011,53 @@ export default {
   Ekipy: 'Crews',
   'Wszystkie społeczności': 'All communities',
   'Mój portfel': 'My portfolio',
+
+  // cfd/Insight.tsx
+  'Schowaj analizę': 'Hide analysis',
+  'Analiza AI: {0}': 'AI analysis: {0}',
+  'Zamknij: Analiza AI': 'Close: AI analysis',
+  '{0}, obok zmiana przez rok.': '{0}, with the change over a year.',
+  'Gotówka po inwestycjach': 'Cash after investments',
+  'Gotówka po inwestycjach, rok': 'Cash after investments, year',
+  'Na plus': 'Strengths',
+  'Na minus': 'Weak spots',
+  'Ostatnie raporty nie pokazują mocnego sygnału w żadną stronę.':
+    "The latest reports don't show a strong signal either way.",
+  'Raporty z SEC, sprawdzone {0}:': 'SEC filings, checked {0}:',
+  'Rok kursu': 'A year of prices',
+  'Liczę wahania kursu.': 'Working out the price swings.',
+  'Nie udało się pobrać historii kursu.': "Price history couldn't be loaded.",
+  'Notowania są za krótkie, żeby uczciwie policzyć wahania.':
+    'Trading history is too short to work out the swings fairly.',
+  'Od {0} do {1}, teraz {2}': 'From {0} to {1}, now {2}',
+  'Przez miesiąc': 'Over a month',
+  'Przez rok': 'Over a year',
+  'Zwykły dzień': 'Typical day',
+  'Spadek od {0} do {1}. Liczone z dziennych cen od {2}.':
+    'Drawdown from {0} to {1}. Based on daily prices since {2}.',
+  'Liczone z dziennych cen od {0}.': 'Based on daily prices since {0}.',
+  '{0} to kryptowaluta, a nie spółka, więc nie składa raportów.':
+    "{0} is a cryptocurrency, not a company, so it doesn't file reports.",
+  '{0} to indeks, czyli koszyk wielu spółek, więc nie ma własnych raportów.':
+    '{0} is an index, a basket of many companies, so it has no reports of its own.',
+  '{0} to surowiec, a nie spółka, więc nie ma raportów.':
+    '{0} is a commodity, not a company, so it has no reports.',
+  '{0} to para walut, więc nie ma raportów.': '{0} is a currency pair, so it has no reports.',
+  '{0} składa raporty w Polsce, a nie w amerykańskiej komisji SEC, z której korzysta analiza.':
+    '{0} files its reports in Poland, not with the US SEC, which this analysis uses.',
+  '{0} składa raporty w Niemczech, a nie w amerykańskiej komisji SEC, z której korzysta analiza.':
+    '{0} files its reports in Germany, not with the US SEC, which this analysis uses.',
+  'Spółki z raportami': 'Companies with reports',
+  'Pełny raport': 'Full report',
+  'Raporty spółek': 'Company reports',
+  'Wszystkie liczby wylicza program, a nie model językowy. To symulacja do nauki, a nie porada inwestycyjna.':
+    'All figures are calculated in code, not by a language model. This is a learning simulation, not investment advice.',
+
+  // cfd/Swap.tsx
+  'Zmień instrument. Kursy z {0}.': 'Change instrument. Prices from {0}.',
+  'Nazwa, skrót albo kraj': 'Name, ticker or country',
+  'Szukaj instrumentu do wykresu': 'Search for an instrument to chart',
+  Grupa: 'Group',
   Portfel: 'Portfolio',
   'Wyczyść filtry': 'Clear filters',
   'Nie udało się wczytać spółek. Odśwież stronę.': "The companies couldn't be loaded. Refresh the page.",

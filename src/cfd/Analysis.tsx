@@ -45,7 +45,7 @@ import './analysis.css'
 import { language, tr, words } from '../lang'
 
 // Raporty, z których pochodzą liczby. Kilka, gdy liczba powstała z odejmowania.
-function Sources({ of, refs, dated = false }: { of: Company; refs: string[]; dated?: boolean }) {
+export function Sources({ of, refs, dated = false }: { of: Company; refs: string[]; dated?: boolean }) {
   return (
     <span className="probe-refs">
       {reportsOf(of, refs).map(({ form, filed, url }) => (
@@ -125,8 +125,10 @@ function ticksOf(top: number, low: number) {
   for (let n = Math.ceil(low / step); n * step <= top; n++) list.push(n * step)
   return list
 }
-function Growth({ company }: { company: Company }) {
-  const { kind, list } = useMemo(() => columnsOf(company), [company, language.view()]),
+// brief: w kafelku obok wykresu jest mniej miejsca, więc są cztery ostatnie lata, a tabela zostaje w raporcie.
+export function Growth({ company, brief = false }: { company: Company; brief?: boolean }) {
+  const { kind, list: all } = useMemo(() => columnsOf(company), [company, language.view()]),
+    list = brief ? all.slice(-4 - all.filter(({ guess }) => guess).length) : all,
     known = list.filter(({ guess }) => !guess),
     [picked, pick] = useState('')
   if (!known.length)
@@ -173,10 +175,14 @@ function Growth({ company }: { company: Company }) {
           ))}
         </div>
         <ol aria-label={tr('Przychody i zysk')}>
-          {list.map((column) => {
+          {list.map((column, i) => {
             const { id, label, revenue, profit, guess } = column
             return (
-              <li key={id} className={guess && (guess === 'down' ? 'guess first' : 'guess')}>
+              <li
+                key={id}
+                className={guess && (guess === 'down' ? 'guess first' : 'guess')}
+                style={{ '--n': i } as CSSProperties}
+              >
                 <button
                   type="button"
                   aria-label={spoken(column)}
@@ -216,18 +222,20 @@ function Growth({ company }: { company: Company }) {
           </span>
         )}
       </div>
-      <details className="probe-more">
-        <summary>{tr('Lata w tabeli')}</summary>
-        <Sheet
-          head={[tr('Okres'), tr('Przychody'), profitName(kind), tr('Źródło')]}
-          rows={known.map(({ id, title, revenue, profit, refs }) => ({
-            id,
-            name: title,
-            cells: [cash(revenue), profit === null ? <Gap key="gap" /> : cash(profit)],
-            source: <Sources of={company} refs={refs} />,
-          }))}
-        />
-      </details>
+      {!brief && (
+        <details className="probe-more">
+          <summary>{tr('Lata w tabeli')}</summary>
+          <Sheet
+            head={[tr('Okres'), tr('Przychody'), profitName(kind), tr('Źródło')]}
+            rows={known.map(({ id, title, revenue, profit, refs }) => ({
+              id,
+              name: title,
+              cells: [cash(revenue), profit === null ? <Gap key="gap" /> : cash(profit)],
+              source: <Sources of={company} refs={refs} />,
+            }))}
+          />
+        </details>
+      )}
     </figure>
   )
 }
@@ -288,7 +296,7 @@ const order: [Line, Margin?][] = [
   ['fcf'],
 ]
 // Zmiana w procentach, a gdy procent nic nie znaczy, słowami.
-function Change({ pair, rate = false }: { pair: Pair; rate?: boolean }) {
+export function Change({ pair, rate = false }: { pair: Pair; rate?: boolean }) {
   const { now, before, change: by } = pair
   if (by !== null) return <>{rate ? points(by) : change(by)}</>
   if (!now || !before) return <Gap />
@@ -486,9 +494,35 @@ function Simpler({ id }: { id: string }) {
   )
 }
 
+// Ostrzeżenie, że liczby mogą być nieaktualne.
+export function Stale({ company: { newer, old, checked, end } }: { company: Company }) {
+  if (newer)
+    return (
+      <p className="probe-warn" role="note">
+        {tr`Spółka złożyła już nowszy raport, ale SEC nie dodała jeszcze jego liczb do danych. Tu są liczby do ${dateOf(end!)}.`}{' '}
+        {newer.url.startsWith('https://www.sec.gov/') && (
+          <a href={newer.url} target="_blank" rel="noreferrer">
+            {tr`Otwórz ${newer.form} z ${dateOf(newer.filed)}`} <ExternalLink aria-hidden="true" />
+          </a>
+        )}
+      </p>
+    )
+  if (old)
+    return (
+      <p className="probe-warn" role="note">
+        {tr`Ostatnie liczby są z ${dateOf(end!)}, więc mogły się już zdezaktualizować.`}
+      </p>
+    )
+  return checked ? null : (
+    <p className="probe-warn" role="note">
+      {tr('Nie udało się sprawdzić, czy spółka złożyła nowszy raport.')}
+    </p>
+  )
+}
+
 // Wszystko o jednej spółce.
 function Report({ company }: { company: Company }) {
-  const { yearly, newer, old, checked, made, scenarios, lines, facts, explains } = company,
+  const { yearly, made, scenarios, lines, facts, explains } = company,
     fresh = lines.revenue?.[yearly ? 'year' : 'quarter'].now ?? lines.net?.[yearly ? 'year' : 'quarter'].now
   return (
     <>
@@ -511,26 +545,7 @@ function Report({ company }: { company: Company }) {
           <small>{tr`SEC, sprawdzone ${momentOf(made)}`}</small>
         </header>
         <div className="probe-body">
-          {newer ? (
-            <p className="probe-warn" role="note">
-              {tr`Spółka złożyła już nowszy raport, ale SEC nie dodała jeszcze jego liczb do danych. Tu są liczby do ${dateOf(company.end!)}.`}{' '}
-              {newer.url.startsWith('https://www.sec.gov/') && (
-                <a href={newer.url} target="_blank" rel="noreferrer">
-                  {tr`Otwórz ${newer.form} z ${dateOf(newer.filed)}`} <ExternalLink aria-hidden="true" />
-                </a>
-              )}
-            </p>
-          ) : old ? (
-            <p className="probe-warn" role="note">
-              {tr`Ostatnie liczby są z ${dateOf(company.end!)}, więc mogły się już zdezaktualizować.`}
-            </p>
-          ) : (
-            !checked && (
-              <p className="probe-warn" role="note">
-                {tr('Nie udało się sprawdzić, czy spółka złożyła nowszy raport.')}
-              </p>
-            )
-          )}
+          <Stale company={company} />
           <Growth key={company.id} company={company} />
         </div>
       </section>
@@ -554,6 +569,8 @@ const sorted = () =>
   covered.map(assetOf).sort((a, b) => a.name.localeCompare(b.name, language.view() === 'pl' ? 'pl' : 'en'))
 function Companies({ first }: { first: string }) {
   const [id, setId] = useState(covers(first) ? first : 'AAPL')
+  // Czy to spółka z wykresu albo wybrana z listy, a nie przykład zamiast instrumentu bez raportów.
+  const [own, setOwn] = useState(covers(first))
   const [answer, setAnswer] = useState<{ id: string; company?: Company }>()
   const [tries, setTries] = useState(0)
   useEffect(() => {
@@ -571,7 +588,13 @@ function Companies({ first }: { first: string }) {
         <label>
           <Icon asset={assetOf(id)} />
           <span className="sr-only">{tr('Spółka')}</span>
-          <select value={id} onChange={(e) => setId(e.target.value)}>
+          <select
+            value={id}
+            onChange={(e) => {
+              setId(e.target.value)
+              setOwn(true)
+            }}
+          >
             {sorted().map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -580,7 +603,7 @@ function Companies({ first }: { first: string }) {
           </select>
         </label>
         <p>
-          {covers(first)
+          {own
             ? tr('Oficjalne raporty z amerykańskiej komisji SEC. Dane są prawdziwe, gra jest na niby.')
             : tr`${assetOf(first).name} nie składa raportów w SEC. Wybierz spółkę z listy.`}
         </p>
@@ -611,14 +634,16 @@ function Companies({ first }: { first: string }) {
 
 export function Analysis({
   first,
+  start,
   view,
   leave,
 }: {
   first: string
+  start: 'company' | 'mine'
   view: Pick<View, 'account' | 'value' | 'quotes' | 'now'>
   leave: (from: Element) => void
 }) {
-  const [tab, setTab] = useState<'company' | 'mine'>('company')
+  const [tab, setTab] = useState(start)
   const look = readLook()
   return (
     <main

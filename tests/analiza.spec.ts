@@ -29,10 +29,15 @@ async function reports(context: BrowserContext, change: (answer: Answer) => unkn
   })
   return state
 }
+// Z menu otwiera się kafelek, a dopiero z niego pełny raport.
 async function enter(page: Page, isMobile: boolean, menu = 'Menu gry', name = 'Analiza AI') {
   await expect(page.locator('.desk-top h1')).toBeVisible()
   if (isMobile) await page.getByRole('button', { name: menu }).click()
   await page.getByRole('navigation', { name: menu }).getByRole('button', { name, exact: true }).click()
+  await page
+    .getByRole('complementary', { name })
+    .getByRole('button', { name: /^(Pełny raport|Raporty spółek|Company reports)$/ })
+    .click()
   await expect(title(page)).toHaveText(name)
 }
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
@@ -46,7 +51,12 @@ test('raport Apple: liczby z 10-K, daty i odnośniki do SEC', async ({ page, con
   await enter(page, isMobile)
   // Na wykresie jest Bitcoin, który raportów nie składa.
   await expect(page.locator('.probe-pick')).toContainText('Bitcoin nie składa raportów w SEC')
-  await expect(page.getByRole('combobox', { name: 'Spółka' })).toHaveValue('AAPL')
+  const pick = page.getByRole('combobox', { name: 'Spółka' })
+  await expect(pick).toHaveValue('AAPL')
+  // Po wyborze spółki uwaga o Bitcoinie znika.
+  await pick.selectOption('MSFT')
+  await expect(page.locator('.probe-pick')).not.toContainText('Bitcoin')
+  await pick.selectOption('AAPL')
 
   const brief = region(page, 'Ostatnie wyniki')
   await expect(brief).toContainText('Kwartał do 26 września 2026')
@@ -74,7 +84,7 @@ test('raport Apple: liczby z 10-K, daty i odnośniki do SEC', async ({ page, con
     expect(href).toMatch(/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/320193\//)
     expect(rel).toBe('noreferrer')
   }
-  expect(server.asked).toEqual(['?id=AAPL'])
+  expect(server.asked).toEqual(['?id=AAPL', '?id=MSFT'])
   expect(await fits(page)).toBe(true)
 
   await page.getByRole('button', { name: 'Wróć do gry' }).click()

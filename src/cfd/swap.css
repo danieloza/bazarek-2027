@@ -1,0 +1,232 @@
+/* Nazwa instrumentu nad wykresem, która otwiera listę. */
+.desk-chart .swap {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  max-width: 100%;
+  font: inherit;
+  letter-spacing: inherit;
+}
+/* Tło po najechaniu wychodzi poza nazwę, a za długą nazwę skraca sam przycisk. */
+.desk-chart > header #desk-asset {
+  overflow: visible;
+}
+/* Kliknięcie w ikonę obok albo w uwagę pod nazwą też otwiera listę. */
+.desk-chart > header > div:not(.desk-bar) {
+  position: relative;
+}
+.desk-chart .swap::before {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--u)) calc(-5 * var(--u)) calc(-5 * var(--u)) calc(-1 * var(--icon) - 16 * var(--u));
+  border-radius: calc(10 * var(--u));
+  transition: background 0.2s;
+}
+.desk-chart .swap:is(:hover, [aria-expanded='true'])::before {
+  background: #ffffff14;
+}
+.desk-chart .swap:focus-visible {
+  outline: none;
+}
+.desk-chart .swap:focus-visible::before {
+  outline: 2.5px solid var(--acid);
+}
+.desk-chart .swap span {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-chart .swap svg {
+  position: relative;
+  flex: none;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  color: var(--quiet);
+  transition: rotate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.desk-chart .swap[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+/* Tło po najechaniu jest pod ikoną i uwagą, a nie na nich. */
+.desk-chart > header > :is(.company-logo, .stamp, .desk-flags),
+.desk-chart > header > div > small {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.desk .swap-pop {
+  width: min(calc(372 * var(--u)), 100vw - 16px);
+  --row: calc(36 * var(--u));
+  display: flex;
+  flex-direction: column;
+  padding: calc(8 * var(--u));
+  overflow: hidden;
+}
+/* Przewija się sama lista, a szukanie i grupy zostają na miejscu. */
+.swap-pop > div {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: min(calc(440 * var(--u)), 62svh);
+}
+.swap-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(36 * var(--u));
+  padding: 0 calc(11 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--well);
+}
+.swap-find:focus-within {
+  outline: 2px solid var(--acid);
+}
+.swap-find svg {
+  flex: none;
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  color: var(--quiet);
+}
+.swap-find input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  color: white;
+  font-size: calc(13.5 * var(--u));
+  outline: none;
+}
+.swap-groups {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u));
+  margin-top: calc(8 * var(--u));
+}
+.swap-groups button {
+  height: calc(26 * var(--u));
+  padding: 0 calc(7 * var(--u));
+  border-radius: 99px;
+  background: var(--well);
+  color: #c9c6d6;
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.swap-groups button:hover {
+  color: white;
+}
+.swap-groups button[aria-pressed='true'] {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.swap-pop ul {
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(8 * var(--u));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5a5668 transparent;
+}
+/* Kryptowalut jest ponad dwieście, więc wiersze poza ekranem nic nie kosztują. */
+.swap-pop li {
+  content-visibility: auto;
+  contain-intrinsic-height: var(--row);
+}
+.swap-row {
+  display: grid;
+  grid-template-columns: var(--icon) minmax(0, 1fr) auto auto calc(58 * var(--u));
+  align-items: center;
+  gap: calc(9 * var(--u));
+  width: 100%;
+  height: var(--row);
+  padding: 0 calc(8 * var(--u));
+  border-radius: calc(9 * var(--u));
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.swap-row > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.swap-row > svg {
+  grid-column: 3;
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+  color: var(--quiet);
+}
+.swap-row > span:last-of-type {
+  grid-column: 4;
+}
+.swap-row > em {
+  grid-column: 5;
+  font-style: normal;
+  font-weight: 650;
+  text-align: right;
+}
+.swap-row:is(:hover, :focus-visible) {
+  background: var(--rise);
+  outline: none;
+}
+.swap-row[aria-current='true'] {
+  background: #d0ff6321;
+}
+.swap-pop p {
+  padding: calc(14 * var(--u)) calc(8 * var(--u));
+  color: var(--quiet);
+}
+@media (max-width: 1139px) {
+  .desk .swap-pop {
+    --row: calc(44 * var(--u));
+  }
+  .swap-find {
+    height: calc(44 * var(--u));
+  }
+  .swap-find input {
+    /* Mniejsze pismo w polu iPhone powiększa razem z całą stroną. */
+    font-size: max(16px, calc(14 * var(--u)));
+  }
+  .swap-groups button {
+    height: calc(34 * var(--u));
+    padding: 0 calc(12 * var(--u));
+    font-size: calc(13 * var(--u));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk .swap-pop {
+    transform-origin: 0 0;
+    animation: swap-open 0.26s cubic-bezier(0.2, 1.1, 0.3, 1);
+  }
+  .desk-chart .swap span {
+    animation: swap-name 0.36s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .swap-pop ul {
+    animation: swap-list 0.24s ease-out;
+  }
+}
+@keyframes swap-open {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-8 * var(--u))) scale(0.97);
+  }
+}
+@keyframes swap-name {
+  from {
+    opacity: 0;
+    transform: translateY(calc(6 * var(--u)));
+  }
+}
+@keyframes swap-list {
+  from {
+    opacity: 0;
+  }
+}

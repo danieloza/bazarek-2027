@@ -1,9 +1,12 @@
 /* Zakładka „Analiza AI”. Kolory, panele i zakładki są z gry (desk.css), a strona przewija się cała, bo ma więcej
    do czytania niż wykres. */
-.desk.probing {
+.probing,
+.insight {
   --sales: #8478d6;
   --gain: var(--acid);
   --loss: var(--pink);
+}
+.desk.probing {
   height: auto;
   min-height: 100svh;
   padding-left: calc(10 * var(--u));
@@ -278,24 +281,23 @@ p.probe-cases {
   height: calc(10 * var(--u));
   border-radius: calc(3 * var(--u));
 }
-.probe :is(.sales, .gain, .loss, .calm) {
+:is(.probe, .insight) :is(.sales, .gain, .loss, .calm) {
   background-color: var(--fill);
 }
-.probe .sales {
+:is(.probe, .insight) .sales {
   --fill: var(--sales);
 }
-.probe .gain {
+:is(.probe, .insight) .gain {
   --fill: var(--gain);
 }
-.probe .loss {
+:is(.probe, .insight) .loss {
   --fill: var(--loss);
 }
 .probe .calm {
   --fill: #7cc7ff;
 }
 /* Kreski mówią, że to założenie, a nie raport. */
-.probe .guess:is(i),
-.probe .guess i {
+:is(.probe, .insight) :is(i.guess, .guess i) {
   background: repeating-linear-gradient(
     -45deg,
     var(--fill) 0 calc(2.5 * var(--u)),

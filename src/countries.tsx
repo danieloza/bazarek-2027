@@ -57,6 +57,8 @@ const stems: Record<string, string> = words({
   PT: 'portugal',
   IL: 'izrael',
   IE: 'irland',
+  LU: 'luksembur',
+  UY: 'urugwaj',
   MY: 'malezj',
   NZ: 'zeland nowozeland',
   LT: 'litw litewsk',

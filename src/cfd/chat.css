@@ -1,5 +1,4 @@
-/* Wspólny czat. Na komputerze zajmuje prawą kolumnę: kafelki odchylają się jak drzwi, a czat rozwija się z góry.
-   Zamknięcie to ta sama droga z powrotem, więc szybkie klikanie niczego nie psuje. */
+/* Wspólny czat. Miejsce i ruch ma z lane.css. */
 .desk-talk {
   background: var(--lilac);
   color: var(--ink);
@@ -34,24 +33,6 @@
   rotate: -12deg;
 }
 
-.desk-chat {
-  --lane: calc(290 * var(--u));
-  --roll: cubic-bezier(0.62, 0.02, 0.12, 1);
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex: 0 0 var(--lane);
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  margin-left: calc(-1 * var(--lane) - 7 * var(--u));
-  border-radius: calc(13 * var(--u));
-  background: #1d1a29;
-  outline: none;
-}
-.desk-chat:not([data-open]) {
-  visibility: hidden;
-}
 /* Czat i to, co staje na jego miejscu: prywatne wiadomości albo lista zablokowanych. */
 .chat-room,
 .chat-side {
@@ -1056,44 +1037,12 @@
 }
 
 @media (min-width: 1140px) {
-  .desk.tall .desk-chat {
-    --lane: calc(276 * var(--u));
-  }
-  /* Bez prawej kolumny wykres sam się odsuwa. */
-  .desk-chat[data-open] {
-    margin-left: 0;
-  }
-  .desk:not(.wide) .desk-side ~ .desk-chat {
-    margin-left: calc(-1 * var(--lane) - 7 * var(--u));
-  }
-  .desk-side[data-away] > * {
-    visibility: hidden;
-  }
-  /* W układzie poziomym wszystko stoi w rzędach, więc czat bierze pas przy prawej krawędzi na całą wysokość. */
-  .desk.flat .desk-chat {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: var(--lane);
-    margin: 0;
-  }
-  .desk.flat .desk-floor:has(.desk-chat[data-open]) {
-    padding-right: calc(297 * var(--u));
-  }
   /* Z przyciskiem czatu na górnym pasku jest ciaśniej. */
   .desk-top:has(.desk-talk) {
     --u: min(var(--size), (100vw - 20px) / 1290);
   }
 }
 @media (max-width: 1139px) {
-  .desk-chat {
-    position: fixed;
-    z-index: 33;
-    inset: auto 0 var(--keys, 0px);
-    height: min(78svh, 100svh - var(--keys, 0px) - 12px);
-    margin: 0;
-    border-radius: calc(24 * var(--u)) calc(24 * var(--u)) 0 0;
-    box-shadow: 0 -18px 60px #000b;
-  }
   .desk-chat header {
     padding: calc(7 * var(--u)) calc(18 * var(--u)) calc(7 * var(--u)) calc(10 * var(--u));
   }
@@ -1256,92 +1205,13 @@
     animation: chat-in 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
   }
   .desk-chat.rolling :is(.chat-strip, .chat-pin) {
-    animation: chat-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) 200ms backwards;
+    animation: lane-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) 200ms backwards;
   }
   .desk-chat.rolling :is(li, ol + .chat-hello) {
-    animation: chat-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) calc(240ms + var(--i, 0) * 34ms) backwards;
+    animation: lane-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) calc(240ms + var(--i, 0) * 34ms) backwards;
   }
   .desk-chat.rolling .chat-foot {
-    animation: chat-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) 620ms backwards;
-  }
-  .desk-chat.rolling h2 {
-    animation: chat-title 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 140ms backwards;
-  }
-  @media (min-width: 1140px) {
-    .desk-chat {
-      clip-path: inset(0 0 0 0 round calc(13 * var(--u)));
-      transition:
-        clip-path 0.62s var(--roll) 0.1s,
-        margin-left 0.5s var(--roll),
-        visibility 0s;
-    }
-    .desk-chat:not([data-open]) {
-      clip-path: inset(0 0 100% 0 round calc(13 * var(--u)));
-      transition:
-        clip-path 0.42s cubic-bezier(0.6, 0, 0.3, 1),
-        margin-left 0.5s var(--roll),
-        visibility 0s 0.5s;
-    }
-    /* Świecąca krawędź jedzie razem z rozwijanym dołem. */
-    .desk-chat.rolling::after {
-      content: "";
-      position: absolute;
-      z-index: 2;
-      top: 0;
-      right: 0;
-      left: 0;
-      height: calc(90 * var(--u));
-      background: linear-gradient(transparent, #d0ff6338 96%, var(--acid) 96%);
-      opacity: 0;
-      translate: 0 -100%;
-      animation: chat-edge 0.62s var(--roll) 0.1s;
-      pointer-events: none;
-    }
-    .desk.flat .desk-floor {
-      transition:
-        opacity 0.3s,
-        padding-right 0.5s var(--roll, cubic-bezier(0.62, 0.02, 0.12, 1));
-    }
-    .desk-side {
-      perspective: calc(1100 * var(--u));
-      perspective-origin: 100% 50%;
-    }
-    .desk-side > * {
-      transform-origin: 100% 50%;
-      transition:
-        transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.16s + var(--turn, 0) * 0.06s),
-        opacity 0.3s calc(0.16s + var(--turn, 0) * 0.06s),
-        visibility 0s 0.1s;
-    }
-    .desk-side > :nth-child(2) {
-      --turn: 1;
-    }
-    .desk-side > :nth-child(n + 3) {
-      --turn: 2;
-    }
-    .desk-side[data-away] > * {
-      transform: rotateY(-86deg);
-      opacity: 0;
-      transition:
-        transform 0.38s cubic-bezier(0.5, 0, 0.75, 0.4) calc(var(--turn, 0) * 0.06s),
-        opacity 0.2s calc(0.2s + var(--turn, 0) * 0.06s),
-        visibility 0s calc(0.38s + var(--turn, 0) * 0.06s);
-    }
-  }
-  @media (max-width: 1139px) {
-    .desk-chat {
-      transition:
-        transform 0.52s cubic-bezier(0.16, 1.08, 0.3, 1),
-        bottom 0.2s,
-        height 0.2s,
-        visibility 0s;
-    }
-    .desk-chat:not([data-open]) {
-      transform: translateY(104%);
-      transition:
-        transform 0.32s cubic-bezier(0.5, 0, 0.8, 0.4),
-        visibility 0s 0.32s;
-    }
+    animation: lane-fall 0.5s cubic-bezier(0.2, 1.15, 0.35, 1) 620ms backwards;
   }
 }
 @keyframes chat-pop {
@@ -1377,31 +1247,6 @@
   from {
     opacity: 0;
     transform: translateX(calc(22 * var(--u)));
-  }
-}
-@keyframes chat-fall {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-16 * var(--u))) rotate(-2deg);
-  }
-}
-@keyframes chat-title {
-  from {
-    opacity: 0;
-    transform: translateY(-60%) rotate(-8deg);
-  }
-}
-@keyframes chat-edge {
-  0%,
-  90% {
-    opacity: 1;
-  }
-  from {
-    top: 0;
-  }
-  to {
-    top: 100%;
-    opacity: 0;
   }
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react'
+import { barsOf } from './daily'
 import type { View } from './engine'
-import { history } from './feed'
 import { amount, dollars, share } from './format'
 import { Icon, toned } from './Icon'
 import { assetOf, type Candle } from './market'
@@ -10,17 +10,6 @@ import { dateOf } from './company'
 import { tr } from '../lang'
 
 const DAY = 864e5
-// Dzienne świece otwartych pozycji. Pytania idą po tę samą historię co wykres, bez kwot i bez rachunku.
-const kept = new Map<string, { at: number; bars: Promise<Candle[]> }>()
-function barsOf(id: string) {
-  const now = Date.now(),
-    old = kept.get(id)
-  if (old && now - old.at < 36e5) return old.bars
-  const bars = history(assetOf(id), 86400, now - 400 * DAY)
-  kept.set(id, { at: now, bars })
-  bars.catch(() => kept.delete(id))
-  return bars
-}
 type Past = Map<string, Candle[] | undefined>
 function usePast(ids: string[]) {
   const key = ids.join(' '),

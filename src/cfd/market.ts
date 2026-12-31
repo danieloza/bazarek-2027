@@ -20,6 +20,8 @@ export type Asset = {
   pair?: string
   // Wszystko inne ma swój rynek i jego godziny.
   market?: Market
+  // Kraj spółki, gdy jest inny niż Polska i Stany. Widać go po fladze.
+  land?: string
   // Wycofany z gry. Dawne pozycje dalej mają kurs i nazwę, ale nowych nie da się otworzyć.
   old?: true
 }
@@ -37,6 +39,7 @@ const made =
   })
 const polish = made('Akcje', 0.0008, 'gpw'),
   american = made('Akcje', 0.0008, 'usa'),
+  german = made('Akcje', 0.0008, 'xetra'),
   good = made('Surowce', 0.0005, 'goods'),
   // Trzy grupy walut, od najczęściej handlowanych. Spread jest szerszy od szumu, jaki dana para ma w źródle, więc nie
   // da się zarabiać na samym szumie. Nie ma tu par, których kurs w źródle skacze sam z siebie (GBP/PLN, EUR/CZK
@@ -92,6 +95,15 @@ const every: Asset[] = [
     polish(id === 'ENA' ? 'ENAPL' : id, name, 'PL:' + id, 'zł', 2),
   ),
   ...Object.entries(catalog.us).map(([id, name]) => american(id, name, 'US:' + id, '$', 2)),
+  // Spółki z całego świata, których akcje są też na giełdzie w Nowym Jorku. Mają więc kurs na żywo i raporty w SEC.
+  ...Object.entries(catalog.world).flatMap(([land, names]) =>
+    Object.entries(names).map(([id, name]) => ({ ...american(id, name, 'US:' + id, '$', 2), land })),
+  ),
+  ...Object.entries(catalog.de).map(([id, name]) => ({
+    // Lufthansa kosztuje kilka euro, więc jej kurs zmienia się co dwie dziesiąte centa.
+    ...german(id, name, 'DE:' + id, '€', id === 'LHA' ? 3 : 2),
+    land: 'DE',
+  })),
   ...index('usa', 'US', catalog.indexes.usa),
   ...index('gpw', 'PL', catalog.indexes.gpw),
   ...index('xetra', 'DE', catalog.indexes.xetra),
@@ -104,6 +116,9 @@ export const assets = every.map((asset) => {
   const own = wider[asset.id]
   return words({ ...asset, spread: own ? own / 100 : asset.spread }, 'name')
 })
+// Kraj, z którego jest spółka. Reszta instrumentów nie ma jednego kraju.
+export const homeOf = ({ group, market, land }: Asset) =>
+  group === 'Akcje' ? (land ?? (market === 'gpw' ? 'PL' : 'US')) : undefined
 // Czym można grać.
 export const offered = assets.filter(({ old }) => !old)
 const known = new Map(assets.map((a) => [a.id, a]))

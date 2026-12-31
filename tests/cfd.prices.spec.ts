@@ -1,7 +1,7 @@
 import { amount } from '../src/cfd/format'
 import { assetOf } from '../src/cfd/market'
 import { expect, test } from './base'
-import { choose, comeBack, exchange, join, kept, list, mine, SAVE, ticket } from './cfd.base'
+import { choose, comeBack, exchange, join, kept, list, mine, running, SAVE, ticket } from './cfd.base'
 import { lateOf, priceAt, quoteAt, shares } from './cfd.prices'
 
 // Prawdziwe kursy wszystkich instrumentów. Źródło jest podstawione, a jego odpowiedzi zna test.
@@ -25,14 +25,14 @@ test('każdy kurs w grze przychodzi ze źródła i żaden nie jest wymyślony', 
   const head = page.locator('.desk-chart > header')
   await list(page).getByRole('button', { name: 'Wszystkie', exact: true }).click()
   await choose(page, /^NVIDIA/)
-  await expect(head.locator('small').first()).toHaveText('Prawdziwy kurs z Yahoo Finance')
+  await running(page, 'Yahoo Finance')
   // Darmowe kursy z Warszawy i Frankfurtu są opóźnione i gra mówi o tym wprost. Surowce idą na żywo.
   await choose(page, /^CD Projekt/)
-  await expect(head).toContainText('Prawdziwy kurs, opóźniony o 15 min')
+  await expect(head).toContainText('Kurs opóźniony o 15 min')
   await list(page).getByRole('button', { name: 'Surowce', exact: true }).click()
   await expect(list(page)).not.toContainText('10 min')
   await choose(page, /^Złoto/)
-  await expect(head.locator('small').first()).toHaveText('Prawdziwy kurs z Hyperliquid')
+  await running(page, 'Hyperliquid')
 })
 
 test('zmiana z tygodnia jest przy każdym instrumencie na liście', async ({ page, context }) => {
@@ -76,7 +76,7 @@ test('giełda w Warszawie rusza w grze dopiero z pierwszym kursem sesji', async 
   await join(page)
   await choose(page, /^CD Projekt/)
   const head = page.locator('.desk-chart > header')
-  await expect(head).toContainText('rynek ruszy dziś o 9:15')
+  await expect(head).toContainText('Rynek ruszy dziś o 9:15')
   await expect(buy(page)).toBeDisabled()
   // O 9:15 widać jeszcze wczorajszą cenę, więc nikt nie kupi po niej.
   market.quiet = true
@@ -85,7 +85,7 @@ test('giełda w Warszawie rusza w grze dopiero z pierwszym kursem sesji', async 
   await expect(buy(page)).toBeDisabled()
   market.quiet = false
   await market.pass(page, PACE)
-  await expect(head).toContainText('Prawdziwy kurs, opóźniony o 15 min')
+  await expect(head).toContainText('Kurs opóźniony o 15 min')
   await expect(buy(page)).toBeEnabled()
 })
 
@@ -134,6 +134,6 @@ test('gdy źródło akcji milczy, gra o tym mówi i nie zmyśla, a krypto dział
   market.shares = true
   await market.pass(page, 60_000)
   await choose(page, /^NVIDIA/)
-  await expect(head).toContainText('Prawdziwy kurs z Yahoo Finance')
+  await running(page, 'Yahoo Finance')
   await expect(buy(page)).toBeEnabled()
 })

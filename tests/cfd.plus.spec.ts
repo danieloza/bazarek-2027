@@ -105,6 +105,8 @@ test('spread nigdzie nie jest węższy niż szum kursu na giełdzie', () => {
     ...{ DOM: 0.306, MAB: 0.235, MBR: 0.204, NEU: 0.196, LWB: 0.175, BHW: 0.172, DVL: 0.171, '11B': 0.118 },
     ...{ KTY: 0.099, WPL: 0.092, ENAPL: 0.092, CAR: 0.081, ING: 0.069, ASB: 0.068, GPW: 0.065, MIL: 0.064 },
     ...{ BFT: 0.062, CDR: 0.059, CPS: 0.052, PEO: 0.051, HLJP225: 0.053, HLKR200: 0.028, COIN: 0.027 },
+    // Spółki z innych krajów, zmierzone tak samo 31.12.2026.
+    ...{ NIO: 0.195, STLA: 0.163, NOK: 0.068, TM: 0.067, BNTX: 0.063, LULU: 0.057, VALE: 0.055, P911: 0.042 },
   }
   for (const [id, percent] of Object.entries(noise))
     expect(assetOf(id).spread * 100, id).toBeGreaterThan(percent * 1.25)
@@ -116,7 +118,8 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
   const nav = list(page)
   for (const [group, market, n, choice] of [
     ['Akcje', 'GPW', 39, 'PKO BP'],
-    ['Akcje', 'USA', 52, 'Microsoft'],
+    ['Akcje', 'USA', 92, 'Microsoft'],
+    ['Akcje', 'Frankfurt', 17, 'Lufthansa'],
     ['Indeksy', 'GPW', 5, 'mWIG40'],
     ['Indeksy', 'USA', 10, 'Nasdaq 100'],
     ['Indeksy', '24/7', 4, 'US100'],

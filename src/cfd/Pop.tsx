@@ -49,6 +49,7 @@ export function Floating({
   side = 'below',
   skin = 'desk-pop',
   className = '',
+  first,
   close,
   children,
 }: {
@@ -58,6 +59,8 @@ export function Floating({
   // Wygląd okienka. Poza grą jest inny, bo tam nie ma jej stylów.
   skin?: string
   className?: string
+  // Co dostaje fokus na początku, jeśli nie wybrana pozycja.
+  first?: string
   close: () => void
   children: ReactNode
 }) {
@@ -98,10 +101,10 @@ export function Floating({
     }
   }, [anchor, side])
   useEffect(() => {
-    const first = box.current!.querySelector<HTMLElement>(
-      '[aria-pressed="true"], button:not(:disabled), input',
+    const own = box.current!.querySelector<HTMLElement>(
+      first ?? '[aria-pressed="true"], button:not(:disabled), input',
     )
-    ;(first ?? box.current!).focus({ preventScroll: true })
+    ;(own ?? box.current!).focus({ preventScroll: true })
   }, [])
   useLeave(
     box,

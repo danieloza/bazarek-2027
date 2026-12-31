@@ -76,15 +76,14 @@ export function whyClosed(asset: Asset, view: Scene) {
 }
 export const sourceOf = ({ pair, market }: Pick<Asset, 'pair' | 'market'>) =>
   market === 'xyz' ? 'Hyperliquid' : pair ? tr('giełdy Kraken') : 'Yahoo Finance'
-// Skąd jest kurs, który gracz widzi nad wykresem.
+// Co gracz musi wiedzieć o kursie nad wykresem. Zwykły kurs na żywo nie potrzebuje żadnego podpisu.
 export function originOf(asset: Asset, view: View) {
   const { price, open, feed } = view.quotes.get(asset.id)!,
     lag = lagOf(asset) / 60_000
   if (feed === 'off' || (open && feed === 'wait')) return trouble(asset, feed === 'off')
   if (!price) return tr`Czekam na pierwszy kurs z ${sourceOf(asset)}`
-  if (!open) return tr`Prawdziwy kurs, rynek ruszy ${opening(asset, view)}`
-  if (lag) return tr`Prawdziwy kurs, opóźniony o ${lag} min`
-  return tr`Prawdziwy kurs z ${sourceOf(asset)}`
+  if (!open) return tr`Rynek ruszy ${opening(asset, view)}`
+  return lag ? tr`Kurs opóźniony o ${lag} min` : ''
 }
 // Rodzaj zlecenia wynika z tego, czy cena jest nad kursem, czy pod nim.
 export const kindOf = (asset: Asset, long: boolean, aim: number, price: number) =>

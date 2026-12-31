@@ -28,12 +28,14 @@ import { lacking, Moves, Ranking, Tabs, TraderCard } from './Board'
 import { Cell, Steps } from './Cell'
 import { Chat, ChatKnob } from './Chat'
 import { primeCandles } from './Chart'
-import { moneyOf, originOf, sourceOf, useDeals, type Deal } from './deal'
+import { moneyOf, originOf, useDeals, type Deal } from './deal'
+import { AiMark } from './AiMark'
 import { Alarms, Hours, News, Sheet } from './Drawers'
 import { deskOf, type Desk as Store, type View } from './engine'
 import { date, dollars, quote, remaining } from './format'
 import { Grip } from './Grip'
 import { Icon, toned } from './Icon'
+import { Insight } from './Insight'
 import { returnOf, START, triesOf } from './ledger'
 import { Journal } from './Journal'
 import { Leftovers } from './Leftovers'
@@ -63,6 +65,7 @@ import { Practice } from './Practice'
 import { Rail, Signal, useLink, type Drawer, type Goal } from './Rail'
 import { Tour, tourFrom } from './Tour'
 import { StudyMenu, type Report } from './StudyMenu'
+import { Swap } from './Swap'
 import { Terms } from './Terms'
 import { inRow, zones, type Block, type Tile, type Zone } from './tiles'
 import { guideOf, Tools, type Hand } from './Tools'
@@ -137,6 +140,8 @@ function Floor({
   fresh,
   practise,
   probe,
+  insight,
+  setInsight,
 }: {
   desk: Store
   view: View
@@ -145,7 +150,10 @@ function Floor({
   fresh: boolean
   // Otwiera trening na historii, od instrumentu z wykresu.
   practise: (asset: string, from?: Element) => void
-  probe: (asset: string, from?: Element) => void
+  // Pełna analiza na całej stronie. Kafelek obok wykresu pamięta gra, więc po powrocie dalej jest otwarty.
+  probe: (asset: string, tab: 'company' | 'mine', from: Element) => void
+  insight: boolean
+  setInsight: (open: boolean) => void
 }) {
   const { account, round, now, burn } = view
   const notices = noticesOf(nick),
@@ -177,8 +185,20 @@ function Floor({
   // Czat na komputerze zostaje otwarty do następnego razu, a na telefonie zawsze zaczyna schowany.
   const [talk, setTalk] = useState<boolean>(() => live && !slim.matches && load('czat', false))
   const flipTalk = () => {
-    setTalk(!talk)
-    if (!narrow) store('czat', !talk)
+    // Czat i kafelek analizy stoją w tym samym miejscu, więc widać jedno z nich.
+    const next = insight || !talk
+    setInsight(false)
+    setTalk(next)
+    if (!narrow) store('czat', next)
+  }
+  // Czat czeka pod kafelkiem i wraca po jego zamknięciu.
+  const flipInsight = () => {
+    if (narrow) setTalk(false)
+    setInsight(!insight)
+  }
+  const clearLane = () => {
+    setTalk(false)
+    setInsight(false)
   }
   // Tryb przesuwania kafelków.
   const [arranging, setArranging] = useState(false)
@@ -215,7 +235,7 @@ function Floor({
     cell = look.cells[active],
     asset = assetOf(cell.asset),
     { price, day: change, open: trading } = view.quotes.get(asset.id)!,
-    [origin, opens] = originOf(asset, view).split(/(?<=^[^,]+, )(?=rynek|market)/)
+    origin = originOf(asset, view)
   const setCell = (i: number, part: Partial<Look['cells'][number]>) =>
     dress({ cells: latest.current.cells.map((c, j) => (j === i ? { ...c, ...part } : c)) })
   const choose = (id: string) => {
@@ -240,7 +260,7 @@ function Floor({
     dress({ off: latest.current.off.filter((p) => p !== panel) })
     setWide(false)
     // Czat stoi na prawej kolumnie, więc oddaje ją panelowi, który w niej leży.
-    if (!narrow && document.querySelector('.desk-side .desk-' + panel)) setTalk(false)
+    if (!narrow && document.querySelector('.desk-side .desk-' + panel)) clearLane()
     requestAnimationFrame(() => {
       const node = document.querySelector<HTMLElement>('.desk-' + panel)
       node?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
@@ -254,7 +274,7 @@ function Floor({
     setDrawer('')
     setDressing(false)
     setArranging(false)
-    setTalk(false)
+    clearLane()
     setWho('')
     setTour(from)
   }
@@ -264,11 +284,9 @@ function Floor({
     else if (goal === 'about') doors.about()
     else if (goal === 'account') doors.account()
     else if (goal === 'logout') doors.logout()
-    else if (goal === 'drill' || goal === 'analysis')
-      (goal === 'drill' ? practise : probe)(
-        asset.id,
-        document.querySelector(`.desk-rail:not(.pocket) [data-goal='${goal}']`) ?? undefined,
-      )
+    else if (goal === 'insight') flipInsight()
+    else if (goal === 'drill')
+      practise(asset.id, document.querySelector(".desk-rail:not(.pocket) [data-goal='drill']") ?? undefined)
     else if (goal === 'mine' || goal === 'rank') {
       if (goal === 'mine') setShelf('open')
       reveal(goal)
@@ -296,7 +314,7 @@ function Floor({
   }, [burn])
   // Nowe podejście zaczyna się przyciskiem w miejscu zlecenia, więc czat go nie zasłania.
   useEffect(() => {
-    if (account.out && !narrow) setTalk(false)
+    if (account.out && !narrow) clearLane()
   }, [account.out])
   const place = view.rows.findIndex((row) => row.self) + 1
   // Na serwerze do rankingu wchodzi się po kilku zamkniętych pozycjach, a do końca 2026 roku z pierwszą otwartą.
@@ -371,8 +389,8 @@ function Floor({
   }
   // Puste miejsce znika i oddaje wykresowi swoją przestrzeń, a przy przesuwaniu czeka na kafelek.
   const zone = (name: Zone, css: string) => {
-    // Na prawej kolumnie stoi teraz czat.
-    const away = name === 'right' && talk && !narrow
+    // Na prawej kolumnie stoi teraz czat albo analiza.
+    const away = name === 'right' && (talk || insight) && !narrow
     return has(name) ? (
       <div className={css} inert={away} data-away={away || undefined}>
         {seats[name].map(tile)}
@@ -449,7 +467,7 @@ function Floor({
           </div>
         </dl>
         <div className="desk-status">
-          {live && <ChatKnob open={talk} flip={flipTalk} />}
+          {live && <ChatKnob open={talk && !insight} flip={flipTalk} />}
           <p className={'desk-link-state ' + link.tone} title={link.text}>
             <Signal link={link} />
             <span className="sr-only">{link.text}</span>
@@ -489,7 +507,7 @@ function Floor({
                     setWide(false)
                     setDrawer('')
                     setDressing(false)
-                    setTalk(false)
+                    clearLane()
                     setArranging(true)
                   }}
                 />
@@ -551,26 +569,38 @@ function Floor({
             <header>
               <Icon asset={asset} />
               <div>
-                <h2 id="desk-asset">{asset.name}</h2>
-                <small title={tr`Kursy z ${sourceOf(asset)}`}>
-                  {/* Gdy giełda śpi, a miejsca jest mało, ważniejsze jest to, kiedy ruszy. */}
-                  {opens ? <span className="desk-real">{origin}</span> : origin}
-                  {opens}
-                </small>
+                <h2 id="desk-asset">
+                  <Swap {...{ view, asset }} stars={look.stars} pick={choose} />
+                </h2>
+                {origin && <small>{origin}</small>}
               </div>
               <p>
                 <strong>{price ? quote(price, asset) : tr('brak kursu')}</strong>
                 {change !== undefined && (
                   <small className={toned(change)}>
                     {percent(change)}{' '}
-                    {asset.pair || asset.market === 'xyz'
-                      ? tr('przez dobę')
-                      : trading
-                        ? tr('dzisiaj')
-                        : tr('na ostatniej sesji')}
+                    <span>
+                      {asset.pair || asset.market === 'xyz'
+                        ? tr('przez dobę')
+                        : trading
+                          ? tr('dzisiaj')
+                          : tr('na ostatniej sesji')}
+                    </span>
                   </small>
                 )}
               </p>
+              <button
+                type="button"
+                className="desk-ai"
+                data-goal="insight"
+                aria-label={tr('Analiza AI')}
+                aria-expanded={insight}
+                aria-controls="desk-insight"
+                title={insight ? tr('Schowaj analizę') : tr`Analiza AI: ${asset.name}`}
+                onClick={flipInsight}
+              >
+                <AiMark /> <span>{tr('Analiza AI')}</span>
+              </button>
               <div className="desk-bar">
                 <Tabs
                   label={tr('Jedna świeca')}
@@ -711,7 +741,7 @@ function Floor({
         {zone('right', 'desk-side')}
         {live && (
           <Chat
-            open={talk}
+            open={talk && !insight}
             narrow={narrow}
             close={flipTalk}
             login={doors.account}
@@ -721,6 +751,13 @@ function Floor({
             show={setWho}
           />
         )}
+        <Insight
+          {...{ narrow, asset, view }}
+          open={insight}
+          close={() => setInsight(false)}
+          pick={choose}
+          full={(tab, from) => probe(asset.id, tab, from)}
+        />
         {drawer === 'news' && <News {...{ notices, box, now }} pick={choose} close={() => setDrawer('')} />}
         {drawer && drawer !== 'news' && (
           <Sheet key={drawer} name={drawers[drawer]} goal={drawer} close={() => setDrawer('')}>
@@ -781,11 +818,12 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
   // Instrument, od którego zaczyna się trening na historii. Bez niego widać grę.
   const [drill, setDrill] = useState('')
   // To samo dla zakładki z analizą spółek i ryzyka portfela.
-  const [probed, setProbed] = useState('')
-  const swap = (show: (asset: string) => void) => (asset: string, from?: Element) =>
+  const [probed, setProbed] = useState<{ asset: string; tab: 'company' | 'mine' }>()
+  const [insight, setInsight] = useState(false)
+  const turn = (show: () => void, from?: Element) =>
     void dip(
       () => {
-        show(asset)
+        show()
         setFresh(false)
         scrollTo({ top: 0, behavior: 'instant' })
       },
@@ -827,7 +865,21 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
         </p>
       </main>
     )
-  if (drill) return <Practice first={drill} leave={(from) => swap(setDrill)('', from)} />
-  if (probed) return <Analysis first={probed} view={view} leave={(from) => swap(setProbed)('', from)} />
-  return <Floor {...{ desk, view, nick, doors, fresh }} practise={swap(setDrill)} probe={swap(setProbed)} />
+  if (drill) return <Practice first={drill} leave={(from) => turn(() => setDrill(''), from)} />
+  if (probed)
+    return (
+      <Analysis
+        first={probed.asset}
+        start={probed.tab}
+        view={view}
+        leave={(from) => turn(() => setProbed(undefined), from)}
+      />
+    )
+  return (
+    <Floor
+      {...{ desk, view, nick, doors, fresh, insight, setInsight }}
+      practise={(asset, from) => turn(() => setDrill(asset), from)}
+      probe={(asset, tab, from) => turn(() => setProbed({ asset, tab }), from)}
+    />
+  )
 }

@@ -41,6 +41,29 @@ test('czat staje w miejscu prawej kolumny, wykres nie drgnie, a drugie kliknięc
   await expect(page.locator('.desk-side')).not.toHaveAttribute('inert')
 })
 
+test('analiza staje na miejscu czatu, a po jej zamknięciu czat wraca', async ({ page, stand }) => {
+  test.skip(phone(page), 'na telefonie czat zasłania wykres razem z przyciskiem')
+  const at = await stand()
+  await start(page, at)
+  await open(page)
+  const room = await boxOf(page, '.desk-chat')
+  const insight = page.getByRole('complementary', { name: 'Analiza AI' })
+  await page.locator('.desk-ai').click()
+  await expect(insight).toBeVisible()
+  await expect(chat(page)).toHaveCount(0)
+  await expect(knob(page)).toHaveAttribute('aria-expanded', 'false')
+  expect(await boxOf(page, '.insight')).toEqual(room)
+  await page.keyboard.press('Escape')
+  await expect(insight).toHaveCount(0)
+  await expect(chat(page)).toBeVisible()
+  // Przycisk czatu działa też wtedy, gdy na jego miejscu stoi analiza.
+  await page.locator('.desk-ai').click()
+  await expect(insight).toBeVisible()
+  await knob(page).click()
+  await expect(insight).toHaveCount(0)
+  await expect(chat(page)).toBeVisible()
+})
+
 test('bez prawej kolumny czat dostaje własne miejsce obok wykresu', async ({ page, stand }) => {
   test.skip(phone(page), 'układy są tylko na komputerze')
   const at = await stand()

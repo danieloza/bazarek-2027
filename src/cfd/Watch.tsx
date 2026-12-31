@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, GripVertical, MoonStar, RotateCcw, Search, Settings, Star, X } from 'lucide-react'
+import { countriesFor } from '../countries'
 import { percent } from '../model'
 import { sample } from '../stage'
 import { changeOver, learnDays, type View } from './engine'
@@ -16,7 +17,16 @@ import {
   type Sort,
   type Watch as Setup,
 } from './look'
-import { assets as every, entryPrice, groups, offered, played, type Asset, type Group } from './market'
+import {
+  assets as every,
+  entryPrice,
+  groups,
+  homeOf,
+  offered,
+  played,
+  type Asset,
+  type Group,
+} from './market'
 import { clamp } from './math'
 import { Menu } from './Pop'
 import { useStrip } from './strip'
@@ -95,6 +105,20 @@ const about = local(
       }),
     ),
 )
+// Szukanie po nazwie, skrócie, grupie i kraju, od najlepszego trafienia.
+export function seek(text: string, list: Asset[]) {
+  const words = plain(text.trim())
+      .split(/\s+/)
+      .map((word) => ({ word, lands: countriesFor(word) })),
+    score = ({ id }: Asset) => words.reduce((sum, { word }) => sum + fit(id, word), 0)
+  return list
+    .filter((asset) =>
+      words.every(
+        ({ word, lands }) => about().get(asset.id)!.includes(word) || lands.has(homeOf(asset) ?? ''),
+      ),
+    )
+    .sort((a, b) => score(b) - score(a))
+}
 // Całe słowo jest lepszym trafieniem niż jego początek, a początek lepszym niż środek.
 const fit = (id: string, word: string) => {
   const own = about().get(id)!.split(' ')
@@ -103,7 +127,7 @@ const fit = (id: string, word: string) => {
 // Skrót na wspólnej liście. Resztę pokazuje filtr grupy i wyszukiwarka.
 const membersOf = (group: Group) => offered.filter((asset) => asset.group === group)
 const long: Partial<Record<Group, string>> = words({ Krypto: 'krypto', Waluty: 'waluty' })
-const few = [
+export const few = [
   ...membersOf('Akcje').slice(0, 6),
   ...membersOf('Indeksy').slice(0, 3),
   ...membersOf('Surowce').slice(0, 3),
@@ -117,7 +141,7 @@ const spare = membersOf('Waluty')
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = words({
   Krypto: 'na żywo',
-  Akcje: 'USA na żywo, GPW po 15 min',
+  Akcje: 'USA na żywo · UE 15 min',
   Indeksy: 'USA na żywo · UE 15 min',
   Surowce: 'na żywo',
   Waluty: 'na żywo',
@@ -134,15 +158,10 @@ function stateOf(group: Group, view: View) {
   const own = membersOf(group),
     up = own.filter(({ id }) => view.quotes.get(id)!.open)
   if (up.length === own.length) return { open: true, text: pace[group] }
-  if (group === 'Indeksy' && up.length)
-    return {
-      open: true,
-      text: tr`otwarte: ${[...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', ')}`,
-    }
   if (up.length)
     return {
       open: true,
-      text: tr`otwarte: ${[...new Set(up.map(({ market }) => places[market!]))].join(tr(' i '))}`,
+      text: tr`otwarte: ${[...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', ')}`,
     }
   const first = own.reduce((a, b) => (nextOpen(b.market!, view.now) < nextOpen(a.market!, view.now) ? b : a))
   return { open: false, text: reopens(first, view) }
@@ -296,7 +315,6 @@ export function Watch({
     const { long, short } = pulseOf(asset)
     return long + short ? long / (long + short) : undefined
   }
-  const words = plain(text.trim()).split(/\s+/)
   // Instrumenty, którymi gracz się zajmuje: na wykresach, w pozycjach, w zleceniach i z gwiazdką.
   const near = new Set([
     ...few,
@@ -308,7 +326,7 @@ export function Watch({
   const held = new Set([...view.account.open, ...view.account.orders].map((own) => own.asset)),
     assets = every.filter(({ id, old }) => !old || held.has(id))
   let list = text.trim()
-    ? assets.filter(({ id }) => words.every((word) => about().get(id)!.includes(word)))
+    ? seek(text, assets)
     : groups.includes(sort as Group)
       ? assets.filter(
           (asset) => asset.group === sort && (!venue || !venues.includes(venue) || venue === asset.market),
@@ -326,10 +344,12 @@ export function Watch({
     if (far) void learnDays(far.split(','), () => learned((n) => n + 1))
   }, [far])
   const order = (score: (asset: Asset) => number) => (list = [...list].sort((a, b) => score(b) - score(a)))
-  if (text.trim()) order(({ id }) => words.reduce((sum, word) => sum + fit(id, word), 0))
-  else if (sort === 'hot') order((asset) => Math.abs(rate(asset) ?? 0))
-  else if (sort === 'mood') order((asset) => Math.abs((bullish(asset) ?? 0.5) - 0.5))
-  else if (sort === 'popular') order((asset) => pulseOf(asset).trades)
+  // Trafienia ma już ułożone szukanie.
+  if (!text.trim()) {
+    if (sort === 'hot') order((asset) => Math.abs(rate(asset) ?? 0))
+    else if (sort === 'mood') order((asset) => Math.abs((bullish(asset) ?? 0.5) - 0.5))
+    else if (sort === 'popular') order((asset) => pulseOf(asset).trades)
+  }
   const grouped = !text.trim() && sort === 'all'
   const value = (asset: Asset, name: Column) => {
     const { price, low, high } = view.quotes.get(asset.id)!,
@@ -371,7 +391,7 @@ export function Watch({
           title={`${asset.name}: ${price ? quote(price, asset) : tr('brak kursu')}${open ? '' : ', ' + reopens(asset, view)}`}
           onClick={() => pick(asset.id)}
         >
-          <Icon asset={asset} />
+          <Icon asset={asset} flag />
           {/* Długa nazwa nie zmieściłaby się obok kursu z wieloma cyframi. Pełna stoi nad wykresem. */}
           <b>
             {asset.pair && asset.name.length + asset.digits > 17 ? asset.id : asset.name}
