@@ -1,6 +1,6 @@
 # Analiza AI: raporty spółek i ryzyko portfela
 
-MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Na produkcji go nie ma, był tylko chroniony podgląd na Vercelu. Zakładka jest w menu gry CFD, działa też w trybie gościa, po polsku i po angielsku.
+MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Od tego samego dnia działa na żywo: [serwer gry](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra) i [strona na Vercelu](https://bazarek-2027-demo.vercel.app/?demo=true#cfd). Zakładka jest w menu gry CFD, działa też w trybie gościa, po polsku i po angielsku.
 
 ## Co pokazuje
 
@@ -22,7 +22,7 @@ Zmienne środowiska, wszystkie nieobowiązkowe i tylko po stronie serwera:
 
 | Zmienna | Do czego |
 | --- | --- |
-| `SEC_USER_AGENT` | podpis z kontaktem, o który [prosi SEC](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers), np. `Nazwa strony kontakt@twojadomena.pl`. Bez niego idzie ogólna nazwa programu. **Przed wdrożeniem trzeba ją ustawić.** |
+| `SEC_USER_AGENT` | podpis z kontaktem, o który [prosi SEC](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers), np. `Nazwa strony kontakt@twojadomena.pl`. Bez niego idzie ogólna nazwa programu. **Na produkcji jeszcze go nie ma.** Zacznie działać dopiero po kolejnym wdrożeniu na Vercelu. |
 | `COMPANY_NOTE_URL`, `COMPANY_NOTE_MODEL` | adres zgodny z OpenAI Chat Completions i nazwa modelu. Dopiero oba włączają przycisk **Wyjaśnij prościej**. |
 | `COMPANY_NOTE_KEY` | klucz, jeśli model go wymaga. Nie trafia do przeglądarki ani do logów. |
 | `COMPANY_NOTE_TIMEOUT` | ile milisekund czekać na model, domyślnie 60 000 |
@@ -106,4 +106,11 @@ Wybrane jest SEC API. EdgarTools wróci do rozmowy, gdy będą potrzebne segment
 
 Wymaga zgody Daniela. Kolejność: `SEC_USER_AGENT` na Vercelu, funkcja na Vercelu, sprawdzenie `/api/company-facts?id=AAPL`, dopiero potem Cloudflare. W odwrotnej kolejności zakładka pokazuje błąd pobierania.
 
-Zmiana nie rusza bazy, rachunków ani zapisu gry. Żeby ją cofnąć, wystarczy wdrożyć poprzedni commit.
+Zmiana nie rusza bazy, rachunków ani zapisu gry, więc można ją cofnąć w każdej chwili. Najpierw Cloudflare, potem Vercel:
+
+```
+npx wrangler@4.177.0 rollback cc3a0765-c87a-42ed-b2cd-8add28aca4c9        # z katalogu worker
+npx vercel@68.2.0 rollback dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW               # z katalogu paczki w qa
+```
+
+Na żywo od 31 grudnia 2026: Vercel `dpl_uyfR36nkhbncggwe39eArrUxxPaX`, Cloudflare `369b8e74`.
