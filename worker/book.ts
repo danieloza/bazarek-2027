@@ -10,11 +10,19 @@ import {
   type Pending,
   type Position,
 } from '../src/cfd/ledger'
-import { stretch } from '../src/cfd/hours'
+import { nights, quick, stretch } from '../src/cfd/hours'
 import { assetOf, type Asset } from '../src/cfd/market'
-import type { News, Refusal, Seen, SeenClosed, Step, Waiting } from '../src/cfd/wire'
+import {
+  isDeal,
+  type News,
+  type Refusal,
+  type Seen,
+  type SeenClosed,
+  type Step,
+  type Waiting,
+} from '../src/cfd/wire'
 import type { Bar } from './prices'
-import { act } from './steps'
+import { act, assetIn } from './steps'
 
 // Rachunek jednego gracza w jednej rundzie, wczytany z bazy na czas jednego kroku.
 export type State = {
@@ -27,6 +35,9 @@ export type State = {
   serial: number
   news: News[]
 }
+// Polecenie na żywym rynku, które czeka tylko na najbliższą transakcję.
+export const hasty = ({ step, asset }: Pick<Waiting, 'step' | 'asset'>) =>
+  quick(assetOf(asset)) && isDeal(step)
 export type Book = { player: number; round: string; state: State; version: number; closed: number }
 // Ruch, który trafia do listy ruchów wszystkich graczy.
 export type Shout =
@@ -74,6 +85,16 @@ export function writer(book: Book, mids: Mid) {
     if (step.kind === 'close') tell({ kind: 'close', trade: next.closed[0] })
     set(next)
   }
+  // Wykonuje polecenie z kolejki. Gdy się nie uda, gracz dostaje wiadomość dlaczego.
+  const serve = (wait: Waiting, mid: number, t: number, late = false) => {
+    const { step, asset } = wait
+    state.wait = state.wait.filter((w) => w !== wait)
+    const why = late ? 'zamkniete' : carry(step, mid, t)
+    if (why) note({ kind: 'lost', step, asset, t, why })
+  }
+  // Zmiany, które czekały na zamkniętej właśnie pozycji, nie mają już czego dotyczyć.
+  const tidy = () =>
+    void (state.wait = state.wait.filter(({ step }) => !('id' in step) || assetIn(step, state.account)))
   // Prowadzi rachunek przez drogę ceny jednego instrumentu i wykonuje po drodze polecenia, które na nią czekały.
   const play = (asset: Asset, bars: Bar[]) => {
     const go = (part: Bar[]) => {
@@ -86,18 +107,15 @@ export function writer(book: Book, mids: Mid) {
       if (first < 0) break
       go(rest.slice(0, first))
       rest = rest.slice(first)
-      const { t, open } = rest[0],
-        { step } = wait
-      state.wait = state.wait.filter((w) => w !== wait)
+      const { t, open } = rest[0]
       // Do końca sesji nie było już żadnej transakcji. Po cenie z następnej gracz mógłby wcale nie chcieć handlować.
       const late = asset.market && stretch(asset.market, t).from > wait.due
-      const why = late && /open|close/.test(step.kind) ? 'zamkniete' : carry(step, open, t)
-      if (why) note({ kind: 'lost', step, asset: asset.id, t, why })
+      serve(wait, open, t, late && /open|close/.test(wait.step.kind))
     }
     go(rest)
     moving = ''
   }
-  return { tell, carry, play, set, shouts }
+  return { tell, carry, serve, tidy, play, set, shouts }
 }
 
 // Wiersz tabeli positions.
@@ -112,24 +130,28 @@ export type Line = {
   high: number | null
   due: number | null
 }
+// Początek numeru wiersza, w którym czeka pospieszne polecenie.
+export const HASTY = 'q:'
 const nothing = { a: null, b: null, night: null, shift: null, low: null, high: null, due: null }
 // most: jaką część wkładu pozycja może jeszcze stracić, zanim trzeba zajrzeć do całego rachunku.
-function lineOf(p: Position, most: number): Line {
+// early: ile nocy sprzed otwarcia pozycji baza dopiero wszystkim doliczy. Tej pozycji nie dotyczą, więc oddajemy je z góry.
+function lineOf(p: Position, most: number, early: number): Line {
   const way = p.long ? 1 : -1,
     cut = 1 - (way * assetOf(p.asset).spread) / 2,
     // Margin call to strata całego wkładu, a stop loss leży bliżej.
     loss = levelFor(p, Math.max(-1, p.sl ?? -1, most)),
     // Kroczący stop loss trzeba przesunąć, gdy wynik urośnie ponad obecny poziom plus odstęp.
     goals = [p.tp, p.trail && (p.sl ?? -1) + p.trail].filter((n) => n !== undefined),
-    goal = goals.length ? levelFor(p, Math.min(...goals)) : null
+    goal = goals.length ? levelFor(p, Math.min(...goals)) : null,
+    night = p.stake * p.lever * (p.night ?? 0),
+    shift = (p.entry * way * (p.night ?? 0)) / cut,
+    level = (mid: number | null) => mid && mid - early * shift
   return {
-    ...{ id: p.id, asset: p.asset, due: null },
-    a: p.stake * (1 - p.lever * way - (p.paid ?? 0)),
+    ...{ id: p.id, asset: p.asset, due: null, night, shift },
+    a: p.stake * (1 - p.lever * way - (p.paid ?? 0)) + early * night,
     b: (p.stake * p.lever * way * cut) / p.entry,
-    night: p.stake * p.lever * (p.night ?? 0),
-    shift: (p.entry * way * (p.night ?? 0)) / cut,
-    low: p.long ? loss : goal,
-    high: p.long ? goal : loss,
+    low: level(p.long ? loss : goal),
+    high: level(p.long ? goal : loss),
   }
 }
 const orderLine = (order: Pending): Line => ({
@@ -137,8 +159,12 @@ const orderLine = (order: Pending): Line => ({
   ...{ id: order.id, asset: order.asset },
   [order.above ? 'high' : 'low']: midFor(order),
 })
-// Wszystko, na co w tym rachunku może zadziałać cena.
-export function linesOf({ account, wait }: State, mids: Mid): Line[] {
+// Wszystko, na co w tym rachunku może zadziałać cena. since: do jakiej chwili baza doliczyła już noce na instrumencie.
+export function linesOf(
+  { account, wait }: State,
+  mids: Mid,
+  since: (asset: string) => number | undefined,
+): Line[] {
   const { open, orders, cash } = account
   // Rachunek grający zyskiem ma wspólny margin call. Dopóki żadna pozycja nie straci swojej części majątku, cały
   // majątek na pewno nie zniknął, więc dopiero taki ruch budzi rachunek.
@@ -148,9 +174,12 @@ export function linesOf({ account, wait }: State, mids: Mid): Line[] {
     return (mid ? shareAt(p, mid) : 0) - slack / p.stake
   }
   return [
-    ...open.map((p) => lineOf(p, most(p))),
+    ...open.map((p) => lineOf(p, most(p), nights(since(p.asset) ?? p.at, p.at))),
     ...orders.map(orderLine),
-    ...wait.map(({ n, asset, due }) => ({ ...nothing, id: 'w:' + n, asset, due })),
+    ...wait.map((one) => ({
+      ...nothing,
+      ...{ id: (hasty(one) ? HASTY : 'w:') + one.n, asset: one.asset, due: one.due },
+    })),
   ]
 }
 export const billed = (account: Account, until: (asset: string) => number): Account => ({

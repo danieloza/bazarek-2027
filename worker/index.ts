@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Arena } from './arena'
-import { middleFrom, sourceFrom } from './prices'
+import { lastFrom, middleFrom, sourceFrom } from './prices'
 import type { ChatNews } from '../src/cfd/wire'
 import { Room } from './room'
 import { handle, type Chat, type Game, type Settings } from './router'
@@ -22,6 +22,7 @@ export class Gra extends DurableObject<Env> {
       sqlOf(ctx.storage),
       sourceFrom(env.DANE + 'market-prices', env.KRAKEN),
       middleFrom(env.DANE + 'market-prices', env.KRAKEN),
+      lastFrom(env.DANE + 'market-prices'),
     )
   }
   // Router woła metody gry po nazwie. Listę dozwolonych nazw pilnuje typ Game.
@@ -29,8 +30,12 @@ export class Gra extends DurableObject<Env> {
     const job = this.arena[name as keyof Arena] as (...values: unknown[]) => unknown
     const answer = await job.apply(this.arena, values)
     // Zegar chodzi tylko wtedy, gdy ktoś ma otwartą pozycję, zlecenie albo polecenie w kolejce.
-    if (/^(move|tick)$/.test(name) && answer !== false && (await this.ctx.storage.getAlarm()) === null)
-      await this.ctx.storage.setAlarm(Date.now() + MINUTE)
+    if (/^(move|tick)$/.test(name) && answer !== false) {
+      const next = Date.now() + this.arena.pause(),
+        set = await this.ctx.storage.getAlarm()
+      // Pospieszne polecenie przysuwa budzik.
+      if (set === null || set > next) await this.ctx.storage.setAlarm(next)
+    }
     return answer
   }
   async alarm() {
@@ -40,7 +45,7 @@ export class Gra extends DurableObject<Env> {
     } catch (error) {
       console.error(JSON.stringify({ zegar: String(error) }))
     }
-    if (more) await this.ctx.storage.setAlarm(Date.now() + MINUTE)
+    if (more) await this.ctx.storage.setAlarm(Date.now() + this.arena.pause())
   }
 }
 

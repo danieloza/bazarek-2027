@@ -44,7 +44,7 @@ const chart = (symbol: string, interval: string) => {
   const rows = list(symbol, interval),
     row = (by: number) => rows.map(([, price]) => (price === null ? null : price + by))
   return {
-    meta: { symbol, gmtoffset: 3600 },
+    meta: { symbol, gmtoffset: 3600, regularMarketPrice: prices(0), regularMarketTime: traded() },
     timestamp: rows.map(([t]) => t),
     indicators: { quote: [{ open: row(0), high: row(2), low: row(-2), close: row(1) }] },
   }
@@ -157,6 +157,102 @@ test('w chwili polecenia kontrakt ma świeże minuty i środek między najlepszy
   expect(json.candles).toEqual([[60000, 11, 12, 10, 10]])
   // Kurs sprzed kilkunastu sekund pozwalałby grać po cenie, która już minęła.
   expect(headers['Cache-Control']).toBe('public, max-age=0, s-maxage=1')
+})
+// Strumień źródła wysyła kursy w formacie protobuf: 1 to symbol, 2 to cena, a 3 to chwila transakcji.
+function message(symbol: string, price: number, t: number) {
+  const bytes = [10, symbol.length, ...Buffer.from(symbol), 21]
+  const float = Buffer.alloc(4)
+  float.writeFloatLE(price)
+  bytes.push(...float, 24)
+  let n = BigInt(t) * 2n
+  for (; n > 127n; n >>= 7n) bytes.push(Number(n & 127n) | 128)
+  bytes.push(Number(n))
+  return JSON.stringify({ type: 'pricing', message: Buffer.from(bytes).toString('base64') })
+}
+async function streaming(send: (symbol: string) => string[], job: () => Promise<void>) {
+  const real = { socket: globalThis.WebSocket, now: Date.now },
+    log = { wanted: [] as string[], closed: 0 }
+  class Fake extends EventTarget {
+    constructor() {
+      super()
+      queueMicrotask(() => this.dispatchEvent(new Event('open')))
+    }
+    send(text: string) {
+      const [symbol] = JSON.parse(text).subscribe
+      log.wanted.push(symbol)
+      for (const data of send(symbol)) this.dispatchEvent(new MessageEvent('message', { data }))
+    }
+    close() {
+      log.closed++
+    }
+  }
+  globalThis.WebSocket = Fake as unknown as typeof WebSocket
+  Date.now = () => now * 1000
+  try {
+    await job()
+  } finally {
+    globalThis.WebSocket = real.socket
+    Date.now = real.now
+  }
+  return log
+}
+test('w chwili polecenia akcja z Nowego Jorku ma cenę ostatniej transakcji i same skończone minuty', async () => {
+  list = () => [
+    [now - 180, 100],
+    [now - 120, 101],
+    // Ta minuta skończyła się przed chwilą, ale źródło nie widziało jeszcze żadnej późniejszej transakcji.
+    [now - 60, 102],
+    [now - 5, 103],
+  ]
+  prices = () => 103
+  const { wanted } = await streaming(
+    () => [],
+    async () => {
+      const { status, headers, json } = await ask(createMarketPricesHandler(), '?now=NVDA')
+      expect(status).toBe(200)
+      expect(json).toMatchObject({ price: 103, t: (now - 5) * 1000 })
+      expect(json.candles.map(([t]: number[]) => t / 1000 - now)).toEqual([-180, -120])
+      expect(headers['Cache-Control']).toBe('public, max-age=0, s-maxage=1')
+      expect(asked).toHaveLength(1)
+      // Po pierwszej transakcji z nowej minuty poprzednia jest już zamknięta.
+      traded = () => now
+      const next = await ask(createMarketPricesHandler(), '?now=NVDA')
+      expect(next.json.candles.map(([t]: number[]) => t / 1000 - now)).toEqual([-180, -120, -60])
+      // Źródło trzyma odpowiedź na ten sam adres przez kilkanaście sekund, więc adres za każdym razem jest inny.
+      Date.now = () => now * 1000 + 1500
+      await ask(createMarketPricesHandler(), '?now=NVDA')
+      expect(asked.at(-1)!.href).not.toBe(asked.at(-2)!.href)
+    },
+  )
+  // Świece i cena akcji przychodzą razem, więc strumień jest zbędny.
+  expect(wanted).toEqual([])
+})
+test('waluta bierze kurs ze strumienia, bo zwykła odpowiedź odświeża się raz na minutę', async () => {
+  prices = () => 4.2
+  traded = () => now - 50
+  const seen = async (id: string) => (await ask(createMarketPricesHandler(), '?now=' + id)).json
+  const good = await streaming(
+    // Obcy symbol i cena wzięta z sufitu nie przechodzą.
+    (symbol) => [
+      message('GME', 4.21, (now - 1) * 1000),
+      message(symbol, 9, (now - 1) * 1000),
+      '{"type":"pricing","message":"%%%"}',
+      message(symbol, 4.25, (now - 1) * 1000),
+    ],
+    async () => {
+      expect(await seen('EURPLN')).toMatchObject({ price: 4.25, t: (now - 1) * 1000 })
+      // Pary z dolarem na początku strumień zna pod samą drugą walutą.
+      expect(await seen('USDJPY')).toMatchObject({ price: 4.25 })
+    },
+  )
+  expect(good).toEqual({ wanted: ['EURPLN=X', 'JPY=X'], closed: 2 })
+  // Bez strumienia zostaje kurs z odpowiedzi razem ze swoją prawdziwą chwilą. Czy jest dość świeży, oceni serwer gry.
+  await streaming(
+    () => ['{}'],
+    async () => {
+      expect(await seen('EURPLN')).toMatchObject({ price: 4.2, t: (now - 50) * 1000 })
+    },
+  )
 })
 test('każda paczka katalogu ma własne tempo, a śpiący rynek pytamy raz na minutę', async () => {
   const handler = createMarketPricesHandler(),
@@ -355,6 +451,10 @@ test('obce pytania nie docierają do źródła', async () => {
     '?more=3',
     '?more=2&id=CDR&step=60',
     '?now=CDR',
+    '?now=XAU',
+    '?now=DAX',
+    '?now=BTC',
+    '?now=NVDA&step=60',
     '?now=XYZXYZ',
     '?now=HLGOLD&step=60',
     '?now=HLGOLD&more=2',

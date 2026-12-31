@@ -123,17 +123,15 @@ test('polecenie na akcje czeka na pierwszą cenę po kliknięciu, więc znajomo�
   expect(account(ada).closed[0].exit).toBeCloseTo(exitPrice(assetOf('CDR'), 210, true), 6)
 })
 
-test('serwer zna też waluty dołożone później i liczy je po kursie z następnej minuty', async () => {
+test('serwer zna też waluty dołożone później i liczy je po kursie z chwili kliknięcia', async () => {
   const { price, wait, run, player, open, account } = world({ now: TUESDAY + 20_000 }),
     ada = player('Ada')
   price('USDZAR', 17.6)
   await run(5 * MINUTE)
-  expect(await open(ada, { asset: 'USDZAR', lever: 100 })).toBeUndefined()
-  // Kurs, który wszyscy już widzieli, nie wystarczy. Liczy się pierwszy po kliknięciu.
-  expect(account(ada).open).toEqual([])
-  wait(10_000)
+  // Strona pokazuje jeszcze 17,6, ale liczy się kurs, który serwer pobrał po kliknięciu.
   price('USDZAR', 17.7)
-  await run(4 * MINUTE)
+  wait(2000)
+  expect(await open(ada, { asset: 'USDZAR', lever: 100 })).toBeUndefined()
   expect(account(ada).open).toHaveLength(1)
   expect(account(ada).open[0].entry).toBeCloseTo(entryPrice(assetOf('USDZAR'), 17.7, true), 6)
   // Półtora procent w dół przy dźwigni ×100 zjada cały wkład.

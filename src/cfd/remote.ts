@@ -15,6 +15,8 @@ type Host = {
   playing: () => boolean
   // Najbliższa chwila, w której serwer ma wykonać polecenie czekające na kurs.
   due: () => number | undefined
+  // Czy serwer właśnie wypatruje najbliższej transakcji. To może być każda sekunda.
+  soon: () => boolean
 }
 const MINUTE = 60_000
 
@@ -38,6 +40,7 @@ export function createRemote(host: Host) {
     const playing = host.playing()
     if (document.hidden) return playing ? 5 * MINUTE : Infinity
     const due = host.due()
+    if (host.soon()) return 4000
     if (due !== undefined && due <= now) return 15_000
     return (host.ranked() ? 30_000 : playing ? MINUTE : 5 * MINUTE) * (now - touched > 10 * MINUTE ? 4 : 1)
   }

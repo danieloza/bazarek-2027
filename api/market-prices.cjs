@@ -237,14 +237,19 @@ async function quotes(ids) {
 }
 
 async function chart(id, interval, range) {
+  return (await chartOf(id, interval, range)).rows
+}
+// fresh: źródło trzyma odpowiedź na ten sam adres do 14 sekund, a w chwili polecenia to za długo.
+async function chartOf(id, interval, range, fresh = '') {
   const symbol = encodeURIComponent(symbols[id] ?? coins[id])
-  const answer = await ask(`/v8/finance/chart/${symbol}?interval=${interval}&range=${range}`)
-  const { timestamp = [], indicators } = answer.chart.result[0]
+  const answer = await ask(`/v8/finance/chart/${symbol}?interval=${interval}&range=${range}${fresh}`)
+  const { meta, timestamp = [], indicators } = answer.chart.result[0]
   const { open = [], high = [], low = [], close = [] } = indicators.quote[0]
   // Puste dni mają null albo zero. Ujemna cena jest prawdziwa: w kwietniu 2020 za ropę dopłacano.
-  return timestamp
+  const rows = timestamp
     .map((t, i) => [t, open[i], high[i], low[i], close[i]])
     .filter(([, ...prices]) => prices.every((price) => Number.isFinite(price) && price !== 0))
+  return { meta, rows }
 }
 // Na końcu listy źródło dokleja bieżący kurs z niepełną minutą. To nie jest świeca. Godziny w Nowym Jorku
 // zaczynają się o wpół, stąd siatka co pół godziny.
@@ -281,6 +286,97 @@ async function candles(id, step) {
   return { candles: ready.map(([t, ...prices]) => [t * 1000, ...prices]) }
 }
 
+// Strumień źródła podaje kurs co sekundę, zakodowany jako protobuf: pole 1 to symbol, 2 to cena, a 3 to chwila.
+function quoteIn(data) {
+  const bytes = Buffer.from(JSON.parse(data).message ?? '', 'base64'),
+    found = {}
+  let i = 0
+  const varint = () => {
+    let n = 0n
+    for (let shift = 0n; i < bytes.length && shift < 70n; shift += 7n) {
+      const byte = bytes[i++]
+      n |= BigInt(byte & 127) << shift
+      if (byte < 128) return n
+    }
+    throw Error('Urwana wiadomość')
+  }
+  while (i < bytes.length) {
+    const key = Number(varint()),
+      field = key >> 3,
+      kind = key & 7
+    if (kind === 0) {
+      const n = varint()
+      if (field === 3) found.t = Number((n >> 1n) ^ -(n & 1n))
+    } else if (kind === 1) i += 8
+    else if (kind === 5) {
+      if (field === 2) found.price = bytes.readFloatLE(i)
+      i += 4
+    } else if (kind === 2) {
+      const size = Number(varint())
+      if (field === 1) found.symbol = bytes.toString('utf8', i, i + size)
+      i += size
+    } else throw Error('Nieznana wiadomość')
+  }
+  return found
+}
+// Pierwszy kurs waluty ze strumienia. Zwykła odpowiedź źródła odświeża kursy walut raz na minutę, a tu liczy się każda
+// sekunda. near to kurs z tej odpowiedzi: cena, która od niego mocno odbiega, to pomyłka.
+const STREAM = 'wss://streamer.finance.yahoo.com/?version=2'
+function streamed(id, near) {
+  // Pary z dolarem na początku strumień zna pod samą drugą walutą.
+  const symbol = symbols[id].replace(/^USD(?=...=X$)/, '')
+  return new Promise((done) => {
+    let socket
+    const finish = (quote) => {
+      clearTimeout(timer)
+      try {
+        socket?.close()
+      } catch {
+        // Łącze i tak już nie działa.
+      }
+      done(quote)
+    }
+    const timer = setTimeout(finish, 3500)
+    try {
+      socket = new WebSocket(STREAM)
+      socket.addEventListener('open', () => socket.send(JSON.stringify({ subscribe: [symbol] })))
+      for (const end of ['error', 'close']) socket.addEventListener(end, () => finish())
+      socket.addEventListener('message', async ({ data }) => {
+        try {
+          const quote = quoteIn(data),
+            { price } = await near
+          if (
+            quote.symbol === symbol &&
+            good(quote.price, quote.t) &&
+            Math.abs(quote.price / price - 1) < 0.03
+          )
+            finish({ price: quote.price, t: quote.t })
+        } catch {
+          // Następna wiadomość może być dobra.
+        }
+      })
+    } catch {
+      finish()
+    }
+  })
+}
+// Żywy rynek w chwili polecenia: cena i chwila ostatniej transakcji oraz minuty z tej sesji, które już się skończyły.
+async function justNow(id) {
+  const reading = chartOf(id, '1m', '1d', '&_=' + Date.now()).then(({ meta, rows }) => {
+    const { regularMarketPrice: price, regularMarketTime: t } = meta
+    if (!good(price, t)) throw Error('Brak kursu')
+    return { price, t, rows }
+  })
+  const [{ price, t, rows }, live] = await Promise.all([
+    reading,
+    money.includes(id) ? streamed(id, reading) : undefined,
+  ])
+  const now = Date.now() / 1000
+  // Minuta jest pewna, gdy źródło widziało już późniejszą transakcję albo minęła cała następna.
+  const done = whole(rows, 60).filter(([start]) => start + 60 <= Math.max(t, now - 60))
+  return { price, t: t * 1000, ...live, candles: inMs(done.slice(-120)) }
+}
+
 // Otwarcia kolejnych godzin wszystkich instrumentów naraz. Na nich grają wymyśleni gracze z rankingu.
 async function hours(range) {
   const made = {}
@@ -306,10 +402,14 @@ function plan(url, extended) {
     ...other
   } = Object.fromEntries(new URLSearchParams(url.split('?')[1]))
   if (Object.keys(other).length) return undefined
-  if (now !== undefined)
-    return contracts.has(now) && [id, step, range, more].every((other) => other === undefined)
-      ? { key: 'now/' + now, seconds: 1, run: () => contractNow(contracts.get(now)) }
+  if (now !== undefined) {
+    const run = contracts.has(now)
+      ? () => contractNow(contracts.get(now))
+      : [...american, ...abroad, ...money].includes(now) && (() => justNow(now))
+    return run && [id, step, range, more].every((other) => other === undefined)
+      ? { key: 'now/' + now, seconds: 1, run }
       : undefined
+  }
   if (more !== undefined)
     return id !== undefined || step !== undefined || range !== undefined
       ? undefined

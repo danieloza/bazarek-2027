@@ -15,7 +15,7 @@ const mail = 'danielusz.99@gmail.com'
 const write = <a href={'mailto:' + mail}>{mail}</a>
 // Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
 // wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
-const DATE = later('29 grudnia 2026')
+const DATE = later('31 grudnia 2026')
 type Section = [title: string, points: ReactNode[]]
 const rules = (): Section[] => [
   [
@@ -107,7 +107,7 @@ const rules = (): Section[] => [
       ...(live
         ? [
             tr(
-              'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Resztę kupujesz i sprzedajesz po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
+              'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty i kontrakty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Akcje i indeksy z Nowego Jorku oraz waluty kupujesz i sprzedajesz po cenie ostatniej transakcji, a gdy ma ona ponad 15 sekund, po cenie następnej. Na opóźnionych giełdach liczy się pierwszy kurs, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.',
             ),
             tr(
               'Stop lossy, take profity, margin calle i zlecenia serwer sprawdza co minutę na podstawie świec minutowych, także gdy strona jest zamknięta.',

@@ -2,7 +2,7 @@ import type { Account, Closed, Entry, Event, Order, Position } from './ledger'
 import { tr } from '../lang'
 
 // Rośnie, gdy zmieniają się warunki gry. Kto przyjął starsze, czyta je jeszcze raz, a jego rachunek zostaje.
-export const RULES = 6
+export const RULES = 7
 // Pod taką nazwą gra ktoś bez konta. Jego rachunek jest tylko w przeglądarce i nie wchodzi do rankingu.
 export const GUEST = 'Gość'
 // Nick na ekranie. Gość bez konta nazywa się w języku strony, a reszta tak, jak się nazwała.
@@ -20,6 +20,8 @@ export type Step =
   | { kind: 'cancel'; id: string }
 // Wszystko, co strona może wysłać. check prosi serwer, żeby od razu sprawdził cenę jednej pozycji albo zlecenia.
 export type Command = Step | { kind: 'again' } | { kind: 'check'; id: string }
+// Polecenia, które potrzebują ceny. Reszta zmienia tylko to, co już jest na rachunku.
+export const isDeal = ({ kind }: Pick<Command, 'kind'>) => /^(open|close|place)$/.test(kind)
 // Polecenie, które czeka na pierwszy kurs po kliknięciu. due to najwcześniejsza chwila gry, w której się wykona.
 export type Waiting = { n: string; step: Step; asset: string; at: number; due: number }
 

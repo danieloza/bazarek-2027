@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
-import { instant, lagOf, markets, nextOpen } from './hours'
+import { lagOf, markets, nextOpen } from './hours'
 import { burnOf, entryFor, freeOf, levelFor, leversOf, type Mid, type Order } from './ledger'
 import { assetOf, type Asset } from './market'
 import { point, tr } from '../lang'
@@ -107,10 +107,8 @@ export const at = (asset: Asset, price: number) => quote(price, asset)
 
 // Kursy z giełd docierają z opóźnieniem, więc serwer czeka na pierwszą cenę, która powstała po kliknięciu. Dzięki
 // temu nikt nie zagra po cenie, którą zna już z innego źródła.
-const laterOf = (asset: Asset) => {
-  const lag = lagOf(asset) / 60_000
-  return tr`Wejdzie po pierwszej cenie po kliknięciu, ${lag ? tr`czyli za około ${lag} min` : tr('zwykle w ciągu minuty')}.`
-}
+const laterOf = (asset: Asset) =>
+  tr`Wejdzie po pierwszej cenie po kliknięciu, ${tr`czyli za około ${lagOf(asset) / 60_000} min`}.`
 
 // Zlecenie w przygotowaniu na każdym instrumencie. placed: gracz właśnie złożył zlecenie stop albo limit.
 export function useDeals(view: Scene, desk: Acts, placed: () => void) {
@@ -128,7 +126,7 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
     return {
       ...{ asset, price, closed, draft: own },
       asleep: !open,
-      later: view.server && !instant(asset) ? laterOf(asset) : '',
+      later: view.server && lagOf(asset) ? laterOf(asset) : '',
       live: !closed && !view.waiting.has(id),
       cash: free,
       own: cash,

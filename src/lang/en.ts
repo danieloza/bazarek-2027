@@ -973,7 +973,7 @@ export default {
   // Powered.tsx
   'powered by': 'powered by',
   // Regulamin.tsx
-  '29 grudnia 2026': 'December 29, 2026',
+  '31 grudnia 2026': 'December 31, 2026',
   'Co to za strona': 'What this site is',
   'Bazarek 2.0 i gra CFD to darmowy projekt do zabawy i nauki. Prowadzi go':
     'Bazarek 2.0 and the CFD simulator are a free project for fun and learning. It is run by',
@@ -1019,8 +1019,8 @@ export default {
     'The spread depends on the instrument: from 0.02% to 1%. Less traded cryptocurrencies and currencies have a wider spread, and some cryptocurrencies also have a lower maximum leverage. You can see the cost in the order before you open a position.',
   'Kto wyzeruje rachunek, może zacząć nowe podejście z kolejnymi 10 000 $. Wynik liczy się wtedy od pieniędzy ze wszystkich podejść.':
     'If you wipe out your account, you can start a new attempt with another $10,000. Your result is then calculated on the money from all attempts.',
-  'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Resztę kupujesz i sprzedajesz po pierwszym kursie, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.':
-    "The game server runs the account that counts for the ranking, and its record is the one that matters. You buy and sell cryptocurrencies at the price from the moment your order reached the server: of the last trade and the midpoint between the exchange's bid and ask, the one less favorable to you is used. Everything else is bought and sold at the first price formed after your click. The price may therefore differ slightly from the one on screen.",
+  'Rachunek w rankingu prowadzi serwer gry i to jego zapis się liczy. Kryptowaluty i kontrakty kupujesz i sprzedajesz po kursie z chwili, w której polecenie do niego dotarło: z ostatniej transakcji i środka między ofertami kupna i sprzedaży na giełdzie liczy się ten mniej korzystny dla Ciebie. Akcje i indeksy z Nowego Jorku oraz waluty kupujesz i sprzedajesz po cenie ostatniej transakcji, a gdy ma ona ponad 15 sekund, po cenie następnej. Na opóźnionych giełdach liczy się pierwszy kurs, który powstał po kliknięciu. Cena może się więc trochę różnić od tej na ekranie.':
+    "The game server runs the account that counts for the ranking, and its record is the one that matters. You buy and sell cryptocurrencies and contracts at the price from the moment your order reached the server: of the last trade and the midpoint between the exchange's bid and ask, the one less favorable to you is used. New York stocks and indices and currencies are bought and sold at the price of the last trade or, if that trade is more than 15 seconds old, at the price of the next one. On delayed exchanges the first price formed after your click counts. The price may therefore differ slightly from the one on screen.",
   'Stop lossy, take profity, margin calle i zlecenia serwer sprawdza co minutę na podstawie świec minutowych, także gdy strona jest zamknięta.':
     'The server checks stop losses, take profits, margin calls and pending orders every minute using one-minute candles, even when the site is closed.',
   'Od rundy styczniowej 2027 miejsce w rankingu dostaje, kto w danym miesiącu zamknie 5 pozycji w co najmniej 3 różnych dniach według czasu w Polsce. Zamknięcie części pozycji się nie liczy, dopiero całej. Do tego czasu gra poza rankingiem i widzi, ile mu brakuje.':
@@ -1898,7 +1898,6 @@ export default {
   'Kurs opóźniony o {0} min': 'Price delayed by {0} min',
   'Wejdzie po pierwszej cenie po kliknięciu, {0}.': 'Fills at the first price after your click, {0}.',
   'czyli za około {0} min': 'in about {0} min',
-  'zwykle w ciągu minuty': 'usually within a minute',
   // cfd/Desk.tsx
   'Dziennik rundy': 'Round journal',
   'Alarmy cenowe': 'Price alerts',
@@ -2332,6 +2331,7 @@ export default {
   'Usuń take profit': 'Remove take profit',
   '{0}, wkład {1}': '{0}, margin {1}',
   Zamykam: 'Closing',
+  'do najbliższej transakcji': 'until the next trade',
   'Serwer zamknie pozycję po pierwszym kursie po kliknięciu.':
     'The server will close the position at the first price after your click.',
   'Rynek zamknięty, więc pozycja czeka na otwarcie.':

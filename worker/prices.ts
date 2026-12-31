@@ -12,19 +12,38 @@ export type Path = { bars: Bar[]; next: Price }
 export type Source = (asset: Asset, step: number, from: number) => Promise<Candle[]>
 // Środek między najlepszą ofertą kupna i sprzedaży kryptowaluty albo kontraktu, bez czekania na transakcję.
 export type Middle = (asset: Asset) => Promise<number>
+// Ostatnia transakcja na żywym rynku, jej chwila i minuty, które już się skończyły.
+export type Look = { price: number; t: number; candles: Candle[] }
+export type Last = (asset: Asset) => Promise<Look>
+// Starsza transakcja mogła zostać w tyle za rynkiem, a gracz mógł zobaczyć to gdzie indziej.
+const FRESH = 15_000
+// Czy po tej cenie wolno teraz handlować. Wczorajsza nie wystarczy, choćby giełda otworzyła się przed sekundą.
+export const timely = (asset: Asset, { t }: Look, now: number) =>
+  now - t <= FRESH && t >= stretch(asset.market!, now).from
 
-// Droga ceny od ostatniego rozliczenia do teraz. Bez last oddaje sam bieżący kurs.
-export async function pathOf(source: Source, asset: Asset, last: Price | undefined, clock: () => number) {
+// Droga ceny od ostatniego rozliczenia do teraz. Bez last oddaje sam bieżący kurs. whole to same skończone minuty, jeśli
+// serwer dopiero co je dostał.
+export async function pathOf(
+  source: Source,
+  asset: Asset,
+  last: Price | undefined,
+  clock: () => number,
+  whole: Candle[] = [],
+) {
   const began = clock(),
     lag = lagOf(asset),
     step = stepFor(began - (last?.at ?? began)),
     size = step * 1000,
-    found = await source(asset, step, (last?.minute ?? began - 2 * MINUTE) - lag),
+    from = (last?.minute ?? began - 2 * MINUTE) - lag,
+    ready = step === 60 && whole.length > 0 && whole[0].t <= from,
+    found = ready ? whole : await source(asset, step, from),
     now = clock()
   let list = found.map((c) => ({ ...c, t: c.t + lag }))
   // Na giełdach liczą się tylko pełne minuty. Ostatnia z listy bywa jeszcze w trakcie.
   if (!instant(asset))
-    list = list.filter(({ t }, i) => t + size <= now && (i + 1 < list.length || t + size + MINUTE < now))
+    list = list.filter(
+      ({ t }, i) => t + size <= now && (ready || i + 1 < list.length || t + size + MINUTE < now),
+    )
   const tail = list[list.length - 1]
   if (!tail) {
     if (last) return { bars: [], next: last }
@@ -64,11 +83,13 @@ export const awake = (asset: Asset, now: number) =>
 async function ask(url: string) {
   const answer = await fetch(url, { signal: AbortSignal.timeout(9000) })
   if (!answer.ok) throw Error('Źródło kursów nie odpowiada')
-  const { candles, middle } = (await answer.json()) as {
+  const { candles, ...rest } = (await answer.json()) as {
     candles: [number, number, number, number, number][]
     middle?: number
+    price?: number
+    t?: number
   }
-  return { candles: candles.map(([t, o, h, l, c]) => ({ t, o, h, l, c })), middle }
+  return { ...rest, candles: candles.map(([t, o, h, l, c]) => ({ t, o, h, l, c })) }
 }
 // Krypto prosto z Krakena. Resztę podaje funkcja na Vercelu, bo Yahoo nie wpuszcza przeglądarek.
 export const sourceFrom =
@@ -82,6 +103,13 @@ export const sourceFrom =
       [{ t: start }] = recent
     if (from >= start) return recent
     return [...(await past()).candles.filter(({ t }) => t < start), ...recent]
+  }
+export const lastFrom =
+  (kursy: string): Last =>
+  async ({ id }) => {
+    const { price = 0, t = 0, candles } = await ask(`${kursy}?now=${id}`)
+    if (!(price > 0 && t > 0)) throw Error('Giełda nie podała kursu.')
+    return { price, t, candles }
   }
 export const middleFrom =
   (kursy: string, kraken?: string): Middle =>

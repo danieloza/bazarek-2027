@@ -3,7 +3,7 @@ import { reasons, side, Tabs } from './Board'
 import { midIn, part, whole, type Acts, type Scene } from './deal'
 import { orderName, type Queued } from './engine'
 import { clock, day, dollars, gain, quote, share } from './format'
-import { instant } from './hours'
+import { lagOf } from './hours'
 import { Icon, toned } from './Icon'
 import { LEAST, burnOf, levelFor, profit, shareAt, type Position } from './ledger'
 import { assetOf } from './market'
@@ -198,7 +198,7 @@ export function Mine({
         />
         <small className="desk-far">
           <span>
-            {leaving && !instant(asset)
+            {closing.get(p.id) !== undefined
               ? tr('Serwer zamknie pozycję po pierwszym kursie po kliknięciu.')
               : !trading
                 ? tr('Rynek zamknięty, więc pozycja czeka na otwarcie.')
@@ -232,7 +232,13 @@ export function Mine({
         </button>
         <p>
           <b>{due === undefined ? tr('Wysyłam') : tr('Czeka na kurs')}</b>
-          <small>{due === undefined ? tr('do serwera gry') : tr`z ${clock(due)} albo następny`}</small>
+          <small>
+            {due === undefined
+              ? tr('do serwera gry')
+              : lagOf(asset)
+                ? tr`z ${clock(due)} albo następny`
+                : tr('do najbliższej transakcji')}
+          </small>
         </p>
       </li>
     )
@@ -240,7 +246,7 @@ export function Mine({
   const line = view.line ?? [],
     opening = line.filter(({ step }) => step.kind === 'open'),
     placing = line.filter(({ step }) => step.kind === 'place'),
-    closing = new Set(line.flatMap(({ step }) => (step.kind === 'close' ? [step.id] : [])))
+    closing = new Map(line.flatMap(({ step, due }) => (step.kind === 'close' ? [[step.id, due]] : [])))
   const count = (word: string, n: number) => word + (n ? ` (${n})` : '')
   const total = <P extends Position>(list: P[], pnl: (p: P) => number) =>
     list.length > 0 && {

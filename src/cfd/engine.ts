@@ -23,7 +23,7 @@ import {
   type Status,
 } from './feed'
 import { dollars, gain, lever, monthName, quote, when } from './format'
-import { isOpen, markets, nextOpen, stretch, type Market } from './hours'
+import { isOpen, markets, nextOpen, quick, stretch, type Market } from './hours'
 import {
   advance,
   again,
@@ -80,6 +80,7 @@ import {
   type Trader,
 } from './rivals'
 import {
+  isDeal,
   RULES,
   type Card,
   type Me,
@@ -458,6 +459,10 @@ function createDesk(nick: string, me?: Me) {
       ranked: () => whole > 0,
       playing: () => !!(account.open.length || account.orders.length || queue.length),
       due: () => (queue.length ? Math.min(...queue.map(({ due }) => due)) : undefined),
+      soon: () =>
+        queue.some(
+          ({ asset, step, due }) => quick(assetOf(asset)) && isDeal(step) && Date.now() - due < 10 * MINUTE,
+        ),
     })
   const assetIn = (step: Step) =>
     'order' in step

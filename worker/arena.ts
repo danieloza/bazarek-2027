@@ -1,5 +1,5 @@
 import { socialUrl } from '../src/cfd/social'
-import { instant, isOpen, lagOf, nights, stretch } from '../src/cfd/hours'
+import { instant, isOpen, lagOf, nights, quick, stretch } from '../src/cfd/hours'
 import {
   again,
   closePosition,
@@ -22,6 +22,7 @@ import { assetOf, type Asset } from '../src/cfd/market'
 import {
   GUEST,
   RULES,
+  isDeal,
   type Card,
   type Command,
   type Me,
@@ -33,8 +34,30 @@ import {
 } from '../src/cfd/wire'
 import { fold } from '../src/names'
 import { reserved } from '../src/reserved'
-import { billed, linesOf, seen, seenClosed, writer, type Book, type Line, type State } from './book'
-import { awake, pathOf, type Bar, type Middle, type Path, type Price, type Source } from './prices'
+import {
+  billed,
+  HASTY,
+  hasty,
+  linesOf,
+  seen,
+  seenClosed,
+  writer,
+  type Book,
+  type Line,
+  type State,
+} from './book'
+import {
+  awake,
+  pathOf,
+  timely,
+  type Bar,
+  type Last,
+  type Look,
+  type Middle,
+  type Path,
+  type Price,
+  type Source,
+} from './prices'
 import { assetIn, fairPrice, fitted } from './steps'
 import { tables, type Sql } from './tables'
 import { cruel } from './words'
@@ -43,6 +66,8 @@ const MINUTE = 60_000
 const DAY = 1440 * MINUTE
 // Ile jeden gracz może mieć naraz pozycji i zleceń, poleceń w kolejce i poleceń na minutę.
 const LIMITS = { items: 60, wait: 20, pace: 40 }
+// Jak często i jak długo serwer zagląda po najbliższą transakcję dla świeżego polecenia. Potem wystarczy co minutę.
+const HURRY = { every: 4000, until: 10 * MINUTE }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST) || cruel(nick)
 // Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
@@ -92,6 +117,7 @@ export class Arena {
     private sql: Sql,
     private source: Source,
     private middle: Middle,
+    private last: Last,
     private clock: () => number = Date.now,
   ) {
     for (const table of tables) sql.all(table)
@@ -353,10 +379,13 @@ export class Arena {
   }
   // Ostatni rozliczony kurs instrumentu.
   private rate: Mid = ({ id }) => this.known.get(id)?.price
+  // Do jakiej chwili baza doliczyła noce na instrumencie.
+  private counted = (id: string) => this.known.get(id)?.at
   private save(
     book: Book,
     { shouts }: Pick<ReturnType<typeof writer>, 'shouts'> = { shouts: [] },
     mids = this.rate,
+    since = this.counted,
   ) {
     const { player, round, state } = book,
       { account } = state
@@ -382,7 +411,7 @@ export class Arena {
         )
         .map((line) => [line.id, line]),
     )
-    for (const line of linesOf(state, mids)) {
+    for (const line of linesOf(state, mids, since)) {
       const before = old.get(line.id)
       old.delete(line.id)
       if (before && (Object.keys(line) as (keyof Line)[]).every((key) => before[key] === line[key])) continue
@@ -510,9 +539,16 @@ export class Arena {
       const { open, cash } = book.state.account,
         bold = 'order' in step && step.order.stake > cash,
         held = bold ? open.map((p) => assetOf(p.asset)).filter((other) => awake(other, now)) : []
+      // Na żywym rynku ostatnia transakcja przychodzi razem z minutami, które się skończyły, więc nikt nie zamknie ręcznie
+      // pozycji, którą wcześniej zamknął stop loss.
+      const look =
+        quick(asset) && isOpen(asset, now) && (isDeal(step) || step.kind === 'check')
+          ? await this.last(asset).catch(() => undefined)
+          : undefined
+      const moment = this.clock()
       const trade = instant(asset) && (step.kind === 'open' || step.kind === 'close') && step,
         [done, middle] = await Promise.all([
-          this.roll([...new Set([asset, ...held])].slice(0, 12)),
+          this.roll([...new Set([asset, ...held])].slice(0, 12), new Map([[id, look?.candles]])),
           trade ? this.middle(asset).catch(() => undefined) : undefined,
         ])
       if (!done.has(id) || (trade && !middle)) return 'gielda'
@@ -532,6 +568,13 @@ export class Arena {
         // Pozycję wycenia ostatnia transakcja. Przy dużej różnicy nowa pozycja od razu straciłaby sporą część wkładu.
         if (step.kind === 'open' && Math.abs(fair / price - 1) * step.order.lever > 0.25) return 'stoi'
         return pen.carry(step, fair, at) ?? finish(pen)
+      }
+      if (look && timely(asset, look, moment) && isOpen(asset, moment)) {
+        const live = writer(book, (other) => (other.id === id ? look.price : this.rate(other))),
+          why = live.carry(step, look.price, moment)
+        if (why) return why
+        live.tidy()
+        return finish(live)
       }
       // Kurs z giełdy dociera z opóźnieniem, a prawdziwy gracz mógłby go już znać. Polecenie czeka więc na pierwszą
       // cenę, która powstała po kliknięciu.
@@ -553,7 +596,8 @@ export class Arena {
   // --- Kursy ---
 
   // Pobiera kursy i rozlicza wszystkie rachunki, których dotknęły. Zwraca instrumenty, które się udały.
-  private async roll(list: Asset[]) {
+  // whole to skończone minuty, które serwer już dostał razem z ostatnią transakcją.
+  private async roll(list: Asset[], whole = new Map<string, Look['candles'] | undefined>()) {
     const done = new Set<string>(),
       line = list.values()
     const work = async () => {
@@ -562,7 +606,7 @@ export class Arena {
         const inPlay = this.sql.all('SELECT 1 FROM positions WHERE asset = ? LIMIT 1', asset.id).length > 0,
           last = inPlay ? this.known.get(asset.id) : undefined
         try {
-          const path = await pathOf(this.source, asset, last, this.clock)
+          const path = await pathOf(this.source, asset, last, this.clock, whole.get(asset.id))
           this.sql.atomic(() => this.pass(asset, last, path))
           this.known.set(asset.id, path.next)
           done.add(asset.id)
@@ -598,16 +642,20 @@ export class Arena {
         pen.play(asset, part)
         // Rachunek grający zyskiem dostaje po każdym takim ruchu nowe poziomy, przy których trzeba do niego zajrzeć.
         if (book.state.account !== account || book.state.wait !== wait || account.cash < 0)
-          this.save(book, pen, (other) => (other.id === id ? close : this.rate(other)))
+          this.save(
+            ...([book, pen] as const),
+            (other) => (other.id === id ? close : this.rate(other)),
+            (other) => (other === id ? from : this.counted(other)),
+          )
       }
       part = []
     }
     // Dolicza noce, które minęły do podanej chwili, i przesuwa poziomy wszystkich pozycji jednym zapytaniem.
     const bill = (to: number) => {
       const count = nights(from, to)
+      if (count) flush()
       from = to
       if (!count) return
-      flush()
       this.sql.all(
         `UPDATE positions SET a = a - ? * night, low = low + ? * shift, high = high + ? * shift
          WHERE asset = ? AND round = ? AND b IS NOT NULL`,
@@ -633,10 +681,49 @@ export class Arena {
     )
   }
 
-  // Co minutę. Odpowiada, czy jest po co budzić się znowu.
+  // Świeże polecenia na żywych rynkach, którym zabrakło transakcji sprzed kilku sekund.
+  private hurried = () =>
+    this.sql.all<{ player: number; round: string; asset: string }>(
+      `SELECT DISTINCT player, round, asset FROM positions WHERE id LIKE '${HASTY}%' AND due > ?`,
+      this.clock() - HURRY.until,
+    )
+  // Za ile obudzić się znowu.
+  pause = () => (this.hurried().length ? HURRY.every : MINUTE)
+  // Każde wchodzi po pierwszej transakcji, która była po kliknięciu.
+  private async hurry() {
+    const line = this.hurried(),
+      wanted = [...new Set(line.map(({ asset }) => asset))].slice(0, 8).map(assetOf),
+      // Naraz, bo w tym czasie czekają polecenia innych graczy.
+      looks = await Promise.all(wanted.map((asset) => this.last(asset).catch(() => undefined)))
+    for (const [i, asset] of wanted.entries()) {
+      const { id } = asset,
+        look = looks[i],
+        now = this.clock()
+      if (!look || !timely(asset, look, now) || !isOpen(asset, now)) continue
+      await this.roll([asset], new Map([[id, look.candles]]))
+      for (const { player, round } of line.filter(
+        (one) => one.asset === id && one.round === roundAt(now).id,
+      )) {
+        const book = this.book(player, round),
+          ready = book?.state.wait.filter((one) => one.asset === id && hasty(one) && one.due <= look.t)
+        if (!book || !ready?.length) continue
+        const pen = writer(book, (other) => (other.id === id ? look.price : this.rate(other)))
+        for (const wait of ready) pen.serve(wait, look.price, now)
+        pen.tidy()
+        this.sql.atomic(() => this.save(book, pen))
+      }
+    }
+  }
+  // Co minutę, a gdy ktoś czeka na transakcję, częściej. Odpowiada, czy jest po co budzić się znowu.
+  private ticked = 0
   tick = () =>
     this.inLine(async () => {
-      const now = this.clock(),
+      if (this.hurried().length) {
+        await this.hurry()
+        // Reszta rynku ma swój rytm.
+        if (this.clock() - this.ticked < 50_000) return true
+      }
+      const now = (this.ticked = this.clock()),
         { id: current } = roundAt(now),
         inPlay = this.sql
           .all<{ asset: string }>('SELECT DISTINCT asset FROM positions')

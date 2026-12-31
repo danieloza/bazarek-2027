@@ -128,6 +128,39 @@ test('akcja z giełdy czeka na pierwszy kurs po kliknięciu', async ({ page, sta
   expect(Math.abs(at.account(1).open[0].entry - 333)).toBeLessThan(1)
 })
 
+test('akcja z Nowego Jorku wchodzi od ręki, a przy ciszy na giełdzie po najbliższej transakcji', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand()
+  await start(page, at)
+  await list(page)
+    .getByRole('button', { name: /^Apple/ })
+    .click()
+  await expect(ticket(page)).not.toContainText('Wejdzie po pierwszej cenie')
+  at.price('AAPL', 321)
+  await at.exchange.pass(page, 2000)
+  await buy(page).click()
+  const row = mine(page).getByRole('listitem')
+  await expect(row).toContainText('Wejście')
+  expect(Math.abs(at.account(1).open[0].entry - 321)).toBeLessThan(1)
+  await row.getByRole('button', { name: 'Zamknij' }).click()
+  await expect(row).toHaveCount(0)
+  expect(at.account(1).closed[0]).toMatchObject({ asset: 'AAPL', why: 'hand' })
+  // Od minuty nikt nie handluje. Strona mówi, na co czeka, a serwer sam zagląda po następną transakcję.
+  at.hush('AAPL', at.market.now - MINUTE)
+  await buy(page).click()
+  await expect(row).toContainText('Czeka na kurs')
+  await expect(row).toContainText('do najbliższej transakcji')
+  at.price('AAPL', 325)
+  at.hush('AAPL')
+  await at.exchange.pass(page, 4000)
+  await at.arena.tick()
+  await at.exchange.pass(page, 5000)
+  await expect(row).toContainText('Wejście')
+  expect(Math.abs(at.account(1).open[0].entry - 325)).toBeLessThan(1)
+})
+
 test('stop loss zamyka pozycję na serwerze, a strona o tym mówi', async ({ page, stand }) => {
   const at = await stand()
   await start(page, at)
