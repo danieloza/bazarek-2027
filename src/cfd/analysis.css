@@ -1,0 +1,744 @@
+/* Zakładka „Analiza AI”. Kolory, panele i zakładki są z gry (desk.css), a strona przewija się cała, bo ma więcej
+   do czytania niż wykres. */
+.desk.probing {
+  --sales: #8478d6;
+  --gain: var(--acid);
+  --loss: var(--pink);
+  height: auto;
+  min-height: 100svh;
+  padding-left: calc(10 * var(--u));
+  padding-bottom: calc(28 * var(--u));
+}
+.probing > .desk-top > small {
+  margin-left: auto;
+  font-size: calc(12.5 * var(--u));
+}
+.probing .desk-tabs button {
+  height: calc(28 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  font-size: calc(13 * var(--u));
+}
+.probe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(410 * var(--u)));
+  align-items: start;
+  gap: calc(8 * var(--u));
+  width: 100%;
+  max-width: calc(1420 * var(--u));
+  margin: calc(6 * var(--u)) auto 0;
+}
+.probe-pick {
+  grid-column: 1 / 3;
+}
+.probe-years,
+.probe-path {
+  grid-column: 1;
+  grid-row: 2;
+}
+.probe-brief {
+  grid-column: 2;
+  grid-row: 2;
+}
+.mine :is(.probe-path, .probe-brief) {
+  grid-row: 1;
+}
+.probe-cases,
+.probe-figures,
+.mine .probe-rules {
+  grid-column: 1 / 3;
+}
+.probe-rules {
+  grid-column: 1 / 3;
+}
+
+/* Nazwa spółki jest jednocześnie listą wyboru. */
+.probe-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6 * var(--u)) calc(24 * var(--u));
+  padding: calc(8 * var(--u)) calc(4 * var(--u));
+}
+.probe-pick label {
+  --icon: calc(44 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  min-width: 0;
+}
+.probe-pick select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 calc(38 * var(--u)) 0 0;
+  border: 0;
+  background:
+    linear-gradient(45deg, #0000 50%, #cfc5ff 50% 64%, #0000 64%) calc(100% - 13 * var(--u)) 54% /
+      calc(10 * var(--u)) calc(10 * var(--u)) no-repeat,
+    linear-gradient(-45deg, #0000 50%, #cfc5ff 50% 64%, #0000 64%) calc(100% - 6 * var(--u)) 54% /
+      calc(10 * var(--u)) calc(10 * var(--u)) no-repeat;
+  color: white;
+  font: 400 calc(52 * var(--u)) / 1.24 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  appearance: none;
+  /* Strzałka stoi zaraz za nazwą. Starsze przeglądarki zostawiają szerokość najdłuższej spółki. */
+  field-sizing: content;
+  cursor: pointer;
+}
+.probe-pick select:focus-visible {
+  outline: 2.5px solid var(--acid);
+  outline-offset: 4px;
+}
+.probe-pick option {
+  background: #24232c;
+  color: white;
+  font:
+    500 16px / 1.4 Manrope,
+    sans-serif;
+  text-transform: none;
+}
+.probe-pick p {
+  max-width: 46ch;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+.probe-body {
+  padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
+}
+.probe .desk-pane > header {
+  padding: calc(10 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u));
+}
+.probe .desk-pane > header h2 {
+  font-size: calc(17 * var(--u));
+  white-space: normal;
+}
+.probe h3 {
+  margin: calc(14 * var(--u)) 0 calc(4 * var(--u));
+  font-size: calc(13 * var(--u));
+  font-weight: 750;
+}
+.probe p {
+  max-width: 80ch;
+  text-wrap: pretty;
+}
+.probe-none {
+  color: #c9c6d6;
+}
+p.probe-cases {
+  display: block;
+  max-width: none;
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+  border: 1px dashed #6d6980;
+  border-radius: calc(12 * var(--u));
+}
+.probe-warn {
+  margin-bottom: calc(12 * var(--u));
+  padding: calc(9 * var(--u)) calc(12 * var(--u));
+  border: 1px dashed #ffd166;
+  border-radius: calc(10 * var(--u));
+  color: #ffe6ad;
+}
+.probe-warn a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.probe-warn a svg {
+  display: inline;
+  width: 1em;
+  height: 1em;
+}
+.probe-wait {
+  display: grid;
+  grid-column: 1 / 3;
+  justify-items: center;
+  gap: calc(14 * var(--u));
+  max-width: 60ch;
+  margin: calc(90 * var(--u)) auto;
+  font-size: calc(16 * var(--u));
+  text-align: center;
+  color: #dddbe6;
+}
+.probe-wait button {
+  height: calc(42 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #cfc5ff;
+  color: var(--ink);
+  font-weight: 700;
+}
+.probe-wait button:hover {
+  background: white;
+}
+
+/* Krótkie podsumowanie na tym samym liliowym tle co zlecenie w grze. */
+.probe-brief {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  padding: calc(16 * var(--u)) calc(18 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: #dcd8f4;
+  color: var(--ink);
+}
+.probe-brief h2 {
+  font: 400 calc(30 * var(--u)) / 1.24 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+.probe-brief > p {
+  color: #4a4761;
+  font-weight: 600;
+}
+.probe-brief ul {
+  display: grid;
+  gap: calc(10 * var(--u));
+  margin: calc(12 * var(--u)) 0;
+  font-size: calc(15 * var(--u));
+  line-height: 1.45;
+}
+.desk .probe-brief small {
+  margin-top: auto;
+  color: #4a4761;
+}
+.probe-brief button {
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  height: calc(38 * var(--u));
+  margin-bottom: calc(12 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--ink);
+  color: white;
+  font-weight: 700;
+}
+.probe-brief button svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+}
+.probe-brief blockquote {
+  margin-bottom: calc(12 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+  border: 1px dashed #6d6980;
+  border-radius: calc(12 * var(--u));
+  line-height: 1.5;
+}
+.probe-brief blockquote footer {
+  margin-top: calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+  color: #4a4761;
+}
+
+/* Odnośniki do raportów */
+.probe-refs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u)) calc(8 * var(--u));
+}
+.probe-refs a {
+  font-size: calc(12 * var(--u));
+  font-weight: 650;
+  color: #cfc5ff;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.probe-refs a:hover {
+  text-decoration-color: currentColor;
+}
+.probe-brief .probe-refs a {
+  color: #4b3fa0;
+}
+
+/* Wykres lat i założeń */
+.probe-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(2 * var(--u)) calc(18 * var(--u));
+  min-height: calc(26 * var(--u));
+  color: #c9c6d6;
+  font-variant-numeric: tabular-nums;
+}
+.probe-read b {
+  color: white;
+}
+.probe-read > b {
+  flex-basis: calc(270 * var(--u));
+}
+.probe-key {
+  display: inline-block;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: calc(3 * var(--u));
+}
+.probe :is(.sales, .gain, .loss, .calm) {
+  background-color: var(--fill);
+}
+.probe .sales {
+  --fill: var(--sales);
+}
+.probe .gain {
+  --fill: var(--gain);
+}
+.probe .loss {
+  --fill: var(--loss);
+}
+.probe .calm {
+  --fill: #7cc7ff;
+}
+/* Kreski mówią, że to założenie, a nie raport. */
+.probe .guess:is(i),
+.probe .guess i {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--fill) 0 calc(2.5 * var(--u)),
+    color-mix(in srgb, var(--fill) 26%, var(--pane)) calc(2.5 * var(--u)) calc(6 * var(--u))
+  );
+}
+.probe-plot {
+  position: relative;
+  height: calc(290 * var(--u));
+  margin: calc(26 * var(--u)) 0 calc(38 * var(--u)) calc(38 * var(--u));
+}
+.probe-axis {
+  position: absolute;
+  inset: 0;
+}
+.probe-axis > small {
+  position: absolute;
+  top: calc(-20 * var(--u));
+  left: calc(-38 * var(--u));
+}
+.probe-axis i {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: #34323f;
+}
+.probe-axis i.zero {
+  background: #6d6980;
+}
+.probe-axis span {
+  position: absolute;
+  right: calc(100% + 8 * var(--u));
+  font-size: calc(11.5 * var(--u));
+  font-style: normal;
+  line-height: 0;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+.probe-plot ol {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.probe-plot li {
+  flex: 1;
+  min-width: 0;
+}
+.probe-plot li.first {
+  margin-left: calc(10 * var(--u));
+  border-left: 1px dashed #6d6980;
+  padding-left: calc(10 * var(--u));
+}
+.probe-plot button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(8 * var(--u));
+}
+.probe-plot button[aria-pressed='true'] {
+  background: #ffffff0d;
+}
+.probe-plot button > i {
+  position: absolute;
+  left: 50%;
+  width: min(62%, calc(38 * var(--u)));
+  border-radius: calc(4 * var(--u)) calc(4 * var(--u)) 0 0;
+  transform: translateX(-50%);
+}
+.probe-plot button > .gain {
+  width: min(38%, calc(20 * var(--u)));
+  /* Odstęp w kolorze tła oddziela zysk od przychodów. */
+  box-shadow: 0 0 0 2px var(--pane);
+  clip-path: inset(-2px -2px 0);
+}
+.probe-plot button > .loss {
+  border-radius: 0 0 calc(4 * var(--u)) calc(4 * var(--u));
+}
+.probe-plot button > span {
+  position: absolute;
+  top: calc(100% + 7 * var(--u));
+  left: 50%;
+  width: min-content;
+  font-size: calc(12 * var(--u));
+  font-weight: 650;
+  line-height: 1.15;
+  color: #c9c6d6;
+  text-align: center;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.probe-plot button[aria-pressed='true'] > span {
+  color: white;
+}
+.probe-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u)) calc(18 * var(--u));
+  font-size: calc(12.5 * var(--u));
+  color: #c9c6d6;
+}
+.probe-more {
+  margin-top: calc(12 * var(--u));
+}
+.probe-more summary {
+  width: fit-content;
+  padding: calc(4 * var(--u)) 0;
+  font-weight: 700;
+  color: #cfc5ff;
+  cursor: pointer;
+}
+
+/* Tabele liczb */
+.probe-sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(13.5 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+.probe-sheet + .probe-sheet {
+  margin-top: calc(18 * var(--u));
+}
+.probe-sheet :is(th, td) {
+  padding: calc(8 * var(--u)) calc(8 * var(--u));
+  border-bottom: 1px solid #2f2d39;
+  text-align: right;
+  vertical-align: baseline;
+}
+.probe-sheet :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.probe-sheet :is(th, td):last-child {
+  padding-right: 0;
+}
+.probe-sheet tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.probe-sheet thead th {
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+  color: var(--quiet);
+}
+.probe-sheet tbody th {
+  font-weight: 700;
+}
+.probe-sheet tbody th small {
+  display: block;
+  font-weight: 500;
+}
+.probe-sheet td:nth-child(2) {
+  font-weight: 700;
+}
+.probe-sheet .probe-refs {
+  justify-content: flex-end;
+}
+.probe-gap {
+  font-weight: 500;
+  color: var(--quiet);
+}
+.probe-figures .probe-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: calc(34 * var(--u));
+}
+.probe-figures .probe-sheet {
+  margin-top: 0;
+}
+
+/* Scenariusze */
+.probe-cases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(8 * var(--u));
+}
+.probe-cases > p {
+  grid-column: 1 / 3;
+  max-width: none;
+  padding: 0 calc(4 * var(--u));
+  color: var(--quiet);
+}
+.probe-case dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(10 * var(--u));
+}
+.probe-case dt,
+.probe-case dd {
+  color: #c9c6d6;
+}
+.probe-case dt + dd {
+  font: 400 calc(30 * var(--u)) / 1.25 var(--display);
+  letter-spacing: -0.01em;
+  color: white;
+}
+.probe :is(.probe-case, .probe-rules) ul {
+  display: grid;
+  gap: calc(6 * var(--u));
+  max-width: 90ch;
+  line-height: 1.45;
+  color: #dddbe6;
+}
+.probe :is(.probe-case, .probe-rules) li {
+  position: relative;
+  padding-left: calc(14 * var(--u));
+}
+.probe :is(.probe-case, .probe-rules) li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: #8d8a9c;
+}
+.probe-case.up li::before {
+  background: var(--gain);
+}
+.probe-case.down li::before {
+  background: var(--loss);
+}
+
+/* Mój portfel */
+.probe-curve {
+  margin-top: calc(14 * var(--u));
+}
+.probe-curve > div {
+  position: relative;
+  height: calc(210 * var(--u));
+  margin-top: calc(6 * var(--u));
+  touch-action: pan-y;
+}
+.probe-curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.probe-curve path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.probe-curve .area {
+  fill: color-mix(in oklab, var(--sales) 16%, transparent);
+}
+.probe-curve .line {
+  stroke: #a99cff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.probe-curve .start {
+  stroke: #6d6980;
+  stroke-width: 1;
+}
+.probe-curve div > i {
+  position: absolute;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pane);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.probe-curve .edge {
+  background: var(--loss);
+}
+.probe-curve .seek {
+  background: white;
+}
+.probe-curve > p {
+  display: flex;
+  justify-content: space-between;
+  max-width: none;
+  margin-top: calc(6 * var(--u));
+  font-size: calc(12 * var(--u));
+  color: var(--quiet);
+}
+.probe-path .desk-tiles {
+  grid-template-columns: repeat(3, 1fr);
+}
+.probe .desk-tiles :is(dt, dd) {
+  font-size: calc(12 * var(--u));
+}
+.probe .desk-tiles dt + dd {
+  font-size: calc(22 * var(--u));
+}
+.probe-held .probe-sheet tbody th {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(6 * var(--u)) calc(10 * var(--u));
+}
+.probe-held .probe-sheet td {
+  vertical-align: top;
+}
+.probe-held .probe-body > p {
+  margin-top: calc(8 * var(--u));
+  color: var(--quiet);
+}
+.probe-pair {
+  display: grid;
+  grid-column: 1 / 3;
+  gap: 2px;
+}
+.probe-pair > i {
+  display: block;
+  height: calc(6 * var(--u));
+  min-width: calc(3 * var(--u));
+  border-radius: 0 calc(3 * var(--u)) calc(3 * var(--u)) 0;
+}
+.probe-sectors {
+  display: grid;
+  gap: calc(10 * var(--u));
+  margin-top: calc(14 * var(--u));
+  font-size: calc(13.5 * var(--u));
+}
+.probe-sectors li {
+  display: grid;
+  grid-template-columns: 1fr auto calc(48 * var(--u));
+  align-items: baseline;
+  gap: calc(4 * var(--u)) calc(10 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+.probe-sectors b {
+  text-align: right;
+}
+.probe-sectors .probe-pair {
+  grid-column: 1 / 4;
+}
+
+@media (max-width: 1139px) {
+  .probing > .desk-top h1 {
+    flex: 1;
+    text-align: right;
+  }
+  .probing > .desk-top .desk-tabs {
+    flex: 1 0 100%;
+  }
+  .probing > .desk-top .desk-tabs button {
+    flex: 1;
+    height: calc(40 * var(--u));
+    font-size: calc(14 * var(--u));
+  }
+  .probing > .desk-top > small {
+    flex: 1 0 100%;
+    margin: 0;
+  }
+  .probe {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .probe-pick {
+    padding: 0;
+  }
+  .probe-pick label {
+    --icon: calc(36 * var(--u));
+    max-width: 100%;
+  }
+  .probe-pick select {
+    font-size: calc(38 * var(--u));
+  }
+  .probe-brief {
+    order: -1;
+  }
+  .probe-pick {
+    order: -2;
+  }
+  .probe-figures .probe-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(22 * var(--u));
+  }
+  .probe-figures .desk-tabs button {
+    height: calc(36 * var(--u));
+  }
+  .probe-refs a {
+    padding-block: calc(4 * var(--u));
+  }
+}
+@media (max-width: 819px) {
+  .probe-cases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .probe-cases > p {
+    grid-column: 1;
+  }
+  .probe-plot {
+    height: calc(240 * var(--u));
+    margin-left: calc(28 * var(--u));
+  }
+  .probe-axis > small {
+    left: calc(-28 * var(--u));
+  }
+  .probe-axis span {
+    right: calc(100% + 5 * var(--u));
+  }
+  .probe-plot li.first {
+    margin-left: calc(4 * var(--u));
+    padding-left: calc(4 * var(--u));
+  }
+  .probe-plot button > span {
+    font-size: calc(11 * var(--u));
+  }
+  .probe-body {
+    padding-inline: calc(12 * var(--u));
+  }
+  .probe-sheet {
+    font-size: calc(12.5 * var(--u));
+  }
+  .probe-sheet :is(th, td) {
+    padding-inline: calc(4 * var(--u));
+  }
+  /* Nazwa i raport w jednej linii, a liczby pod nimi. */
+  .probe-figures .probe-sheet tr {
+    display: grid;
+    grid-template-columns: 1.15fr 1.15fr 1fr;
+    padding: calc(8 * var(--u)) 0;
+    border-bottom: 1px solid #2f2d39;
+  }
+  .probe-figures .probe-sheet tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .probe-figures .probe-sheet :is(th, td) {
+    padding: calc(2 * var(--u)) 0;
+    border: 0;
+    text-align: left;
+  }
+  .probe-figures .probe-sheet tr > :first-child {
+    grid-column: 1 / 3;
+  }
+  .probe-figures .probe-sheet tr > :last-child {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .probe-figures .probe-sheet td:nth-child(2) {
+    font-size: calc(15 * var(--u));
+  }
+  .probe-path .desk-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .probe-path .desk-tiles > :last-child {
+    grid-column: 1 / 3;
+  }
+}

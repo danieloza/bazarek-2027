@@ -7,10 +7,12 @@ import book from './src/lang/en'
 const require = createRequire(import.meta.url)
 const { createSkinPricesHandler } = require('./api/skin-prices.cjs')
 const { createMarketPricesHandler } = require('./api/market-prices.cjs')
+const { createCompanyFactsHandler } = require('./api/company-facts.cjs')
 // Te same funkcje, które na serwerze Vercela stoją pod /api.
 const doors = {
   '/api/skin-prices': createSkinPricesHandler(require('./public/dzikie.json').skins),
   '/api/market-prices': createMarketPricesHandler(),
+  '/api/company-facts': createCompanyFactsHandler(),
 }
 
 // Nagłówki plików strony na Cloudflare. Obca strona nie może osadzić gry w ramce i wyłudzać kliknięć zalogowanych.

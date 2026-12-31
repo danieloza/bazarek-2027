@@ -135,7 +135,7 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | `POST /api/czat/moderacja`, `GET /api/czat/blokady` | polecenia moderatora po numerze albo nicku i lista zablokowanych |
 | `GET /api/czat/listy`, `listy/:id`, `POST /api/czat/list`, `mur`, `skarga` | prywatne rozmowy, nowa wiadomość, zablokowanie osoby albo całej skrzynki, zgłoszenie |
 | `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis (`na` to numer wpisu, na który odpowiada), zgłoszenie, schowanie, przypięcie wpisu albo wyciszenie autora |
-| `GET /api/market-prices`, `GET /api/skin-prices` | kursy z funkcji na Vercelu, bez danych gracza |
+| `GET /api/market-prices`, `GET /api/skin-prices`, `GET /api/company-facts` | kursy i [raporty spółek](analiza-ai.md) z funkcji na Vercelu, bez danych gracza |
 | `/api/nadzor/…` | przegląd czołówki i czatu, ukrywanie graczy i wpisów, tylko z hasłem |
 
 **Baza** (`worker/tables.ts`). Gracze, rachunki rund jako JSON, kopia otwartych pozycji do liczenia rankingu w SQL, historia ruchów, ostatnie kursy, gotowe rankingi, licznik drogi do rankingu (`entries`: zamknięte pozycje i dni, przestaje rosnąć po wejściu) i skróty usuniętych kont. Numer polecenia jest zapisany razem z rachunkiem, więc powtórzone polecenie nic nie robi.

@@ -58,6 +58,7 @@ import { Switch } from './News'
 import { noticesOf, unread } from './notices'
 import { Order, type Slip } from './Order'
 import { Item, Menu, useLeave } from './Pop'
+import { Analysis } from './Analysis'
 import { Practice } from './Practice'
 import { Rail, Signal, useLink, type Drawer, type Goal } from './Rail'
 import { Tour, tourFrom } from './Tour'
@@ -135,6 +136,7 @@ function Floor({
   doors,
   fresh,
   practise,
+  probe,
 }: {
   desk: Store
   view: View
@@ -143,6 +145,7 @@ function Floor({
   fresh: boolean
   // Otwiera trening na historii, od instrumentu z wykresu.
   practise: (asset: string, from?: Element) => void
+  probe: (asset: string, from?: Element) => void
 }) {
   const { account, round, now, burn } = view
   const notices = noticesOf(nick),
@@ -261,8 +264,11 @@ function Floor({
     else if (goal === 'about') doors.about()
     else if (goal === 'account') doors.account()
     else if (goal === 'logout') doors.logout()
-    else if (goal === 'drill')
-      practise(asset.id, document.querySelector(`.desk-rail:not(.pocket) [data-goal='drill']`) ?? undefined)
+    else if (goal === 'drill' || goal === 'analysis')
+      (goal === 'drill' ? practise : probe)(
+        asset.id,
+        document.querySelector(`.desk-rail:not(.pocket) [data-goal='${goal}']`) ?? undefined,
+      )
     else if (goal === 'mine' || goal === 'rank') {
       if (goal === 'mine') setShelf('open')
       reveal(goal)
@@ -774,10 +780,12 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
   const [fresh, setFresh] = useState(false)
   // Instrument, od którego zaczyna się trening na historii. Bez niego widać grę.
   const [drill, setDrill] = useState('')
-  const swap = (asset: string, from?: Element) =>
+  // To samo dla zakładki z analizą spółek i ryzyka portfela.
+  const [probed, setProbed] = useState('')
+  const swap = (show: (asset: string) => void) => (asset: string, from?: Element) =>
     void dip(
       () => {
-        setDrill(asset)
+        show(asset)
         setFresh(false)
         scrollTo({ top: 0, behavior: 'instant' })
       },
@@ -819,6 +827,7 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
         </p>
       </main>
     )
-  if (drill) return <Practice first={drill} leave={(from) => swap('', from)} />
-  return <Floor {...{ desk, view, nick, doors, fresh }} practise={swap} />
+  if (drill) return <Practice first={drill} leave={(from) => swap(setDrill)('', from)} />
+  if (probed) return <Analysis first={probed} view={view} leave={(from) => swap(setProbed)('', from)} />
+  return <Floor {...{ desk, view, nick, doors, fresh }} practise={swap(setDrill)} probe={swap(setProbed)} />
 }

@@ -72,6 +72,7 @@ The whole game lives in one Durable Object with SQLite. That gives it one clock 
 | Commodities and 4 index contracts, including US100 | Hyperliquid perpetual contracts | live |
 | US stocks and indices, currency pairs | Yahoo Finance | live |
 | Warsaw stocks and indices, Frankfurt indices | Yahoo Finance | 15 minutes |
+| Company financials in the AI analysis tab | SEC EDGAR filings | checked every 6 hours |
 
 The game shows the source and the delay under every instrument. When a source stops responding, trading pauses. It never fills the gap with an invented price. Yahoo Finance is an unofficial source, so a commercial product would need a licensed feed.
 

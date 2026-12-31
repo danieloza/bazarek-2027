@@ -187,6 +187,9 @@ const rules = (): Section[] => [
         'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.',
       ),
       tr(
+        'Liczby w Analizie AI pochodzą z raportów, które spółki składają w amerykańskiej komisji SEC. Pobiera je nasz serwer, bez danych o Tobie. Analiza służy do nauki i nie jest poradą inwestycyjną.',
+      ),
+      tr(
         'To dane innych firm. Mogą się spóźnić, pomylić albo zniknąć. Gdy źródło kursów w grze milknie, gra wstrzymuje handel.',
       ),
     ],

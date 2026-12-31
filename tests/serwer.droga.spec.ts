@@ -352,6 +352,23 @@ test('pytanie o kursy idzie dalej bez danych gracza', async () => {
   expect([...asked[0].headers.keys()]).toEqual([])
 })
 
+test('raporty spółek też idą dalej bez danych gracza, a kopia zostaje w przeglądarce na dziesięć minut', async () => {
+  const { visitor, asked } = server()
+  const ada = visitor()
+  await ada.enter('discord')
+  asked.length = 0
+  const answer = await ada.call('/api/company-facts?id=AAPL')
+  expect(asked.map(({ url }) => url)).toEqual(['https://kursy.test/api/company-facts?id=AAPL'])
+  expect([...asked[0].headers.keys()]).toEqual([])
+  expect(answer.headers.get('Cache-Control')).toBe('public, max-age=600')
+  // Kursy zmieniają się co chwilę.
+  expect((await ada.call('/api/market-prices?more=2')).headers.get('Cache-Control')).toBe('public, max-age=5')
+  // Inne funkcje Vercela nie są tą drogą dostępne.
+  asked.length = 0
+  await ada.call('/api/company-note?id=AAPL')
+  expect(asked).toEqual([])
+})
+
 test('link do platformy tylko za zgodą, nie z nicku ani z dowolnego adresu', async () => {
   const { visitor, sql } = server()
   const guest = visitor()

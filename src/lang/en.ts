@@ -1059,6 +1059,8 @@ export default {
     'Cryptocurrency prices in the game come from the Kraken exchange; stocks, indices and currencies come from Yahoo Finance. Commodities and US100, US500, JP225 and KR200 are contracts from Hyperliquid. Their price may differ from the underlying market. Prices from the Warsaw and Frankfurt exchanges are delayed by 15 minutes.',
   'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.':
     'Outside the game, quotes come from TradingView and CoinGecko, and card and skin prices from Scryfall and Skinport.',
+  'Liczby w Analizie AI pochodzą z raportów, które spółki składają w amerykańskiej komisji SEC. Pobiera je nasz serwer, bez danych o Tobie. Analiza służy do nauki i nie jest poradą inwestycyjną.':
+    'The numbers in AI analysis come from reports that companies file with the US Securities and Exchange Commission (SEC). Our server fetches them, without any data about you. The analysis is for learning and is not investment advice.',
   'To dane innych firm. Mogą się spóźnić, pomylić albo zniknąć. Gdy źródło kursów w grze milknie, gra wstrzymuje handel.':
     'This is data from other companies. It may be late, wrong or disappear. When a price source in the game goes silent, the game suspends trading.',
   'To nie są porady': 'This is not advice',
@@ -1437,6 +1439,93 @@ export default {
   'Poprzednia plansza': 'Previous slide',
   Koniec: 'End',
   'Następna plansza': 'Next slide',
+  // cfd/Analysis.tsx
+  'Raport {0} złożony {1}': 'Report {0} filed on {1}',
+  'Źródło: raport {0} złożony {1}': 'Source: report {0} filed on {1}',
+  'Zysk operacyjny': 'Operating income',
+  'Zysk netto': 'Net income',
+  '12 mies.': '12 mo.',
+  Lepiej: 'Better',
+  Gorzej: 'Worse',
+  'Założenie: scenariusz optymistyczny': 'Assumption: optimistic scenario',
+  'Założenie: scenariusz pesymistyczny': 'Assumption: pessimistic scenario',
+  'SEC nie ma w danych przychodów tej spółki, więc nie ma czego narysować.':
+    'The SEC data has no revenue for this company, so there is nothing to draw.',
+  Przychody: 'Revenue',
+  'Przychody i zysk': 'Revenue and profit',
+  'Założenie na następne 12 miesięcy': 'Assumption for the next 12 months',
+  'Lata w tabeli': 'Years in a table',
+  Źródło: 'Source',
+  'przychody bez kosztu towaru': 'revenue minus the cost of goods',
+  'po kosztach działania, przed podatkiem i odsetkami': 'after running costs, before tax and interest',
+  'po wszystkich kosztach': 'after all costs',
+  'ile pieniędzy naprawdę wpłynęło': 'how much money actually came in',
+  'sprzęt i budynki': 'equipment and buildings',
+  'gotówka po inwestycjach': 'cash left after investments',
+  'dług minus gotówka': 'debt minus cash',
+  'Marża brutto': 'Gross margin',
+  'Marża operacyjna': 'Operating margin',
+  'Marża netto': 'Net margin',
+  'było ujemne': 'was negative',
+  'spadło poniżej zera': 'fell below zero',
+  'oba ujemne': 'both negative',
+  Teraz: 'Now',
+  'Rok wcześniej': 'Year earlier',
+  'Liczby z raportów': 'Numbers from the reports',
+  Kwartał: 'Quarter',
+  '12 miesięcy': '12 months',
+  Rok: 'Year',
+  'Stan na {0}': 'As of {0}',
+  'Założenia i braki': 'Assumptions and gaps',
+  'Brak w danych SEC: {0}.': 'Missing from the SEC data: {0}.',
+  'Raporty użyte na tej stronie': 'Reports used on this page',
+  'Scenariusz optymistyczny': 'Optimistic scenario',
+  'Scenariusz pesymistyczny': 'Pessimistic scenario',
+  'Przychody za 12 miesięcy': 'Revenue over 12 months',
+  Założenia: 'Assumptions',
+  'Uwaga: spółka jest dziś {0} razy większa niż wtedy, więc trudniej jej to powtórzyć.':
+    'Note: the company is {0} times bigger today than it was then, so this is harder to repeat.',
+  'Co dziś za nim przemawia': 'What supports it today',
+  'Co dziś na niego wskazuje': 'What points to it today',
+  'W ostatnich raportach nie ma na to mocnego sygnału.': 'The latest reports show no strong sign of it.',
+  'Bez przychodów z ostatnich 12 miesięcy nie ma od czego liczyć scenariuszy.':
+    'Without revenue for the last 12 months there is nothing to base the scenarios on.',
+  'W danych SEC jest mniej niż trzy porównywalne lata tej spółki, więc scenariusz byłby zgadywaniem.':
+    'The SEC data has fewer than three comparable years for this company, so a scenario would be guesswork.',
+  'Wynik tej spółki bywał większy niż cała jej sprzedaż, więc zależy od czegoś innego, na przykład od wyceny tego, co posiada. Scenariusz liczony ze sprzedaży wprowadzałby w błąd.':
+    'This company’s profit or loss has been bigger than all of its sales, so it depends on something else, such as the value of what it owns. A scenario based on sales would be misleading.',
+  'Wyjaśnij prościej': 'Explain it simply',
+  'Model nie odpowiedział. Spróbuj za chwilę.': 'The model did not answer. Try again in a moment.',
+  'Model pisze. Za pierwszym razem trwa to nawet minutę.':
+    'The model is writing. The first time can take up to a minute.',
+  'Napisał to model językowy {0} z liczb na tej stronie. Może się mylić.':
+    'Written by the language model {0} from the numbers on this page. It can be wrong.',
+  'Model podał liczbę, której nie ma w raportach, więc jego tekst odrzuciliśmy.':
+    'The model gave a number that is not in the reports, so we rejected its text.',
+  'Ostatnie wyniki': 'Latest results',
+  'Zdania składa program z liczb z raportów, bez modelu językowego.':
+    'A program builds these sentences from the reported numbers, without a language model.',
+  'Ile sprzedaje i ile z tego zostaje': 'How much it sells and how much it keeps',
+  'SEC, sprawdzone {0}': 'SEC, checked {0}',
+  'Spółka złożyła już nowszy raport, ale SEC nie dodała jeszcze jego liczb do danych. Tu są liczby do {0}.':
+    'The company has already filed a newer report, but the SEC has not added its numbers to the data yet. The numbers here run to {0}.',
+  'Otwórz {0} z {1}': 'Open the {0} from {1}',
+  'Ostatnie liczby są z {0}, więc mogły się już zdezaktualizować.':
+    'The latest numbers are from {0}, so they may be out of date.',
+  'Nie udało się sprawdzić, czy spółka złożyła nowszy raport.':
+    'We could not check whether the company has filed a newer report.',
+  'To przeliczenie, a nie prognoza: najgorszy i najlepszy wzrost oraz marża z ostatnich lat tej spółki ({0}), przyłożone do dzisiejszej sprzedaży. Nie mówi nic o kursie akcji.':
+    'This is arithmetic, not a forecast: the worst and best growth and margin from this company’s recent years ({0}), applied to today’s sales. It says nothing about the share price.',
+  'Oficjalne raporty z amerykańskiej komisji SEC. Dane są prawdziwe, gra jest na niby.':
+    'Official reports from the US SEC. The data is real, the game is not.',
+  '{0} nie składa raportów w SEC. Wybierz spółkę z listy.':
+    '{0} does not file reports with the SEC. Pick a company from the list.',
+  'Czytam raporty z SEC.': 'Reading the SEC reports.',
+  'Nie udało się pobrać raportów. SEC albo nasz serwer teraz nie odpowiada.':
+    'The reports could not be loaded. Either the SEC or our server is not responding right now.',
+  'Analiza AI': 'AI analysis',
+  'Co analizować': 'What to analyze',
+  'Symulacja do nauki, nie porada inwestycyjna.': 'A simulation for learning, not investment advice.',
   // cfd/Arrange.tsx
   'lewa kolumna': 'left column',
   'pod wykresem': 'below the chart',
@@ -1719,6 +1808,78 @@ export default {
   'Nie ma takiej komendy. Wpisz samo /, a zobaczysz listę.':
     "There's no such command. Type just / to see the list.",
   'Wpisz tak: /{0} {1}': 'Type it like this: /{0} {1}',
+  // cfd/company.ts
+  bln: 'T',
+  mld: 'B',
+  mln: 'M',
+  'p.p.': 'pp',
+  'Kwartał do {0}': 'Quarter to {0}',
+  '12 miesięcy do {0}': '12 months to {0}',
+  'Rok obrotowy do {0}': 'Fiscal year to {0}',
+  'tyle samo co rok wcześniej': 'the same as a year earlier',
+  'o {0} więcej niż rok wcześniej': '{0} more than a year earlier',
+  'o {0} mniej niż rok wcześniej': '{0} less than a year earlier',
+  'Przychody wyniosły {0}. Nie ma z czym ich porównać.':
+    'Revenue was {0}. There is nothing to compare it with.',
+  'Przychody wyniosły {0}, {1}.': 'Revenue was {0}, {1}.',
+  'Strata netto wyniosła {0}.': 'The net loss was {0}.',
+  'Zysk netto wyniósł {0}, czyli {1} przychodów.': 'Net income was {0}, or {1} of revenue.',
+  'Zysk netto wyniósł {0}.': 'Net income was {0}.',
+  ' Rok wcześniej spółka straciła {0}.': ' A year earlier the company lost {0}.',
+  ' Rok wcześniej spółka zarobiła {0}.': ' A year earlier the company earned {0}.',
+  'Działalność pochłonęła w 12 miesięcy {0} gotówki.': 'Operations used up {0} of cash over 12 months.',
+  'Działalność przyniosła w 12 miesięcy {0} gotówki, a po inwestycjach zostało z niej {1}.':
+    'Operations brought in {0} of cash over 12 months, and {1} of it was left after investments.',
+  'Działalność przyniosła w 12 miesięcy {0} gotówki, ale na inwestycje zabrakło {1}.':
+    'Operations brought in {0} of cash over 12 months, but that was {1} short of what it invested.',
+  'Działalność przyniosła w 12 miesięcy {0} gotówki.': 'Operations brought in {0} of cash over 12 months.',
+  'Dług finansowy to {0}, a gotówka {1}, więc po jej odjęciu zostaje {2} długu.':
+    'Financial debt is {0} and cash is {1}, which leaves {2} of debt after subtracting cash.',
+  'Gotówki jest {0}, więcej niż całego długu finansowego, który wynosi {1}.':
+    'Cash is {0}, more than all of its financial debt, which is {1}.',
+  'Kapitał własny to {0}, czyli {1} wszystkich aktywów.': 'Equity is {0}, or {1} of total assets.',
+  'Przychody w ostatnim roku: {0} rok do roku': 'Revenue in the last year: {0} year over year',
+  'Przychody w ostatnim kwartale: {0} rok do roku': 'Revenue in the last quarter: {0} year over year',
+  'Marża operacyjna {0}, a rok wcześniej {1}': 'Operating margin {0}, compared with {1} a year earlier',
+  'Marża netto {0}, a rok wcześniej {1}': 'Net margin {0}, compared with {1} a year earlier',
+  'Po inwestycjach zostało {0} gotówki w 12 miesięcy': '{0} of cash left after investments over 12 months',
+  'Po inwestycjach zabrakło {0} gotówki w 12 miesięcy': '{0} of cash short after investments over 12 months',
+  'Dług spadł w rok o {0}, do {1}': 'Debt fell {0} in a year, to {1}',
+  'Dług wzrósł w rok o {0}, do {1}': 'Debt rose {0} in a year, to {1}',
+  'Gotówki jest o {0} więcej niż długu': '{0} more cash than debt',
+  'jak w ostatnich 12 miesiącach': 'as in the last 12 months',
+  'jak w roku obrotowym do {0}': 'as in the fiscal year to {0}',
+  'Przychody rosną o {0}, {1}.': 'Revenue grows {0}, {1}.',
+  'Przychody spadają o {0}, {1}.': 'Revenue falls {0}, {1}.',
+  'Marża operacyjna wynosi {0}, {1}.': 'Operating margin is {0}, {1}.',
+  'Marża netto wynosi {0}, {1}.': 'Net margin is {0}, {1}.',
+  'Zysk brutto ze sprzedaży': 'Gross profit',
+  'Gotówka z działalności': 'Cash from operations',
+  Inwestycje: 'Capital spending',
+  'Wolne przepływy pieniężne': 'Free cash flow',
+  'Dług finansowy': 'Financial debt',
+  Gotówka: 'Cash',
+  'Dług netto': 'Net debt',
+  'Kapitał własny': 'Equity',
+  Aktywa: 'Total assets',
+  'Liczby pochodzą z raportów, które spółka złożyła w SEC. Są w walucie raportu ({0}) i zaokrąglają się dopiero na ekranie.':
+    'The numbers come from reports the company filed with the SEC. They are in the report’s currency ({0}) and are only rounded on screen.',
+  'Raporty liczą rok narastająco, więc kwartał bywa różnicą dwóch raportów: na przykład rok minus dziewięć miesięcy.':
+    'Reports add up from the start of the year, so a quarter is sometimes the difference between two reports, such as the full year minus nine months.',
+  '12 miesięcy to ostatni pełny rok i obecny rok do tej pory, bez tych samych miesięcy rok wcześniej.':
+    '12 months means the last full year plus the current year so far, minus the same months a year earlier.',
+  'Ta spółka nie podaje w SEC kwartałów w formie, którą da się policzyć, więc są tylko lata.':
+    'This company does not give the SEC quarters in a form that can be calculated, so there are only years.',
+  'Porównywane okresy różnią się o {0} dni, więc część zmiany to dłuższy kalendarz.':
+    'The compared periods differ by {0} days, so part of the change is just a longer calendar.',
+  'Dług to pożyczki i obligacje, bez leasingu operacyjnego. Dług netto odejmuje samą gotówkę, bez akcji i obligacji, które spółka trzyma.':
+    'Debt means loans and bonds, without operating leases. Net debt subtracts cash only, not the shares and bonds the company holds.',
+  'Spółka podała tylko dług długoterminowy, więc krótkoterminowego tu nie ma.':
+    'The company only reported long-term debt, so short-term debt is not included.',
+  'Gotówka zawiera też pieniądze, których spółka nie może swobodnie wydać. Osobno ich nie podała.':
+    'Cash also includes money the company cannot spend freely. It did not report that separately.',
+  'Bank nie dzieli wyniku na marżę brutto i operacyjną, a dług jest jego towarem, więc tych liczb tu nie ma.':
+    'A bank does not split its result into gross and operating margins, and debt is its stock-in-trade, so those numbers are not here.',
   // cfd/deal.ts
   Brak: 'None',
   'Kopia bez internetu nie zna kursów': 'The offline copy has no prices',
@@ -2234,6 +2395,67 @@ export default {
   ' niżej, przy ': ' below, at ',
   // cfd/pass.ts
   'Warunki gry': 'Game rules',
+  // cfd/Portfolio.tsx
+  'Rachunek od początku okresu': 'Account since the start of the period',
+  'W grze jest {0}, czyli {1} razy tyle, ile masz na rachunku.':
+    'You have {0} in play, {1} times what is in your account.',
+  'W grze jest {0}.': 'You have {0} in play.',
+  'Wszystko stoi na jednym instrumencie: {0}.': 'Everything rests on one instrument: {0}.',
+  'Najwięcej waży {0} ({1} kwoty), ale najmocniej rusza rachunkiem {2} ({3} ryzyka).':
+    'The biggest position is {0} ({1} of the amount), but {2} moves your account the most ({3} of the risk).',
+  'Najwięcej waży {0}: {1} kwoty w grze i {2} ryzyka.':
+    'The biggest position is {0}: {1} of the amount in play and {2} of the risk.',
+  'Najwięcej waży {0}: {1} kwoty w grze.': 'The biggest position is {0}: {1} of the amount in play.',
+  'Przy takim składzie i dźwigni rachunek spadłby do zera {0}.':
+    'With these positions and this leverage, the account would have hit zero on {0}.',
+  'Przy takim składzie rachunek spadłby w tym okresie najwięcej o {0}: od {1} do {2}.':
+    'With these positions, the account’s biggest fall in this period would have been {0}: from {1} to {2}.',
+  'Przy takim składzie rachunek ani razu by w tym okresie nie spadł poniżej wcześniejszego szczytu.':
+    'With these positions, the account would never have fallen below an earlier peak in this period.',
+  'Zwykły dzień zmieniałby go o około {0}.': 'A typical day would have moved it by about {0}.',
+  'Nie masz teraz otwartych pozycji. Otwórz coś w grze, a zobaczysz tu, ile stawiasz na jedną kartę, na jakie branże i jak mocno waha się całość.':
+    'You have no open positions right now. Open something in the game to see how much rides on one bet, which sectors you are in and how much it all swings.',
+  'Twój portfel': 'Your portfolio',
+  'Liczy to Twoja przeglądarka. Pozycje nigdzie nie wychodzą.':
+    'Your browser does the math. Your positions are not sent anywhere.',
+  'Ten sam portfel w przeszłości': 'The same portfolio in the past',
+  'Zmienność w skali roku': 'Volatility per year',
+  'Największe obsunięcie': 'Maximum drawdown',
+  'Najgorszy dzień': 'Worst day',
+  'Pobieram historię kursów Twoich pozycji.': 'Loading the price history of your positions.',
+  'Rachunek jest pusty, więc nie ma czego przeliczyć na jego ruchy.':
+    'The account is empty, so there is nothing to measure moves against.',
+  'Te instrumenty nie mają dość wspólnej historii, żeby uczciwie policzyć zmienność i obsunięcie.':
+    'These instruments do not share enough history to calculate volatility and drawdown honestly.',
+  'Co naprawdę rusza rachunkiem': 'What really moves your account',
+  Kwota: 'Amount',
+  Ryzyko: 'Risk',
+  Zmienność: 'Volatility',
+  'Ujemne ryzyko oznacza, że pozycja tłumi wahania pozostałych.':
+    'Negative risk means the position dampens the swings of the others.',
+  'Koncentracja i branże': 'Concentration and sectors',
+  'Kwota w grze do rachunku': 'Amount in play vs account',
+  'Przewaga kierunku': 'Net direction',
+  'na wzrost': 'long',
+  'na spadek': 'short',
+  'Trzy największe pozycje': 'Three biggest positions',
+  'Efektywna liczba pozycji': 'Effective number of positions',
+  'z {0} otwartych': 'of {0} open',
+  'Bez historii: {0}. Zmienność i obsunięcie obejmują {1} kwoty w grze.':
+    'No history: {0}. Volatility and drawdown cover {1} of the amount in play.',
+  'Bez historii: {0}.': 'No history: {0}.',
+  'Dane: dzienne ceny zamknięcia od {0} do {1}, z dni wspólnych dla wszystkich pozycji ({2}).':
+    'Data: daily closing prices from {0} to {1}, on days shared by all positions ({2}).',
+  'Skład i dźwignia są przez cały okres takie jak teraz. Spread, koszt nocy, stop loss i margin call się tu nie liczą.':
+    'Positions and leverage stay as they are now for the whole period. Spread, overnight cost, stop loss and margin calls are not included.',
+  'Zmiany kursów walut pomijamy, bo gra też liczy wynik w procentach wkładu.':
+    'Exchange rate changes are left out, because the game also counts results as a percentage of the stake.',
+  'Instrument musi mieć co najmniej {0} dni historii. Krótsza nic nie mówi o ryzyku.':
+    'An instrument needs at least {0} days of history. Anything shorter says nothing about risk.',
+  'Indeksy, krypto, surowce i waluty są osobnymi grupami, bo nie należą do jednej branży.':
+    'Indices, crypto, commodities and currencies are separate groups, because they do not belong to one sector.',
+  'Przeszłe wahania nie mówią, co będzie dalej. Rachunek i pieniądze w grze są wirtualne.':
+    'Past swings do not say what comes next. The account and the money in the game are virtual.',
   // cfd/Practice.tsx
   'Kopia bez internetu nie zna historii kursów.': 'The offline copy has no price history.',
   '{0} historii.': '{0} any history.',
@@ -2353,6 +2575,8 @@ export default {
   // cfd/ring.ts
   'KONTRAKT NA RÓŻNICĘ KURSU  ✦  ': 'CONTRACT FOR DIFFERENCE  ✦  ',
   DEPOZYT: 'MARGIN',
+  // cfd/sectors.ts
+  Inne: 'Other',
   // cfd/shapes.ts
   'Linia trendu': 'Trend line',
   Promień: 'Ray',

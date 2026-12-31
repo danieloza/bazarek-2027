@@ -133,13 +133,17 @@ export async function handle(
     // Bilet gracza, droga przez platformę i konto, którym ktoś grał na tym urządzeniu.
     [pass, trip, kept] = safe ? ['__Host-gra', '__Host-droga', '__Host-kto'] : ['gra', 'droga', 'kto']
   if (rest.length) return no('nie-ma', 404)
-  // Kursy z Yahoo i ceny skórek dla przeglądarki. Pytanie idzie dalej bez żadnych danych gracza.
-  if ((area === 'market-prices' || area === 'skin-prices') && !what) {
+  // Kursy z Yahoo, ceny skórek i raporty spółek dla przeglądarki. Pytanie idzie dalej bez żadnych danych gracza.
+  if (['market-prices', 'skin-prices', 'company-facts'].includes(area) && !what) {
     if (method !== 'GET') return no('metoda', 405)
     const answer = await ask(env.DANE + area + url.search, { signal: AbortSignal.timeout(12_000) })
     return new Response(answer.body, {
       status: answer.status,
-      headers: { ...headers, 'Cache-Control': 'public, max-age=5' },
+      // Raport spółki zmienia się raz na kwartał, a kurs co chwilę.
+      headers: {
+        ...headers,
+        'Cache-Control': `public, max-age=${area === 'company-facts' && answer.ok ? 600 : 5}`,
+      },
     })
   }
   if (area === 'nadzor') return watch(request, env, game, chat, what, more)
