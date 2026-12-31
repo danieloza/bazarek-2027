@@ -167,7 +167,7 @@ test('z kafelka przechodzi się do pełnego raportu i portfela, a powrót zastaj
   await button(page).click()
   await tile(page).getByRole('button', { name: 'Pełny raport' }).click()
   await expect(title(page)).toHaveText('Analiza AI')
-  await expect(page.getByRole('combobox', { name: 'Spółka' })).toHaveValue('AAPL')
+  await expect(page.locator('.firms > button')).toHaveText('Apple')
   await page.getByRole('button', { name: 'Wróć do gry' }).click()
   await expect(tile(page).getByRole('heading', { name: 'Apple' })).toBeVisible()
   await tile(page).getByRole('button', { name: 'Mój portfel' }).click()
@@ -206,6 +206,37 @@ test('na telefonie kafelek zamyka stuknięcie obok', async ({ page, context, isM
   await page.mouse.click(180, 70)
   await expect(tile(page)).toHaveCount(0)
   await expect(title(page)).toHaveText('Gra CFD')
+})
+
+test('„Wstecz” w kafelku wraca tam, skąd gracz przyszedł', async ({ page, context }) => {
+  await exchange(context)
+  await reports(context)
+  await visit(page, '/#cfd-gra')
+  await button(page).click()
+  const back = tile(page).getByRole('button', { name: 'Wstecz' })
+  await expect(back).toHaveAttribute('title', 'Wróć do poprzedniego widoku')
+  // Spółka wybrana w kafelku: najpierw powrót do instrumentu, od którego gracz zaczął.
+  await tile(page).getByRole('button', { name: 'Apple' }).click()
+  await expect(tile(page).getByRole('heading', { name: 'Apple' })).toBeVisible()
+  await expect(name(page)).toHaveText('Apple')
+  await expect(back).toHaveAttribute('title', 'Wróć do: Bitcoin')
+  await back.click()
+  await expect(tile(page).getByRole('heading', { name: 'Bitcoin' })).toBeVisible()
+  await expect(name(page)).toHaveText('Bitcoin')
+  // A potem do tego, co stało w tym miejscu przed kafelkiem.
+  await back.click()
+  await expect(tile(page)).toHaveCount(0)
+  await expect(button(page)).toBeFocused()
+  await expect(button(page)).toHaveAttribute('aria-expanded', 'false')
+  // Napis i oba przyciski mieszczą się w nagłówku kafelka.
+  await button(page).click()
+  const parts = await page
+    .locator('.insight > header > *')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect()).map(({ left, right }) => [left, right]),
+    )
+  expect(parts[0][1]).toBeLessThanOrEqual(parts[1][0])
+  expect(parts[1][1]).toBeLessThanOrEqual(parts[2][0])
 })
 
 test.describe('z ruchem', () => {

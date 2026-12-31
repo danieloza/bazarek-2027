@@ -4,6 +4,7 @@ import { candlesAt, priceAt } from './cfd.prices'
 import { expect, test, type Page } from './base'
 import { answerOf } from './company.base'
 import { assetOf } from '../src/cfd/market'
+import { covered } from '../src/cfd/company'
 import { riskOf } from '../src/cfd/risk'
 import { sectorOf } from '../src/cfd/sectors'
 
@@ -11,6 +12,17 @@ import { sectorOf } from '../src/cfd/sectors'
 const region = (page: Page, name: string | RegExp) => page.getByRole('region', { name })
 const figures = (page: Page) => region(page, 'Liczby z raportów')
 const line = (page: Page, id: string) => page.locator(`tr[data-row='${id}']`)
+// Nazwa spółki nad raportem i tabela, którą otwiera.
+const firm = (page: Page) => page.locator('.firms > button')
+const table = (page: Page) => page.getByRole('dialog', { name: 'Wybierz spółkę' })
+const firms = (page: Page) => table(page).getByRole('list', { name: 'Spółki' }).getByRole('button')
+async function swap(page: Page, text: string) {
+  await firm(page).click()
+  await table(page).getByRole('searchbox').fill(text)
+  await table(page).getByRole('searchbox').press('Enter')
+  await expect(table(page)).toHaveCount(0)
+  await expect(firm(page)).toBeFocused()
+}
 type Answer = Awaited<ReturnType<typeof answerOf>>
 
 // Co odpowiada nasz serwer. change zmienia odpowiedź, a fail udaje awarię.
@@ -51,12 +63,12 @@ test('raport Apple: liczby z 10-K, daty i odnośniki do SEC', async ({ page, con
   await enter(page, isMobile)
   // Na wykresie jest Bitcoin, który raportów nie składa.
   await expect(page.locator('.probe-pick')).toContainText('Bitcoin nie składa raportów w SEC')
-  const pick = page.getByRole('combobox', { name: 'Spółka' })
-  await expect(pick).toHaveValue('AAPL')
+  await expect(firm(page)).toHaveText('Apple')
   // Po wyborze spółki uwaga o Bitcoinie znika.
-  await pick.selectOption('MSFT')
+  await swap(page, 'microsoft')
+  await expect(firm(page)).toHaveText('Microsoft')
   await expect(page.locator('.probe-pick')).not.toContainText('Bitcoin')
-  await pick.selectOption('AAPL')
+  await swap(page, 'AAPL')
 
   const brief = region(page, 'Ostatnie wyniki')
   await expect(brief).toContainText('Kwartał do 26 września 2026')
@@ -360,6 +372,79 @@ test('instrument bez historii: jest nazwany, a wynik mówi, jaką część portf
   await expect(line(page, 'NVDA')).toContainText(/20%\s*brak\s*brak/)
 })
 
+test('tabela spółek: szukanie, branża, kolejność po zmianie kursu i klawiatura', async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  await exchange(context)
+  const server = await reports(context)
+  await visit(page, '/#cfd-gra')
+  await enter(page, isMobile)
+  await firm(page).click()
+  await expect(firm(page)).toHaveAttribute('aria-expanded', 'true')
+  // Wszystkie spółki z raportami, alfabetycznie, z obecną w kadrze.
+  await expect(firms(page)).toHaveCount(covered.length)
+  await expect(table(page).getByRole('status')).toHaveText('92 spółki')
+  await expect(firms(page).first()).toContainText('Adobe')
+  const current = table(page).locator('.firm[aria-current="true"]')
+  await expect(current).toContainText('Apple')
+  await expect(current).toBeInViewport({ ratio: 0.9 })
+  await expect(current).toContainText(/Technologie.*\d+,\d\d\s\$\s*[+-]?\d+,\d\d%/)
+  if (isMobile) await expect(current).toBeFocused()
+  else {
+    await expect(table(page).getByRole('searchbox')).toBeFocused()
+    await expect(current).toContainText('Stany Zjednoczone')
+  }
+  expect(await fits(page)).toBe(true)
+  const box = (await table(page).boundingBox())!,
+    { width, height } = page.viewportSize()!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(width)
+  expect(box.y + box.height).toBeLessThanOrEqual(height)
+
+  // Branża zawęża listę, a „Dziś” ustawia ją od największego wzrostu, potem od największego spadku.
+  await table(page).getByRole('button', { name: 'Finanse', exact: true }).click()
+  await expect(table(page).getByRole('status')).toHaveText(/^\d+ sp/)
+  const few = await firms(page).count()
+  expect(few).toBeGreaterThan(3)
+  expect(few).toBeLessThan(20)
+  const days = async () =>
+    (await table(page).locator('.firm em').allTextContents()).map((text) =>
+      Number(text.replace('%', '').replace(',', '.').replace('−', '-')),
+    )
+  const today = table(page).getByRole('button', { name: 'Dziś' })
+  await today.click()
+  await expect(today).toHaveAttribute('title', 'Od największego wzrostu')
+  const up = await days()
+  expect(up).toEqual([...up].sort((a, b) => b - a))
+  await today.click()
+  const down = await days()
+  expect(down).toEqual([...down].sort((a, b) => a - b))
+  await today.click()
+  await expect(today).toHaveAttribute('title', 'Ustaw według zmiany kursu')
+
+  // Szukanie po kraju obejmuje wszystkie branże. Strzałki chodzą po wierszach, a Escape zamyka.
+  const search = table(page).getByRole('searchbox')
+  await search.fill('japonia')
+  await expect(firms(page).first()).toContainText(/Toyota|Sony|Mitsubishi|Nintendo/)
+  await search.fill('nic takiego')
+  await expect(firms(page)).toHaveCount(0)
+  await expect(table(page)).toContainText('Nie ma tu spółki „nic takiego”.')
+  await search.press('Enter')
+  await expect(table(page)).toBeVisible()
+  await search.fill('')
+  await search.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(firms(page).nth(1)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(table(page)).toHaveCount(0)
+  await expect(firm(page)).toBeFocused()
+  await expect(firm(page)).toHaveText('Apple')
+  await swap(page, 'toyota')
+  await expect.poll(() => server.asked.at(-1)).toBe('?id=TM')
+})
+
 test('spółka z wykresu otwiera się od razu', async ({ page, context, isMobile }) => {
   await exchange(context)
   const server = await reports(context)
@@ -367,7 +452,7 @@ test('spółka z wykresu otwiera się od razu', async ({ page, context, isMobile
   await expect(title(page)).toHaveText('Gra CFD')
   await choose(page, /^NVIDIA/)
   await enter(page, isMobile)
-  await expect(page.getByRole('combobox', { name: 'Spółka' })).toHaveValue('NVDA')
+  await expect(firm(page)).toHaveText('NVIDIA')
   await expect.poll(() => server.asked).toEqual(['?id=NVDA'])
   await expect(page.locator('.probe-pick')).toContainText('Dane są prawdziwe, gra jest na niby.')
 })

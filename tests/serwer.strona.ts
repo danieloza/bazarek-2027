@@ -113,7 +113,7 @@ async function stage(page: Page, { price = 50_000, now = DAY, tour }: Start = {}
       room.say({ id, nick, platform: 'Twitch' }, text),
     // Łącze czatu pada.
     cut: () => Promise.all([...lines].map((ws) => ws.close())),
-    ...{ asked, people, breakIt, state, home, exchange: market },
+    ...{ asked, people, breakIt, state, home, windows, exchange: market },
     // Bitcoin zmienia cenę na giełdzie, więc widzi to i strona, i serwer.
     trade(to: number) {
       old.price('BTC', to)

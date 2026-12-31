@@ -1,0 +1,548 @@
+/* Skrzynka z prywatnymi wiadomościami. Pole do pisania, emotki i menu są z czatu (chat.css), a kolory i wielkie
+   napisy z reszty Bazarka. --tone to kolor rozmówcy. */
+.desk.inbox {
+  --back: var(--ink);
+  --night: #1d1a29;
+  --u: calc(var(--zoom) * clamp(1px, min(100vw / 1366, 100svh / 768), 1.3px));
+  gap: calc(14 * var(--u));
+  height: 100svh;
+  min-height: 0;
+  padding: calc(var(--mast) + 16 * var(--u)) max(var(--space), (100vw - 1460 * var(--u)) / 2)
+    calc(24 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+.inbox.arriving > * {
+  animation: desk-arrive 520ms cubic-bezier(0.25, 0.6, 0.3, 1) backwards;
+}
+.inbox.arriving > .inbox-room {
+  animation-delay: 80ms;
+}
+.inbox-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+.inbox-top h1 {
+  font: 400 calc(104 * var(--u)) / 1.12 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+/* Liczba nieprzeczytanych siedzi na rogu wielkiego napisu, tak jak na ikonie w nagłówku. */
+.inbox-top > i {
+  align-self: start;
+  min-width: calc(38 * var(--u));
+  margin: calc(8 * var(--u)) 0 0 calc(-14 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border-radius: calc(19 * var(--u));
+  background: var(--pink);
+  color: var(--ink);
+  font-size: calc(19 * var(--u));
+  font-style: normal;
+  font-weight: 800;
+  line-height: calc(38 * var(--u));
+  text-align: center;
+}
+.inbox-top > button {
+  flex: none;
+}
+.inbox-top > button:not(.pill) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 1px solid #ffffff3b;
+  border-radius: 50%;
+}
+.inbox-top > button:not(.pill):is(:hover, [aria-expanded='true']) {
+  background: #33313f;
+}
+.inbox-top > button:not(.pill) svg {
+  width: 19px;
+  height: 19px;
+}
+.inbox-top .pill {
+  gap: 12px;
+  height: 44px;
+  font-size: 15px;
+}
+.inbox-top .pill:hover svg {
+  transform: translateX(-3px);
+}
+
+.inbox-room {
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(396 * var(--u)) minmax(0, 1fr);
+  gap: calc(14 * var(--u));
+  min-height: 0;
+}
+.inbox-list,
+.inbox-talk,
+.inbox-blank {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: calc(28 * var(--u));
+}
+.inbox-list,
+.inbox-talk {
+  background: var(--night);
+}
+
+/* Lista rozmów */
+.inbox .mail-find {
+  margin: calc(12 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u));
+  border-radius: calc(26 * var(--u));
+}
+.inbox .mail-find input {
+  height: calc(52 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  font-size: max(calc(15 * var(--u)), 15px);
+}
+.inbox .mail-find > button {
+  align-self: center;
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  margin-right: calc(6 * var(--u));
+  border-radius: 50%;
+}
+.inbox .mail-find > button:not(:disabled) {
+  background: var(--acid);
+  color: var(--ink);
+}
+.inbox .mail-find ul {
+  border-radius: calc(20 * var(--u));
+}
+.inbox .mail-find li button {
+  padding: calc(10 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(14 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+.inbox-list > ul {
+  flex: 1;
+  min-height: 0;
+  padding: calc(8 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4560 transparent;
+}
+.inbox-list li > button[data-who] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 calc(12 * var(--u));
+  align-items: center;
+  width: 100%;
+  padding: calc(9 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u));
+  border-radius: calc(20 * var(--u));
+  text-align: left;
+  transition: background 0.2s;
+}
+.inbox-list li > button[data-who]:not([aria-current]):hover {
+  background: #2a2539;
+}
+.inbox-tile {
+  display: grid;
+  flex: none;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  border-radius: calc(15 * var(--u));
+  background: var(--tone);
+  color: var(--ink);
+  font: 400 calc(29 * var(--u)) / 1 var(--display);
+}
+.inbox [data-who] > :is(b, span:not(.inbox-tile)) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox [data-who] > b {
+  font-size: calc(17 * var(--u));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.inbox [data-who] > span:not(.inbox-tile) {
+  color: #b3adca;
+}
+.inbox [data-who] time {
+  align-self: center;
+  font: 400 calc(12.5 * var(--u)) / 1.4 var(--mono);
+  color: #a19bb8;
+}
+.inbox [data-who] > i {
+  justify-self: end;
+  min-width: calc(23 * var(--u));
+  padding: 0 calc(7 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: var(--pink);
+  color: var(--ink);
+  font-size: calc(13 * var(--u));
+  font-style: normal;
+  font-weight: 800;
+  line-height: calc(23 * var(--u));
+  text-align: center;
+}
+.inbox [data-unread] > span:not(.inbox-tile) {
+  font-weight: 650;
+  color: white;
+}
+/* Otwarta rozmowa bierze kolor rozmówcy, a jego kafelek robi się czarny. */
+.inbox [data-who][aria-current] {
+  background: var(--tone);
+  color: var(--ink);
+}
+.inbox [data-who][aria-current] :is(span:not(.inbox-tile), time, .desk-from) {
+  color: inherit;
+}
+.inbox [data-who][aria-current] .inbox-tile {
+  background: var(--ink);
+  color: var(--tone);
+}
+.inbox-shut {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin: calc(8 * var(--u)) calc(12 * var(--u)) 0;
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)) calc(20 * var(--u));
+  border-radius: calc(26 * var(--u));
+  background: var(--pink);
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.inbox-shut p {
+  flex: 1;
+}
+.inbox-shut button {
+  flex: none;
+  height: calc(38 * var(--u));
+  padding: 0 calc(16 * var(--u));
+  border-radius: calc(19 * var(--u));
+  background: var(--ink);
+  color: white;
+  font-weight: 750;
+}
+.inbox-shut button:hover {
+  background: #342e48;
+}
+
+/* Rozmowa */
+.inbox-talk > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  min-height: calc(76 * var(--u));
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(8 * var(--u)) calc(26 * var(--u));
+  border-radius: calc(28 * var(--u)) calc(28 * var(--u)) 0 0;
+  background: var(--tone);
+  color: var(--ink);
+}
+.inbox-talk > header h2 {
+  flex: 1;
+  overflow: hidden;
+  font: 400 calc(40 * var(--u)) / 1.3 var(--display);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox-talk > header .desk-from {
+  margin-right: 0.3em;
+  color: inherit;
+}
+.inbox-talk > header .desk-from svg {
+  width: 0.7em;
+  height: 0.7em;
+  vertical-align: 0;
+}
+.inbox-talk > header button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: 50%;
+}
+.inbox-talk > header button:is(:hover, [aria-expanded='true']) {
+  background: #10101526;
+}
+.inbox-talk > header svg {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+/* Na szerokim ekranie lista stoi obok, więc nie ma dokąd wracać. */
+.inbox-talk > header > button:first-child {
+  display: none;
+}
+.inbox .mail-log {
+  padding: calc(18 * var(--u)) calc(26 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.inbox .mail-log ol {
+  gap: calc(7 * var(--u));
+}
+.inbox .mail-log li > div {
+  gap: calc(9 * var(--u));
+}
+.inbox .mail-log li > div > p {
+  max-width: min(78%, calc(560 * var(--u)));
+  padding: calc(9 * var(--u)) calc(17 * var(--u));
+  border-radius: calc(22 * var(--u)) calc(22 * var(--u)) calc(22 * var(--u)) calc(5 * var(--u));
+  background: var(--tone);
+  color: var(--ink);
+  font-weight: 550;
+}
+.inbox .mail-log li[data-own] > div > p {
+  border-radius: calc(22 * var(--u)) calc(22 * var(--u)) calc(5 * var(--u)) calc(22 * var(--u));
+  background: #37314c;
+  color: white;
+}
+.inbox .mail-log time {
+  font: 400 calc(12 * var(--u)) / 2.2 var(--mono);
+}
+.inbox .mail-log li button {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+}
+.inbox .chat-day {
+  font: 400 calc(12.5 * var(--u)) / 1.4 var(--mono);
+}
+.inbox .chat-empty {
+  padding: calc(14 * var(--u)) calc(20 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+.inbox .chat-foot {
+  padding: 0 calc(14 * var(--u)) calc(14 * var(--u));
+}
+.inbox .chat-foot > p {
+  padding: calc(6 * var(--u)) calc(16 * var(--u));
+  font-size: calc(14 * var(--u));
+}
+.inbox .chat-field {
+  gap: calc(4 * var(--u));
+  padding: calc(6 * var(--u));
+  border-radius: calc(28 * var(--u));
+}
+.inbox .chat-field:focus-within {
+  outline-color: var(--tone);
+}
+.inbox .chat-field textarea {
+  min-height: calc(42 * var(--u));
+  padding: calc(9 * var(--u)) calc(8 * var(--u)) calc(9 * var(--u)) calc(16 * var(--u));
+  font-size: max(calc(16 * var(--u)), 16px);
+}
+.inbox .chat-field button {
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+  border-radius: 50%;
+}
+.inbox .chat-field svg {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+}
+.inbox .chat-field .mail-send:not(:disabled) {
+  background: var(--acid);
+  color: var(--ink);
+}
+.inbox .chat-smiles button {
+  height: calc(38 * var(--u));
+  font-size: calc(21 * var(--u));
+}
+.inbox .chat-smiles .emote-tabs button {
+  font-size: calc(14 * var(--u));
+}
+.inbox .emote-list {
+  grid-template-columns: repeat(auto-fill, minmax(calc(52 * var(--u)), 1fr));
+}
+
+/* Nic jeszcze nie jest otwarte: panel wygląda jak wielki dymek. */
+.inbox-blank {
+  justify-content: flex-end;
+  padding: calc(34 * var(--u)) calc(38 * var(--u));
+  border-end-start-radius: calc(6 * var(--u));
+  background: var(--lilac);
+  color: var(--ink);
+}
+/* Dymki, w których zamiast słów stoją świece. */
+.inbox-blank > svg {
+  flex: 0 1 calc(250 * var(--u));
+  align-self: flex-end;
+  width: auto;
+  min-height: 0;
+  max-width: 100%;
+  margin-bottom: auto;
+}
+.inbox-blank h2 {
+  font: 400 calc(84 * var(--u)) / 1.12 var(--display);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.inbox-blank p {
+  max-width: 34em;
+  margin-top: calc(18 * var(--u));
+  font-size: calc(18 * var(--u));
+  font-weight: 550;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.inbox-blank ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u));
+  margin-top: calc(24 * var(--u));
+}
+.inbox-blank li {
+  max-width: 100%;
+}
+.inbox-blank li button {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  max-width: 100%;
+  height: calc(46 * var(--u));
+  padding: 0 calc(20 * var(--u)) 0 calc(6 * var(--u));
+  border-radius: calc(23 * var(--u));
+  background: var(--ink);
+  color: white;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  transition: background 0.2s;
+}
+.inbox-blank li button:hover {
+  background: #342e48;
+}
+.inbox-blank .inbox-tile {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: 50%;
+  font-size: calc(17 * var(--u));
+}
+
+@media (max-width: 819px) {
+  .desk.inbox {
+    --u: calc(var(--zoom) * 1px);
+    height: calc(100svh - var(--keys, 0px));
+    gap: calc(12 * var(--u));
+    padding: calc(var(--mast) + 12px) 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .inbox-top {
+    gap: 8px;
+    padding: 0 4px;
+  }
+  .inbox-top h1 {
+    font-size: min(calc(60 * var(--u)), 16vw);
+  }
+  .inbox-top > i {
+    min-width: calc(30 * var(--u));
+    margin: calc(4 * var(--u)) 0 0 calc(-10 * var(--u));
+    font-size: calc(16 * var(--u));
+    line-height: calc(30 * var(--u));
+  }
+  .inbox-top .pill {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .inbox-room {
+    display: flex;
+    flex-direction: column;
+  }
+  .inbox-list {
+    flex: 1;
+  }
+  .inbox-list:has(+ .inbox-blank) {
+    flex: none;
+    padding-bottom: calc(8 * var(--u));
+  }
+  .inbox-talk,
+  .inbox-blank {
+    flex: 1;
+  }
+  .inbox-blank {
+    padding: calc(24 * var(--u)) calc(22 * var(--u));
+    overflow: hidden auto;
+  }
+  .inbox-blank > svg {
+    flex-basis: calc(170 * var(--u));
+  }
+  .inbox-blank h2 {
+    font-size: calc(58 * var(--u));
+  }
+  .inbox-blank p {
+    font-size: calc(16 * var(--u));
+  }
+  /* Otwarta rozmowa zajmuje cały ekran pod nagłówkiem strony. */
+  .inbox[data-talking] :is(.inbox-top, .inbox-list) {
+    display: none;
+  }
+  .inbox-talk > header {
+    min-height: calc(62 * var(--u));
+    padding: calc(6 * var(--u)) calc(10 * var(--u));
+  }
+  .inbox-talk > header > button:first-child {
+    display: grid;
+  }
+  .inbox-talk > header h2 {
+    font-size: calc(31 * var(--u));
+  }
+  .inbox .mail-log {
+    padding: calc(14 * var(--u)) calc(14 * var(--u));
+  }
+}
+/* Niskie okno: napis ustępuje miejsca rozmowom. */
+@media (min-width: 820px) and (max-height: 620px) {
+  .inbox-top h1 {
+    font-size: calc(58 * var(--u));
+  }
+  .inbox-blank h2 {
+    font-size: calc(52 * var(--u));
+  }
+  .inbox-blank > svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inbox-talk {
+    animation: inbox-open 0.36s cubic-bezier(0.2, 1, 0.3, 1);
+  }
+  .inbox-blank > svg > g {
+    animation: inbox-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+    transform-box: fill-box;
+    transform-origin: 0 100%;
+  }
+  .inbox-blank > svg > g + g {
+    animation-delay: 0.14s;
+    transform-origin: 100% 100%;
+  }
+  .inbox-top > i {
+    animation: chat-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .inbox .mail-log li:last-child > div {
+    animation: inbox-drop 0.34s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+}
+@keyframes inbox-open {
+  from {
+    opacity: 0;
+    translate: calc(26 * var(--u));
+  }
+}
+@keyframes inbox-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes inbox-drop {
+  from {
+    opacity: 0;
+    translate: 0 calc(14 * var(--u));
+  }
+}

@@ -51,6 +51,7 @@ import { Private } from './Private'
 import { ProfileLink } from './ProfileLink'
 import type { Row } from './rivals'
 import { insertAt, Smiles } from './Smiles'
+import { useKeys } from './keys'
 import { countdown, inkOf, LONG, why } from './speech'
 import { chat, PACE, unseen } from './talk'
 import { RULES, type ChatAct, type ChatActName, type Face, type Post } from './wire'
@@ -160,7 +161,11 @@ export function Chat({
 
   useEffect(() => {
     setSide(undefined)
-    return chat.run()
+    const cut = chat.run()
+    return () => {
+      cut()
+      mail.open()
+    }
   }, [me?.id])
   const down = () => {
     const node = list.current!
@@ -211,23 +216,7 @@ export function Chat({
     const timer = setTimeout(() => setNote(''), 4000)
     return () => clearTimeout(timer)
   }, [note])
-  // Klawiatura telefonu zasłania dół strony, więc okno staje nad nią.
-  useEffect(() => {
-    const view = window.visualViewport
-    if (!open || !narrow || !view) return
-    const node = box.current!,
-      put = () => {
-        const keys = Math.max(0, innerHeight - view.height - view.offsetTop)
-        node.style.setProperty('--keys', (keys > 80 ? keys : 0) + 'px')
-      }
-    view.addEventListener('resize', put)
-    view.addEventListener('scroll', put)
-    return () => {
-      view.removeEventListener('resize', put)
-      view.removeEventListener('scroll', put)
-      node.style.removeProperty('--keys')
-    }
-  }, [open, narrow])
+  useKeys(box, open && narrow)
 
   const wait = (ms: number) => {
     setNow(Date.now())

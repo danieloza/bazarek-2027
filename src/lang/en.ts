@@ -1050,6 +1050,29 @@ export default {
   '. Sprawdzi to człowiek i odpowie w ciągu 14 dni. Pod ten sam adres zgłosisz też wpis, który łamie prawo.':
     '. A human will check it and reply within 14 days. Use the same address to report a message that breaks the law.',
   'Prywatne wiadomości': 'Private messages',
+  Wiadomości: 'Messages',
+  'Wiadomości, nowe: {0}': 'Messages, new: {0}',
+  Skrzynka: 'Inbox',
+  'Nie przyjmujesz teraz wiadomości.': "You're not accepting messages right now.",
+  'Przyjmuj znowu': 'Accept again',
+  'Wróć do: {0}': 'Back to: {0}',
+  'Wróć do poprzedniego widoku': 'Back to the previous view',
+  'Wybierz spółkę': 'Pick a company',
+  'Szukaj spółki': 'Search companies',
+  Dziś: 'Today',
+  'Nie ma tu spółki „{0}”.': 'There’s no company “{0}” here.',
+  'Od największego wzrostu': 'Biggest gains first',
+  'Od największego spadku': 'Biggest losses first',
+  'Ustaw według zmiany kursu': 'Sort by price change',
+  'Cicho tu': 'It’s quiet here',
+  'Wybierz rozmowę': 'Pick a conversation',
+  'Nikt jeszcze nie napisał.': 'No one has written yet.',
+  'Nową rozmowę zaczniesz, gdy wpiszesz nick gracza albo wybierzesz kogoś z rankingu.':
+    'To start a new conversation, type a player’s nickname or pick someone from the ranking.',
+  'Nową rozmowę zaczniesz, gdy wpiszesz nick gracza.':
+    'To start a new conversation, type a player’s nickname.',
+  'Widzicie ją tylko Wy dwoje.': 'Only the two of you can see it.',
+  'Gracze z rankingu': 'Players from the ranking',
   'Zalogowani gracze mogą pisać do siebie prywatnie. Obowiązują te same zasady i ten sam filtr co na czacie, a kto ma bana albo wyciszenie, ten prywatnie też nie napisze.':
     "Signed-in players can message each other privately. The same rules and the same filter apply as in the chat, and anyone who is banned or muted can't send private messages either.",
   'Każdą osobę możesz zablokować, a skrzynkę zamknąć dla wszystkich.':
@@ -2513,7 +2536,7 @@ export default {
   Przyjmuję: 'On',
   'Odblokuj: {0}': 'Unblock: {0}',
   'Nick gracza': "Player's nickname",
-  'Do kogo piszesz? Wpisz nick': 'Who are you writing to? Enter a nickname',
+  'Do kogo piszesz? Wpisz nick': 'Who to? Type a nickname',
   'Zacznij rozmowę': 'Start a conversation',
   'Pasujący gracze': 'Matching players',
   'Nie przyjmujesz teraz wiadomości. Zmienisz to w ustawieniach obok.':

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   ArrowLeft,
   Flag,
@@ -28,10 +28,8 @@ type Side = {
   back: () => void
   show?: (nick: string) => void
 }
-// Prywatne wiadomości w oknie czatu: lista rozmów albo jedna rozmowa.
-export function Private(props: Side) {
-  const { pal } = useSyncExternalStore(mail.subscribe, mail.view),
-    { open } = props
+// Dopóki rozmowy są na ekranie, lista jest świeża, a nowe wiadomości od razu przeczytane.
+export function useMail(open: boolean) {
   useEffect(() => {
     if (!open) return
     mail.watch(true)
@@ -42,9 +40,15 @@ export function Private(props: Side) {
       mail.watch(false)
     }
   }, [open])
+}
+// Prywatne wiadomości w oknie czatu: lista rozmów albo jedna rozmowa.
+export function Private(props: Side) {
+  const { pal } = useSyncExternalStore(mail.subscribe, mail.view),
+    { open, show } = props
+  useMail(open)
   return (
     <section className="chat-side" aria-label={tr('Prywatne wiadomości')}>
-      {pal ? <Talk key={pal.id ?? pal.nick} pal={pal} {...props} /> : <Inbox {...props} />}
+      {pal ? <Talk key={pal.id ?? pal.nick} {...{ pal, open, show }} /> : <Inbox {...props} />}
     </section>
   )
 }
@@ -55,12 +59,94 @@ const Name = ({ who }: { who: Pal }) => (
     {who.nick}
   </b>
 )
-function Inbox({ players, back }: Side) {
-  const { threads, walls, closed, failed } = useSyncExternalStore(mail.subscribe, mail.view),
-    [name, setName] = useState('')
-  const now = Date.now(),
-    low = fold(name.replace(/^@/, '')),
+// Czy gracz przyjmuje wiadomości i kogo zablokował.
+export function Doors() {
+  const { walls, closed } = useSyncExternalStore(mail.subscribe, mail.view)
+  return (
+    <Menu name={tr('Ustawienia wiadomości')} icon={<Settings />} pop="chat-menu">
+      {(close) => (
+        <>
+          <Item
+            text={tr('Wiadomości od innych')}
+            note={closed ? tr('Nie przyjmuję') : tr('Przyjmuję')}
+            pressed={!closed}
+            run={() => void mail.wall(0, !closed)}
+          />
+          {walls.map((who) => (
+            <Item
+              key={who.id}
+              icon={<UserRoundCheck />}
+              text={tr`Odblokuj: ${who.nick}`}
+              run={() => {
+                void mail.wall(who.id, false)
+                close()
+              }}
+            />
+          ))}
+        </>
+      )}
+    </Menu>
+  )
+}
+// Nowa rozmowa: nick gracza i podpowiedzi.
+export function Finder({ players }: { players: Face[] }) {
+  const [name, setName] = useState('')
+  const low = fold(name.replace(/^@/, '')),
     found = low ? players.filter(({ nick }) => fold(nick).startsWith(low)).slice(0, 5) : []
+  const go = (who: Pal) => {
+    setName('')
+    mail.open(who)
+  }
+  return (
+    <form
+      className="mail-find"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const nick = name.replace(/^@/, '').trim()
+        if (nick) go(players.find((one) => fold(one.nick) === low) ?? { nick })
+      }}
+    >
+      <input
+        value={name}
+        aria-label={tr('Nick gracza')}
+        placeholder={tr('Do kogo piszesz? Wpisz nick')}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        maxLength={40}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <button aria-label={tr('Zacznij rozmowę')} title={tr('Zacznij rozmowę')} disabled={!low}>
+        <SendHorizontal />
+      </button>
+      {found.length > 0 && (
+        <ul aria-label={tr('Pasujący gracze')}>
+          {found.map((who) => (
+            <li key={who.id}>
+              <button type="button" onClick={() => go(who)}>
+                <Name who={who} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  )
+}
+// Godzina, a przy starszej wiadomości dzień.
+export function When({ t }: { t: number }) {
+  const now = Date.now(),
+    day = dayName(t, now)
+  return <time dateTime={new Date(t).toISOString()}>{day === dayName(now, now) ? clock(t) : day}</time>
+}
+export const Missed = ({ n }: { n: number }): ReactNode =>
+  n > 0 && (
+    <i aria-label={tr`Nieprzeczytane: ${n}`} role="img">
+      {n}
+    </i>
+  )
+function Inbox({ players, back }: Side) {
+  const { threads, closed, failed } = useSyncExternalStore(mail.subscribe, mail.view)
   return (
     <>
       <header>
@@ -74,63 +160,9 @@ function Inbox({ players, back }: Side) {
           <ArrowLeft />
         </button>
         <h2>{tr('Prywatne')}</h2>
-        <Menu name={tr('Ustawienia wiadomości')} icon={<Settings />} pop="chat-menu">
-          {(close) => (
-            <>
-              <Item
-                text={tr('Wiadomości od innych')}
-                note={closed ? tr('Nie przyjmuję') : tr('Przyjmuję')}
-                pressed={!closed}
-                run={() => void mail.wall(0, !closed)}
-              />
-              {walls.map((who) => (
-                <Item
-                  key={who.id}
-                  icon={<UserRoundCheck />}
-                  text={tr`Odblokuj: ${who.nick}`}
-                  run={() => {
-                    void mail.wall(who.id, false)
-                    close()
-                  }}
-                />
-              ))}
-            </>
-          )}
-        </Menu>
+        <Doors />
       </header>
-      <form
-        className="mail-find"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const nick = name.replace(/^@/, '').trim()
-          if (nick) mail.open(players.find((one) => fold(one.nick) === low) ?? { nick })
-        }}
-      >
-        <input
-          value={name}
-          aria-label={tr('Nick gracza')}
-          placeholder={tr('Do kogo piszesz? Wpisz nick')}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          maxLength={40}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button aria-label={tr('Zacznij rozmowę')} title={tr('Zacznij rozmowę')} disabled={!low}>
-          <SendHorizontal />
-        </button>
-        {found.length > 0 && (
-          <ul aria-label={tr('Pasujący gracze')}>
-            {found.map((who) => (
-              <li key={who.id}>
-                <button type="button" onClick={() => mail.open(who)}>
-                  <Name who={who} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </form>
+      <Finder players={players} />
       {closed && (
         <p className="chat-empty">
           {tr('Nie przyjmujesz teraz wiadomości. Zmienisz to w ustawieniach obok.')}
@@ -146,18 +178,12 @@ function Inbox({ players, back }: Side) {
             <li key={who.id}>
               <button type="button" data-unread={unread > 0 || undefined} onClick={() => mail.open(who)}>
                 <Name who={who} />
-                <time dateTime={new Date(last.t).toISOString()}>
-                  {dayName(last.t, now) === dayName(now, now) ? clock(last.t) : dayName(last.t, now)}
-                </time>
+                <When t={last.t} />
                 <span>
-                  {last.from.id === who.id ? '' : 'Ty: '}
+                  {last.from.id === who.id ? '' : tr('Ty') + ': '}
                   {last.text}
                 </span>
-                {unread > 0 && (
-                  <i aria-label={tr`Nieprzeczytane: ${unread}`} role="img">
-                    {unread}
-                  </i>
-                )}
+                <Missed n={unread} />
               </button>
             </li>
           ))}
@@ -172,7 +198,19 @@ function Inbox({ players, back }: Side) {
   )
 }
 
-function Talk({ pal, open, show }: Side & { pal: Pal }) {
+export function Talk({
+  pal,
+  open = true,
+  show,
+  back = () => mail.open(),
+  still = false,
+}: Partial<Pick<Side, 'open' | 'show'>> & {
+  pal: Pal
+  // Skąd gracz przyszedł: zwykle z listy rozmów.
+  back?: () => void
+  // Na telefonie klawiatura czeka, aż gracz sam dotknie pola.
+  still?: boolean
+}) {
   const { letters, walls, failed } = useSyncExternalStore(mail.subscribe, mail.view),
     list = useRef<HTMLDivElement>(null),
     field = useRef<HTMLTextAreaElement>(null)
@@ -187,7 +225,9 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
   useLayoutEffect(() => {
     list.current!.scrollTop = list.current!.scrollHeight
   }, [letters?.length, open])
-  useEffect(() => field.current?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    if (!still) field.current?.focus({ preventScroll: true })
+  }, [])
   useEffect(() => {
     if (!note) return
     const timer = setTimeout(() => setNote(''), 4000)
@@ -224,7 +264,7 @@ function Talk({ pal, open, show }: Side & { pal: Pal }) {
           type="button"
           aria-label={tr('Wszystkie rozmowy')}
           title={tr('Wszystkie rozmowy')}
-          onClick={() => mail.open()}
+          onClick={back}
         >
           <ArrowLeft />
         </button>

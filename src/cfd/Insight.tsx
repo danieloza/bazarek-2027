@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRightToLine, Briefcase, FileText, X } from 'lucide-react'
+import { ArrowLeft, ArrowRightToLine, Briefcase, FileText, X } from 'lucide-react'
 import { countryName, Flag } from '../countries'
 import { percent } from '../model'
 import { AiMark } from './AiMark'
@@ -240,6 +240,7 @@ function lackOf({ name, group, market }: Asset) {
 export function Insight({
   open,
   narrow,
+  behind,
   close,
   asset: chosen,
   view,
@@ -248,6 +249,8 @@ export function Insight({
 }: {
   open: boolean
   narrow: boolean
+  // Czy pod kafelkiem czeka otwarty czat.
+  behind: boolean
   close: () => void
   asset: Asset
   view: Pick<View, 'quotes' | 'now'>
@@ -266,6 +269,17 @@ export function Insight({
   const leave = () => {
     close()
     document.querySelector<HTMLElement>('.desk-ai')?.focus({ preventScroll: true })
+  }
+  // Spółka wybrana w samym kafelku ma dokąd wrócić: do instrumentu, z którego gracz do niej przeszedł.
+  const [way, setWay] = useState<{ from: string; to: string }>()
+  useEffect(() => {
+    if (!open) setWay(undefined)
+  }, [open])
+  const from = way && way.to === asset?.id ? assetOf(way.from) : undefined
+  const back = () => {
+    if (!from) return leave()
+    setWay(undefined)
+    pick(from.id)
   }
   const home = asset && homeOf(asset),
     facts = asset && [
@@ -292,15 +306,29 @@ export function Insight({
       <header>
         <button
           type="button"
+          className="insight-back"
+          title={
+            from
+              ? tr`Wróć do: ${from.name}`
+              : behind
+                ? tr('Wróć do czatu')
+                : tr('Wróć do poprzedniego widoku')
+          }
+          onClick={back}
+        >
+          <ArrowLeft /> {tr('Wstecz')}
+        </button>
+        <h2>
+          <AiMark /> {tr('Analiza AI')}
+        </h2>
+        <button
+          type="button"
           aria-label={tr('Zamknij: Analiza AI')}
           title={tr('Schowaj analizę')}
           onClick={leave}
         >
           {narrow ? <X /> : <ArrowRightToLine />}
         </button>
-        <h2>
-          <AiMark /> {tr('Analiza AI')}
-        </h2>
       </header>
       {asset && (
         // Po zmianie instrumentu kafelek zaczyna się od góry.
@@ -321,7 +349,14 @@ export function Insight({
               <h3>{tr('Spółki z raportami')}</h3>
               <div className="insight-samples">
                 {samples.map((one) => (
-                  <button type="button" key={one.id} onClick={() => pick(one.id)}>
+                  <button
+                    type="button"
+                    key={one.id}
+                    onClick={() => {
+                      setWay({ from: asset.id, to: one.id })
+                      pick(one.id)
+                    }}
+                  >
                     <Icon asset={one} flag /> <span>{one.name}</span>
                   </button>
                 ))}

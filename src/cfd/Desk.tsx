@@ -39,6 +39,7 @@ import { Insight } from './Insight'
 import { returnOf, START, triesOf } from './ledger'
 import { Journal } from './Journal'
 import { Leftovers } from './Leftovers'
+import { Loading, useArrival } from './Loading'
 import {
   counts,
   inkOn,
@@ -74,6 +75,9 @@ import './desk.css'
 import './terminal.css'
 import './tiles.css'
 import { tr, words, ordinal } from '../lang'
+
+// Skrzynka przychodzi razem z grą: ma jej style, a przejście między nimi nie czeka na pobieranie.
+export { Inbox } from './Inbox'
 
 // Po przyjęciu warunków kwota na rachunku liczy się od zera.
 function useFill(target: number, run: boolean) {
@@ -302,6 +306,7 @@ function Floor({
     const timer = setTimeout(() => setLanding(false), 1800)
     return () => clearTimeout(timer)
   }, [landing])
+  const arriving = useArrival(fresh)
   // Świeca czeka, aż panele usiądą na miejscach. Margin call jest ważniejszy niż samouczek.
   const [tour, setTour] = useState<number>()
   useEffect(() => {
@@ -403,7 +408,7 @@ function Floor({
   return (
     <main
       id="cfd-gra"
-      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}${landing ? ' landing' : ''}${arranging ? ' arranging' : ''}`}
+      className={`desk ${wide ? 'wide' : look.plan}${look.rail ? ' railed' : ''}${landing ? ' landing' : arriving ? ' arriving' : ''}${arranging ? ' arranging' : ''}`}
       style={
         {
           '--up': look.up,
@@ -754,6 +759,7 @@ function Floor({
         <Insight
           {...{ narrow, asset, view }}
           open={insight}
+          behind={live && talk}
           close={() => setInsight(false)}
           pick={choose}
           full={(tab, from) => probe(asset.id, tab, from)}
@@ -854,17 +860,7 @@ export default function Desk({ nick, doors }: { nick: string; doors: Doors }) {
         }}
       />
     )
-  if (!view.synced)
-    return (
-      <main id="cfd-gra" className="desk-load">
-        <h1>{tr('Gra CFD')}</h1>
-        <p role="status">
-          {view.server === 'off'
-            ? tr('Serwer gry nie odpowiada. Rachunek jest bezpieczny, a strona sama spróbuje jeszcze raz.')
-            : tr('Wczytuję Twój rachunek.')}
-        </p>
-      </main>
-    )
+  if (!view.synced) return <Loading server={view.server} />
   if (drill) return <Practice first={drill} leave={(from) => turn(() => setDrill(''), from)} />
   if (probed)
     return (

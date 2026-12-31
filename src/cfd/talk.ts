@@ -1,6 +1,6 @@
 import { ask, konto, learn } from '../konto'
 import { load, store } from '../model'
-import { hearMail, mail } from './mail'
+import { hearMail } from './mail'
 import type {
   Block,
   Blocked,
@@ -114,8 +114,17 @@ function seenAll() {
   store(KEY, talk.seen)
 }
 
-// Trzyma łącze, dopóki gra jest otwarta. Zerwane otwiera od nowa, za każdym razem z dłuższą przerwą.
+// Czat, skrzynka i ikona wiadomości mają jedno wspólne łącze. Zamyka je ostatnie z nich.
+let held = 0,
+  cut = () => {}
 function run() {
+  if (!held++) cut = connect()
+  return () => {
+    if (!--held) cut()
+  }
+}
+// Trzyma łącze, dopóki ktoś go potrzebuje. Zerwane otwiera od nowa, za każdym razem z dłuższą przerwą.
+function connect() {
   let socket: WebSocket | undefined,
     timer = 0,
     beat = 0,
@@ -169,8 +178,7 @@ function run() {
     const old = socket
     socket = undefined
     old?.close()
-    // Następny gracz w tej przeglądarce nie zobaczy cudzych rozmów ani cudzej blokady.
-    mail.reset()
+    // Następny gracz w tej przeglądarce nie zobaczy cudzej blokady.
     set({ rank: 0, block: undefined, blocks: [], acts: [] })
   }
 }

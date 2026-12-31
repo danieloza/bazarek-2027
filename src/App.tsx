@@ -64,15 +64,18 @@ const Regulamin = lazy(() => import('./Regulamin').catch(() => ({ default: Stale
 const CfdIntro = lazy(() => cfdIntro().catch(() => ({ default: Stale })))
 const CfdWatcher = lazy(() => import('./cfd/Watcher').catch(() => ({ default: () => null })))
 const CfdBell = lazy(() => import('./cfd/Bell').catch(() => ({ default: () => null })))
-// Gra musi być gotowa przed zasłoną, bo nazwa z zasłony siada w nagłówku gry.
-let CfdDesk: typeof import('./cfd/Desk').default | undefined
+const CfdMail = lazy(() => import('./cfd/MailKnob').catch(() => ({ default: () => null })))
+// Gra musi być gotowa przed zasłoną, bo nazwa z zasłony siada w nagłówku gry. Skrzynka tak samo.
+type Desk = typeof import('./cfd/Desk')
+let CfdDesk: Desk['default'] | undefined, CfdInbox: Desk['Inbox'] | undefined
 const cfdDesk = () =>
   import('./cfd/Desk').then(
     (module) => {
       CfdDesk = module.default
+      CfdInbox = module.Inbox
     },
     () => {
-      CfdDesk = Stale
+      CfdDesk = CfdInbox = Stale
     },
   )
 
@@ -87,6 +90,7 @@ const PANEL = '#panel'
 // Link dla gościa (?demo=true#cfd) otwiera od razu grę, a strona o niej ma wtedy własny adres.
 const CFD = demo ? '#poznaj-cfd' : '#cfd'
 const DESK = '#cfd-gra'
+const INBOX = '#skrzynka'
 function readNick(view: string) {
   try {
     return decodeURIComponent(view.slice('#gracz/'.length))
@@ -175,7 +179,7 @@ export default function App() {
       }
     }
     const ready = () => !document.querySelector('.cfd-wait, .desk-load')
-    void arrive(Promise.all([known, location.hash === DESK && cfdDesk()]), scene, ready)
+    void arrive(Promise.all([known, [DESK, INBOX].includes(location.hash) && cfdDesk()]), scene, ready)
   }, [])
   // Skład zatwierdzony w tej przeglądarce. Należy do konta, z którego powstał.
   const [saved, setEntry] = useState<Entry | null>(() => load('entry', null))
@@ -195,12 +199,16 @@ export default function App() {
   const entry = player && (!live || saved?.provider === provider) ? saved : null
   const nick = live ? nickAt(provider) : entry?.nick || streamer || nickAt(provider)
   // Kto właśnie wraca z logowania, czeka chwilę na odpowiedź serwera.
-  const asking = live && me === undefined && !down && (view === PANEL || view === DESK) && !guest
+  const asking =
+    live && me === undefined && !down && ((!guest && (view === PANEL || view === DESK)) || view === INBOX)
   const gamer = player || guest
   const panel = view === PANEL && player
   const desk = view === DESK && gamer
+  // Prywatne wiadomości ma tylko gracz z konta, który przyjął warunki gry.
+  const writes = live && !!me?.nick && me.rules > 0
+  const inbox = view === INBOX && writes
   // Gra jest tylko dla zalogowanych. Gość pod jej adresem trafia na stronę, która ją tłumaczy.
-  const cfd = view === CFD || (view === DESK && !gamer && !asking)
+  const cfd = view === CFD || ((view === DESK || view === INBOX) && !gamer && !asking)
   const terms = view === TERMS || (served && view === PRIVACY)
   const [bright, setBright] = useState(true)
   const mast = useRef<HTMLElement>(null)
@@ -212,7 +220,7 @@ export default function App() {
     ? players.find((p) => profileLink(p.nick) === view || p.nick === readNick(view))
     : undefined
   const mine = !!profile?.self || (player && visiting && readNick(view) === nick)
-  const separate = panel || desk || cfd || terms || asking || !!profile
+  const separate = panel || desk || inbox || cfd || terms || asking || !!profile
   const here = separate ? 'panel' : active
   // Na telefonie główny przycisk stoi w nagłówku, gdy ma dokąd prowadzić. Konto zwija się wtedy do ikony.
   const handy = !separate && !!active && (registrationOpen || !!entry)
@@ -229,6 +237,13 @@ export default function App() {
       document.getElementById('ranking')?.scrollIntoView({ behavior: 'instant' })
     }
   }, [visiting, profile, mine])
+  // Kto nie ma jeszcze skrzynki, zaczyna od gry i jej warunków.
+  useLayoutEffect(() => {
+    if (view !== INBOX || inbox || asking || cfd) return
+    const dest = live ? DESK : CFD
+    history.replaceState(null, '', dest)
+    setView(dest)
+  }, [view, inbox, asking, cfd])
   useEffect(() => {
     if (!notice) return
     const id = setTimeout(() => notify(false), 4600)
@@ -284,20 +299,23 @@ export default function App() {
     curtain(
       to === DESK
         ? { word: live && plays ? tr('Gra CFD') : deskTitle(nick), tone: '#d0ff63', from: 'edges', go }
-        : { word: nick, tone: '#a8dcff', from: 'center', go },
+        : to === INBOX
+          ? { word: tr('Skrzynka'), tone: '#ffa1d6', from: 'right', go }
+          : { word: nick, tone: '#a8dcff', from: 'center', go },
     )
   }
   // Logowanie zaczęte na stronie CFD wraca do CFD.
   const loginFrom = (as: string, asStreamer?: string) => enter(as, asStreamer, cfd ? DESK : PANEL)
   const trade = () => (gamer ? void cfdDesk().then(() => enter(provider, streamer, DESK)) : open('account'))
+  const read = () => void cfdDesk().then(() => enter(provider, streamer, INBOX))
   const playAsGuest = () => {
     setGuest(true)
     void cfdDesk().then(() => enter(provider, streamer, DESK))
   }
   const [, deskReady] = useState(0)
   useEffect(() => {
-    if ((desk || cfd) && !CfdDesk) void cfdDesk().then(() => deskReady(1))
-  }, [desk, cfd])
+    if ((desk || inbox || cfd) && !CfdDesk) void cfdDesk().then(() => deskReady(1))
+  }, [desk, inbox, cfd])
   const discover = (e?: MouseEvent) => {
     const go = () => {
       history.pushState(null, '', CFD)
@@ -462,7 +480,7 @@ export default function App() {
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
-  const screen = profile ? view : panel ? PANEL : desk ? DESK : cfd ? CFD : terms ? view : ''
+  const screen = profile || terms ? view : panel ? PANEL : desk ? DESK : inbox ? INBOX : cfd ? CFD : ''
   const was = useRef(screen)
   useLayoutEffect(() => {
     if (was.current === screen) return
@@ -481,8 +499,9 @@ export default function App() {
     else scrollTo({ top: 0, behavior: 'instant' })
   }, [screen])
   useEffect(() => {
-    // Adres panelu albo gry bez zalogowania prowadzi do okna konta.
-    if (!hidden && !asking && (view === PANEL ? !player : view === DESK && !gamer)) setDialog('account')
+    // Adres panelu, gry albo skrzynki bez zalogowania prowadzi do okna konta.
+    if (!hidden && !asking && (view === PANEL ? !player : (view === DESK || view === INBOX) && !gamer))
+      setDialog('account')
   }, [view, player, gamer, asking, hidden])
   useEffect(() => {
     // Po nieudanym logowaniu okno mówi, co się stało, a po pierwszym udanym pyta o nick, jeśli platforma go nie dała.
@@ -527,7 +546,8 @@ export default function App() {
             'mast' +
             (here && !(cfd && bright) ? ' dark' : '') +
             (handy ? ' handy' : '') +
-            (plays && !desk ? ' belled' : '')
+            (plays && !desk ? ' belled' : '') +
+            (writes ? ' mailed' : '')
           }
           onClick={(e) => e.stopPropagation()}
         >
@@ -561,6 +581,11 @@ export default function App() {
             {menu && <Languages />}
           </nav>
           <div className="mast-actions">
+            {writes && (
+              <Suspense fallback={<span className="cfd-mail" />}>
+                <CfdMail near={desk || inbox} here={inbox} visit={read} />
+              </Suspense>
+            )}
             <Languages />
             {/* Gra ma własny dzwonek na swoim pasku. */}
             {plays && !desk && (
@@ -583,7 +608,7 @@ export default function App() {
                 {!provider && <UserRound className="who" />}
               </button>
             )}
-            {here && !cfd && !desk && (
+            {here && !cfd && !desk && !inbox && (
               <button className="pill lime login extra" onClick={play}>
                 {label} <ArrowUpRight />
               </button>
@@ -661,6 +686,7 @@ export default function App() {
           ) : (
             <main className="cfd-wait" />
           ))}
+        {inbox && (CfdInbox ? <CfdInbox nick={nick} leave={trade} /> : <main className="cfd-wait" />)}
         {/* Pozycje, zlecenia i alarmy działają na całej stronie, więc powiadomienia też. */}
         {(desk || plays) && (
           <Suspense>
@@ -737,7 +763,7 @@ export default function App() {
           </main>
         )}
         {/* Gra CFD ma całą stronę dla siebie, więc stopka Bazarka zostaje poza nią. */}
-        {!desk && (
+        {!desk && !inbox && (
           <footer>
             <div className="wrap">
               <Logo home={leave} />
@@ -784,7 +810,7 @@ export default function App() {
               </button>
               {dialog === 'account' && live ? (
                 <Login
-                  place={view === PANEL ? PANEL : cfd || desk ? DESK : PANEL}
+                  place={view === INBOX ? INBOX : cfd || desk ? DESK : PANEL}
                   guest={cfd ? playAsGuest : undefined}
                   proceed={cfd || desk ? undefined : play}
                   named={settle}

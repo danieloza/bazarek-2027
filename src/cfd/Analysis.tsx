@@ -4,7 +4,6 @@ import { Tabs } from './Board'
 import {
   change,
   companyOf,
-  covered,
   covers,
   dateOf,
   factText,
@@ -36,7 +35,7 @@ import {
 } from './company'
 import type { View } from './engine'
 import { amount } from './format'
-import { Icon } from './Icon'
+import { Firms } from './Firms'
 import { inkOn, readLook } from './look'
 import { assetOf } from './market'
 import { Portfolio } from './Portfolio'
@@ -565,9 +564,7 @@ function Report({ company }: { company: Company }) {
   )
 }
 
-const sorted = () =>
-  covered.map(assetOf).sort((a, b) => a.name.localeCompare(b.name, language.view() === 'pl' ? 'pl' : 'en'))
-function Companies({ first }: { first: string }) {
+function Companies({ first, quotes }: { first: string; quotes: View['quotes'] }) {
   const [id, setId] = useState(covers(first) ? first : 'AAPL')
   // Czy to spółka z wykresu albo wybrana z listy, a nie przykład zamiast instrumentu bez raportów.
   const [own, setOwn] = useState(covers(first))
@@ -585,23 +582,14 @@ function Companies({ first }: { first: string }) {
   return (
     <div className="probe">
       <div className="probe-pick">
-        <label>
-          <Icon asset={assetOf(id)} />
-          <span className="sr-only">{tr('Spółka')}</span>
-          <select
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value)
-              setOwn(true)
-            }}
-          >
-            {sorted().map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Firms
+          {...{ quotes }}
+          asset={assetOf(id)}
+          pick={(id) => {
+            setId(id)
+            setOwn(true)
+          }}
+        />
         <p>
           {own
             ? tr('Oficjalne raporty z amerykańskiej komisji SEC. Dane są prawdziwe, gra jest na niby.')
@@ -673,7 +661,11 @@ export function Analysis({
         />
         <small>{tr('Symulacja do nauki, nie porada inwestycyjna.')}</small>
       </header>
-      {tab === 'company' ? <Companies first={first} /> : <Portfolio {...{ view, leave }} />}
+      {tab === 'company' ? (
+        <Companies {...{ first }} quotes={view.quotes} />
+      ) : (
+        <Portfolio {...{ view, leave }} />
+      )}
     </main>
   )
 }

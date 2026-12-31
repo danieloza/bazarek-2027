@@ -125,6 +125,14 @@ async function wall(gracz: number, jest: boolean) {
   return done
 }
 
+// Następny gracz w tej przeglądarce nie zobaczy cudzych rozmów.
+let whose = own()
+konto.subscribe(() => {
+  if (own() === whose) return
+  whose = own()
+  set({ unread: 0, threads: undefined, walls: [], closed: false, pal: undefined, letters: undefined })
+})
+
 export const mail = {
   view: () => box,
   subscribe(notify: () => void) {
@@ -140,10 +148,6 @@ export const mail = {
   watch(on: boolean) {
     awake = on
     if (on) void Promise.all([load(), fetchLetters()])
-  },
-  reset() {
-    awake = false
-    set({ unread: 0, threads: undefined, walls: [], closed: false, pal: undefined, letters: undefined })
   },
   complain: (id: number) => tell('skarga', { id }),
 }

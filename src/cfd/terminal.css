@@ -232,6 +232,41 @@
 .desk.landing :is(.desk-moves, .desk-grip) {
   --wait: 290ms;
 }
+/* Po odświeżeniu strony panele wyłaniają się z tła jeden po drugim, ciszej niż przy pierwszym wejściu. */
+.desk.arriving
+  :is(
+    .desk-rail,
+    .desk-top > :not([data-flying]),
+    .desk-assets,
+    .desk-chart,
+    .desk-order,
+    .desk-mine,
+    .desk-rank,
+    .desk-moves,
+    .desk-grip,
+    .desk-lane[data-open]
+  ) {
+  animation: desk-arrive 520ms cubic-bezier(0.25, 0.6, 0.3, 1) var(--wait, 0ms) backwards;
+}
+.desk.arriving :is(.desk-assets, .desk-chart) {
+  --wait: 60ms;
+}
+.desk.arriving :is(.desk-order, .desk-lane, .desk-mine) {
+  --wait: 120ms;
+}
+.desk.arriving :is(.desk-rank, .desk-moves, .desk-grip) {
+  --wait: 180ms;
+}
+@keyframes desk-arrive {
+  from {
+    opacity: 0;
+    translate: 0 calc(8 * var(--u));
+  }
+}
+.desk-top h1[data-flying] {
+  position: relative;
+  z-index: 5;
+}
 
 /* Nagłówek wykresu */
 .desk-chart > header {
