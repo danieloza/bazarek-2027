@@ -104,18 +104,18 @@ Wybrane jest SEC API. EdgarTools wróci do rozmowy, gdy będą potrzebne segment
 - Novartis, HSBC, Santander i ICICI nie weszły na listę, bo w danych SEC brakuje ich przychodów albo całych sprawozdań.
 - Dane SEC to liczby przepisane przez spółki. Pomyłka w raporcie jest też tutaj.
 - Pamięć funkcji ginie po uśpieniu serwera, a każdy proces ma własną. Resztę trzyma pamięć podręczna Vercela.
-- SEC odpowiada serwerom Vercela: 31 grudnia 2026 podgląd podał wszystkie 52 spółki, zwykle w 1,5 sekundy. Podgląd działał bez `SEC_USER_AGENT`.
+- SEC odpowiada serwerom Vercela: 31 grudnia 2026 nowa wersja podała przed przełączeniem wszystkie 92 spółki, zwykle w 1,5 sekundy, najdłużej w 2,4.
 - Funkcja na Vercelu ma 10 sekund na odpowiedź (`scripts/stage-vercel.mjs`), a model językowy potrzebuje zwykle więcej. **Wyjaśnij prościej** jest więc na razie do użytku lokalnego.
 
 ## Wdrożenie i wycofanie
 
 Wymaga zgody Daniela. Kolejność: `SEC_USER_AGENT` na Vercelu, funkcja na Vercelu, sprawdzenie `/api/company-facts?id=AAPL`, dopiero potem Cloudflare. W odwrotnej kolejności zakładka pokazuje błąd pobierania.
 
-Zmiana nie rusza bazy, rachunków ani zapisu gry, więc można ją cofnąć w każdej chwili. Najpierw Cloudflare, potem Vercel:
+Zmiana nie rusza bazy, rachunków ani zapisu gry. Stara wersja nie zna jednak 57 spółek dołożonych razem z kafelkiem, więc przed cofnięciem trzeba sprawdzić, czy nikt nie ma w nich otwartej pozycji ani zlecenia. Najpierw Cloudflare, potem Vercel:
 
 ```
-npx wrangler@4.177.0 rollback cc3a0765-c87a-42ed-b2cd-8add28aca4c9        # z katalogu worker
-npx vercel@68.2.0 rollback dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW               # z katalogu paczki w qa
+npx wrangler@4.177.0 rollback 369b8e74-771e-4823-b553-2114b9e59e5e        # z katalogu worker
+npx vercel@68.2.0 rollback dpl_6KcfqjQSF3hdJaR9qAR448pUEyzR               # z katalogu paczki w qa
 ```
 
-Na żywo od 31 grudnia 2026: Vercel `dpl_6KcfqjQSF3hdJaR9qAR448pUEyzR`, Cloudflare `369b8e74`.
+Na żywo od 31 grudnia 2026 rano: Vercel `dpl_485KfS6TYiT9vPMPBNueEVf1MJw8`, Cloudflare `26e64127`. Wersja sprzed kafelka to ta z poleceń wyżej, a sprzed całej analizy: Vercel `dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW`, Cloudflare `cc3a0765`.
