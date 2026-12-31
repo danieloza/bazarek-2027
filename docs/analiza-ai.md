@@ -22,7 +22,7 @@ Zmienne środowiska, wszystkie nieobowiązkowe i tylko po stronie serwera:
 
 | Zmienna | Do czego |
 | --- | --- |
-| `SEC_USER_AGENT` | podpis z kontaktem, o który [prosi SEC](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers), np. `Nazwa strony kontakt@twojadomena.pl`. Bez niego idzie ogólna nazwa programu. **Na produkcji jeszcze go nie ma.** Zacznie działać dopiero po kolejnym wdrożeniu na Vercelu. |
+| `SEC_USER_AGENT` | podpis z kontaktem, o który [prosi SEC](https://www.sec.gov/about/webmaster-frequently-asked-questions#developers), np. `Nazwa strony kontakt@twojadomena.pl`. Bez niego idzie ogólna nazwa programu. Na produkcji jest ustawiony od 31 grudnia 2026. Każda zmiana zaczyna działać dopiero po kolejnym wdrożeniu na Vercelu. |
 | `COMPANY_NOTE_URL`, `COMPANY_NOTE_MODEL` | adres zgodny z OpenAI Chat Completions i nazwa modelu. Dopiero oba włączają przycisk **Wyjaśnij prościej**. |
 | `COMPANY_NOTE_KEY` | klucz, jeśli model go wymaga. Nie trafia do przeglądarki ani do logów. |
 | `COMPANY_NOTE_TIMEOUT` | ile milisekund czekać na model, domyślnie 60 000 |
@@ -113,4 +113,4 @@ npx wrangler@4.177.0 rollback cc3a0765-c87a-42ed-b2cd-8add28aca4c9        # z ka
 npx vercel@68.2.0 rollback dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW               # z katalogu paczki w qa
 ```
 
-Na żywo od 31 grudnia 2026: Vercel `dpl_uyfR36nkhbncggwe39eArrUxxPaX`, Cloudflare `369b8e74`.
+Na żywo od 31 grudnia 2026: Vercel `dpl_6KcfqjQSF3hdJaR9qAR448pUEyzR`, Cloudflare `369b8e74`.
