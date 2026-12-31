@@ -1,6 +1,6 @@
 # Analiza AI: raporty spółek i ryzyko portfela
 
-MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Niewdrożone. Zakładka jest w menu gry CFD, działa też w trybie gościa, po polsku i po angielsku.
+MVP z 31 grudnia 2026 na gałęzi `feat/analiza-ai`. Na produkcji go nie ma, był tylko chroniony podgląd na Vercelu. Zakładka jest w menu gry CFD, działa też w trybie gościa, po polsku i po angielsku.
 
 ## Co pokazuje
 
@@ -99,7 +99,8 @@ Wybrane jest SEC API. EdgarTools wróci do rozmowy, gdy będą potrzebne segment
 - TSMC i ASML podają do danych SEC tylko lata, w swojej walucie (dolar tajwański i euro). Liczb TSMC za 2025 rok jeszcze tam nie ma, więc strona pokazuje 2024 rok z ostrzeżeniem i odnośnikiem do nowszego raportu.
 - Dane SEC to liczby przepisane przez spółki. Pomyłka w raporcie jest też tutaj.
 - Pamięć funkcji ginie po uśpieniu serwera, a każdy proces ma własną. Resztę trzyma pamięć podręczna Vercela.
-- Nikt jeszcze nie sprawdził, czy SEC odpowiada serwerom Vercela. Pokaże to dopiero podgląd wdrożenia.
+- SEC odpowiada serwerom Vercela: 31 grudnia 2026 podgląd podał wszystkie 52 spółki, zwykle w 1,5 sekundy. Podgląd działał bez `SEC_USER_AGENT`.
+- Funkcja na Vercelu ma 10 sekund na odpowiedź (`scripts/stage-vercel.mjs`), a model językowy potrzebuje zwykle więcej. **Wyjaśnij prościej** jest więc na razie do użytku lokalnego.
 
 ## Wdrożenie i wycofanie
 
