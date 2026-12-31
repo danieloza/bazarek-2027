@@ -117,6 +117,17 @@ test('różne kalendarze: ruch z weekendu trafia do poniedziałku', () => {
   // Przy pełnym wkładzie w krypto rachunek zarabia tyle co ono, razem z weekendami.
   expect(path.at(-1)!.v).toBeCloseTo(1.01 ** ((to - from) / DAY), 6)
 })
+test('próg dotyczy wspólnych dni, a nie historii każdego instrumentu osobno', () => {
+  const a = bars(wave(100, 0.02, -0.01)),
+    // Druga historia jest tak samo długa, ale urywa się wcześniej.
+    until = (gap: number) => a.map(({ t, c }) => bar(t - gap * DAY, c)),
+    both = (gap: number) => risk(1000, [held('A', 1000), held('B', 1000)], { A: a, B: until(gap) })
+  const few = both(100 - LEAST_BARS + 1)
+  expect(few.measured).toBeUndefined()
+  // Żaden instrument z osobna nie jest winny.
+  expect(few.rows.map(({ gap }) => gap)).toEqual([undefined, undefined])
+  expect(both(100 - LEAST_BARS).measured).toBeDefined()
+})
 test('liczy się tylko ostatni rok', () => {
   // Trzy lata temu cena spadła o połowę.
   const prices = [200, ...Array(1100).fill(100)],

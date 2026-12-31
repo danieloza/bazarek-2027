@@ -1500,8 +1500,8 @@ export default {
     'The model is writing. The first time can take up to a minute.',
   'Napisał to model językowy {0} z liczb na tej stronie. Może się mylić.':
     'Written by the language model {0} from the numbers on this page. It can be wrong.',
-  'Model podał liczbę, której nie ma w raportach, więc jego tekst odrzuciliśmy.':
-    'The model gave a number that is not in the reports, so we rejected its text.',
+  'Tekst modelu nie przeszedł kontroli, na przykład miał liczbę spoza raportów, więc go odrzuciliśmy.':
+    'The model text failed our check, for example because it used a number that is not in the reports, so we rejected it.',
   'Ostatnie wyniki': 'Latest results',
   'Zdania składa program z liczb z raportów, bez modelu językowego.':
     'A program builds these sentences from the reported numbers, without a language model.',

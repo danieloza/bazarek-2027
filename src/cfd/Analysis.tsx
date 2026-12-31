@@ -478,7 +478,11 @@ function Simpler({ id }: { id: string }) {
       <footer>{tr`Napisał to model językowy ${said.model} z liczb na tej stronie. Może się mylić.`}</footer>
     </blockquote>
   ) : (
-    <p role="status">{tr('Model podał liczbę, której nie ma w raportach, więc jego tekst odrzuciliśmy.')}</p>
+    <p role="status">
+      {tr(
+        'Tekst modelu nie przeszedł kontroli, na przykład miał liczbę spoza raportów, więc go odrzuciliśmy.',
+      )}
+    </p>
   )
 }
 

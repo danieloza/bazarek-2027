@@ -232,7 +232,7 @@ test('model językowy: tylko na prośbę, podpisany, a zmyślona liczba odrzuca 
   await page.getByRole('button', { name: 'Mój portfel' }).click()
   await page.getByRole('button', { name: 'Spółka', exact: true }).click()
   await button.click()
-  await expect(brief).toContainText('Model podał liczbę, której nie ma w raportach')
+  await expect(brief).toContainText('Tekst modelu nie przeszedł kontroli')
   await expect(brief.locator('blockquote')).toHaveCount(0)
 })
 
