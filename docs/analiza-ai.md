@@ -118,4 +118,4 @@ npx wrangler@4.177.0 rollback 369b8e74-771e-4823-b553-2114b9e59e5e        # z ka
 npx vercel@68.2.0 rollback dpl_6KcfqjQSF3hdJaR9qAR448pUEyzR               # z katalogu paczki w qa
 ```
 
-Na żywo od 31 grudnia 2026 rano: Vercel `dpl_485KfS6TYiT9vPMPBNueEVf1MJw8`, Cloudflare `26e64127`. Wersja sprzed kafelka to ta z poleceń wyżej, a sprzed całej analizy: Vercel `dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW`, Cloudflare `cc3a0765`.
+Na żywo od 31 grudnia 2026 rano (obecne numery wersji są w `docs/cfd-liga.md`): Vercel `dpl_485KfS6TYiT9vPMPBNueEVf1MJw8`, Cloudflare `26e64127`. Wersja sprzed kafelka to ta z poleceń wyżej, a sprzed całej analizy: Vercel `dpl_3pmfFUtP6GaCKuF7SuKqbwW3P7UW`, Cloudflare `cc3a0765`.
