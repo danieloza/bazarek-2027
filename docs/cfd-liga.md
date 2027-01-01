@@ -1,6 +1,6 @@
 # Gra CFD: wspólny ranking, konta i nowe zasady
 
-Projekt z 26 grudnia 2026. Decyzje Daniela: robimy wszystko naraz (rywale i dziennik, trening na historii, zasady prawdziwego CFD, wspólny ranking), serwer na Cloudflare, logowanie Discord, Twitch, Kick i YouTube, administrator danych Daniel Danek z publicznym e-mailem, commity etapami na gałęzi `feat/cfd-liga`, push i wdrożenie dopiero na jego słowo. Zero kosztów.
+Projekt z 26 grudnia 2026. Decyzje Daniela: robimy wszystko naraz (rywale i dziennik, trening na historii, zasady prawdziwego CFD, wspólny ranking), serwer na Cloudflare, logowanie Discord, Twitch, Kick i YouTube (od 1 stycznia 2027 także X), administrator danych Daniel Danek z publicznym e-mailem, commity etapami na gałęzi `feat/cfd-liga`, push i wdrożenie dopiero na jego słowo. Zero kosztów.
 
 ## Dlaczego Cloudflare
 
@@ -37,10 +37,12 @@ Od 28 grudnia 2026 w grze jest 20 par walut zamiast dwóch. Na wspólnej liście
 
 ## Rozszerzony katalog CFD
 
-Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak i funkcja rynkowa. W sumie jest 39 akcji GPW, 49 amerykańskich, 43 z innych krajów notowane w Nowym Jorku, 17 z Frankfurtu, 19 indeksów giełdowych, 4 kontrakty na indeksy i 11 kontraktów na surowce. Do tego dochodzi 20 par walutowych i 243 kryptowaluty.
+Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak i funkcja rynkowa. W sumie jest 39 akcji GPW, 49 amerykańskich, 43 z innych krajów notowane w Nowym Jorku, 17 z Frankfurtu, 23 indeksy giełdowe, 4 kontrakty na indeksy i 11 kontraktów na surowce. Do tego dochodzi 20 par walutowych i 243 kryptowaluty.
 
 - **Spółki z innych krajów** (Daniel, 31 grudnia 2026). Toyota, SAP, Alibaba, Shell i 39 innych idą z Nowego Jorku, w dolarach i na żywo, bo kursy z wielu innych giełd źródło podaje z opóźnieniem. Kraj (`world` w `api/instruments.json`) decyduje o fladze przy ikonie i o szukaniu po kraju. Siemens, Allianz i reszta z Frankfurtu mają ten sam kwadrans opóźnienia co DAX. Spready przeszły tę samą próbę: szerszy mają tylko NIO, Stellantis, Nokia, Toyota i BioNTech.
 - **Surowce i US100 na żywo** (Daniel, 29 grudnia 2026). Złoto, srebro, ropa i reszta surowców to kontrakty perpetual z Hyperliquid bez opóźnienia. Dawne XAU, XAG i OIL z CME (10 minut opóźnienia) są wycofane (`old` w `src/cfd/market.ts`): nowej pozycji nie da się otworzyć, a stare grają do zamknięcia. Nazwy są bez „XYZ”: Złoto, US100, US500.
+- **Indeksy z Paryża, Mediolanu, Madrytu i Hongkongu** (Daniel, 1 stycznia 2027): CAC 40, FTSE MIB, IBEX 35 i Hang Seng, z Yahoo. Na Hyperliquid nie ma kontraktów na żaden z nich, więc kursy są opóźnione: Mediolan o 20 minut, reszta o 15. To wartości z tabeli Yahoo, na żywo jeszcze niezmierzone, bo 1 stycznia giełdy były zamknięte. Spread 0,03%, jak inne indeksy: na 28 dniach minut miara Rolla wyszła zerowa na wszystkich czterech.
+- **Sesje nowych giełd** (`src/cfd/hours.ts`). Paryż, Madryt i Mediolan grają od 9:00 do 17:30. Hongkong ma przerwę na obiad (9:30–12:00 i 13:00–16:00 tamtejszego czasu), a przed świętami gra tylko do południa. Święta Hongkongu zależą od kalendarza księżycowego, więc są wpisane ręcznie na lata 2026 i 2027 z [kalendarza HKEX](https://www.hkex.com.hk/Services/Trading/Derivatives/Overview/Trading-Calendar-and-Holiday-Schedule?sc_lang=en). **Przed każdym nowym rokiem trzeba dopisać kolejny**, a test w `tests/cfd.market.spec.ts` przestanie przechodzić, jeśli nikt tego nie zrobi.
 - **GPW i Xetra dalej 15 minut.** Kursy na żywo z GPW wymagają płatnej licencji, a darmowego kontraktu na DAX ani WIG20 nie ma na żadnej z sieci, które sprawdziliśmy. Przewagi z tego nie ma: polecenie czeka na pierwszy kurs, który powstał po kliknięciu.
 - Kontrakty z Hyperliquid mają własne identyfikatory i ceny. W trakcie gry strumień ofert aktualizuje ich kurs środkowy co sekundę, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny używa świec z transakcji.
 - **Kontrakty wchodzą od ręki**, tak jak krypto (`instant` w `src/cfd/hours.ts`). W chwili polecenia serwer pyta funkcję o `?now=HLGOLD`: ostatnie dwie godziny minuta po minucie i środek ofert z tej sekundy. Pozycja otwiera się po gorszym z dwóch kursów, a gdy ostatnia transakcja za bardzo odstaje od ofert, serwer odmawia. To ważne, bo źródło uzupełnia minuty bez transakcji starą ceną, a na palladzie transakcja jest średnio w co dziesiątej minucie. Przy czekaniu na „pierwszą świecę po kliknięciu” dałoby się więc kupić po kursie, który już minął.
@@ -161,7 +163,7 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | Zysk z samego przeskakiwania kursu między ofertą kupna i sprzedaży | spread w grze nie jest węższy niż na giełdzie (`src/cfd/coins.ts`, `spreads` w `api/instruments.json`), a dźwignia kończy się tam, gdzie spread zabrałby więcej niż 10% wkładu (`leversOf`) |
 | Powtórzenie albo podwójne wysłanie polecenia | jednorazowy numer polecenia i wersja rachunku |
 | Granie vabank do skutku | wynik liczony od pieniędzy ze wszystkich podejść |
-| Kilka kont | **jedna osoba, jedno konto** (Daniel, 29 grudnia 2026): drugiego nie założy ten sam potwierdzony adres e-mail (Discord, Twitch, Google) ani to samo urządzenie (ciasteczko `__Host-kto`), a okno logowania pokazuje platformę, przez którą ta osoba już gra. Serwer trzyma same skróty HMAC (tabela `seals`). Kick nie mówi, czy adres jest potwierdzony, więc jego adres i wspólne łącze są tylko podpowiedzią w `npm run serwer przeglad`. Rodzeństwo na jednym komputerze odblokowuje `npm run serwer wspolny 12`. Do tego oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
+| Kilka kont | **jedna osoba, jedno konto** (Daniel, 29 grudnia 2026): drugiego nie założy ten sam potwierdzony adres e-mail (Discord, Twitch, Google, X) ani to samo urządzenie (ciasteczko `__Host-kto`), a okno logowania pokazuje platformę, przez którą ta osoba już gra. Serwer trzyma same skróty HMAC (tabela `seals`). Kick nie mówi, czy adres jest potwierdzony, więc jego adres i wspólne łącze są tylko podpowiedzią w `npm run serwer przeglad`. Rodzeństwo na jednym komputerze odblokowuje `npm run serwer wspolny 12`. Do tego oznaczanie młodych kont i par, które w tej samej chwili grają przeciwnie, ręczny przegląd czołówki |
 | Usunięcie konta i powrót z czystym rachunkiem | do końca rundy zostaje sam skrót numeru konta |
 | Automaty | limit poleceń na minutę dla konta |
 | Obce strony wysyłające polecenia | sprawdzanie `Origin`, ciasteczko `HttpOnly`, `Secure`, `SameSite=Lax` |
@@ -186,14 +188,17 @@ Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz s
 Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie pokazuje, więc platformy można dodawać po jednej.
 
 1. Zakłada darmowe konto na [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) i loguje komputer: `npx --yes wrangler@4.177.0 login`.
-2. `npm run serwer wdroz` buduje stronę, wysyła ją i wypisuje cztery adresy powrotu.
+2. `npm run serwer wdroz` buduje stronę, wysyła ją i wypisuje pięć adresów powrotu.
 3. `npm run serwer klucze` losuje sekret sesji i hasło nadzoru.
 4. Zakłada aplikacje, w każdej wpisuje adres powrotu z punktu 2:
    - Discord: [discord.com/developers/applications](https://discord.com/developers/applications), strona OAuth2.
    - Twitch: [dev.twitch.tv/console](https://dev.twitch.tv/console), typ **Confidential**. Wymaga włączonego 2FA.
    - Kick: [kick.com/settings/developer](https://kick.com/settings/developer), zakres `user:read`. Wymaga włączonego 2FA.
    - YouTube: [Google Cloud Console](https://console.cloud.google.com/auth/clients), klient typu Web application, zakresy `openid` i `email`.
-5. Dla każdej platformy uruchamia `npm run serwer klucze discord` (albo `twitch`, `kick`, `youtube`). Program pyta o oba klucze i wysyła je prosto na serwer.
+   - X (**płatne**, patrz niżej): [console.x.com](https://console.x.com), aplikacja typu **Web App**, adres powrotu `https://bazarek-cfd.danieloza.workers.dev/api/powrot/x`, włączona prośba o adres e-mail. Potrzebne są klucze OAuth 2.0 (Client ID i Client Secret), nie API Key.
+5. Dla każdej platformy uruchamia `npm run serwer klucze discord` (albo `twitch`, `kick`, `youtube`, `x`). Program pyta o oba klucze i wysyła je prosto na serwer.
+
+**Ile kosztuje X.** Nowe aplikacje nie mają darmowego dostępu. [Cennik](https://docs.x.com/x-api/getting-started/pricing) podaje 0,010 $ za odczyt profilu, a ten sam profil liczy się raz na dobę. Serwer pyta o profil raz na logowanie, więc wychodzi około 1 centa za gracza i dzień, w którym się loguje. Cennik nie wymienia `/2/users/me` z nazwy, więc pierwszy rachunek trzeba sprawdzić. Trzeba doładować konto z góry, podpiąć kartę, wyłączyć automatyczne doładowanie i ustawić limit wydatków. Gdy środki się skończą, X odmawia (402), gracz widzi „Platforma nie odpowiedziała”, a pozostałe platformy działają dalej. Kto już jest zalogowany, gra bez przeszkód. Bez kluczy X przycisku nie ma i nic nie kosztuje.
 
 Kursy Yahoo podaje funkcja na Vercelu, więc strona na Vercelu musi zostać włączona.
 

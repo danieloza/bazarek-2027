@@ -20,6 +20,28 @@ test('tylko na minutowym wykresie czterech walut łączymy sąsiednie próbki', 
   }
   expect(chartMinutes('USDJPY', 60000, rows)).toBe(rows)
 })
+test('na telefonie rynki stoją w jednym pasku, a instrumenty pod nim zostają niskie', async ({
+  page,
+  context,
+}) => {
+  await exchange(context)
+  await join(page)
+  const nav = list(page),
+    venues = nav.getByRole('group', { name: 'Rynek' }),
+    tall = async (of: typeof nav) => (await of.boundingBox())!.height
+  for (const group of ['Akcje', 'Indeksy']) {
+    await nav.getByRole('button', { name: group, exact: true }).click()
+    await expect(venues).toBeVisible()
+    const rows = nav.locator('.desk-rows li').first()
+    if ((page.viewportSize()?.width ?? 0) >= 1140) continue
+    expect(await tall(venues)).toBeLessThan(60)
+    expect(await tall(rows)).toBeLessThan(70)
+    // Ostatni rynek jest za krawędzią, więc trzeba dać się do niego przewinąć.
+    await venues.getByRole('button').last().click()
+    await expect(venues.getByRole('button').last()).toHaveAttribute('aria-pressed', 'true')
+    await expect(rows).toBeInViewport()
+  }
+})
 test('na wycofany kontrakt z opóźnionym kursem nie da się już wejść, a dawną pozycję da się zamknąć', () => {
   const order = { long: true, stake: 100, lever: 10 }
   for (const id of ['XAU', 'XAG', 'OIL']) {
@@ -29,8 +51,10 @@ test('na wycofany kontrakt z opóźnionym kursem nie da się już wejść, a daw
   }
   expect(stepOf({ kind: 'open', order: { ...order, asset: 'HLGOLD' } })).toBeTruthy()
   expect(stepOf({ kind: 'close', id: 'p1' })).toBeTruthy()
-  // Poza giełdami w Warszawie i Frankfurcie wszystko, czym można grać, ma kurs na żywo.
-  expect([...new Set(offered.filter((a) => lagOf(a)).map((a) => a.market))].sort()).toEqual(['gpw', 'xetra'])
+  // Poza giełdami w Europie i Hongkongu wszystko, czym można grać, ma kurs na żywo.
+  expect([...new Set(offered.filter((a) => lagOf(a)).map((a) => a.market))].sort()).toEqual([
+    ...['gpw', 'hongkong', 'madrid', 'milan', 'paris', 'xetra'],
+  ])
 })
 test('rachunki osobno rozliczają kontrakt na złoto i dawną pozycję z CME', async () => {
   const w = world(),
@@ -123,6 +147,10 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
     ['Indeksy', 'GPW', 5, 'mWIG40'],
     ['Indeksy', 'USA', 10, 'Nasdaq 100'],
     ['Indeksy', '24/7', 4, 'US100'],
+    ['Indeksy', 'Paryż', 1, 'CAC 40'],
+    ['Indeksy', 'Mediolan', 1, 'FTSE MIB'],
+    ['Indeksy', 'Madryt', 1, 'IBEX 35'],
+    ['Indeksy', 'Hongkong', 1, 'Hang Seng'],
   ] as const) {
     await nav.getByRole('button', { name: group, exact: true }).click()
     await nav.getByRole('group', { name: 'Rynek', exact: true }).getByRole('button', { name: market }).click()

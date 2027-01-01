@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './base'
 import { button, fourStocks, join, modal } from './kreator'
 
-const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
+const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube', 'X']
 const pill = (page: Page) => page.locator('.mast .login').first()
 const owner = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.account') ?? 'null')?.provider)
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'))
 })
 
-test('konto zakłada się raz, tylko przez jedną z czterech platform', async ({ page }) => {
+test('konto zakłada się raz, tylko przez jedną z pięciu platform', async ({ page }) => {
   await page.goto('/')
   await pill(page).click()
   await expect(modal(page).locator('.providers button')).toHaveText(platforms)

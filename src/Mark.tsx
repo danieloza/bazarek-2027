@@ -84,7 +84,7 @@ export function Mark({
         width="22"
         height="22"
         viewBox="0 0 24 24"
-        fill={brand.color === '#FFFFFF' || name === 'Kick' ? 'currentColor' : brand.color}
+        fill={brand.color === '#FFFFFF' || name === 'Kick' || name === 'X' ? 'currentColor' : brand.color}
         aria-hidden="true"
       >
         <path d={brand.d} />

@@ -52,7 +52,7 @@ export const cash = (polish: boolean): Stock => ({
   market: '',
 })
 export const isCash = (s: { symbol: string }) => !s.symbol
-export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
+export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube', 'X']
 // Nick pochodzi z konta na platformie. Dopóki strona nie łączy się z platformami, stoi w jego miejscu taki.
 // To nazwa, a nie tekst, bo pod nią zapisuje się rachunek. Zostaje więc taka sama w każdym języku.
 export const platformNick = (platform: string) => 'Gracz_' + platform

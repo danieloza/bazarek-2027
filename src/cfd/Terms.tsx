@@ -8,7 +8,7 @@ import { tr } from '../lang'
 
 const clausesOf = (shared: boolean) => [
   tr('Gram za fake money. Nic nie wpłacam i nic nie wypłacam.'),
-  tr('Wszystkie kursy są prawdziwe, a te z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.'),
+  tr('Wszystkie kursy są prawdziwe, a te z giełd w Europie i Hongkongu są opóźnione o 15–20 minut.'),
   tr('Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.'),
   tr('Margin call zamyka pozycję za mnie i nie pyta o zgodę.'),
   tr(

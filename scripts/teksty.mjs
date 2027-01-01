@@ -13,7 +13,9 @@ const ids = new Set([
   ...'all close burn left right center edges gpw world name me timeout untimeout ban unban slow slowoff clear mod'.split(
     ' ',
   ),
-  ...'unmod r h m b w euro YouTube Facebook Discord Twitch Kick Hyperliquid TradingView DANIELOZA'.split(' '),
+  ...'unmod r h m b w euro YouTube Facebook Discord Twitch Kick X Hyperliquid TradingView DANIELOZA'.split(
+    ' ',
+  ),
   'Yahoo Finance',
 ])
 // Jednostki stoją w kodzie po polsku, a tłumaczy je dopiero format liczby.

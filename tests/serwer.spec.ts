@@ -157,6 +157,49 @@ test('po zamknięciu giełdy nie da się handlować, a zlecenie wejdzie dopiero 
   expect(account(ada).open[0].entry).toBeCloseTo(entryPrice(assetOf('CDR'), 90, true), 6)
 })
 
+test('na indeksach z Mediolanu i Hongkongu polecenie wchodzi po kursie, który powstał po kliknięciu', async () => {
+  const { price, run, player, open, account } = world({ now: TUESDAY + 20_000 }),
+    ada = player('Ada')
+  price('FTSEMIB', 51_000)
+  await run(5 * MINUTE)
+  await open(ada, { asset: 'FTSEMIB' })
+  // Ten ruch był na giełdzie już po kliknięciu, a do gry dotrze dopiero po 20 minutach.
+  price('FTSEMIB', 52_000)
+  await run(18 * MINUTE)
+  expect(account(ada).open).toEqual([])
+  await run(5 * MINUTE)
+  expect(account(ada).open[0].entry).toBeCloseTo(entryPrice(assetOf('FTSEMIB'), 52_000, true), 6)
+})
+
+test('w przerwie obiadowej w Hongkongu handlu nie ma, a pozycja przechodzi przez nią bez ruchu', async () => {
+  // 4:00 w Polsce, czyli 11:00 w Hongkongu. Sesja przed południem kończy się w grze o 5:15.
+  const { market, price, run, player, open, act, account } = world({
+      now: Date.parse('2026-12-22T04:00:00+01:00'),
+    }),
+    ada = player('Ada')
+  price('HSI', 22_000)
+  await run(3 * MINUTE)
+  await open(ada, { asset: 'HSI' })
+  await run(20 * MINUTE)
+  const [{ id, entry }] = account(ada).open
+  expect(entry).toBeCloseTo(entryPrice(assetOf('HSI'), 22_000, true), 6)
+  // Na ostatni kwadrans sesji nie ma już kursu, po którym dałoby się wejść albo wyjść.
+  market.now = Date.parse('2026-12-22T05:05:00+01:00')
+  expect(await open(ada, { asset: 'HSI' })).toBe('zamkniete')
+  market.now = Date.parse('2026-12-22T05:40:00+01:00')
+  expect(await open(ada, { asset: 'HSI' })).toBe('zamkniete')
+  expect(await act(ada, { kind: 'close', id })).toBe('zamkniete')
+  expect(account(ada).open).toHaveLength(1)
+  // Po przerwie handel rusza od nowej ceny.
+  price('HSI', 22_110)
+  market.now = Date.parse('2026-12-22T06:20:00+01:00')
+  await run(3 * MINUTE)
+  expect(await act(ada, { kind: 'close', id })).toBeUndefined()
+  await run(20 * MINUTE)
+  expect(account(ada).open).toEqual([])
+  expect(account(ada).closed[0].exit).toBeCloseTo(exitPrice(assetOf('HSI'), 22_110, true), 6)
+})
+
 test('powtórzone i równoczesne polecenia nie wydadzą dwa razy tych samych pieniędzy', async () => {
   const { market, player, act, account } = world(),
     ada = player('Ada'),

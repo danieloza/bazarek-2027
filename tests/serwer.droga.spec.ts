@@ -5,7 +5,8 @@ import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
 import { around, env } from './serwer.wejscia'
 
-// Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko cztery platformy.
+const X = 'https://api.x.com/2/users/me?user.fields=created_at,confirmed_email'
+// Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko platformy.
 const HOME = 'https://gra.test'
 function server({ settings = env as Record<string, string> } = {}) {
   const w = world(),
@@ -52,19 +53,19 @@ function server({ settings = env as Record<string, string> } = {}) {
 test('każda platforma loguje, a serwer nie zapisuje e-maila ani imienia', async () => {
   const { visitor, asked, sql } = server()
   const seen: Record<string, unknown> = {}
-  for (const platform of ['discord', 'twitch', 'kick', 'youtube']) {
+  for (const platform of ['discord', 'twitch', 'kick', 'youtube', 'x']) {
     const guest = visitor(),
       { url, back } = await guest.enter(platform)
     expect(back).toBe(`/?logowanie=ok&przez=${platform}#cfd-gra`)
     expect(url.searchParams.get('redirect_uri')).toBe(`${HOME}/api/powrot/${platform}`)
     expect(url.searchParams.has('code_challenge')).toBe(platform !== 'twitch')
     const { ja, platformy } = await guest.json('/api/konto/')
-    expect(platformy).toEqual(['discord', 'twitch', 'kick', 'youtube'])
+    expect(platformy).toEqual(['discord', 'twitch', 'kick', 'youtube', 'x'])
     seen[platform] = [ja.nick, ja.platform]
   }
   expect(seen).toEqual({
     ...{ discord: ['ada', 'Discord'], twitch: ['BobTV', 'Twitch'], kick: ['cyd', 'Kick'] },
-    youtube: [null, 'YouTube'],
+    ...{ youtube: [null, 'YouTube'], x: ['ela_gra', 'X'] },
   })
   const kept = JSON.stringify(
     ['players', 'seals', 'profiles'].map((name) => sql.all('SELECT * FROM ' + name)),
@@ -72,11 +73,41 @@ test('każda platforma loguje, a serwer nie zapisuje e-maila ani imienia', async
   expect(kept).not.toMatch(/x\.test|Prawdziwe|klucz/)
   // Zostaje skrót, po którym poznajemy tę samą osobę.
   expect(sql.all('SELECT kind FROM seals ORDER BY kind').map(({ kind }) => kind)).toEqual([
-    ...['mail', 'mail', 'mail', 'mail-niepewny'],
+    ...['mail', 'mail', 'mail', 'mail', 'mail-niepewny'],
   ])
   expect(kept).toContain('1370286722000')
   // Sekret aplikacji idzie tylko do wymiany kodu.
-  for (const { url, body } of asked) expect(!!body.client_secret).toBe(/token$/.test(url))
+  for (const { url, body, headers } of asked) {
+    const trade = /token$/.test(url),
+      header = trade && url.includes('api.x.com')
+    expect(!!body.client_secret).toBe(trade && !header)
+    expect(headers.get('Authorization')).toBe(
+      header ? 'Basic ' + btoa('x-id:x%2Ftajne') : trade ? null : 'Bearer klucz',
+    )
+  }
+})
+test('X pytamy o profil raz na logowanie, bo każdy odczyt kosztuje, i bierzemy nazwę z małpą', async () => {
+  const { visitor, asked, people } = server(),
+    eve = visitor(),
+    { url } = await eve.enter('x')
+  expect(url.origin + url.pathname).toBe('https://x.com/i/oauth2/authorize')
+  expect(url.searchParams.get('scope')).toBe('tweet.read users.read users.email')
+  expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+  expect(asked.map(({ url }) => url)).toEqual(['https://api.x.com/2/oauth2/token', X])
+  // Kod z przeglądarki jest ważny tylko z tajnym słowem, które zna serwer.
+  expect(Object.keys(asked[0].body).sort()).toEqual(['code', 'code_verifier', 'grant_type', 'redirect_uri'])
+  // Zwykła gra nie pyta już X o nic.
+  await eve.json('/api/konto/warunki', 'POST', { rules: RULES })
+  await eve.json('/api/konto/')
+  await eve.json('/api/cfd/stan')
+  expect(asked).toHaveLength(2)
+  // Kto ma na X tylko numer telefonu, nie założy konta, bo nie wiadomo, czy już nie gra.
+  const { data } = people[X] as { data: object }
+  people[X] = { data: { ...data, id: '13', username: 'bez_maila', confirmed_email: undefined } }
+  expect((await visitor().enter('x')).back).toBe('/?logowanie=mail&przez=x#cfd-gra')
+  // Gdy skończą się środki, X odmawia, a gracz dostaje zwykły komunikat.
+  people[X] = { title: 'credits depleted' }
+  expect((await visitor().enter('x')).back).toBe('/?logowanie=blad&przez=x#cfd-gra')
 })
 
 test('kod logowania działa tylko w tej przeglądarce, która zaczęła, i tylko przez 10 minut', async () => {
@@ -186,6 +217,9 @@ test('jedna osoba ma jedno konto: ten sam e-mail na innej platformie nie zakład
   const phone = visitor()
   expect((await phone.enter('twitch')).back).toBe('/?logowanie=masz&przez=twitch&konto=discord#cfd-gra')
   expect((await phone.json('/api/konto/')).ja).toBeNull()
+  // X podaje ten sam potwierdzony adres, więc też nie otworzy drugiego konta.
+  people[X] = { data: { id: '12', username: 'ada_x', confirmed_email: 'a@x.test' } }
+  expect((await visitor().enter('x')).back).toBe('/?logowanie=masz&przez=x&konto=discord#cfd-gra')
   expect(sql.all('SELECT id FROM players')).toHaveLength(1)
   // Ta sama platforma dalej wpuszcza, także z nowego urządzenia.
   expect((await phone.enter('discord')).back).toBe('/?logowanie=ok&przez=discord#cfd-gra')
@@ -317,7 +351,7 @@ test('powrót po logowaniu prowadzi tylko na naszą stronę', async () => {
 test('gdy platforma odmówi, gracz wraca z powodem, a bez kluczy nie ma jej przycisku', async () => {
   const world = server({ settings: { ...env, TWITCH_SECRET: '' } })
   const guest = world.visitor()
-  expect((await guest.json('/api/konto/')).platformy).toEqual(['discord', 'kick', 'youtube'])
+  expect((await guest.json('/api/konto/')).platformy).toEqual(['discord', 'kick', 'youtube', 'x'])
   expect((await guest.call('/api/wejscie/twitch')).status).toBe(404)
   world.breakIt()
   expect((await guest.enter('discord')).back).toBe('/?logowanie=blad&przez=discord#cfd-gra')
@@ -377,6 +411,7 @@ test('link do platformy tylko za zgodą, nie z nicku ani z dowolnego adresu', as
     ['discord', 'Discord', '175928847299117063'],
     ['twitch', 'Twitch', 'bob_live'],
     ['kick', 'Kick', 'cyd'],
+    ['x', 'X', 'ela_gra'],
     ['youtube', 'YouTube', 'testfilm'],
   ] as const) {
     const user = visitor()

@@ -148,6 +148,8 @@ test('rozszerzona lista dzieli zapytania i oddziela kontrakty od instrumentów b
     .map((u) => u.searchParams.get('symbols')!.split(','))
   expect(Math.max(...parts.map((p) => p.length))).toBeLessThanOrEqual(20)
   expect(parts.flat()).toContain('ENA.WA')
+  // Mediolan ma w źródle inny zapis skrótu niż reszta indeksów spoza Warszawy.
+  expect(parts.flat()).toEqual(expect.arrayContaining(['^FCHI', 'FTSEMIB.MI', '^IBEX', '^HSI', '^MDAXI']))
   expect((await ask(handler, '?id=HLGOLD&step=60')).json.candles).toEqual([[60000, 11, 12, 10, 10]])
 })
 test('w chwili polecenia kontrakt ma świeże minuty i środek między najlepszymi ofertami', async () => {

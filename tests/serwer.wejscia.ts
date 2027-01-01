@@ -4,11 +4,12 @@ import { Room } from '../worker/room'
 import type { Chat, Game } from '../worker/router'
 import { memory, type world } from './serwer.base'
 
-// Otoczenie serwera w testach: ustawienia, gra na bazie w pamięci i cztery podstawione platformy.
+// Otoczenie serwera w testach: ustawienia, gra na bazie w pamięci i pięć podstawionych platform.
 export const env = {
   ...{ SESJA: 'sekret', NADZOR: 'haslo', DANE: 'https://kursy.test/api/' },
   ...{ DISCORD_ID: 'd-id', DISCORD_SECRET: 'd-tajne', TWITCH_ID: 't-id', TWITCH_SECRET: 't-tajne' },
   ...{ KICK_ID: 'k-id', KICK_SECRET: 'k-tajne', YOUTUBE_ID: 'y-id', YOUTUBE_SECRET: 'y-tajne' },
+  ...{ X_ID: 'x-id', X_SECRET: 'x/tajne' },
 }
 const token = (body: object) => `x.${Buffer.from(JSON.stringify(body)).toString('base64url')}.y`
 
@@ -55,6 +56,12 @@ export function around(w: ReturnType<typeof world>) {
         ],
       },
       'https://api.kick.com/public/v1/users': { data: [{ user_id: 77, name: 'cyd', email: 'c@x.test' }] },
+      'https://api.x.com/2/users/me?user.fields=created_at,confirmed_email': {
+        data: {
+          ...{ id: '12', username: 'ela_gra', name: 'Prawdziwe Imię', confirmed_email: 'e@x.test' },
+          created_at: '2013-12-14T04:35:55.000Z',
+        },
+      },
     }
   let broken = false
   const ask = (async (address: string, init: RequestInit = {}) => {

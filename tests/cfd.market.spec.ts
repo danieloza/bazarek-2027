@@ -67,6 +67,69 @@ test('dni bez sesji zgadzają się z kalendarzami giełd', () => {
   ])
 })
 
+test('indeksy z Paryża, Madrytu, Mediolanu i Hongkongu mają sesje i dni wolne swoich giełd', () => {
+  const ids = ['FCHI', 'IBEX', 'FTSEMIB', 'HSI'],
+    on = (time: string) => ids.filter((id) => isOpen(assetOf(id), at(time))),
+    year = (id: string, y: number) =>
+      days(freeDays(assetOf(id).market!, Date.UTC(y, 0, 1), Date.UTC(y + 1, 0, 1)))
+  // Dni bez notowań w źródle w 2026 roku i kalendarze giełd na 2027.
+  const south = ['01-01', '04-03', '04-06', '05-01', '12-25']
+  expect(year('FCHI', 2026)).toEqual(south)
+  expect(year('IBEX', 2026)).toEqual(south)
+  expect(year('FTSEMIB', 2026)).toEqual([...south.slice(0, 4), '12-24', '12-25', '12-31'])
+  for (const id of ids.slice(0, 3)) expect(year(id, 2027)).toEqual(['01-01', '03-26', '03-29'])
+  expect(year('HSI', 2026)).toEqual([
+    ...['01-01', '02-17', '02-18', '02-19', '04-03', '04-06', '04-07', '05-01', '05-25', '06-19'],
+    ...['07-01', '10-01', '10-19', '12-25'],
+  ])
+  expect(year('HSI', 2027)).toEqual([
+    ...['01-01', '02-08', '02-09', '03-26', '03-29', '04-05', '05-13', '06-09', '07-01', '09-16'],
+    ...['10-01', '10-08', '12-27'],
+  ])
+  // Przypomina w styczniu, że trzeba dopisać święta z kalendarza HKEX na nowy rok.
+  const own = year('HSI', new Date().getFullYear())
+  expect(own.filter((day) => day < '03-01' && day !== '01-01').length).toBeGreaterThan(0)
+
+  // Mediolan ma w źródle 20 minut opóźnienia, a reszta 15.
+  expect(on('2027-01-05T09:14:59+01:00')).toEqual(['HSI'])
+  expect(on('2027-01-05T09:15:00+01:00')).toEqual(['FCHI', 'IBEX'])
+  expect(on('2027-01-05T09:20:00+01:00')).toEqual(['FCHI', 'IBEX', 'FTSEMIB'])
+  expect(on('2027-01-05T17:45:00+01:00')).toEqual(['FTSEMIB'])
+  expect(on('2027-01-05T17:50:00+01:00')).toEqual([])
+  // Wigilia 2027: wszędzie krócej, a w Hongkongu tylko do południa.
+  expect(on('2027-12-24T05:14:59+01:00')).toEqual(['HSI'])
+  expect(on('2027-12-24T08:00:00+01:00')).toEqual([])
+  expect(on('2027-12-24T14:14:59+01:00')).toEqual(['FCHI', 'IBEX', 'FTSEMIB'])
+  expect(on('2027-12-24T14:20:00+01:00')).toEqual([])
+  // Przerwa na obiad. Hongkong nie zmienia czasu, więc latem otwiera się w Polsce o godzinę później.
+  const china = (day: string, zone: string) =>
+    [
+      '02:44',
+      '02:45',
+      '03:45',
+      '05:14',
+      '05:15',
+      '06:14',
+      '06:15',
+      '07:15',
+      '09:14',
+      '09:15',
+      '10:14',
+      '10:15',
+    ]
+      .filter((time) => on(`${day}T${time}:00${zone}`).includes('HSI'))
+      .join(' ')
+  expect(china('2027-01-05', '+01:00')).toBe('02:45 03:45 05:14 06:15 07:15 09:14')
+  expect(china('2027-07-06', '+02:00')).toBe('03:45 05:14 05:15 06:14 07:15 09:14 09:15 10:14')
+  expect(new Date(nextOpen('hongkong', at('2027-01-05T05:30:00+01:00'))).toISOString()).toBe(
+    '2027-01-05T05:15:00.000Z',
+  )
+  // Przed chińskim Nowym Rokiem handel kończy się w południe i wraca dopiero w środę.
+  expect(new Date(nextOpen('hongkong', at('2027-02-05T05:20:00+01:00'))).toISOString()).toBe(
+    '2027-02-10T01:45:00.000Z',
+  )
+})
+
 test('następne otwarcie uwzględnia święta i zmianę czasu', () => {
   const next = (id: string, time: string) => new Date(nextOpen(assetOf(id).market!, at(time))).toISOString()
   expect(next('W20', '2026-12-25T00:21:00+01:00')).toBe('2026-12-28T08:15:00.000Z')

@@ -5,10 +5,14 @@ import { words } from '../lang'
 // Sesje i dni wolne są takie jak na prawdziwych giełdach. Surowce i waluty mają godziny uproszczone.
 const HOUR = 36e5
 const DAY = 24 * HOUR
-export type Market = 'gpw' | 'xetra' | 'usa' | 'goods' | 'xyz' | 'money'
+export type Market =
+  'gpw' | 'xetra' | 'paris' | 'madrid' | 'milan' | 'hongkong' | 'usa' | 'goods' | 'xyz' | 'money'
 // O ile minut po giełdzie dociera do nas darmowy kurs. O tyle później niż na giełdzie zaczyna się i kończy handel
 // w grze. Inaczej rano widać byłoby wczorajszą cenę, a po zamknięciu kurs jeszcze by się ruszał.
-const late: Record<Market, number> = { gpw: 15, xetra: 15, goods: 10, xyz: 0, usa: 0, money: 0 }
+const late: Record<Market, number> = {
+  ...{ gpw: 15, xetra: 15, paris: 15, madrid: 15, milan: 20, hongkong: 15 },
+  ...{ goods: 10, xyz: 0, usa: 0, money: 0 },
+}
 // Krypto i kontrakty mają kurs z tej samej chwili, więc polecenie wykonuje się od ręki. Na opóźnionych giełdach czeka na
 // pierwszą cenę po kliknięciu.
 export const instant = ({ market }: { market?: Market }) => !market || market === 'xyz'
@@ -26,6 +30,26 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     name: 'Giełda we Frankfurcie',
     open: 'Giełda we Frankfurcie jest otwarta',
     shut: 'Giełda we Frankfurcie jest zamknięta',
+  },
+  paris: {
+    name: 'Giełda w Paryżu',
+    open: 'Giełda w Paryżu jest otwarta',
+    shut: 'Giełda w Paryżu jest zamknięta',
+  },
+  madrid: {
+    name: 'Giełda w Madrycie',
+    open: 'Giełda w Madrycie jest otwarta',
+    shut: 'Giełda w Madrycie jest zamknięta',
+  },
+  milan: {
+    name: 'Giełda w Mediolanie',
+    open: 'Giełda w Mediolanie jest otwarta',
+    shut: 'Giełda w Mediolanie jest zamknięta',
+  },
+  hongkong: {
+    name: 'Giełda w Hongkongu',
+    open: 'Giełda w Hongkongu jest otwarta',
+    shut: 'Giełda w Hongkongu jest zamknięta',
   },
   usa: {
     name: 'Giełda w Nowym Jorku',
@@ -91,6 +115,27 @@ const poland = (day: number) =>
   day === easter(yearOf(day)) + 60 * DAY
 const germany = (day: number) =>
   /^(01-01|05-01|12-24|12-25|12-26|12-31)$/.test(dateOf(day)) || goodFriday(day) || easterMonday(day)
+// Paryż, Madryt i Mediolan.
+const south = (day: number) =>
+  /^(01-01|05-01|12-25|12-26)$/.test(dateOf(day)) || goodFriday(day) || easterMonday(day)
+// Wigilia i Sylwester. W Mediolanie do 2026 roku były wolne, a od 2027 sesja jest krótsza, tak jak w Paryżu i Madrycie.
+const eve = (day: number) => /^12-(24|31)$/.test(dateOf(day))
+const southern = (day: number): Session | null =>
+  south(day) ? null : { from: at(day, 9, europe), to: at(day, eve(day) ? 14 : 17.5, europe) }
+// Święta ruchome i dni wolne za święto z niedzieli. Giełda ogłasza je co roku, a daty z kalendarza księżycowego
+// wbudowanego w przeglądarki mylą się czasem o dzień. Następny rok trzeba tu dopisać z kalendarza HKEX.
+const moon: Record<number, string> = {
+  2026: '02-17 02-18 02-19 04-07 05-25 06-19 10-19',
+  2027: '02-08 02-09 04-05 05-13 06-09 09-16 10-08 12-27',
+}
+// Dzień przed chińskim Nowym Rokiem. Wtedy, w Wigilię i w Sylwestra handel trwa tylko do południa.
+const moonEve: Record<number, string> = { 2026: '02-16', 2027: '02-05' }
+const hongkong = (day: number) =>
+  /^(01-01|05-01|07-01|10-01|12-25|12-26)$/.test(dateOf(day)) ||
+  goodFriday(day) ||
+  easterMonday(day) ||
+  !!moon[yearOf(day)]?.includes(dateOf(day))
+const china = () => 8
 const states = (day: number) => {
   const week = weekday(day),
     [month, date] = dateOf(day).split('-').map(Number)
@@ -120,13 +165,24 @@ const half = (day: number) => {
 }
 const newYear = (day: number) => /^(12-25|01-01)$/.test(dateOf(day))
 type Session = { from: number; to: number }
-const rules: Record<Market, (day: number) => Session | null> = {
+const rules: Record<Market, (day: number) => Session | Session[] | null> = {
   gpw: (day) => (poland(day) ? null : { from: at(day, 9, europe), to: at(day, 17, europe) }),
   // Ostatnia sesja roku kończy się we Frankfurcie o 14:00.
   xetra: (day) =>
     germany(day)
       ? null
       : { from: at(day, 9, europe), to: at(day, dateOf(day) === '12-30' ? 14 : 17.5, europe) },
+  paris: southern,
+  madrid: southern,
+  milan: (day) => (eve(day) && yearOf(day) < 2027 ? null : southern(day)),
+  // Z godziną przerwy na obiad.
+  hongkong: (day) => {
+    if (hongkong(day)) return null
+    const morning = { from: at(day, 9.5, china), to: at(day, 12, china) }
+    return eve(day) || moonEve[yearOf(day)] === dateOf(day)
+      ? morning
+      : [morning, { from: at(day, 13, china), to: at(day, 16, china) }]
+  },
   usa: (day) =>
     states(day) ? null : { from: at(day, 9.5, america), to: at(day, half(day) ? 13 : 16, america) },
   // Prawie całą dobę, z godziną przerwy. Sesja zaczyna się wieczorem poprzedniego dnia.
@@ -138,10 +194,11 @@ const rules: Record<Market, (day: number) => Session | null> = {
   // Bez przerwy od niedzielnego do piątkowego wieczoru.
   money: (day) => (newYear(day) ? null : { from: at(day - DAY, 17, america), to: at(day, 17, america) }),
 }
-const sessionOn = (market: Market, day: number): Session | null => {
-  const session = market === 'xyz' || weekday(day) % 6 ? rules[market](day) : null
+const sessionsOn = (market: Market, day: number): Session[] => {
   const lag = lagOf({ market })
-  return session && { from: session.from + lag, to: session.to + lag }
+  return [(market === 'xyz' || weekday(day) % 6 ? rules[market](day) : null) ?? []]
+    .flat()
+    .map(({ from, to }) => ({ from: from + lag, to: to + lag }))
 }
 
 type List = {
@@ -160,10 +217,10 @@ function listOf(market: Market) {
   const { from, to, start, end } = list
   const year = yearOf(Date.now())
   for (let day = dayOf(year - 1, 1, 1); day < dayOf(year + 3, 1, 1); day += DAY) {
-    const session = sessionOn(market, day)
-    if (!session) continue
-    from.push(session.from)
-    to.push(session.to)
+    for (const session of sessionsOn(market, day)) {
+      from.push(session.from)
+      to.push(session.to)
+    }
   }
   from.forEach((time, i) => start.push(i && time === to[i - 1] ? start[i - 1] : time))
   for (let i = to.length - 1; i >= 0; i--) end[i] = from[i + 1] === to[i] ? end[i + 1] : to[i]
@@ -197,6 +254,6 @@ export const nextOpen = (market: Market, t: number) => {
 export function freeDays(market: Market, t: number, until: number) {
   const days: number[] = []
   for (let day = Math.floor(t / DAY) * DAY; day < until; day += DAY)
-    if (weekday(day) % 6 && !sessionOn(market, day)) days.push(day)
+    if (weekday(day) % 6 && !sessionsOn(market, day).length) days.push(day)
   return days
 }

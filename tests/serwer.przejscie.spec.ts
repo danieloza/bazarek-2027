@@ -75,6 +75,38 @@ test('wyjście na platformę i powrót idą pod jedną zasłoną, a na końcu cz
   expect((await frames(page)).filter((frame) => frame.covered)).toEqual([])
 })
 
+test('logowanie przez X ma własny kolor zasłony i przycisk tej samej szerokości co reszta', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand()
+  await page.goto(at.home + '#cfd-gra')
+  const links = page.getByRole('dialog').locator('.providers a')
+  await expect(links).toHaveText(['Discord', 'Twitch', 'Kick', 'YouTube', 'X'])
+  const tones = await links.evaluateAll((all) =>
+    all.map((a) => getComputedStyle(a).getPropertyValue('--tone').trim()),
+  )
+  expect(new Set(tones).size).toBe(5)
+  const boxes = await Promise.all((await links.all()).map((link) => link.boundingBox()))
+  expect(new Set(boxes.map((box) => Math.round(box!.width))).size).toBe(1)
+  // Znak X jest w kolorze tekstu, więc widać go i na jasnym, i na ciemnym tle.
+  const x = links.last()
+  expect(
+    await x
+      .locator('svg')
+      .first()
+      .evaluate((svg) => getComputedStyle(svg).fill),
+  ).toBe(await x.evaluate((a) => getComputedStyle(a).color))
+  await x.click()
+  await expect(word(page)).toHaveText('ela_gra')
+  expect(
+    await curtain(page).evaluate((node) => getComputedStyle(node).getPropertyValue('--tone').trim()),
+  ).toBe(tones[4])
+  await gone(page)
+  await expect(title(page)).toHaveText('Warunki gry')
+  await smooth(page)
+})
+
 test('zasłona czeka, aż rachunek będzie gotowy', async ({ page, stand }) => {
   const at = await stand()
   await start(page, at)

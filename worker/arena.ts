@@ -193,7 +193,7 @@ export class Arena {
         who.subject,
       )[0]
     const remember = (id: number) => {
-      if (who.platform !== 'Twitch' && who.platform !== 'Kick') return
+      if (!['Twitch', 'Kick', 'X'].includes(who.platform)) return
       const channel = who.channel && socialUrl(who.platform, who.channel) ? who.channel : null
       this.sql.all(
         'INSERT INTO profiles (player,channel) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET channel=excluded.channel',

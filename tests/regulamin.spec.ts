@@ -32,7 +32,9 @@ test('stopka prowadzi do regulaminu, a wstecz wraca na stronę', async ({ page }
   // Tylko paragraf o trybie gościa ma prawo mówić o wymyślonych graczach.
   const guest = terms.locator('section').filter({ hasText: 'Z linku z trybem gościa' })
   await guest.evaluate((node) => (node.id = 'o-gosciu'))
-  await clean(page, '#o-gosciu')
+  // Data obowiązywania to jedyna data, którą regulamin ma prawo podać.
+  await expect(terms.locator('.terms-date')).toHaveText(/^Obowiązuje od \d+ \p{L}+ 20\d\d\.$/u)
+  await clean(page, '#o-gosciu, .terms-date')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.goBack()
   await expect(page.locator('#zasady')).toBeInViewport()

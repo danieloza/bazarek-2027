@@ -32,7 +32,7 @@ const troubles: Record<string, string> = words({
 })
 
 const through: Record<Door, string> = words({
-  ...{ discord: 'Discorda', twitch: 'Twitcha', kick: 'Kicka', youtube: 'YouTube' },
+  ...{ discord: 'Discorda', twitch: 'Twitcha', kick: 'Kicka', youtube: 'YouTube', x: 'X' },
 })
 // Klik w platformę. Otwieranie w nowej karcie i ograniczony ruch zostają przy zwykłym linku.
 function leave(e: MouseEvent<HTMLAnchorElement>, word: string) {
@@ -257,7 +257,9 @@ function ShareProfile({ me }: { me: Me }) {
           : youtube
             ? tr('Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.')
             : profile?.channel
-              ? tr`Twój kanał: ${profile.channel}`
+              ? platform === 'X'
+                ? tr`Twój profil: @${profile.channel}`
+                : tr`Twój kanał: ${profile.channel}`
               : tr('Zaloguj się ponownie, żeby pobrać nazwę kanału.')
       }`}</p>
       <div>

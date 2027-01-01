@@ -10,7 +10,7 @@ import { DAY, exchange } from './cfd.base'
 import { quoteAt } from './cfd.prices'
 
 // Zbudowana strona i prawdziwy serwer gry pod jednym adresem, tak jak w sieci. Podstawione są tylko giełdy, zegar
-// i cztery platformy.
+// i pięć platform.
 const dir = process.env.SERWER_DIR || 'dist-serwer'
 const kinds: Record<string, string> = {
   ...{ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' },

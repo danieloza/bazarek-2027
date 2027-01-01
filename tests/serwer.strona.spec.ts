@@ -82,7 +82,7 @@ test('w rankingu są inni gracze i własny wynik na żywo', async ({ page, stand
 
 test('przy nickach stoją znaki platform, przez które logują się gracze', async ({ page, stand }) => {
   const at = await stand(),
-    logins = ['Twitch', 'Kick', 'YouTube']
+    logins = ['Twitch', 'Kick', 'YouTube', 'X']
   for (const platform of logins) await at.open(at.player('Z ' + platform, platform))
   await at.pass(page, MINUTE)
   await start(page, at)
@@ -95,6 +95,14 @@ test('przy nickach stoją znaki platform, przez które logują się gracze', asy
       const sign = mark(place, 'Z ' + platform)
       await expect(sign).toHaveAttribute('title', platform)
       await expect(sign.locator('path')).toHaveCount(1)
+      // Kick jest zielony, a X ma kolor nicka.
+      const [tint, text] = await sign.evaluate((node) =>
+        [node.querySelector('svg')!, node.parentElement!].map(
+          (one, i) => getComputedStyle(one)[i ? 'color' : 'fill'],
+        ),
+      )
+      if (platform === 'Kick') expect(tint).toBe('rgb(83, 252, 25)')
+      if (platform === 'X') expect(tint).toBe(text)
     }
   // Znak nie zmienia nazwy przycisku i nie wypycha nicka z wiersza.
   await expect(ranking(page).getByRole('button', { name: 'Z Kick', exact: true })).toBeVisible()

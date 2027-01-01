@@ -11,6 +11,7 @@ import { tr } from '../lang'
 
 const DAY = 864e5
 type Past = Map<string, Candle[] | undefined>
+const NONE: Past = new Map()
 function usePast(ids: string[]) {
   const key = ids.join(' '),
     [past, setPast] = useState<Past>(new Map())
@@ -23,7 +24,9 @@ function usePast(ids: string[]) {
       )
     return () => void (here = false)
   }, [key])
-  return { past, ready: ids.every((id) => past.has(id)) }
+  // Wynik z części pozycji wyglądałby jak wynik całości, więc liczymy dopiero, gdy jest historia wszystkich.
+  const ready = ids.every((id) => past.has(id))
+  return { past: ready ? past : NONE, ready }
 }
 
 const pc = (v: number, digits = 0) => share(v * 100, digits)
@@ -141,6 +144,7 @@ export function Portfolio({
     )
   const { rows, sectors, measured, leverage, net, effective, top3 } = risk,
     skipped = rows.filter(({ gap }) => gap),
+    none = ready ? tr('brak') : '…',
     most = Math.max(...rows.map(({ share, risk = 0 }) => Math.max(share, Math.abs(risk))))
   return (
     <div className="probe mine">
@@ -161,18 +165,18 @@ export function Portfolio({
           <dl className="desk-tiles">
             <div>
               <dt>{tr('Zmienność w skali roku')}</dt>
-              <dd>{measured ? pc(measured.vol, 1) : tr('brak')}</dd>
+              <dd>{measured ? pc(measured.vol, 1) : none}</dd>
             </div>
             <div>
               <dt>{tr('Największe obsunięcie')}</dt>
               <dd className={measured && toned(measured.drop.v)}>
-                {measured ? pc(measured.drop.v, 1) : tr('brak')}
+                {measured ? pc(measured.drop.v, 1) : none}
               </dd>
             </div>
             <div>
               <dt>{tr('Najgorszy dzień')}</dt>
               <dd className={measured && toned(measured.worst.v)}>
-                {measured ? pc(measured.worst.v, 1) : tr('brak')}
+                {measured ? pc(measured.worst.v, 1) : none}
               </dd>
               {measured && <dd>{dayOf(measured.worst.t)}</dd>}
             </div>
@@ -231,18 +235,10 @@ export function Portfolio({
                   </th>
                   <td>{pc(size)}</td>
                   <td>
-                    {risk === undefined ? (
-                      <span className="probe-gap">{gap ? tr('brak') : '…'}</span>
-                    ) : (
-                      pc(risk)
-                    )}
+                    {risk === undefined ? <span className="probe-gap">{gap ? none : '…'}</span> : pc(risk)}
                   </td>
                   <td>
-                    {vol === undefined ? (
-                      <span className="probe-gap">{gap ? tr('brak') : '…'}</span>
-                    ) : (
-                      pc(vol)
-                    )}
+                    {vol === undefined ? <span className="probe-gap">{gap ? none : '…'}</span> : pc(vol)}
                   </td>
                 </tr>
               ))}

@@ -15,7 +15,7 @@ const mail = 'danielusz.99@gmail.com'
 const write = <a href={'mailto:' + mail}>{mail}</a>
 // Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
 // wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
-const DATE = later('31 grudnia 2026')
+const DATE = later('1 stycznia 2027')
 type Section = [title: string, points: ReactNode[]]
 const rules = (): Section[] => [
   [
@@ -40,7 +40,7 @@ const rules = (): Section[] => [
       ...(live
         ? [
             tr(
-              'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez Discord, Twitch, Kick albo YouTube, na stronie tej platformy.',
+              'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez jedną z platform z okna logowania, na jej własnej stronie.',
             ),
             <>
               {tr(
@@ -59,7 +59,7 @@ const rules = (): Section[] => [
               'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.',
             ),
             tr(
-              'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
+              'Discord, Twitch, Kick, YouTube albo X ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
             ),
           ]),
     ],
@@ -181,7 +181,7 @@ const rules = (): Section[] => [
     tr('Kursy i ceny'),
     [
       tr(
-        'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.',
+        'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie, Frankfurcie, Paryżu, Madrycie i Hongkongu są opóźnione o 15 minut, a z Mediolanu o 20.',
       ),
       tr(
         'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.',
@@ -291,7 +291,7 @@ const privacyText = (): Section[] => [
     tr('Co zapisujemy'),
     [
       tr(
-        'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
+        'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord, Twitch i X mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu, Kicku i X zapamiętujemy też nazwę kanału albo profilu.',
       ),
       tr('Hasła nie widzimy, bo wpisujesz je na stronie platformy.'),
       tr(

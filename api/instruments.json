@@ -150,7 +150,11 @@
       "MDAXI": "MDAX",
       "SDAXI": "SDAX",
       "TECDAX": "TecDAX"
-    }
+    },
+    "paris": { "FCHI": "CAC 40" },
+    "milan": { "FTSEMIB": "FTSE MIB" },
+    "madrid": { "IBEX": "IBEX 35" },
+    "hongkong": { "HSI": "Hang Seng" }
   },
   "xyz": {
     "GOLD": ["Złoto", "metal:Au", 2],

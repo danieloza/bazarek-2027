@@ -12,7 +12,7 @@ export const served = typeof __SERWER__ !== 'undefined' && __SERWER__
 export const live = served && !demo
 
 // Adresy platform na serwerze i ich nazwy na stronie.
-export const doors = { discord: 'Discord', twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' }
+export const doors = { discord: 'Discord', twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube', x: 'X' }
 export type Door = keyof typeof doors
 export type Session = {
   // undefined: jeszcze nie wiemy, null: nikt nie jest zalogowany.

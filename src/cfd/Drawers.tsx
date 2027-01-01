@@ -233,6 +233,11 @@ export function News({
 const usual: Record<Market, string> = words({
   gpw: 'W dni robocze od 9:15 do 17:15, bo kursy są opóźnione o 15 minut.',
   xetra: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
+  paris: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
+  madrid: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
+  milan: 'W dni robocze od 9:20 do 17:50, bo kursy są opóźnione o 20 minut.',
+  hongkong:
+    'W dni robocze od 2:45 do 9:15, a latem godzinę później. Od 5:15 do 6:15 jest przerwa. Kursy są opóźnione o 15 minut.',
   usa: 'W dni robocze od 15:30 do 22:00 czasu polskiego.',
   xyz: 'Kontrakty perpetual na Hyperliquid. Handel przez całą dobę, również w weekendy.',
   goods:

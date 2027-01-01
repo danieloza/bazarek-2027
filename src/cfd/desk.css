@@ -1410,6 +1410,10 @@
   /* Logo Kicka bierze kolor z tekstu. Na ciemnym tle jest zielone jak na jego stronie. */
   color: #53fc19;
 }
+/* Logo X jest białe na ciemnym tle i czarne na jasnym. */
+.desk-from[title='X'] {
+  color: inherit;
+}
 .desk-from svg {
   display: inline;
   width: 0.92em;
@@ -2268,4 +2272,37 @@ button.desk-nick:hover {
 .venue-filters button[aria-pressed='true'] {
   color: var(--ink);
   background: var(--lilac);
+}
+/* Na telefonie rynki mają własny pasek nad instrumentami i oba przewijają się osobno. */
+@media (max-width: 1139px) {
+  .desk-rows:has(.venue-filters) {
+    display: block;
+    overflow: hidden;
+  }
+  .desk-rows:has(.venue-filters) section {
+    display: block;
+  }
+  .desk-rows:has(.venue-filters) ul,
+  .venue-filters {
+    display: flex;
+    gap: calc(5 * var(--u));
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .venue-filters {
+    padding: 0 0 calc(6 * var(--u));
+  }
+  .venue-filters button {
+    flex: none;
+    min-height: calc(34 * var(--u));
+    padding: 0 calc(12 * var(--u));
+    border-radius: calc(10 * var(--u));
+    background: var(--pane);
+  }
+}
+@media (max-width: 1139px) and (pointer: fine) {
+  .desk-rows:has(.venue-filters) ul,
+  .venue-filters {
+    scrollbar-width: thin;
+  }
 }

@@ -1,6 +1,6 @@
 import { sha256 } from './session'
 
-// Logowanie przez cztery platformy. Z każdej bierzemy tylko stały numer konta, nick i, jeśli platforma ją podaje,
+// Logowanie przez pięć platform. Z każdej bierzemy tylko stały numer konta, nick i, jeśli platforma ją podaje,
 // datę założenia konta. Klucz dostępu służy do jednego odczytu i nigdzie nie zostaje.
 // Z adresu e-mail (mail) router robi z niego skrót, żeby jedna osoba miała jedno konto, a sam adres nigdzie nie zostaje.
 export type Who = { channel?: string; subject: string; nick?: string; born?: number; mail?: string }
@@ -15,6 +15,8 @@ type Platform = {
   // Czy bez potwierdzonego adresu e-mail nie da się założyć konta. Kick nie mówi, czy adres jest potwierdzony, więc
   // jego adres nikomu nie zamyka drogi: inaczej ktoś mógłby wpisać tam cudzy.
   strict: boolean
+  // Klucze aplikacji idą w nagłówku, a nie w treści zapytania.
+  basic?: true
   // Dodatkowe pola w adresie logowania.
   extra?: Record<string, string>
   who: (tokens: Tokens, id: string, ask: typeof fetch) => Promise<Who>
@@ -125,6 +127,33 @@ export const platforms: Record<string, Platform> = {
       }
     },
   },
+  // Dawny Twitter. Odczyt profilu jest płatny (docs/cfd-liga.md), więc pytamy raz na logowanie i o nic więcej.
+  x: {
+    name: 'X',
+    login: 'https://x.com/i/oauth2/authorize',
+    token: 'https://api.x.com/2/oauth2/token',
+    // Bez zgody na czytanie wpisów X nie oddaje nawet samego profilu.
+    scope: 'tweet.read users.read users.email',
+    pkce: true,
+    strict: true,
+    basic: true,
+    async who(tokens, _, ask) {
+      const { data } = await json(
+        await ask('https://api.x.com/2/users/me?user.fields=created_at,confirmed_email', {
+          headers: bearer(tokens),
+        }),
+      )
+      const me = data as Record<'id' | 'username' | 'created_at' | 'confirmed_email', string>
+      // Nazwa wyświetlana to często imię i nazwisko, więc bierzemy tylko tę z małpą.
+      return {
+        subject: me.id,
+        channel: me.username,
+        nick: me.username,
+        born: Date.parse(me.created_at) || undefined,
+        mail: textOf(me.confirmed_email),
+      }
+    },
+  },
 }
 export type Keys = Record<string, { id: string; secret: string }>
 // Klucze platform z ustawień serwera. Platforma bez kluczy nie pokazuje się na stronie.
@@ -153,13 +182,17 @@ export async function whoIs(
   { code, back, verifier }: { code: string; back: string; verifier: string },
   ask: typeof fetch,
 ) {
-  const answer = await ask(platforms[key].token, {
+  const { token, pkce, basic } = platforms[key]
+  const answer = await ask(token, {
     method: 'POST',
-    headers: { ...plain, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: {
+      ...{ ...plain, 'Content-Type': 'application/x-www-form-urlencoded' },
+      ...(basic && { Authorization: 'Basic ' + btoa([id, secret].map(encodeURIComponent).join(':')) }),
+    },
     body: new URLSearchParams({
-      ...{ grant_type: 'authorization_code', client_id: id, client_secret: secret },
-      ...{ code, redirect_uri: back },
-      ...(platforms[key].pkce && { code_verifier: verifier }),
+      ...{ grant_type: 'authorization_code', code, redirect_uri: back },
+      ...(!basic && { client_id: id, client_secret: secret }),
+      ...(pkce && { code_verifier: verifier }),
     }),
     signal: AbortSignal.timeout(9000),
   })

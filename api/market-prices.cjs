@@ -32,14 +32,16 @@ for (const id of [...Object.keys(catalog.us), ...abroad]) symbols[id] = id
 for (const id of Object.keys(catalog.de)) symbols[id] = id + '.DE'
 // ENA to już kryptowaluta Ethena.
 for (const id of Object.keys(catalog.pl)) symbols[id === 'ENA' ? 'ENAPL' : id] = id + '.WA'
+// Warszawa i Mediolan mają w źródle indeksy pod skrótem giełdy, a reszta z daszkiem na początku.
+const ends = { gpw: '.WA', milan: '.MI' }
 for (const [market, names] of Object.entries(catalog.indexes))
-  for (const id of Object.keys(names)) symbols[id] = market === 'gpw' ? id + '.WA' : '^' + id
+  for (const id of Object.keys(names)) symbols[id] = ends[market] ? id + ends[market] : '^' + id
 const contracts = new Map(
   [...Object.keys(catalog.xyz), ...Object.keys(catalog.futures)].map((s) => ['HL' + s, 'xyz:' + s]),
 )
 // Tyle instrumentów źródło podaje w jednej odpowiedzi.
 const PART = 20
-// Pełny katalog idzie paczkami i nie każda jest potrzebna co 8 sekund. Kursy z Warszawy, Frankfurtu i surowców są
+// Pełny katalog idzie paczkami i nie każda jest potrzebna co 8 sekund. Kursy z Europy, Hongkongu i surowców są
 // i tak opóźnione, a dalsze spółki z Nowego Jorku ogląda mało kto.
 const american = [
   'SPX',

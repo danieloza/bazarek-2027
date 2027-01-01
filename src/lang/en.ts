@@ -465,8 +465,8 @@ export default {
     'Your lineup is tied to an account with {0}. Sign in with the same platform.',
   'Masz już konto przez {0}. Wejdź tą samą platformą.':
     'You already have an account with {0}. Sign in with the same platform.',
-  'Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.':
-    'Choose one of four platforms. You create your account once, and your nickname comes from it.',
+  'Wybierz jedną z pięciu platform. Konto zakładasz raz i od niej dostajesz nick.':
+    'Choose one of five platforms. You create your account once, and your nickname comes from it.',
   'Ułóż skład bez logowania': 'Build a lineup without signing in',
   'Katalog jest niedostępny.': 'The catalog is unavailable.',
   'Wybierz {0}. spółkę': 'Choose company no. {0}',
@@ -670,6 +670,7 @@ export default {
   'Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.':
     "Google sign-in doesn't tell us your channel. Enter your YouTube handle.",
   'Twój kanał: {0}': 'Your channel: {0}',
+  'Twój profil: @{0}': 'Your profile: @{0}',
   'Zaloguj się ponownie, żeby pobrać nazwę kanału.': 'Sign in again to fetch your channel name.',
   'Kanał YouTube': 'YouTube channel',
   '@mojkanal': '@mychannel',
@@ -973,7 +974,7 @@ export default {
   // Powered.tsx
   'powered by': 'powered by',
   // Regulamin.tsx
-  '31 grudnia 2026': 'December 31, 2026',
+  '1 stycznia 2027': 'January 1, 2027',
   'Co to za strona': 'What this site is',
   'Bazarek 2.0 i gra CFD to darmowy projekt do zabawy i nauki. Prowadzi go':
     'Bazarek 2.0 and the CFD simulator are a free project for fun and learning. It is run by',
@@ -983,8 +984,8 @@ export default {
   'Kto może grać': 'Who can play',
   'Stronę może oglądać każdy. W grę CFD grają tylko osoby, które skończyły 18 lat.':
     'Anyone can browse the site. The CFD simulator is only for people aged 18 or over.',
-  'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez Discord, Twitch, Kick albo YouTube, na stronie tej platformy.':
-    "Without an account you can play CFDs just for yourself. To join the shared ranking and to confirm a lineup, you need an account. You sign in with Discord, Twitch, Kick or YouTube, on that platform's own page.",
+  'Bez konta zagrasz w CFD tylko dla siebie. Do wspólnego rankingu i do zatwierdzenia składu potrzebujesz konta. Logujesz się przez jedną z platform z okna logowania, na jej własnej stronie.':
+    "Without an account you can play CFDs just for yourself. To join the shared ranking and to confirm a lineup, you need an account. You sign in with one of the platforms in the sign-in window, on that platform's own page.",
   'Jedna osoba ma jedno konto. Program nie założy drugiego na ten sam adres e-mail ani na tym samym urządzeniu, także przez inną platformę. Gracie w domu na jednym komputerze? Napisz na':
     "One person has one account. The software won't create a second one for the same e-mail address or on the same device, not even through another platform. Do several of you play on one computer at home? Write to",
   ', a odblokujemy konto drugiej osobie.': " and we'll unlock an account for the other person.",
@@ -994,8 +995,8 @@ export default {
     'You can delete your account in your dashboard whenever you like. The same platform will let you back in from the next round, so that nobody restarts with a clean account after a loss.',
   'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.':
     'To confirm a lineup and to play the CFD simulator you need an account. You create it with a single choice, without a password or an e-mail address.',
-  'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.':
-    "Discord, Twitch, Kick or YouTube only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
+  'Discord, Twitch, Kick, YouTube albo X ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.':
+    "Discord, Twitch, Kick, YouTube or X only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
   'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.':
     'A guest mode link lets you in without an account. Your lineup, trading account and settings are then kept only in this browser tab. They disappear when you close it, reset the demo or after 24 hours.',
   'Gracze, ekipy i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.':
@@ -1080,8 +1081,8 @@ export default {
   'Zgłoszoną wiadomość czyta organizator, bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.':
     "A reported message is read by the organizer, without the rest of the conversation. Chat moderators can't see private messages.",
   'Kursy i ceny': 'Prices and quotes',
-  'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.':
-    'Cryptocurrency prices in the game come from the Kraken exchange; stocks, indices and currencies come from Yahoo Finance. Commodities and US100, US500, JP225 and KR200 are contracts from Hyperliquid. Their price may differ from the underlying market. Prices from the Warsaw and Frankfurt exchanges are delayed by 15 minutes.',
+  'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie, Frankfurcie, Paryżu, Madrycie i Hongkongu są opóźnione o 15 minut, a z Mediolanu o 20.':
+    'Cryptocurrency prices in the game come from the Kraken exchange; stocks, indices and currencies come from Yahoo Finance. Commodities and US100, US500, JP225 and KR200 are contracts from Hyperliquid. Their price may differ from the underlying market. Prices from the Warsaw, Frankfurt, Paris, Madrid and Hong Kong exchanges are delayed by 15 minutes, and those from Milan by 20.',
   'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.':
     'Outside the game, quotes come from TradingView and CoinGecko, and card and skin prices from Scryfall and Skinport.',
   'Liczby w Analizie AI pochodzą z raportów, które spółki składają w amerykańskiej komisji SEC. Pobiera je nasz serwer, bez danych o Tobie. Analiza służy do nauki i nie jest poradą inwestycyjną.':
@@ -1133,8 +1134,8 @@ export default {
   'Administratorem danych jest Daniel Danek. W każdej sprawie o danych pisz na':
     'The data controller is Daniel Danek. For anything concerning your data, write to',
   'Co zapisujemy': 'What we store',
-  'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.':
-    'From the platform you sign in with: its name, your account number and your nickname. Discord and Twitch also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch and Kick we also remember the channel name.',
+  'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord, Twitch i X mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu, Kicku i X zapamiętujemy też nazwę kanału albo profilu.':
+    'From the platform you sign in with: its name, your account number and your nickname. Discord, Twitch and X also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch, Kick and X we also remember the channel or profile name.',
   'Hasła nie widzimy, bo wpisujesz je na stronie platformy.':
     "We never see your password, because you enter it on the platform's own page.",
   'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go i nic na niego nie wysyłamy. Zostaje sam skrót, z którego nie da się odczytać adresu. Po nim poznajemy, że ta sama osoba zakłada drugie konto.':
@@ -1211,8 +1212,8 @@ export default {
   'Obowiązuje od {0}.': 'Effective from {0}.',
   // Rules.tsx
   'Jak zagrać w edycji 2027?': 'How do I play in the 2027 edition?',
-  'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.':
-    'Choose two companies from the Warsaw Stock Exchange, two from foreign markets and a streamer team. You can also leave a slot empty. You can build a lineup without an account, but you need one to confirm it. Create it with Discord, Twitch, Kick or YouTube and confirm your lineup by December 30, 2026. We play from the first session of 2027, on January 4, to the end of December.',
+  'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick, YouTube lub X i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.':
+    'Choose two companies from the Warsaw Stock Exchange, two from foreign markets and a streamer team. You can also leave a slot empty. You can build a lineup without an account, but you need one to confirm it. Create it with Discord, Twitch, Kick, YouTube or X and confirm your lineup by December 30, 2026. We play from the first session of 2027, on January 4, to the end of December.',
   'Czy mogę zmienić skład po zatwierdzeniu?': 'Can I change my lineup after confirming it?',
   'Tak, do końca 30 grudnia 2026. Do tego dnia możesz zmieniać spółki, dziką kartę i team, ile razy chcesz. Potem składy zamykają się na cały rok. Nicka i konta nie zmienisz.':
     "Yes, until the end of December 30, 2026. Until then you can change your companies, wild card and team as many times as you like. After that lineups are locked for the whole year. You can't change your nickname or account.",
@@ -1238,8 +1239,8 @@ export default {
   'W grudniu kończy się ranking całoroczny. Organizator planuje dodatkową nagrodę specjalną. Szczegóły poznamy w trakcie edycji.':
     'The full-year ranking ends in December. The organizer is planning an additional special prize. Details will be announced during the season.',
   'Jak działa konto na Bazarku?': 'How does a Bazarek account work?',
-  'Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. {0}':
-    "You create it once, with Discord, Twitch, Kick or YouTube, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once signed in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
+  'Zakładasz je raz, przez Discord, Twitch, Kick, YouTube lub X, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. {0}':
+    "You create it once, with Discord, Twitch, Kick, YouTube or X, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once signed in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
   'Czy udział w grze wiąże się z kosztami?': 'Does it cost anything to play?',
   'Czy sezon 2027 się odbędzie?': 'Will the 2027 season take place?',
   'Nie na tej stronie. Nie ma tu terminów, wyników ani nagród. Bazarek 2.0 zostaje jako skończony projekt, a rozwija się dalej gra CFD.':
@@ -1254,8 +1255,8 @@ export default {
   'Jak działa gra CFD?': 'How does the CFD simulator work?',
   'Zaczynasz z 10 000 $ na niby i handlujesz po prawdziwych kursach. Runda trwa miesiąc, a kto wyzeruje rachunek, wraca dopiero w następnej.':
     'You start with $10,000 in virtual funds and trade at real market prices. A round lasts one month, and anyone who wipes out their account can only come back in the next one.',
-  'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. {0}':
-    'You choose Discord, Twitch, Kick or YouTube and get your own dashboard. {0}',
+  'Wybierasz Discord, Twitch, Kick, YouTube lub X i dostajesz własny panel. {0}':
+    'You choose Discord, Twitch, Kick, YouTube or X and get your own dashboard. {0}',
   'Czy to coś kosztuje?': 'Does it cost anything?',
   'Dwie z GPW i dwie ze świata. {0}': 'Two from Warsaw and two from the rest of the world. {0}',
   'Każda waży 25% wyniku.': 'Each one is 25% of your result.',
@@ -2006,6 +2007,10 @@ export default {
     'Weekdays from 9:15 to 17:15 CET, because prices are delayed by 15 minutes.',
   'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.':
     'Weekdays from 9:15 to 17:45 CET, because prices are delayed by 15 minutes.',
+  'W dni robocze od 9:20 do 17:50, bo kursy są opóźnione o 20 minut.':
+    'Weekdays from 9:20 to 17:50 CET, because prices are delayed by 20 minutes.',
+  'W dni robocze od 2:45 do 9:15, a latem godzinę później. Od 5:15 do 6:15 jest przerwa. Kursy są opóźnione o 15 minut.':
+    'Weekdays from 2:45 to 9:15 CET, or an hour later in summer. There is a break from 5:15 to 6:15. Prices are delayed by 15 minutes.',
   'W dni robocze od 15:30 do 22:00 czasu polskiego.': 'Weekdays from 15:30 to 22:00 CET.',
   'Kontrakty perpetual na Hyperliquid. Handel przez całą dobę, również w weekendy.':
     'Perpetual contracts on Hyperliquid. Trading around the clock, weekends included.',
@@ -2147,6 +2152,18 @@ export default {
   'Giełda we Frankfurcie': 'Frankfurt Stock Exchange',
   'Giełda we Frankfurcie jest otwarta': 'The Frankfurt Stock Exchange is open',
   'Giełda we Frankfurcie jest zamknięta': 'The Frankfurt Stock Exchange is closed',
+  'Giełda w Paryżu': 'Paris Stock Exchange',
+  'Giełda w Paryżu jest otwarta': 'The Paris Stock Exchange is open',
+  'Giełda w Paryżu jest zamknięta': 'The Paris Stock Exchange is closed',
+  'Giełda w Madrycie': 'Madrid Stock Exchange',
+  'Giełda w Madrycie jest otwarta': 'The Madrid Stock Exchange is open',
+  'Giełda w Madrycie jest zamknięta': 'The Madrid Stock Exchange is closed',
+  'Giełda w Mediolanie': 'Milan Stock Exchange',
+  'Giełda w Mediolanie jest otwarta': 'The Milan Stock Exchange is open',
+  'Giełda w Mediolanie jest zamknięta': 'The Milan Stock Exchange is closed',
+  'Giełda w Hongkongu': 'Hong Kong Stock Exchange',
+  'Giełda w Hongkongu jest otwarta': 'The Hong Kong Stock Exchange is open',
+  'Giełda w Hongkongu jest zamknięta': 'The Hong Kong Stock Exchange is closed',
   'Giełda w Nowym Jorku': 'New York stock exchanges',
   'Giełda w Nowym Jorku jest otwarta': 'The New York stock exchanges are open',
   'Giełda w Nowym Jorku jest zamknięta': 'The New York stock exchanges are closed',
@@ -2754,8 +2771,8 @@ export default {
   // cfd/Terms.tsx
   'Gram za fake money. Nic nie wpłacam i nic nie wypłacam.':
     "I'm playing with fake money. I pay nothing in and take nothing out.",
-  'Wszystkie kursy są prawdziwe, a te z giełd w Warszawie i Frankfurcie są opóźnione o 15 minut.':
-    'All prices are real, and those from the Warsaw and Frankfurt exchanges are delayed by 15 minutes.',
+  'Wszystkie kursy są prawdziwe, a te z giełd w Europie i Hongkongu są opóźnione o 15–20 minut.':
+    'All prices are real, and those from the European and Hong Kong exchanges are delayed by 15–20 minutes.',
   'Dźwignia mnoży też stratę. Przy ×100 ruch ceny o 1% zabiera cały wkład.':
     'Leverage multiplies losses too. At ×100, a 1% price move takes the entire margin.',
   'Margin call zamyka pozycję za mnie i nie pyta o zgodę.':
@@ -2943,6 +2960,10 @@ export default {
   'LONG ALBO SHORT': 'LONG OR SHORT',
   // cfd/Watch.tsx
   'japonia nikkei': 'japan nikkei',
+  'francja cac40 paryz': 'france cac40 paris',
+  'wlochy mediolan mib': 'italy milan mib',
+  'hiszpania ibex35 madryt': 'spain ibex35 madrid',
+  'hongkong chiny hsi hk50': 'hong kong china hsi hk50',
   'ropa oil brent': 'crude oil brent',
   'sp500 usa ameryka': 'sp500 usa america',
   'gpw polska wig': 'warsaw poland gpw wig',
@@ -2967,6 +2988,8 @@ export default {
   waluty: 'forex pairs',
   'na żywo': 'live',
   'USA na żywo · UE 15 min': 'US live · EU 15 min',
+  'USA i 24/7 na żywo · reszta do 20 min': 'US and 24/7 live · others up to 20 min',
+  UE: 'EU',
   'zamknięte do {0}': 'closed until {0}',
   'otwarte: {0}': 'open: {0}',
   'Gwiazdka przy instrumencie dodaje go tutaj.': 'The star next to an instrument adds it here.',

@@ -64,6 +64,10 @@ const every: Asset[] = [
   made('Indeksy', 0.0003, 'usa')('SPX', 'S&P 500', 'US', 'pkt', 1),
   made('Indeksy', 0.0003, 'gpw')('W20', 'WIG20', 'PL', 'pkt', 1),
   made('Indeksy', 0.0003, 'xetra')('DAX', 'DAX', 'DE', 'pkt', 1),
+  ...index('paris', 'FR', catalog.indexes.paris),
+  ...index('milan', 'IT', catalog.indexes.milan),
+  ...index('madrid', 'ES', catalog.indexes.madrid),
+  ...index('hongkong', 'HK', catalog.indexes.hongkong),
   ...Object.entries(catalog.xyz).map(([id, [name, icon, digits]]) =>
     contracts('HL' + id, String(name), String(icon), '$', Number(digits)),
   ),

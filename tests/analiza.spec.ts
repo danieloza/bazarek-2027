@@ -355,6 +355,33 @@ test('mój portfel: koncentracja, branże i ryzyko policzone w przeglądarce', a
     )
 })
 
+test('póki brakuje historii choć jednej pozycji, portfel nie podaje wyniku z reszty', async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  await exchange(context, { still: true })
+  await reports(context)
+  let free = () => {}
+  const held = new Promise<void>((done) => (free = done))
+  await context.route('**/api/market-prices?id=NVDA&step=86400', async (route) => {
+    await held
+    await route.fallback()
+  })
+  const ready = page.waitForResponse((r) => r.url().includes('id=CDR&step=86400'))
+  await visit(page, '/#cfd-gra', { cash: 6700, open: portfolio })
+  await enter(page, isMobile)
+  await page.getByRole('button', { name: 'Mój portfel' }).click()
+  const past = region(page, 'Ten sam portfel w przeszłości')
+  await ready
+  await expect(past.getByRole('status')).toHaveText('Pobieram historię kursów Twoich pozycji.')
+  await page.waitForTimeout(400)
+  await expect(past.locator('.desk-tiles dd')).toHaveText(['…', '…', '…'])
+  for (const id of ['CDR', 'BTC', 'NVDA']) await expect(line(page, id)).toContainText(/\d%\s*…\s*…/)
+  await expect(region(page, 'Założenia i braki').getByRole('note')).toHaveCount(0)
+  free()
+  await expect(past.locator('.desk-tiles dd').first()).toHaveText(/^[1-9]\d?,\d%$/)
+})
 test('instrument bez historii: jest nazwany, a wynik mówi, jaką część portfela obejmuje', async ({
   page,
   context,

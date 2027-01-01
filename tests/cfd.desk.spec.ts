@@ -93,13 +93,13 @@ for (const [when, now, heads, shut] of [
   [
     'we wtorek rano',
     '2026-12-22T10:00:00+01:00',
-    ['na żywo', 'otwarte: GPW, DE', 'otwarte: GPW, DE, 24/7', 'na żywo', 'na żywo'],
+    ['na żywo', 'otwarte: GPW, DE', 'otwarte: GPW, UE, 24/7', 'na żywo', 'na żywo'],
     4,
   ],
   [
     'we wtorek po południu',
     '2026-12-22T16:00:00+01:00',
-    ['na żywo', 'USA na żywo · UE 15 min', 'USA na żywo · UE 15 min', 'na żywo', 'na żywo'],
+    ['na żywo', 'USA na żywo · UE 15 min', 'otwarte: USA, GPW, UE, 24/7', 'na żywo', 'na żywo'],
     0,
   ],
 ] as const)
@@ -490,7 +490,7 @@ test.describe('z rywalami', () => {
     await expect(rows).toHaveCount(26)
 
     await sort('Indeksy').click()
-    await expect(rows).toHaveCount(23)
+    await expect(rows).toHaveCount(27)
     await list(page).getByRole('button', { name: 'Ulubione: WIG20', exact: true }).click()
     await sort('Ulubione').click()
     await expect(rows).toHaveCount(1)

@@ -111,7 +111,8 @@ if (what === 'wdroz') {
   const adres = 'https://' + host
   keep({ adres })
   console.log(`\nStrona: ${adres}\nAdresy powrotu do wpisania na platformach:`)
-  for (const door of ['discord', 'twitch', 'kick', 'youtube']) console.log(`  ${adres}/api/powrot/${door}`)
+  for (const door of ['discord', 'twitch', 'kick', 'youtube', 'x'])
+    console.log(`  ${adres}/api/powrot/${door}`)
 } else if (what === 'klucze' && !which) {
   // Nowy sekret sesji wylogowałby wszystkich, a skróty usuniętych kont przestałyby działać.
   if (kept.haslo) stop('Te klucze już są. Żeby zrobić nowe, usuń „haslo” z worker/.nadzor.json.')
@@ -120,7 +121,7 @@ if (what === 'wdroz') {
   keep({ haslo })
   console.log('Gotowe: sekret sesji i hasło nadzoru są na serwerze.')
 } else if (what === 'klucze') {
-  if (!/^(discord|twitch|kick|youtube)$/.test(which)) stop('Platformy: discord, twitch, kick, youtube.')
+  if (!/^(discord|twitch|kick|youtube|x)$/.test(which)) stop('Platformy: discord, twitch, kick, youtube, x.')
   const [id, secret] = await questions(
     `${which}, Client ID: `,
     `${which}, Client Secret (nie widać go podczas wpisywania): `,

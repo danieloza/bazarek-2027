@@ -61,6 +61,10 @@ const also: Record<string, string> = {
   SPX: later('sp500 usa ameryka'),
   W20: later('gpw polska wig'),
   DAX: later('niemcy'),
+  FCHI: later('francja cac40 paryz'),
+  FTSEMIB: later('wlochy mediolan mib'),
+  IBEX: later('hiszpania ibex35 madryt'),
+  HSI: later('hongkong chiny hsi hk50'),
   CDR: later('cdprojekt wiedzmin cyberpunk'),
   PKN: 'pkn',
   KGH: later('miedz'),
@@ -142,7 +146,7 @@ const spare = membersOf('Waluty')
 const pace: Record<Group, string> = words({
   Krypto: 'na żywo',
   Akcje: 'USA na żywo · UE 15 min',
-  Indeksy: 'USA na żywo · UE 15 min',
+  Indeksy: 'USA i 24/7 na żywo · reszta do 20 min',
   Surowce: 'na żywo',
   Waluty: 'na żywo',
 })
@@ -150,8 +154,19 @@ const places: Partial<Record<Market, string>> = words({
   gpw: 'GPW',
   usa: 'USA',
   xetra: 'Frankfurt',
+  paris: 'Paryż',
+  milan: 'Mediolan',
+  madrid: 'Madryt',
+  hongkong: 'Hongkong',
   xyz: '24/7',
 })
+// W jednym wierszu z listą otwartych giełd mieszczą się tylko skróty. Akcje z Unii są poza Warszawą tylko
+// z Frankfurtu, a indeksy z czterech giełd, więc te ostatnie mają jeden wspólny skrót.
+const short = (market: Market, group: Group) => {
+  if (market === 'hongkong') return 'HK'
+  if (market === 'xetra' && group === 'Akcje') return 'DE'
+  return ['xetra', 'paris', 'milan', 'madrid'].includes(market) ? tr('UE') : places[market]
+}
 const reopens = ({ market }: Asset, { now }: View) => tr`zamknięte do ${soon(nextOpen(market!, now), now)}`
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
 function stateOf(group: Group, view: View) {
@@ -161,7 +176,7 @@ function stateOf(group: Group, view: View) {
   if (up.length)
     return {
       open: true,
-      text: tr`otwarte: ${[...new Set(up.map((a) => (a.market === 'xetra' ? 'DE' : places[a.market!])))].join(', ')}`,
+      text: tr`otwarte: ${[...new Set(up.map((a) => short(a.market!, group)))].join(', ')}`,
     }
   const first = own.reduce((a, b) => (nextOpen(b.market!, view.now) < nextOpen(a.market!, view.now) ? b : a))
   return { open: false, text: reopens(first, view) }
