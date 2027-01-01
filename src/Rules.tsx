@@ -18,7 +18,7 @@ const seasonFaq = () => [
   [
     tr('Jak zagrać w edycji 2027?'),
     tr(
-      'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick, YouTube lub X i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.',
+      'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.',
     ),
   ],
   [
@@ -71,7 +71,7 @@ const seasonFaq = () => [
   ],
   [
     tr('Jak działa konto na Bazarku?'),
-    tr`Zakładasz je raz, przez Discord, Twitch, Kick, YouTube lub X, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. ${tr(local)}`,
+    tr`Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. ${tr(local)}`,
   ],
   [tr('Czy udział w grze wiąże się z kosztami?'), tr(info)],
 ]
@@ -108,7 +108,7 @@ const closedFaq = () => [
   ],
   [
     tr('Jak działa konto na Bazarku?'),
-    tr`Wybierasz Discord, Twitch, Kick, YouTube lub X i dostajesz własny panel. ${tr(local)}`,
+    tr`Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ${tr(local)}`,
   ],
   [tr('Czy to coś kosztuje?'), tr(info)],
 ]

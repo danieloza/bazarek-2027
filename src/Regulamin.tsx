@@ -59,7 +59,7 @@ const rules = (): Section[] => [
               'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.',
             ),
             tr(
-              'Discord, Twitch, Kick, YouTube albo X ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
+              'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.',
             ),
           ]),
     ],

@@ -465,8 +465,8 @@ export default {
     'Your lineup is tied to an account with {0}. Sign in with the same platform.',
   'Masz już konto przez {0}. Wejdź tą samą platformą.':
     'You already have an account with {0}. Sign in with the same platform.',
-  'Wybierz jedną z pięciu platform. Konto zakładasz raz i od niej dostajesz nick.':
-    'Choose one of five platforms. You create your account once, and your nickname comes from it.',
+  'Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.':
+    'Choose one of four platforms. You create your account once, and your nickname comes from it.',
   'Ułóż skład bez logowania': 'Build a lineup without signing in',
   'Katalog jest niedostępny.': 'The catalog is unavailable.',
   'Wybierz {0}. spółkę': 'Choose company no. {0}',
@@ -995,8 +995,8 @@ export default {
     'You can delete your account in your dashboard whenever you like. The same platform will let you back in from the next round, so that nobody restarts with a clean account after a loss.',
   'Do zatwierdzenia składu i do gry CFD potrzebujesz konta. Zakładasz je jednym wyborem, bez hasła i bez adresu e-mail.':
     'To confirm a lineup and to play the CFD simulator you need an account. You create it with a single choice, without a password or an e-mail address.',
-  'Discord, Twitch, Kick, YouTube albo X ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.':
-    "Discord, Twitch, Kick, YouTube or X only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
+  'Discord, Twitch, Kick albo YouTube ustawia tylko Twój nick na tej stronie. Strona nie łączy się z Twoim kontem na tych platformach.':
+    "Discord, Twitch, Kick or YouTube only sets your nickname on this site. The site doesn't connect to your account on those platforms.",
   'Z linku z trybem gościa wchodzisz bez konta. Skład, rachunek w grze i ustawienia są wtedy tylko w tej karcie przeglądarki. Znikają, gdy ją zamkniesz, zresetujesz demo albo miną 24 godziny.':
     'A guest mode link lets you in without an account. Your lineup, trading account and settings are then kept only in this browser tab. They disappear when you close it, reset the demo or after 24 hours.',
   'Gracze, ekipy i wyniki w rankingu Bazarka oraz rywale w grze CFD są w tym trybie wymyśleni. Kursy są prawdziwe. Gość nie wchodzi do wspólnego rankingu ani na czat.':
@@ -1212,8 +1212,8 @@ export default {
   'Obowiązuje od {0}.': 'Effective from {0}.',
   // Rules.tsx
   'Jak zagrać w edycji 2027?': 'How do I play in the 2027 edition?',
-  'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick, YouTube lub X i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.':
-    'Choose two companies from the Warsaw Stock Exchange, two from foreign markets and a streamer team. You can also leave a slot empty. You can build a lineup without an account, but you need one to confirm it. Create it with Discord, Twitch, Kick, YouTube or X and confirm your lineup by December 30, 2026. We play from the first session of 2027, on January 4, to the end of December.',
+  'Wybierz dwie spółki z GPW i dwie z rynków zagranicznych oraz team streamera. Możesz też zostawić miejsce puste. Skład ułożysz bez konta, ale do zatwierdzenia musisz je mieć. Załóż je przez Discord, Twitch, Kick lub YouTube i zatwierdź skład do 30 grudnia 2026. Gramy od pierwszej sesji 2027 roku, 4 stycznia, do końca grudnia.':
+    'Choose two companies from the Warsaw Stock Exchange, two from foreign markets and a streamer team. You can also leave a slot empty. You can build a lineup without an account, but you need one to confirm it. Create it with Discord, Twitch, Kick or YouTube and confirm your lineup by December 30, 2026. We play from the first session of 2027, on January 4, to the end of December.',
   'Czy mogę zmienić skład po zatwierdzeniu?': 'Can I change my lineup after confirming it?',
   'Tak, do końca 30 grudnia 2026. Do tego dnia możesz zmieniać spółki, dziką kartę i team, ile razy chcesz. Potem składy zamykają się na cały rok. Nicka i konta nie zmienisz.':
     "Yes, until the end of December 30, 2026. Until then you can change your companies, wild card and team as many times as you like. After that lineups are locked for the whole year. You can't change your nickname or account.",
@@ -1239,8 +1239,8 @@ export default {
   'W grudniu kończy się ranking całoroczny. Organizator planuje dodatkową nagrodę specjalną. Szczegóły poznamy w trakcie edycji.':
     'The full-year ranking ends in December. The organizer is planning an additional special prize. Details will be announced during the season.',
   'Jak działa konto na Bazarku?': 'How does a Bazarek account work?',
-  'Zakładasz je raz, przez Discord, Twitch, Kick, YouTube lub X, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. {0}':
-    "You create it once, with Discord, Twitch, Kick, YouTube or X, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once signed in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
+  'Zakładasz je raz, przez Discord, Twitch, Kick lub YouTube, i grasz pod nickiem z tej platformy. Potem nie zmienisz platformy ani nie założysz drugiego konta. Po zalogowaniu masz własny panel ze składem, wynikiem i rywalami. Streamerzy wchodzą przez link wysłany na adres e-mail, który podali organizatorowi. {0}':
+    "You create it once, with Discord, Twitch, Kick or YouTube, and play under your nickname from that platform. After that you can't switch platforms or open a second account. Once signed in, you have your own dashboard with your lineup, result and rivals. Streamers enter through a link sent to the e-mail address they gave the organizer. {0}",
   'Czy udział w grze wiąże się z kosztami?': 'Does it cost anything to play?',
   'Czy sezon 2027 się odbędzie?': 'Will the 2027 season take place?',
   'Nie na tej stronie. Nie ma tu terminów, wyników ani nagród. Bazarek 2.0 zostaje jako skończony projekt, a rozwija się dalej gra CFD.':
@@ -1255,8 +1255,8 @@ export default {
   'Jak działa gra CFD?': 'How does the CFD simulator work?',
   'Zaczynasz z 10 000 $ na niby i handlujesz po prawdziwych kursach. Runda trwa miesiąc, a kto wyzeruje rachunek, wraca dopiero w następnej.':
     'You start with $10,000 in virtual funds and trade at real market prices. A round lasts one month, and anyone who wipes out their account can only come back in the next one.',
-  'Wybierasz Discord, Twitch, Kick, YouTube lub X i dostajesz własny panel. {0}':
-    'You choose Discord, Twitch, Kick, YouTube or X and get your own dashboard. {0}',
+  'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. {0}':
+    'You choose Discord, Twitch, Kick or YouTube and get your own dashboard. {0}',
   'Czy to coś kosztuje?': 'Does it cost anything?',
   'Dwie z GPW i dwie ze świata. {0}': 'Two from Warsaw and two from the rest of the world. {0}',
   'Każda waży 25% wyniku.': 'Each one is 25% of your result.',

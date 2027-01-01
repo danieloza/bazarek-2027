@@ -52,7 +52,11 @@ export const cash = (polish: boolean): Stock => ({
   market: '',
 })
 export const isCash = (s: { symbol: string }) => !s.symbol
-export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube', 'X']
+// X jest ukryte (Daniel, 1 stycznia 2027), bo logowanie przez nie jest płatne. Na liście widzi je tylko ktoś, kto
+// zdążył założyć przez nie konto w tej przeglądarce.
+const hidden = ['X']
+export const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube', ...hidden]
+export const offeredTo = (own = '') => platforms.filter((name) => name === own || !hidden.includes(name))
 // Nick pochodzi z konta na platformie. Dopóki strona nie łączy się z platformami, stoi w jego miejscu taki.
 // To nazwa, a nie tekst, bo pod nią zapisuje się rachunek. Zostaje więc taka sama w każdym języku.
 export const platformNick = (platform: string) => 'Gracz_' + platform

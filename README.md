@@ -78,7 +78,7 @@ The source is in the tooltip on the instrument's name, and a delayed price or a 
 
 ### Accounts and security
 
-- Sign-in through Discord, Twitch, Kick, YouTube or X, with `state` and PKCE where the platform supports it. No passwords are stored.
+- Sign-in through Discord, Twitch, Kick or YouTube (X is built but switched off, because its API is paid), with `state` and PKCE where the platform supports it. No passwords are stored.
 - The session cookie is `__Host-`, `HttpOnly` and `SameSite=Lax`. Every write checks the `Origin` header.
 - Each player is limited to 60 open positions and orders and 40 commands a minute.
 - The game and chat databases are pinned to the EU jurisdiction.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowRight, ArrowLeft, Check, ChevronRight, Lock, UserRound, X } from 'lucide-react'
-import { cash, isCash, lockEntry, platformNick, platforms, stockId, type Stock, type Entry } from './model'
+import { cash, isCash, lockEntry, offeredTo, platformNick, stockId, type Stock, type Entry } from './model'
 import { local, type Account } from './account'
 import { demo } from './demo'
 import { live, nickAt } from './konto'
@@ -61,7 +61,7 @@ function Providers({ account, streamer, login, owner }: Omit<Auth, 'provider'> &
   return (
     <>
       <div className="providers">
-        {platforms.map((p) => (
+        {offeredTo(mine).map((p) => (
           <button
             type="button"
             onClick={() => (mine ? login(p) : ask(p))}
@@ -105,7 +105,7 @@ export function Accounts({
             : tr`Twój skład jest przypisany do konta ${entry.provider}. Zaloguj się tą samą platformą.`
           : account
             ? tr`Masz już konto przez ${account.provider}. Wejdź tą samą platformą.`
-            : tr('Wybierz jedną z pięciu platform. Konto zakładasz raz i od niej dostajesz nick.')}
+            : tr('Wybierz jedną z czterech platform. Konto zakładasz raz i od niej dostajesz nick.')}
       </p>
       <Providers {...{ account, streamer, login }} owner={entry} />
       {proceed && (

@@ -199,6 +199,8 @@ Kluczy nie wkleja na czacie. Bez kluczy danej platformy jej przycisk się nie po
    - X (**płatne**, patrz niżej): [console.x.com](https://console.x.com), aplikacja typu **Web App**, adres powrotu `https://bazarek-cfd.danieloza.workers.dev/api/powrot/x`, włączona prośba o adres e-mail. Potrzebne są klucze OAuth 2.0 (Client ID i Client Secret), nie API Key.
 5. Dla każdej platformy uruchamia `npm run serwer klucze discord` (albo `twitch`, `kick`, `youtube`, `x`). Program pyta o oba klucze i wysyła je prosto na serwer.
 
+**X jest ukryte** (Daniel, 1 stycznia 2027: „Zostaw ukryte”). Serwer gry nie ma kluczy, a strona na Vercelu nie pokazuje X na liście (`hidden` w `src/model.ts`). Kto zdążył założyć tam konto przez X, dalej do niego wejdzie. Żeby włączyć X, trzeba wpisać klucze, opróżnić `hidden` i dopisać X w `src/Rules.tsx`, `src/Regulamin.tsx` i `src/Game.tsx`.
+
 **Ile kosztuje X.** Nowe aplikacje nie mają darmowego dostępu. [Cennik](https://docs.x.com/x-api/getting-started/pricing) podaje 0,010 $ za odczyt profilu, a ten sam profil liczy się raz na dobę. Serwer pyta o profil raz na logowanie, więc wychodzi około 1 centa za gracza i dzień, w którym się loguje. Cennik nie wymienia `/2/users/me` z nazwy, więc pierwszy rachunek trzeba sprawdzić. Trzeba doładować konto z góry, podpiąć kartę, wyłączyć automatyczne doładowanie i ustawić limit wydatków. Gdy środki się skończą, X odmawia (402), gracz widzi „Platforma nie odpowiedziała”, a pozostałe platformy działają dalej. Kto już jest zalogowany, gra bez przeszkód. Bez kluczy X przycisku nie ma i nic nie kosztuje.
 
 Kursy Yahoo podaje funkcja na Vercelu, więc strona na Vercelu musi zostać włączona.

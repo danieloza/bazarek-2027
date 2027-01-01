@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './base'
 import { button, fourStocks, join, modal } from './kreator'
 
-const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube', 'X']
+const platforms = ['Discord', 'Twitch', 'Kick', 'YouTube']
 const pill = (page: Page) => page.locator('.mast .login').first()
 const owner = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.account') ?? 'null')?.provider)
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+01:00'))
 })
 
-test('konto zakłada się raz, tylko przez jedną z pięciu platform', async ({ page }) => {
+test('konto zakłada się raz, tylko przez jedną z czterech platform', async ({ page }) => {
   await page.goto('/')
   await pill(page).click()
   await expect(modal(page).locator('.providers button')).toHaveText(platforms)
@@ -29,6 +29,23 @@ test('konto zakłada się raz, tylko przez jedną z pięciu platform', async ({ 
   for (const name of platforms.slice(1)) await expect(button(page, name)).toBeDisabled()
   await button(page, 'Discord').click()
   await expect(page.locator('#panel h1')).toHaveText('Gracz_Discord')
+})
+
+test('X nie ma na liście ani w zasadach, ale konto założone przez X dalej działa', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#zasady')).toContainText('Discord, Twitch, Kick lub YouTube')
+  await expect(page.locator('#zasady')).not.toContainText('YouTube lub X')
+  await pill(page).click()
+  await expect(modal(page).locator('.providers button')).toHaveText(platforms)
+  await page.evaluate(() =>
+    localStorage.setItem('bazarek.2027.account', JSON.stringify({ provider: 'X', since: '2027-01-01' })),
+  )
+  await page.reload()
+  await pill(page).click()
+  await expect(modal(page)).toContainText('Masz już konto przez X')
+  for (const name of platforms) await expect(button(page, name)).toBeDisabled()
+  await button(page, 'X').click()
+  await expect(page.locator('#panel h1')).toHaveText('Gracz_X')
 })
 
 test('skład układa się przed logowaniem, ale zatwierdza dopiero z kontem', async ({ page }) => {
