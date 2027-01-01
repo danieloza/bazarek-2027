@@ -80,6 +80,21 @@ test('w rankingu są inni gracze i własny wynik na żywo', async ({ page, stand
   expect(at.asked.filter((line) => line.includes('/gracz/'))).toEqual(['GET /api/cfd/gracz/' + rival])
 })
 
+test('zasady, regulamin i prywatność nie wymieniają ukrytego X', async ({ page, stand }) => {
+  const at = await stand()
+  for (const [place, known] of [
+    ['#zasady', 'Discord, Twitch, Kick lub YouTube'],
+    ['#regulamin', 'Logujesz się przez jedną z platform'],
+    ['#prywatnosc', 'Discord i Twitch mówią też, kiedy to konto powstało'],
+  ]) {
+    await page.goto(at.home + place)
+    await page.reload()
+    await expect(page.locator(place)).toContainText(known)
+    // Skróty spółek i kursów też miewają X, więc liczy się tylko osobne słowo.
+    await expect(page.locator(place)).not.toContainText(/(^|[\s(])X[\s,.)]|Twitter/)
+  }
+})
+
 test('przy nickach stoją znaki platform, przez które logują się gracze', async ({ page, stand }) => {
   const at = await stand(),
     logins = ['Twitch', 'Kick', 'YouTube', 'X']

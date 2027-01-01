@@ -1134,8 +1134,8 @@ export default {
   'Administratorem danych jest Daniel Danek. W każdej sprawie o danych pisz na':
     'The data controller is Daniel Danek. For anything concerning your data, write to',
   'Co zapisujemy': 'What we store',
-  'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord, Twitch i X mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu, Kicku i X zapamiętujemy też nazwę kanału albo profilu.':
-    'From the platform you sign in with: its name, your account number and your nickname. Discord, Twitch and X also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch, Kick and X we also remember the channel or profile name.',
+  'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.':
+    'From the platform you sign in with: its name, your account number and your nickname. Discord and Twitch also tell us when that account was created. On YouTube you choose your own nickname and can add your channel. For Twitch and Kick we also remember the channel name.',
   'Hasła nie widzimy, bo wpisujesz je na stronie platformy.':
     "We never see your password, because you enter it on the platform's own page.",
   'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go i nic na niego nie wysyłamy. Zostaje sam skrót, z którego nie da się odczytać adresu. Po nim poznajemy, że ta sama osoba zakłada drugie konto.':

@@ -291,7 +291,7 @@ const privacyText = (): Section[] => [
     tr('Co zapisujemy'),
     [
       tr(
-        'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord, Twitch i X mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu, Kicku i X zapamiętujemy też nazwę kanału albo profilu.',
+        'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
       ),
       tr('Hasła nie widzimy, bo wpisujesz je na stronie platformy.'),
       tr(
