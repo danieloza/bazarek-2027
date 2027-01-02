@@ -13,6 +13,8 @@ export type Game = Later<
   Pick<
     Arena,
     | 'enter'
+    | 'attach'
+    | 'detach'
     | 'profile'
     | 'share'
     | 'me'
@@ -51,6 +53,7 @@ export type Chat = Later<
     | 'sweep'
     | 'trust'
     | 'dossier'
+    | 'banned'
     | 'forget'
   >
 > & {
@@ -70,6 +73,8 @@ const DAY = 864e5
 const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 const keyOf = (name: string) => Object.keys(platforms).find((key) => platforms[key].name === name)!
+// Droga przez stronę platformy. link ma ją tylko wtedy, gdy gracz podłącza nową platformę do swojego konta.
+type Trip = { platform: string; state: string; verifier: string; place: string; link?: Ticket }
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -151,44 +156,53 @@ export async function handle(
   if (method !== 'GET' && request.headers.get('Origin') !== url.origin) return no('obca-strona', 403)
 
   const keys = keysOf(env)
+  // Adres strony platformy i ciasteczko, po którym poznamy powrót.
+  const trek = async (platform: string, place: string | null, link?: Ticket) => {
+    const note: Trip = { platform, state: random(), verifier: random(48), place: placeOf(place), link }
+    return {
+      to: await loginUrl(platform, keys[platform].id, {
+        ...{ ...note, back: `${url.origin}/api/powrot/${platform}` },
+      }),
+      mark: cookie(trip, await seal(env.SESJA, 'droga', note, now + 600_000), 600, safe),
+    }
+  }
   if (route === 'GET wejscie/' + what) {
     if (!keys[what] || more) return no('nie-ma', 404)
-    const state = random(),
-      verifier = random(48),
-      back = `${url.origin}/api/powrot/${what}`,
-      note = { platform: what, state, verifier, place: placeOf(url.searchParams.get('dalej')) }
-    return go(await loginUrl(what, keys[what].id, back, state, verifier), [
-      cookie(trip, await seal(env.SESJA, 'droga', note, now + 600_000), 600, safe),
-    ])
+    const { to, mark } = await trek(what, url.searchParams.get('dalej'))
+    return go(to, [mark])
   }
   if (route === 'GET powrot/' + what) {
     if (!keys[what] || more) return no('nie-ma', 404)
-    const note = await unseal<{ platform: string; state: string; verifier: string; place: string }>(
-      ...([env.SESJA, 'droga', cookieOf(request, trip), now] as const),
-    )
+    const note = await unseal<Trip>(env.SESJA, 'droga', cookieOf(request, trip), now)
     const clear = cookie(trip, '', 0, safe),
-      address = (why: string, more = '') => `/?logowanie=${why}&przez=${what}${more}${note?.place ?? ''}`,
+      address = (why: string, more = '') =>
+        `/?${note?.link ? 'polaczenie' : 'logowanie'}=${why}&przez=${what}${more}${note?.place ?? ''}`,
       home = (why: string, more?: string) => go(address(why, more), [clear])
     const { code, state, error } = Object.fromEntries(url.searchParams)
     if (!note || note.platform !== what || !state || !(await same(state, note.state))) return home('wygaslo')
     // Gracz nacisnął „Anuluj” na stronie platformy.
     if (error || !code) return home('przerwane')
+    // Podłączyć platformę może tylko ten, kto zaczął, i tylko dopóki jest zalogowany.
+    if (note.link) {
+      const own = await unseal<Ticket>(env.SESJA, 'gra', cookieOf(request, pass), now)
+      if (String(own) !== String(note.link) || !(await game.me(...note.link))) return home('wygaslo')
+    }
     try {
       const back = `${url.origin}/api/powrot/${what}`,
         { mail, ...who } = await whoIs(what, keys[what], { code, back, verifier: note.verifier }, ask),
         // Dalej idą już tylko skróty. Bez sekretu serwera nie da się sprawdzić nawet, czy pasują do zgadywanego adresu.
         mark = async (kind: string, value?: string) =>
           value ? stamp(env.SESJA, kind + '.' + value) : undefined,
-        found = await game.enter(
-          { platform: platforms[what].name, ...who },
-          await stamp(env.SESJA, what + who.subject),
-          {
-            mail: await mark('mail', mailbox(mail)),
-            net: await mark('siec', netOf(request.headers.get('CF-Connecting-IP'))),
-            device: await deviceOf(env, request, [kept, pass], now),
-            strict: platforms[what].strict,
-          },
-        )
+        visitor = { platform: platforms[what].name, ...who },
+        hash = await stamp(env.SESJA, what + who.subject),
+        marks = {
+          mail: await mark('mail', mailbox(mail)),
+          net: await mark('siec', netOf(request.headers.get('CF-Connecting-IP'))),
+          device: await deviceOf(env, request, [kept, pass], now),
+          strict: platforms[what].strict,
+        }
+      if (note.link) return home(await game.attach(note.link[0], visitor, hash, marks))
+      const found = await game.enter(visitor, hash, marks)
       if (typeof found === 'string') return home(found)
       if (!('id' in found)) return home('masz', found.masz && '&konto=' + keyOf(found.masz))
       const ticket = await seal(env.SESJA, 'gra', [found.id, found.session], now + MONTH)
@@ -210,7 +224,7 @@ export async function handle(
     return table ? say(table) : no('nie-ma', 404)
   }
   if (route === 'GET cfd/profil' && /^\d{1,12}$/.test(more ?? ''))
-    return say((await game.profile(Number(more))) ?? null)
+    return say(await game.profile(Number(more)))
   if (route === 'GET cfd/gracz' && /^\d{1,12}$/.test(more ?? '')) {
     const card = await game.card(Number(more))
     return card ? say(card) : no('nie-ma', 404)
@@ -273,11 +287,11 @@ export async function handle(
   }
   if (method === 'GET') return no('nie-ma', 404)
 
+  // Skrót numeru konta z platformy głównej.
+  const own = async () => stamp(env.SESJA, keyOf(me.platform) + (await game.dossier(me.id)).konto.numer)
   if (route === 'DELETE konto/' && !more) {
-    const subject = (await game.dossier(me.id)).konto.numer,
-      key = keyOf(me.platform),
-      banned = await chat.forget(me.id)
-    await game.leave(me.id, await stamp(env.SESJA, key + subject), banned)
+    const hash = await own()
+    await game.leave(me.id, hash, await chat.forget(me.id))
     return say({ ok: true }, 200, { 'Set-Cookie': cookie(pass, '', 0, safe) })
   }
   if (method !== 'POST' || more) return no('nie-ma', 404)
@@ -321,8 +335,27 @@ export async function handle(
       return (await chat.order(me.id, id, co)) ? say({ ok: true }) : no('nie-wolno', 403)
     return no('bledne', 400)
   }
+  // Podłączanie zaczyna się zwykłym zapytaniem, a nie linkiem. Inaczej obca strona mogłaby podsunąć graczowi link i
+  // podłączyć do jego gry cudze konto.
+  if (route === 'POST konto/polacz') {
+    const key = String(body.platforma)
+    if (!Object.hasOwn(keys, key)) return no('nie-ma', 404)
+    const { to, mark } = await trek(key, '#panel', ticket)
+    return say({ adres: to }, 200, { 'Set-Cookie': mark })
+  }
+  if (route === 'POST konto/odlacz') {
+    const platform = String(body.platforma),
+      hash = platform === me.platform ? await own() : '',
+      done = await game.detach(me.id, platform, hash, await chat.banned(me.id))
+    if (typeof done === 'string') return no(done, 409)
+    // To urządzenie zostaje zalogowane, a wszystkie inne nie.
+    const next: Ticket = [me.id, done.session]
+    return say({ ja: await game.me(...next) }, 200, {
+      'Set-Cookie': cookie(pass, await seal(env.SESJA, 'gra', next, now + MONTH), MONTH / 1000, safe),
+    })
+  }
   if (route === 'POST konto/profil') {
-    if (!(await game.share(me.id, body.visible, body.channel))) return no('bledne', 400)
+    if (!(await game.share(me.id, body.visible, body.channel, body.platforma))) return no('bledne', 400)
     return say({ ja: await game.me(...ticket) })
   }
   if (route === 'POST konto/nick') {

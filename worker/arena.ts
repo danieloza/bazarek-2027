@@ -22,9 +22,11 @@ import { assetOf, type Asset } from '../src/cfd/market'
 import {
   GUEST,
   RULES,
+  SETTLE,
   isDeal,
   type Card,
   type Command,
+  type Link,
   type Me,
   type Mine,
   type PublicMove,
@@ -58,6 +60,7 @@ import {
   type Price,
   type Source,
 } from './prices'
+import { platforms } from './platforms'
 import { assetIn, fairPrice, fitted } from './steps'
 import { tables, type Sql } from './tables'
 import { cruel } from './words'
@@ -71,10 +74,16 @@ const HURRY = { every: 4000, until: 10 * MINUTE }
 // Nick streamera i nazwa gracza bez konta należą tylko do nich.
 const taken = (nick: string) => reserved(nick) || fold(nick) === fold(GUEST) || cruel(nick)
 // Tabele, w których kolumna player to numer gracza. Znikają razem z jego kontem.
-const OWN = ['profiles', 'accounts', 'positions', 'trades', 'entries', 'feed', 'seals']
+const OWN = ['profiles', 'links', 'parted', 'accounts', 'positions', 'trades', 'entries', 'feed', 'seals']
+// Skróty potwierdzonych adresów: z platformy głównej i z podłączonych.
+const MAILS = ['mail', ...Object.values(platforms).map(({ name }) => 'mail.' + name)]
+  .map((kind) => `'${kind}'`)
+  .join(', ')
 // Ślady osoby przy wejściu: skróty adresu e-mail i łącza oraz konto, którym ktoś grał już na tym urządzeniu.
 // strict: platforma podaje tylko potwierdzone adresy i bez takiego nie ma nowego konta.
 export type Marks = { mail?: string; net?: string; device?: number; strict?: boolean }
+// Konto na platformie, którym ktoś właśnie się tam zalogował.
+type Visitor = { channel?: string; platform: string; subject: string; nick?: string; born?: number }
 // Pierwsza runda, w której działał serwer. Dalej wstecz nie ma czego szukać.
 const FIRST = '2026-12'
 
@@ -90,6 +99,14 @@ export function nickOf(text: unknown) {
   return nick.length > 1 && /[\p{L}\p{N}]/u.test(made) ? made : undefined
 }
 
+// Nazwa kanału, którą platforma podaje sama. undefined: nie podaje, więc nie ruszamy tej, którą znamy.
+const channelOf = ({ platform, channel }: Visitor) =>
+  ['Twitch', 'Kick', 'X'].includes(platform)
+    ? channel && socialUrl(platform, channel)
+      ? channel
+      : null
+    : undefined
+
 // Numer gracza i numer jego sesji, z podpisanego ciasteczka.
 export type Ticket = [id: number, session: number]
 type Player = {
@@ -104,6 +121,13 @@ type Player = {
   rules: number
   session: number
   hidden: number
+}
+type Linked = Omit<Link, 'visible' | 'channel'> & {
+  player: number
+  subject: string
+  hash: string
+  channel: string | null
+  visible: number
 }
 
 // Cała gra: gracze, rachunki, kursy i ranking. Nie wie, gdzie działa, więc te same testy sprawdzają ją na komputerze
@@ -151,7 +175,7 @@ export class Arena {
   // adres nie jest dowodem, że to ta sama osoba, więc nic nie kasuje.
   private twin({ mail, device = 0, strict }: Marks) {
     const found = this.sql.all<Player>(
-      `SELECT * FROM players WHERE id IN (SELECT player FROM seals WHERE kind = 'mail' AND hash = ?)
+      `SELECT * FROM players WHERE id IN (SELECT player FROM seals WHERE kind IN (${MAILS}) AND hash = ?)
        OR (id = ? AND id NOT IN (SELECT player FROM seals WHERE kind = 'wspolny')) ORDER BY id`,
       ...[mail ?? '', device],
     )
@@ -174,14 +198,20 @@ export class Arena {
   // Wejście z platformy. hash to skrót numeru konta, po którym poznajemy konta usunięte w tej rundzie. Jedna osoba ma
   // jedno konto: kto już gra, dostaje nazwę platformy, przez którą ma wejść.
   enter(
-    who: { channel?: string; platform: string; subject: string; nick?: string; born?: number },
+    who: Visitor,
     hash: string,
     marks: Marks = {},
-  ): { id: number; session: number } | { masz?: string } | 'usuniete' | 'mail' {
+  ): { id: number; session: number } | { masz?: string } | 'usuniete' | 'odlaczone' | 'mail' {
     const now = this.clock()
-    const gone = (...hashes: string[]) =>
-      hashes.some((one) => this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', one, now).length)
-    if (gone(hash)) return 'usuniete'
+    if (this.gone(hash)) return 'usuniete'
+    if (this.parted(hash)) return 'odlaczone'
+    // Przez podłączoną platformę wchodzi się na to samo konto. Nick dalej pochodzi z głównej.
+    const link = this.linked(who.platform, who.subject)
+    if (link) {
+      this.refresh(link.player, who, marks)
+      this.sql.all('UPDATE players SET seen = ? WHERE id = ?', now, link.player)
+      return { id: link.player, session: this.player(link.player)!.session }
+    }
     const seal = (id: number) => {
       this.sealed(id, marks.strict ? 'mail' : 'mail-niepewny', marks.mail)
       this.sealed(id, 'siec', marks.net)
@@ -193,8 +223,8 @@ export class Arena {
         who.subject,
       )[0]
     const remember = (id: number) => {
-      if (!['Twitch', 'Kick', 'X'].includes(who.platform)) return
-      const channel = who.channel && socialUrl(who.platform, who.channel) ? who.channel : null
+      const channel = channelOf(who)
+      if (channel === undefined) return
       this.sql.all(
         'INSERT INTO profiles (player,channel) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET channel=excluded.channel',
         id,
@@ -212,7 +242,8 @@ export class Arena {
     }
     if (marks.strict && !marks.mail) return 'mail'
     // Usunięte konto nie wraca do końca rundy także przez inną platformę.
-    if (gone(marks.mail ?? '', 'gracz:' + marks.device)) return 'usuniete'
+    if (this.gone(marks.mail ?? '', 'gracz:' + marks.device)) return 'usuniete'
+    if (this.parted(marks.mail)) return 'odlaczone'
     const twin = this.twin(marks)
     // Przy niepewnym adresie nie mówimy, gdzie jest tamto konto, bo pytać mógłby ktoś obcy.
     if (twin) return { masz: marks.strict || twin.id === marks.device ? twin.platform : undefined }
@@ -235,15 +266,148 @@ export class Arena {
     seal(made.id)
     return made
   }
+  private gone = (...hashes: string[]) =>
+    hashes.some(
+      (one) => this.sql.all('SELECT 1 FROM gone WHERE hash = ? AND until > ?', one, this.clock()).length,
+    )
+  // Od czyjego konta w grze odłączono to konto w tej rundzie.
+  private parted = (hash = '') =>
+    this.sql.all<{ player: number }>(
+      'SELECT player FROM parted WHERE hash = ? AND until > ?',
+      hash,
+      this.clock(),
+    )[0]?.player
+
+  // --- Połączone konta ---
+
+  private linked = (platform: string, subject: string) =>
+    this.sql.all<Linked>('SELECT * FROM links WHERE platform = ? AND subject = ?', platform, subject)[0] as
+      Linked | undefined
+  // Od najdawniej podłączonego.
+  private links = (id: number) =>
+    this.sql
+      .all<Linked>('SELECT * FROM links WHERE player = ? ORDER BY at, platform', id)
+      .map((link) => ({ ...link, visible: !!link.visible }))
+  // Świeża nazwa kanału i skróty z logowania przez podłączoną platformę.
+  private refresh(id: number, who: Visitor, { mail, net, strict }: Marks) {
+    const channel = channelOf(who)
+    if (channel !== undefined)
+      this.sql.all(
+        'UPDATE links SET channel = ? WHERE player = ? AND platform = ?',
+        channel,
+        id,
+        who.platform,
+      )
+    this.sealed(id, (strict ? 'mail.' : 'mail-niepewny.') + who.platform, mail)
+    this.sealed(id, 'siec', net)
+  }
+  // Podłącza konto, którym gracz właśnie zalogował się na innej platformie. Dwóch kont w grze nie łączymy w jedno, bo
+  // gracz mógłby wybrać sobie lepszy rachunek.
+  attach(
+    id: number,
+    who: Visitor,
+    hash: string,
+    marks: Marks = {},
+  ): 'polaczone' | 'zajete' | 'druga' | 'usuniete' | 'odlaczone' {
+    if (this.gone(hash)) return 'usuniete'
+    const left = this.parted(hash)
+    if (left && left !== id) return 'odlaczone'
+    const main = this.sql.all<Player>(
+        'SELECT * FROM players WHERE platform = ? AND subject = ?',
+        who.platform,
+        who.subject,
+      )[0] as Player | undefined,
+      link = this.linked(who.platform, who.subject)
+    if (main?.id === id) return 'polaczone'
+    if (link?.player === id) {
+      this.refresh(id, who, marks)
+      return 'polaczone'
+    }
+    // Konto bez przyjętych warunków nigdy nie zagrało, więc ustępuje, tak samo jak przy logowaniu.
+    if (link || main?.rules) return 'zajete'
+    if ([this.player(id)!, ...this.links(id)].some(({ platform }) => platform === who.platform))
+      return 'druga'
+    return this.sql.atomic(() => {
+      if (main) this.wipe(main.id)
+      this.sql.all('DELETE FROM parted WHERE player = ? AND hash IN (?, ?)', id, hash, marks.mail ?? '')
+      this.sql.all(
+        'INSERT INTO links (platform, subject, player, hash, at) VALUES (?, ?, ?, ?, ?)',
+        ...[who.platform, who.subject, id, hash, this.clock()],
+      )
+      this.refresh(id, who, marks)
+      return 'polaczone' as const
+    })
+  }
+  // Odłącza platformę. Zawsze zostaje choć jedna, a gdy znika główna, zastępuje ją podłączona najdawniej. Nick się nie
+  // zmienia. Stare sesje gasną, bo mógł je zacząć ktoś, kto wszedł przez tę platformę, więc zwraca numer nowej.
+  // own to skrót numeru konta z platformy głównej, bo zna go tylko router.
+  detach(
+    id: number,
+    platform: string,
+    own: string,
+    banned = false,
+  ): { session: number } | 'brak' | 'ostatnia' | 'za-wczesnie' {
+    const now = this.clock(),
+      links = this.links(id),
+      main = this.player(id)!.platform === platform,
+      link = links.find((one) => one.platform === platform)
+    if (!main && !link) return 'brak'
+    if (main && !links.length) return 'ostatnia'
+    const heir = main ? links.find(({ at }) => at <= now - SETTLE) : undefined
+    if (main && !heir) return 'za-wczesnie'
+    const sure = main ? 'mail' : 'mail.' + platform,
+      unsure = main ? 'mail-niepewny' : 'mail-niepewny.' + platform,
+      [mail] = this.sql.all<{ hash: string }>(
+        'SELECT hash FROM seals WHERE player = ? AND kind = ?',
+        id,
+        sure,
+      )
+    return this.sql.atomic(() => {
+      for (const one of [main ? own : link!.hash, mail?.hash])
+        if (one)
+          this.sql.all(
+            'INSERT OR REPLACE INTO parted VALUES (?, ?, ?)',
+            ...[one, id, banned ? now + 365 * DAY : roundAt(now).to],
+          )
+      this.sql.all('DELETE FROM seals WHERE player = ? AND kind IN (?, ?)', id, sure, unsure)
+      if (heir) {
+        // Nick zostaje, więc od teraz liczy się jak wybrany u nas.
+        this.sql.all(
+          'UPDATE players SET platform = ?, subject = ?, born = NULL, wanted = COALESCE(wanted, nick) WHERE id = ?',
+          ...[heir.platform, heir.subject, id],
+        )
+        this.sql.all(
+          'INSERT OR REPLACE INTO profiles (player, channel, visible) VALUES (?, ?, ?)',
+          ...[id, heir.channel ?? null, +heir.visible],
+        )
+        for (const kind of ['mail', 'mail-niepewny'])
+          this.sql.all(
+            'UPDATE seals SET kind = ? WHERE player = ? AND kind = ?',
+            ...[kind, id, `${kind}.${heir.platform}`],
+          )
+        // Znak dawnej platformy stał też w gotowych rankingach.
+        this.sql.all('DELETE FROM boards')
+      }
+      this.sql.all('DELETE FROM links WHERE player = ? AND platform = ?', id, heir ? heir.platform : platform)
+      return this.sql.all<{ session: number }>(
+        'UPDATE players SET session = session + 1 WHERE id = ? RETURNING session',
+        id,
+      )[0]
+    })
+  }
   me(id: number, session: number): Me | undefined {
     const player = this.player(id)
     if (!player || player.session !== session) return
     const now = this.clock()
     if (now - player.seen > DAY) this.sql.all('UPDATE players SET seen = ? WHERE id = ?', now, id)
     const { nick, platform, wanted, rules, joined, hidden } = player
-    const { visible, channel } = this.details(player)
+    const { visible, channel } = this.details(player),
+      links = this.links(id).map(({ platform, channel, visible, at }) => ({
+        ...{ platform, channel: channel ?? undefined, visible, at },
+      }))
     return {
       profile: { visible, channel: platform === 'Discord' ? undefined : channel },
+      links: links.length ? links : undefined,
       id,
       nick,
       platform,
@@ -261,31 +425,42 @@ export class Arena {
     const channel = player.platform === 'Discord' ? player.subject : row?.channel
     return { visible: !!row?.visible, channel: channel ?? undefined }
   }
+  // Profile, które gracz pokazuje na swojej karcie.
   profile(id: number) {
     const player = this.player(id)
-    if (!player?.nick || player.hidden || !player.rules) return
-    const { channel, visible } = this.details(player)
-    if (visible && channel && socialUrl(player.platform, channel))
-      return { platform: player.platform, channel }
+    if (!player?.nick || player.hidden || !player.rules) return []
+    return [
+      { platform: player.platform, ...this.details(player) },
+      ...this.links(id).map(({ platform, subject, channel, visible }) => ({
+        ...{ platform, channel: platform === 'Discord' ? subject : channel, visible },
+      })),
+    ].flatMap(({ platform, channel, visible }) =>
+      visible && channel && socialUrl(platform, channel) ? [{ platform, channel }] : [],
+    )
   }
-  share(id: number, visible: unknown, handle: unknown) {
+  share(id: number, visible: unknown, handle: unknown, platform: unknown = this.player(id)?.platform) {
     const player = this.player(id)
     if (!player || typeof visible !== 'boolean') return false
-    const platform = player.platform
+    const link = this.links(id).find((one) => one.platform === platform)
+    if (!link && platform !== player.platform) return false
+    const name = link ? link.platform : player.platform,
+      known = link ? (name === 'Discord' ? link.subject : link.channel) : this.details(player).channel
     const channel =
-      platform === 'YouTube'
-        ? typeof handle === 'string'
-          ? handle.trim().replace(/^@/, '')
-          : ''
-        : this.details(player).channel
-    if (visible && (!channel || !socialUrl(platform, channel))) return false
-    const save = platform === 'Discord' || (platform === 'YouTube' && !visible) ? null : (channel ?? null)
-    this.sql.all(
-      'INSERT OR REPLACE INTO profiles (player,channel,visible) VALUES (?,?,?)',
-      id,
-      save,
-      +visible,
-    )
+      name === 'YouTube' ? (typeof handle === 'string' ? handle.trim().replace(/^@/, '') : '') : known
+    if (visible && (!channel || !socialUrl(name, channel))) return false
+    const save = name === 'Discord' || (name === 'YouTube' && !visible) ? null : (channel ?? null)
+    if (link)
+      this.sql.all(
+        'UPDATE links SET channel = ?, visible = ? WHERE player = ? AND platform = ?',
+        ...[save, +visible, id, name],
+      )
+    else
+      this.sql.all(
+        'INSERT OR REPLACE INTO profiles (player,channel,visible) VALUES (?,?,?)',
+        id,
+        save,
+        +visible,
+      )
     return true
   }
   // Nick wybiera się raz: na YouTube zawsze, a na innych platformach tylko wtedy, gdy ten z platformy jest zajęty.
@@ -315,6 +490,9 @@ export class Arena {
     const { subject, ...player } = this.player(id)!
     return {
       konto: { ...player, numer: subject, profil: this.details(this.player(id)!) },
+      polaczone: this.links(id).map(({ platform, subject, channel, visible, at }) => ({
+        ...{ platforma: platform, numer: subject, kanal: channel, widoczny: visible, chwila: at },
+      })),
       rachunki: this.sql
         .all<{ round: string; state: string }>('SELECT round, state FROM accounts WHERE player = ?', id)
         .map(({ round, state }) => ({ runda: round, ...(JSON.parse(state) as State) })),
@@ -340,15 +518,19 @@ export class Arena {
       const now = this.clock(),
         until = banned ? now + 365 * DAY : roundAt(now).to
       this.sql.atomic(() => {
-        const [seal] = this.sql.all<{ hash: string }>(
-          "SELECT hash FROM seals WHERE player = ? AND kind = 'mail'",
-          id,
-        )
+        // Także podłączone i odłączone platformy, żeby żadna nie była bocznym wejściem.
+        const marks = this.sql
+          .all<{ hash: string }>(
+            `SELECT hash FROM seals WHERE player = ? AND kind IN (${MAILS})
+             UNION SELECT hash FROM links WHERE player = ? UNION SELECT hash FROM parted WHERE player = ?`,
+            ...[id, id, id],
+          )
+          .map((one) => one.hash)
         this.wipe(id)
         // Nick stał też w gotowych rankingach.
         this.sql.all('DELETE FROM boards')
-        for (const one of [hash, 'gracz:' + id, seal?.hash])
-          if (one) this.sql.all('INSERT OR REPLACE INTO gone VALUES (?, ?)', one, until)
+        for (const one of [hash, 'gracz:' + id, ...marks])
+          this.sql.all('INSERT OR REPLACE INTO gone VALUES (?, ?)', one, until)
       })
     })
 
@@ -783,7 +965,7 @@ export class Arena {
     if (now - this.swept < 60 * MINUTE) return
     this.swept = now
     this.sql.all('DELETE FROM feed WHERE id <= (SELECT MAX(id) FROM feed) - 300')
-    this.sql.all('DELETE FROM gone WHERE until < ?', now)
+    for (const table of ['gone', 'parted']) this.sql.all(`DELETE FROM ${table} WHERE until < ?`, now)
     // Łącza zmieniają się co kilka dni, więc stary skrót niczego już nie mówi.
     this.sql.all("DELETE FROM seals WHERE kind = 'siec' AND at < ?", now - 30 * DAY)
     // Kto nie zaglądał przez rok, tego dane znikają.

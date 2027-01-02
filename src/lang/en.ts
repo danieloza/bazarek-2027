@@ -649,8 +649,6 @@ export default {
   Zapisuję: 'Saving',
   'Gram pod tym nickiem': 'Play with this nickname',
   'Masz już konto': 'You already have an account',
-  'Grasz już przez {0}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.':
-    "You already play with {0}. It's one account per person, so sign in the way you always do.",
   'Wybierz platformę. Logujesz się na jej stronie, więc hasła nie widzimy. Zapisujemy numer konta, jego wiek, nick i skrót adresu e-mail, bo jedna osoba ma jedno konto. Samego adresu nie trzymamy.':
     "Choose a platform. You sign in on its own page, so we never see your password. We store the account number, its age, your nickname and a hash of your e-mail address, because it's one account per person. We don't keep the address itself.",
   'Pokaż inne platformy': 'Show other platforms',
@@ -661,17 +659,6 @@ export default {
   'Nie udało się zapisać ustawienia.': "The setting couldn't be saved.",
   'Profil jest publiczny.': 'Your profile is public.',
   'Link został ukryty.': 'The link is now hidden.',
-  'Serwer nie odpowiada. Spróbuj ponownie.': "The server isn't responding. Try again.",
-  'Profil publiczny CFD': 'Public CFD profile',
-  'Profil publiczny CFD · {0}': 'Public CFD profile · {0}',
-  'Po włączeniu każdy zobaczy link na Twojej karcie gracza i na czacie. {0}':
-    'Once enabled, everyone will see the link on your player card and in the chat. {0}',
-  'Adres zawiera Twój numer użytkownika Discord.': 'The address contains your Discord user number.',
-  'Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.':
-    "Google sign-in doesn't tell us your channel. Enter your YouTube handle.",
-  'Twój kanał: {0}': 'Your channel: {0}',
-  'Twój profil: @{0}': 'Your profile: @{0}',
-  'Zaloguj się ponownie, żeby pobrać nazwę kanału.': 'Sign in again to fetch your channel name.',
   'Kanał YouTube': 'YouTube channel',
   '@mojkanal': '@mychannel',
   'Zapisz kanał': 'Save channel',
@@ -973,8 +960,6 @@ export default {
   'Dane konta': 'Account data',
   // Powered.tsx
   'powered by': 'powered by',
-  // Regulamin.tsx
-  '1 stycznia 2027': 'January 1, 2027',
   'Co to za strona': 'What this site is',
   'Bazarek 2.0 i gra CFD to darmowy projekt do zabawy i nauki. Prowadzi go':
     'Bazarek 2.0 and the CFD simulator are a free project for fun and learning. It is run by',
@@ -1160,8 +1145,6 @@ export default {
   'Kto to widzi': 'Who can see it',
   'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.':
     'Everyone, even without signing in: your nickname, the platform you sign in with, your result, open positions, recent activity, chat messages and the day you joined the current round.',
-  'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.':
-    'Only you and us: stop losses, take profits, pending orders, hidden messages, your reports and your platform account number. If you enable the public link in your player dashboard, everyone will see the address of your profile. On Discord it contains your user number. You can hide the link at any time.',
   'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.':
     "Private messages: only you and the other person. We see only a message that someone reports. They are not end-to-end encrypted, so don't put passwords in them.",
   'Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my.':
@@ -1182,8 +1165,6 @@ export default {
     'Chat messages disappear after 7 days at the latest. We also keep only the last 200, so they usually disappear sooner. A message you delete is hidden from others immediately and removed from the database within the same period.',
   'Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich.':
     'Private messages disappear after 30 days, and at most the last 200 of any one conversation are kept.',
-  'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numeru konta i adresu e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.':
-    'When you delete your account, the data disappears immediately, including from past rankings, the chat and private conversations, in both inboxes. Until the end of the month we keep only hashes of the account number and e-mail address and the player number, which let us recognize someone trying to return in the same round. For an account banned from the chat, they are kept for a year.',
   'Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.':
     'Database backups made by Cloudflare disappear after 30 days at the latest.',
   'Pliki cookie i pamięć przeglądarki': 'Cookies and browser storage',
@@ -1255,8 +1236,6 @@ export default {
   'Jak działa gra CFD?': 'How does the CFD simulator work?',
   'Zaczynasz z 10 000 $ na niby i handlujesz po prawdziwych kursach. Runda trwa miesiąc, a kto wyzeruje rachunek, wraca dopiero w następnej.':
     'You start with $10,000 in virtual funds and trade at real market prices. A round lasts one month, and anyone who wipes out their account can only come back in the next one.',
-  'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. {0}':
-    'You choose Discord, Twitch, Kick or YouTube and get your own dashboard. {0}',
   'Czy to coś kosztuje?': 'Does it cost anything?',
   'Dwie z GPW i dwie ze świata. {0}': 'Two from Warsaw and two from the rest of the world. {0}',
   'Każda waży 25% wyniku.': 'Each one is 25% of your result.',
@@ -3392,6 +3371,60 @@ export default {
   'Ropa WTI': 'WTI oil',
   'Ropa Brent': 'Brent oil',
   Gaz: 'Natural gas',
+  // połączone konta i dźwignia z klawiatury
+  'Połączone konta': 'Linked accounts',
+  'Przez każdą z tych platform wejdziesz na to samo konto w grze. Inni zobaczą na Twojej karcie i na czacie tylko te profile, które pokażesz.':
+    'Each of these platforms signs you in to the same game account. On your card and in the chat, others only see the profiles you choose to show.',
+  'To konto ma już własne konto w grze, a dwóch kont w grze nie łączymy. Możesz usunąć tamto i podłączyć je od nowego miesiąca.':
+    "This account already has its own game account, and we don't merge two game accounts. You can delete that one and link it from next month.",
+  'Masz już podłączone inne konto z tej platformy. Najpierw je odłącz.':
+    'You already have another account from this platform linked. Unlink it first.',
+  'Konto w grze założone przez tę platformę zostało usunięte w tej rundzie. Podłączysz ją od nowego miesiąca.':
+    'The game account created with this platform was deleted this round. You can link it from next month.',
+  'To konto było podłączone do innego konta w grze. Tutaj podłączysz je od nowego miesiąca.':
+    'This account was linked to another game account. You can link it here from next month.',
+  'To Twoja jedyna platforma. Bez niej nie da się wejść do gry, więc najpierw podłącz inną.':
+    "This is your only platform. You can't get into the game without it, so link another one first.",
+  'Platformę główną odłączysz, gdy inna będzie podłączona co najmniej 7 dni.':
+    'You can unlink the main platform once another one has been linked for at least 7 days.',
+  'Gotowe. Do gry wejdziesz teraz także przez {0}.': 'Done. You can now also sign in with {0}.',
+  'Odłączone. Przez {0} nie wejdziesz już do tej gry.':
+    "Unlinked. You can't sign in to this game with {0} any more.",
+  'Podłącz {0}': 'Link {0}',
+  'Główne, od niego jest znak przy Twoim nicku': 'Main, its logo appears next to your nickname',
+  'Zaloguj się nim jeszcze raz, żeby pobrać nazwę': 'Sign in with it again to fetch the name',
+  'Link zawiera Twój numer użytkownika Discord': 'The link contains your Discord user number',
+  'Google nie podaje kanału, więc wpisz go tutaj': "Google doesn't tell us your channel, so enter it here",
+  'Pokaż profil na {0}': 'Show {0} profile',
+  'Ukryj profil na {0}': 'Hide {0} profile',
+  'Odłącz {0}': 'Unlink {0}',
+  Odłącz: 'Unlink',
+  'Odłączenie {0}': 'Unlinking {0}',
+  'Przez {0} nie wejdziesz już do tej gry, a do końca miesiąca nie założysz tym kontem nowego. Inne urządzenia zostaną wylogowane.':
+    "You won't be able to sign in with {0} any more, and until the end of the month you can't create a new game account with it. Other devices will be signed out.",
+  'Nick zostaje, a znak przy nim zmieni się na następną platformę.':
+    'Your nickname stays, and the logo next to it changes to the next platform.',
+  'Odłącz na pewno': 'Yes, unlink',
+  Zostaw: 'Keep it',
+  'Ta platforma jest odłączona od konta w grze. Wejdź przez inną, a tę podłączysz w swoim panelu. Nowe konto założysz nią od następnego miesiąca.':
+    'This platform has been unlinked from a game account. Sign in with another one, and you can link this one in your dashboard. You can create a new account with it from next month.',
+  'Grasz już przez {0}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze. Inne platformy podłączysz potem w swoim panelu.':
+    "You already play with {0}. It's one account per person, so sign in the way you always do. You can link other platforms in your dashboard later.",
+  '2 stycznia 2027': 'January 2, 2027',
+  'Gdy podłączysz następną platformę, zapisujemy z niej to samo, oprócz daty założenia konta, i dzień podłączenia. Wiemy wtedy, że te konta należą do jednej osoby. Robisz to dobrowolnie i możesz ją odłączyć w swoim panelu.':
+    'When you link another platform, we save the same things from it, except the date the account was created, plus the day you linked it. We then know that these accounts belong to one person. Linking is voluntary, and you can unlink the platform in your dashboard.',
+  'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia, podłączone platformy i numery kont na nich. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu na tej jednej platformie. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.':
+    'Only you and us: stop losses, take profits, pending orders, hidden messages, your reports, your linked platforms and your account numbers on them. If you enable a public link in your player dashboard, everyone will see the address of your profile on that one platform. On Discord it contains your user number. You can hide the link at any time.',
+  'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numerów kont i adresów e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.':
+    'When you delete your account, the data disappears immediately, including from past rankings, the chat and private conversations, in both inboxes. Until the end of the month we keep only hashes of the account numbers and e-mail addresses and the player number, which let us recognize someone trying to return in the same round. For an account banned from the chat, they are kept for a year.',
+  'Po odłączeniu platformy jej dane znikają od razu. Do końca miesiąca zostają tylko skróty numeru konta i adresu e-mail, żeby nie dało się nią założyć drugiego konta w grze. Po banie na czacie zostają przez rok.':
+    "When you unlink a platform, its data disappears immediately. Until the end of the month we keep only hashes of the account number and e-mail address, so that it can't be used to create a second game account. After a chat ban they are kept for a year.",
+  'Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. {0}{1}':
+    'You choose Discord, Twitch, Kick or YouTube and get your own dashboard. {0}{1}',
+  'Pozostałe platformy możesz w nim podłączyć i wchodzić przez każdą z nich. ':
+    'You can link the other platforms there and sign in with any of them. ',
+  'Wpisz dźwignię od ×1 do {0}.': 'Enter leverage from ×1 to {0}.',
+  'Dźwignia, wpisz liczbę': 'Leverage, type a number',
   // jednostki
   zł: 'PLN',
   'zł/m²': 'PLN/m²',

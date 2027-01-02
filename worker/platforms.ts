@@ -19,6 +19,8 @@ type Platform = {
   basic?: true
   // Dodatkowe pola w adresie logowania.
   extra?: Record<string, string>
+  // To samo przy podłączaniu do konta w grze. Platforma ma wtedy zapytać, o które konto chodzi.
+  linking?: Record<string, string>
   who: (tokens: Tokens, id: string, ask: typeof fetch) => Promise<Who>
 }
 const json = async (answer: Response) => {
@@ -71,6 +73,7 @@ export const platforms: Record<string, Platform> = {
     scope: 'user:read:email',
     pkce: false,
     strict: true,
+    linking: { force_verify: 'true' },
     async who(tokens, id, ask) {
       const { data } = await json(
         await ask('https://api.twitch.tv/helix/users', { headers: { ...bearer(tokens), 'Client-Id': id } }),
@@ -167,12 +170,17 @@ export const keysOf = (env: Record<string, unknown>): Keys =>
     }),
   )
 
-export async function loginUrl(key: string, id: string, back: string, state: string, verifier: string) {
-  const { login, scope, extra, pkce } = platforms[key]
+export async function loginUrl(
+  key: string,
+  id: string,
+  { back, state, verifier, link }: { back: string; state: string; verifier: string; link?: unknown },
+) {
+  const { login, scope, extra, linking, pkce } = platforms[key]
   const query = new URLSearchParams({
     ...{ response_type: 'code', client_id: id, redirect_uri: back, scope, state },
     ...(pkce && { code_challenge: await sha256(verifier), code_challenge_method: 'S256' }),
     ...extra,
+    ...(link ? linking : undefined),
   })
   return `${login}?${query}`
 }

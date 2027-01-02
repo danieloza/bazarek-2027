@@ -2,7 +2,8 @@ import { ChartNoAxesGantt, History } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { entryOf, kindOf, part, whole, type Deal } from './deal'
 import { amount, lever as times, quote } from './format'
-import { entryFor, LEAST, leversOf, stakeDown, stakeUp } from './ledger'
+import { entryFor, LEAST, stakeDown, stakeUp } from './ledger'
+import { LeverField, useLever } from './Lever'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
 import { tr } from '../lang'
@@ -27,10 +28,11 @@ export function Trade({
 }) {
   const { asset, price, live, closed, cash, draft, change, aim, target, open } = deal
   const money = useStake(deal),
-    { stake, wrong } = money
-  const levers = leversOf(asset),
-    at = levers.indexOf(draft.lever),
-    poor = cash < LEAST
+    { stake } = money,
+    lever = useLever(deal),
+    { up, down } = lever,
+    wrong = money.wrong || lever.wrong
+  const poor = cash < LEAST
   const button = (long: boolean) => {
     const word = long ? tr('Kup') : tr('Sprzedaj'),
       entry = price && entryFor({ asset: asset.id, long }, price),
@@ -49,6 +51,7 @@ export function Trade({
         onPointerEnter={() => peek(long)}
         onClick={() => {
           money.settle()
+          lever.settle()
           open(long)
         }}
       >
@@ -91,10 +94,11 @@ export function Trade({
           </Step>
           <Step
             name={tr('Dźwignia')}
-            text={times(draft.lever)}
-            less={at > 0 ? () => change({ lever: levers[at - 1] }) : undefined}
-            more={at < levers.length - 1 ? () => change({ lever: levers[at + 1] }) : undefined}
-          />
+            less={down ? () => lever.pick(down) : undefined}
+            more={up ? () => lever.pick(up) : undefined}
+          >
+            <LeverField value={lever} note="desk-quick-note" />
+          </Step>
         </div>
       )}
       {button(true)}

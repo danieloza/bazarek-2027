@@ -3,7 +3,7 @@ import { orderName, type Desk, type View } from './engine'
 import { offline } from './feed'
 import { dollars, quote, when } from './format'
 import { lagOf, markets, nextOpen } from './hours'
-import { burnOf, entryFor, freeOf, levelFor, leversOf, type Mid, type Order } from './ledger'
+import { burnOf, entryFor, freeOf, levelFor, mostOf, type Mid, type Order } from './ledger'
 import { assetOf, type Asset } from './market'
 import { point, tr } from '../lang'
 
@@ -118,7 +118,7 @@ export function useDeals(view: Scene, desk: Acts, placed: () => void) {
   const dealOf = (id: string): Deal => {
     const asset = assetOf(id),
       // Wybrana dźwignia zostaje w pamięci, a tu działa najwyższa dozwolona na tym instrumencie.
-      own = { ...draft, lever: Math.min(draft.lever, Math.max(...leversOf(asset))) },
+      own = { ...draft, lever: Math.min(draft.lever, mostOf(asset)) },
       { account } = view,
       { free, own: cash } = moneyOf(view),
       { price, open } = view.quotes.get(id)!,

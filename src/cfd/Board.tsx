@@ -10,7 +10,7 @@ import { clock, date, day, dollars, gain, lever, monthName, monthOf, monthYear, 
 import { ENTRY, lackOf, roundOf, type Closed, type Entry, type Position, START } from './ledger'
 import { Icon } from './Icon'
 import { assetOf } from './market'
-import { ProfileLink } from './ProfileLink'
+import { ProfileLinks } from './ProfileLinks'
 import { Item, Menu } from './Pop'
 import type { Move, Row } from './rivals'
 import { nameOf } from './wire'
@@ -489,7 +489,7 @@ export function TraderCard({
         {row.platform && (
           <p className="desk-card-from">
             <From platform={row.platform} /> {tr`Konto ${row.platform}`}
-            <ProfileLink key={row.id} id={row.id} platform={row.platform} />
+            <ProfileLinks key={row.id} id={row.id} />
           </p>
         )}
         <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>

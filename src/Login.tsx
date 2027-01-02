@@ -1,20 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ArrowRight, ChevronRight, Download, Trash2, UserRound } from 'lucide-react'
-import {
-  ask as request,
-  recognize,
-  doors,
-  konto,
-  learn,
-  remove,
-  rename,
-  returned,
-  twin,
-  type Door,
-} from './konto'
+import { doors, konto, learn, remove, rename, returned, twin, type Door } from './konto'
 import type { Me } from './cfd/wire'
 import { depart } from './curtain'
 import { calm } from './glide'
+import { Links } from './Links'
 import { Mark } from './Mark'
 import { AccountMark } from './StreamerLogin'
 import { PRIVACY, TERMS } from './terms'
@@ -22,11 +12,13 @@ import { tr, words } from './lang'
 
 export const useKonto = () => useSyncExternalStore(konto.subscribe, konto.view)
 
-const troubles: Record<string, string> = words({
+export const troubles: Record<string, string> = words({
   wygaslo: 'Logowanie trwało za długo albo zaczęło się w innej karcie. Spróbuj jeszcze raz.',
   przerwane: 'Logowanie zostało przerwane. Nic się nie zmieniło.',
   usuniete: 'To konto zostało usunięte w tej rundzie. Zagrasz nim znowu od nowego miesiąca.',
   masz: 'Masz już konto w grze, tylko przez inną platformę. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.',
+  odlaczone:
+    'Ta platforma jest odłączona od konta w grze. Wejdź przez inną, a tę podłączysz w swoim panelu. Nowe konto założysz nią od następnego miesiąca.',
   mail: 'Ta platforma nie ma Twojego potwierdzonego adresu e-mail. Potwierdź go w jej ustawieniach i wróć albo wybierz inną.',
   blad: 'Platforma nie odpowiedziała tak, jak powinna. Spróbuj jeszcze raz za chwilę.',
 })
@@ -178,7 +170,7 @@ export function Login({
       ) : (
         <>
           {only ? (
-            <p role="alert">{tr`Grasz już przez ${through[only]}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze.`}</p>
+            <p role="alert">{tr`Grasz już przez ${through[only]}. Jedna osoba ma jedno konto, więc wejdź tak jak zawsze. Inne platformy podłączysz potem w swoim panelu.`}</p>
           ) : (
             <p>
               {tr(
@@ -217,85 +209,6 @@ export function Login({
   )
 }
 
-function ShareProfile({ me }: { me: Me }) {
-  const { platform, profile } = me
-  const [channel, setChannel] = useState(profile?.channel ?? '')
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
-  const youtube = platform === 'YouTube',
-    discord = platform === 'Discord'
-  const save = async (visible: boolean) => {
-    setBusy(true)
-    try {
-      const { data } = await request<{ ja?: Me; powod?: string }>('konto/profil', 'POST', {
-        visible,
-        channel: youtube ? channel : undefined,
-      })
-      if (!data.ja || data.ja.id !== konto.view().me?.id) {
-        setNote(
-          data.powod === 'bledne' && youtube
-            ? tr('Wpisz nazwę kanału, np. @mojkanal.')
-            : tr('Nie udało się zapisać ustawienia.'),
-        )
-        return
-      }
-      recognize(data.ja)
-      setChannel(data.ja.profile?.channel ?? '')
-      setNote(visible ? tr('Profil jest publiczny.') : tr('Link został ukryty.'))
-    } catch {
-      setNote(tr('Serwer nie odpowiada. Spróbuj ponownie.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="me-data share-profile" aria-label={tr('Profil publiczny CFD')}>
-      <h2>{tr`Profil publiczny CFD · ${platform}`}</h2>
-      <p>{tr`Po włączeniu każdy zobaczy link na Twojej karcie gracza i na czacie. ${
-        discord
-          ? tr('Adres zawiera Twój numer użytkownika Discord.')
-          : youtube
-            ? tr('Logowanie Google nie podaje kanału. Wpisz swój identyfikator YouTube.')
-            : profile?.channel
-              ? platform === 'X'
-                ? tr`Twój profil: @${profile.channel}`
-                : tr`Twój kanał: ${profile.channel}`
-              : tr('Zaloguj się ponownie, żeby pobrać nazwę kanału.')
-      }`}</p>
-      <div>
-        {youtube && (
-          <input
-            aria-label={tr('Kanał YouTube')}
-            placeholder={tr('@mojkanal')}
-            value={channel}
-            maxLength={31}
-            onChange={(e) => {
-              setChannel(e.target.value)
-              setNote('')
-            }}
-          />
-        )}
-        {(!profile?.visible || youtube) && (
-          <button
-            className="pill"
-            type="button"
-            disabled={busy || (!discord && !channel.trim())}
-            onClick={() => void save(true)}
-          >
-            {profile?.visible ? tr('Zapisz kanał') : tr('Pokaż link do profilu')}
-          </button>
-        )}
-        {profile?.visible && (
-          <button className="back" type="button" disabled={busy} onClick={() => void save(false)}>
-            {tr('Ukryj link')}
-          </button>
-        )}
-      </div>
-      {note && <p role="status">{note}</p>}
-    </section>
-  )
-}
-
 // Dane na serwerze: gracz może je pobrać i usunąć konto bez pisania do kogokolwiek.
 export function AccountData() {
   const { me } = useKonto()
@@ -303,7 +216,7 @@ export function AccountData() {
   const [state, setState] = useState<'' | 'wait' | 'failed'>('')
   return (
     <>
-      {me && <ShareProfile key={me.id} me={me} />}
+      {me && <Links key={me.id} me={me} />}
       <section className="me-data" aria-labelledby="me-data">
         <h2 id="me-data">{tr('Twoje dane')}</h2>
         <p>

@@ -3,6 +3,7 @@ import { ChevronsUp, TrendingDown, TrendingUp } from 'lucide-react'
 import { atPart, entryOf, kindOf, nudge, part, whole, type Deal } from './deal'
 import { amount, dollars, lever as times, quote, share } from './format'
 import { handy, LEAST, LEVERS, leversOf, nightOf } from './ledger'
+import { LeverField, useLever } from './Lever'
 import { StakeField, useStake } from './Stake'
 import { Step } from './Step'
 import { tr } from '../lang'
@@ -26,6 +27,7 @@ function Pick<T extends number | undefined>({
   pick,
   row,
   most,
+  field,
   children,
 }: {
   title: string
@@ -37,6 +39,8 @@ function Pick<T extends number | undefined>({
   row?: boolean
   // Najwyższa pozycja z listy, którą można wybrać.
   most?: T
+  // Pole do wpisania wartości spoza listy.
+  field?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -44,6 +48,7 @@ function Pick<T extends number | undefined>({
       <span>
         {title}
         {most !== undefined && <small>{tr`do ${text(most)}, bo spread jest tu szeroki`}</small>}
+        {field}
       </span>
       <div className="desk-pick">
         {list.map((item) => (
@@ -63,14 +68,17 @@ function Pick<T extends number | undefined>({
   )
 }
 
-// Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko da się wyklikać, a wkład też wpisać.
+// Zlecenie: kierunek, wkład, dźwignia, cena i automatyczne zamknięcie. Wszystko da się wyklikać, a wkład i dźwignię też
+// wpisać.
 export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
   const { asset, price, live, closed, asleep, later, cash, own, draft, change, aim, target, open, place } =
     deal
   const { long, lever } = draft,
     levers = leversOf(asset)
   const money = useStake(deal),
-    { stake, wrong } = money
+    { stake } = money,
+    typed = useLever(deal),
+    wrong = money.wrong || typed.wrong
   const entry = entryOf(deal),
     { level: burn, shared } = (entry && deal.burnAt(entry)) || { level: 0, shared: false }
   const poor = cash < LEAST,
@@ -107,6 +115,7 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
         e.preventDefault()
         if (wrong) return
         money.settle()
+        typed.settle()
         if (aim === null) open(long)
         else place()
       }}
@@ -135,13 +144,17 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
               <button
                 type="button"
                 key={n}
-                aria-pressed={!wrong && n === stake}
+                aria-pressed={!money.wrong && n === stake}
                 onClick={() => money.pick(n)}
               >
                 {amount(n)}
               </button>
             ))}
-            <button type="button" aria-pressed={!wrong && stake === cash} onClick={() => money.pick(cash)}>
+            <button
+              type="button"
+              aria-pressed={!money.wrong && stake === cash}
+              onClick={() => money.pick(cash)}
+            >
               {tr('Wszystko')}
             </button>
           </div>
@@ -152,7 +165,8 @@ export function Ticket({ deal, extra }: { deal: Deal; extra?: ReactNode }) {
           value={lever}
           most={levers.length < LEVERS.length ? levers[levers.length - 1] : undefined}
           text={times}
-          pick={(n) => change({ lever: n })}
+          pick={typed.pick}
+          field={<LeverField value={typed} note="desk-risk" />}
         />
       </div>
       <div className="desk-half">

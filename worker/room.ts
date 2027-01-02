@@ -574,9 +574,13 @@ export class Room {
       zablokowane: this.fence(player).walls,
     }
   }
+  banned(player: number) {
+    const block = this.block(player)
+    return !!block && !block.until
+  }
   // Zwraca, czy gracz miał bana. Usunięcie konta go nie zdejmuje.
   forget(player: number): boolean {
-    const block = this.block(player),
+    const banned = this.banned(player),
       pals = this.sql
         .all<{ other: number }>(
           'SELECT DISTINCT CASE WHEN a = ? THEN b ELSE a END other FROM letters WHERE a = ? OR b = ?',
@@ -599,6 +603,6 @@ export class Room {
     // Drugiej osobie rozmowa znika od razu, a nie dopiero po odświeżeniu.
     if (pals.length) this.tell({ k: 'read', who: player }, pals)
     if (ids.length) this.tell({ k: 'gone', ids })
-    return !!block && !block.until
+    return banned
   }
 }

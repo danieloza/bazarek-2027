@@ -96,11 +96,16 @@ async function stage(page: Page, { price = 50_000, now = DAY, tour }: Start = {}
     }
     const headers: Record<string, string | string[]> = Object.fromEntries(answer.headers)
     // Test nie wychodzi do sieci. Platforma stoi pod inną nazwą, więc powrót jest z obcej strony, tak jak naprawdę.
+    const near = (address: string) => `http://localhost:${url.port}/zgoda` + new URL(address).search
     if (headers.location && URL.canParse(headers.location as string))
-      headers.location = `http://localhost:${url.port}/zgoda` + new URL(headers.location as string).search
+      headers.location = near(headers.location as string)
+    let body = Buffer.from(await answer.arrayBuffer())
+    // Podłączanie platformy dostaje jej adres w treści odpowiedzi.
+    if (url.pathname === '/api/konto/polacz' && answer.ok)
+      body = Buffer.from(JSON.stringify({ adres: near(JSON.parse(body.toString()).adres) }))
     const cookies = answer.headers.getSetCookie()
     if (cookies.length) headers['set-cookie'] = cookies
-    response.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()))
+    response.writeHead(answer.status, headers).end(body)
   })
   await new Promise<void>((done) => site.listen(0, '127.0.0.1', done))
   const home = `http://127.0.0.1:${(site.address() as { port: number }).port}/`

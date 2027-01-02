@@ -469,9 +469,16 @@ test('z polecenia zostają tylko znane pola w dozwolonych granicach', () => {
   })
   const bad: unknown[] = [
     ...[null, 7, [], {}, { kind: 'again2' }, { kind: 'open' }, { kind: 'close' }],
-    ...[{ asset: 'NIC' }, { lever: 1000 }, { lever: 3 }, { stake: -5 }, { stake: NaN }, { stake: '100' }].map(
-      (change) => ({ kind: 'open', order: { ...order, ...change } }),
-    ),
+    ...[
+      { asset: 'NIC' },
+      { lever: 101 },
+      { lever: 2.5 },
+      { lever: 0 },
+      { lever: '8' },
+      { stake: -5 },
+      { stake: NaN },
+      { stake: '100' },
+    ].map((change) => ({ kind: 'open', order: { ...order, ...change } })),
     ...[{ sl: 0.5 }, { sl: null }, { tp: -1 }, { trail: 0 }, { long: 1 }, { asset: '__proto__' }].map(
       (change) => ({
         kind: 'open',

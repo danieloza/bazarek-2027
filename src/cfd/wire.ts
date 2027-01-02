@@ -55,8 +55,15 @@ export type Mine = {
   // Wynik z poprzedniej rundy, jeśli gracz w niej grał. ranked: czy miał w niej miejsce w rankingu.
   past?: { round: string; value: number; trades: number; tries: number; out?: number; ranked: boolean }
 }
+// Konto z innej platformy, przez które gracz też wchodzi do gry. Główne, od którego jest znak przy nicku, opisują
+// platform i profile w Me.
+export type Link = { platform: string; channel?: string; visible: boolean; at: number }
+// Tyle musi być podłączona inna platforma, zanim da się odłączyć główną. Kto przejmie czyjeś konto na jednej
+// platformie, nie wyrzuci więc właściciela od razu, a właściciel ma czas odłączyć obcą.
+export const SETTLE = 7 * 864e5
 export type Me = {
   profile?: { visible: boolean; channel?: string }
+  links?: Link[]
   id: number
   nick: string | null
   platform: string

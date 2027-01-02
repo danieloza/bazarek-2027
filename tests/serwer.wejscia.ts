@@ -1,8 +1,9 @@
+import { expect } from '@playwright/test'
 import type { ChatNews } from '../src/cfd/wire'
 import type { Arena } from '../worker/arena'
 import { Room } from '../worker/room'
-import type { Chat, Game } from '../worker/router'
-import { memory, type world } from './serwer.base'
+import { handle, type Chat, type Game } from '../worker/router'
+import { memory, world } from './serwer.base'
 
 // Otoczenie serwera w testach: ustawienia, gra na bazie w pamięci i pięć podstawionych platform.
 export const env = {
@@ -83,4 +84,48 @@ export function around(w: ReturnType<typeof world>) {
     })
   }) as typeof fetch
   return { game, chat, room, windows, joined, ask, asked, people, breakIt: () => void (broken = true) }
+}
+
+// Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko platformy.
+export const HOME = 'https://gra.test'
+export function server({ settings = env as Record<string, string> } = {}) {
+  const w = world(),
+    { game, chat, room, ask, asked, people, breakIt } = around(w)
+  // Przeglądarka z ciasteczkami.
+  function visitor() {
+    const jar = new Map<string, string>()
+    const call = async (
+      path: string,
+      method = 'GET',
+      body?: unknown,
+      headers: Record<string, string> = {},
+    ) => {
+      const request = new Request(HOME + path, {
+        method,
+        body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+        headers: {
+          ...(method !== 'GET' && { Origin: HOME }),
+          Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '),
+          ...headers,
+        },
+      })
+      const answer = await handle(request, settings as typeof env, game, chat, ask, w.market.now)
+      for (const line of answer.headers.getSetCookie()) {
+        const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!
+        expect(line).toMatch(/HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/)
+        if (value) jar.set(name, value)
+        else jar.delete(name)
+      }
+      return answer
+    }
+    const json = async (...args: Parameters<typeof call>) => (await call(...args)).json()
+    const enter = async (platform: string, place = '#cfd-gra') => {
+      const out = await call(`/api/wejscie/${platform}?dalej=${encodeURIComponent(place)}`),
+        url = new URL(out.headers.get('Location')!)
+      const back = await call(`/api/powrot/${platform}?code=kod&state=${url.searchParams.get('state')}`)
+      return { url, back: back.headers.get('Location') }
+    }
+    return { jar, call, json, enter }
+  }
+  return { ...w, room, asked, people, visitor, breakIt }
 }

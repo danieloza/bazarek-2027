@@ -152,7 +152,12 @@ if (what === 'wdroz') {
     console.table(
       podobne.map(({ a, b, nickA, nickB, po }) => ({
         ...{ gracz: a, nick: nickA, drugi: b, 'nick drugiego': nickB },
-        ...{ wspólne: { mail: 'adres e-mail', siec: 'łącze' }[po] ?? 'adres e-mail, niepotwierdzony' },
+        // „mail.Twitch” to adres z podłączonej platformy.
+        wspólne: po.startsWith('siec')
+          ? 'łącze'
+          : po.startsWith('mail-')
+            ? 'adres e-mail, niepotwierdzony'
+            : 'adres e-mail',
       })),
     )
   }

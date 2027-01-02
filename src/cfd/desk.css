@@ -1162,6 +1162,36 @@
     inset 0 0 0 calc(2 * var(--u)) #c4003a,
     0 0 0 calc(2.5 * var(--u)) #c4003a4d;
 }
+/* Dźwignię wpisuje się obok podpisu, nad przyciskami z listą. */
+.desk-field > span:first-child:has(.desk-lever) {
+  display: flex;
+  align-items: center;
+}
+.desk-ticket .desk-lever {
+  width: calc(58 * var(--u));
+  height: calc(25 * var(--u));
+  margin-left: auto;
+  padding: 0 calc(8 * var(--u));
+  font-size: calc(14.5 * var(--u));
+}
+.desk-stake.desk-lever input {
+  flex: 0 1 auto;
+  width: 3ch;
+  text-align: left;
+}
+.desk-step .desk-stake.desk-lever {
+  font-size: 1em;
+}
+.desk-step .desk-stake.desk-lever input {
+  width: 3ch;
+  field-sizing: content;
+}
+@supports (field-sizing: content) {
+  .desk-step .desk-stake.desk-lever input {
+    width: auto;
+    min-width: 1ch;
+  }
+}
 .desk-ticket fieldset:disabled .desk-stake {
   opacity: 0.55;
 }
@@ -1821,7 +1851,13 @@ button.desk-nick:hover {
     height: calc(46 * var(--u));
     font-size: max(19 * var(--u), 16px);
   }
-  .desk-step .desk-stake:focus-within {
+  .desk-ticket .desk-lever {
+    width: calc(72 * var(--u));
+    height: calc(34 * var(--u));
+    font-size: max(16 * var(--u), 16px);
+  }
+  .desk-step .desk-stake:focus-within,
+  .desk-step .desk-stake.desk-lever:focus-within {
     font-size: 16px;
   }
   .desk-field {

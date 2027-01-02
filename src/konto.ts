@@ -91,6 +91,16 @@ export async function agree() {
     return undefined
   }
 }
+// Adres strony platformy, na której gracz zaloguje się kontem do podłączenia.
+export async function attach(door: Door) {
+  return (await ask<{ adres?: string; powod?: string }>('konto/polacz', 'POST', { platforma: door })).data
+}
+// Zwraca powód odmowy albo nic, gdy platforma jest już odłączona.
+export async function detach(platform: string) {
+  const { data } = await ask<{ ja?: Me; powod?: string }>('konto/odlacz', 'POST', { platforma: platform })
+  if (!data.ja) return data.powod ?? 'cisza'
+  recognize(data.ja)
+}
 export async function quit() {
   try {
     const { status } = await ask('konto/wyjscie', 'POST', {})
@@ -120,14 +130,24 @@ export const nickAt = (provider: string) =>
 export const serverKey = (id: number) => 'cfd.konto.' + id
 
 // Z czym gracz wrócił ze strony platformy. Adres od razu wraca do zwykłej postaci.
-export type Returned = '' | 'ok' | 'wygaslo' | 'przerwane' | 'usuniete' | 'masz' | 'mail' | 'blad'
-function takeReturn(): { why: Returned; twin?: Door } {
+export type Returned =
+  '' | 'ok' | 'wygaslo' | 'przerwane' | 'usuniete' | 'odlaczone' | 'masz' | 'mail' | 'blad'
+function takeReturn(): { why: Returned; twin?: Door; joined?: { why: string; door: Door } } {
   if (!live) return { why: '' }
   const from = new URLSearchParams(location.search),
     found = from.get('logowanie') ?? '',
-    door = from.get('konto') ?? ''
-  if (found) history.replaceState(history.state, '', location.pathname + location.hash)
-  return { why: found as Returned, twin: Object.hasOwn(doors, door) ? (door as Door) : undefined }
+    added = from.get('polaczenie'),
+    doorAt = (key: string) => {
+      const door = from.get(key) ?? ''
+      return Object.hasOwn(doors, door) ? (door as Door) : undefined
+    },
+    door = doorAt('przez')
+  if (found || added) history.replaceState(history.state, '', location.pathname + location.hash)
+  return {
+    why: found as Returned,
+    twin: doorAt('konto'),
+    joined: added && door ? { why: added, door } : undefined,
+  }
 }
-// twin: platforma, przez którą ta osoba ma już konto.
-export const { why: returned, twin } = takeReturn()
+// twin: platforma, przez którą ta osoba ma już konto. joined: jak skończyło się podłączanie nowej platformy.
+export const { why: returned, twin, joined } = takeReturn()

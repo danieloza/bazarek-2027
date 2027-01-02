@@ -204,3 +204,20 @@ test('przy ograniczonym ruchu nie ma zasłony', async ({ page, stand }) => {
   await expect(title(page)).toHaveText('Warunki gry')
   expect((await frames(page)).filter((frame) => frame.covered)).toEqual([])
 })
+
+test('podłączanie platformy idzie pod tą samą zasłoną, a spod niej wychodzi wynik w panelu', async ({
+  page,
+  stand,
+}) => {
+  const at = await stand()
+  await start(page, at)
+  await gone(page)
+  await page.goto(at.home + '#panel')
+  const box = page.getByRole('region', { name: 'Połączone konta' })
+  await box.getByRole('button', { name: 'Podłącz Twitch' }).click({ noWaitAfter: true })
+  await expect(word(page)).toHaveText('Twitch')
+  await expect(box.getByRole('status')).toContainText('także przez Twitcha', { timeout: 15_000 })
+  await gone(page)
+  await expect(box.getByRole('status')).toBeInViewport()
+  await expect(page).toHaveURL(at.home + '#panel')
+})

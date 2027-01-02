@@ -1,55 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { RULES } from '../src/cfd/wire'
 import { mailbox, netOf } from '../worker/platforms'
-import { handle } from '../worker/router'
 import { MINUTE, world } from './serwer.base'
-import { around, env } from './serwer.wejscia'
+import { HOME, server, env } from './serwer.wejscia'
 
 const X = 'https://api.x.com/2/users/me?user.fields=created_at,confirmed_email'
-// Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko platformy.
-const HOME = 'https://gra.test'
-function server({ settings = env as Record<string, string> } = {}) {
-  const w = world(),
-    { game, chat, ask, asked, people, breakIt } = around(w)
-  // Przeglądarka z ciasteczkami.
-  function visitor() {
-    const jar = new Map<string, string>()
-    const call = async (
-      path: string,
-      method = 'GET',
-      body?: unknown,
-      headers: Record<string, string> = {},
-    ) => {
-      const request = new Request(HOME + path, {
-        method,
-        body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
-        headers: {
-          ...(method !== 'GET' && { Origin: HOME }),
-          Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; '),
-          ...headers,
-        },
-      })
-      const answer = await handle(request, settings as typeof env, game, chat, ask, w.market.now)
-      for (const line of answer.headers.getSetCookie()) {
-        const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!
-        expect(line).toMatch(/HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/)
-        if (value) jar.set(name, value)
-        else jar.delete(name)
-      }
-      return answer
-    }
-    const json = async (...args: Parameters<typeof call>) => (await call(...args)).json()
-    const enter = async (platform: string, place = '#cfd-gra') => {
-      const out = await call(`/api/wejscie/${platform}?dalej=${encodeURIComponent(place)}`),
-        url = new URL(out.headers.get('Location')!)
-      const back = await call(`/api/powrot/${platform}?code=kod&state=${url.searchParams.get('state')}`)
-      return { url, back: back.headers.get('Location') }
-    }
-    return { jar, call, json, enter }
-  }
-  return { ...w, asked, people, visitor, breakIt }
-}
-
 test('każda platforma loguje, a serwer nie zapisuje e-maila ani imienia', async () => {
   const { visitor, asked, sql } = server()
   const seen: Record<string, unknown> = {}
@@ -419,17 +374,17 @@ test('link do platformy tylko za zgodą, nie z nicku ani z dowolnego adresu', as
     if (key === 'youtube') await user.json('/api/konto/nick', 'POST', { nick: 'Gracz YT' })
     const { ja } = await user.json('/api/konto/warunki', 'POST', { rules: RULES })
     const view = () => guest.json('/api/cfd/profil/' + ja.id)
-    expect(await view()).toBeNull()
+    expect(await view()).toEqual([])
     const change = (visible: boolean, channel?: string) =>
       user.json('/api/konto/profil', 'POST', { visible, channel })
     if (key === 'youtube') expect(await change(true, 'https://evil.test')).toEqual({ powod: 'bledne' })
     await change(true, key === 'youtube' ? '@testfilm' : 'podmiana')
-    expect(await view()).toEqual({ platform, channel })
+    expect(await view()).toEqual([{ platform, channel }])
     await change(false)
-    expect(await view()).toBeNull()
+    expect(await view()).toEqual([])
     await change(true, channel)
     await user.call('/api/konto/', 'DELETE')
-    expect(await view()).toBeNull()
+    expect(await view()).toEqual([])
   }
   expect(sql.all('SELECT * FROM profiles')).toHaveLength(0)
 })

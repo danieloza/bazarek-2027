@@ -48,7 +48,7 @@ import { mail } from './mail'
 import { Outside, useRoll } from './Lane'
 import { Floating, Item, Menu } from './Pop'
 import { Private } from './Private'
-import { ProfileLink } from './ProfileLink'
+import { ProfileLinks } from './ProfileLinks'
 import type { Row } from './rivals'
 import { insertAt, Smiles } from './Smiles'
 import { useKeys } from './keys'
@@ -757,9 +757,7 @@ export function Chat({
             {player && (
               <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · ${percent(player.result)} · Transakcje: ${player.trades}`}</span>
             )}
-            {picked.who.platform && (
-              <ProfileLink key={picked.who.id} id={picked.who.id} platform={picked.who.platform} />
-            )}
+            {picked.who.platform && <ProfileLinks key={picked.who.id} id={picked.who.id} />}
           </div>
           {touch && (
             <Mutes

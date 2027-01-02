@@ -2,7 +2,7 @@ import {
   closePosition,
   freeOf,
   guardPosition,
-  leversOf,
+  fits,
   openPosition,
   placeOrder,
   shiftOrder,
@@ -36,7 +36,7 @@ function orderOf(raw: unknown): Order | undefined {
   const asset = isRaw(raw) && typeof raw.asset === 'string' && assetOf(raw.asset)
   if (!isRaw(raw) || !asset || asset.old || typeof raw.long !== 'boolean') return
   const stake = number(raw.stake, 0, 1e12),
-    lever = leversOf(asset).find((n) => n === raw.lever)
+    lever = fits(asset, raw.lever) ? raw.lever : undefined
   let wrong = false
   const bad = () => void (wrong = true)
   const sl = optional(raw, 'sl', -0.99, -0.001, bad),

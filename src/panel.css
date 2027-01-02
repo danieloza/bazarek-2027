@@ -1923,7 +1923,67 @@ button.me-stock[aria-expanded='true'] {
   color: #ff9fb4;
 }
 
-.share-profile input {
+/* Połączone konta: platforma, pod nią dopisek, a obok to, co można z nią zrobić. */
+.me-links ul {
+  margin-top: 18px;
+  border-top: 1px solid #ffffff1c;
+}
+.me-links li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff1c;
+}
+.me-links li b {
+  display: block;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.me-links li small {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #b9b6c7;
+  overflow-wrap: anywhere;
+}
+.me-link-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 18px;
+}
+.me-links li > :is(input, div, .me-link-why) {
+  grid-column: 2 / -1;
+}
+.me-links li > input {
+  grid-row: 2;
+}
+.me-links li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 6px 0 4px;
+}
+.me-links li > div p {
+  width: 100%;
+  margin: 0;
+  color: white;
+}
+.me-links [data-door] svg:last-child {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 560px) {
+  .me-links .me-link-acts {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+}
+.me-links input {
   padding: 10px 14px;
   color: white;
   background: #23232c;

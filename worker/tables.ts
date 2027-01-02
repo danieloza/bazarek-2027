@@ -102,11 +102,32 @@ export const tables = [
     price REAL NOT NULL,
     PRIMARY KEY (round, asset)
   ) WITHOUT ROWID`,
+  // Konta z innych platform podłączone do konta w grze. Główne stoi w players, a jego kanał w profiles. hash to skrót
+  // numeru konta, taki sam jak w gone.
+  `CREATE TABLE IF NOT EXISTS links (
+    platform TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    player INTEGER NOT NULL,
+    hash TEXT NOT NULL,
+    channel TEXT,
+    visible INTEGER NOT NULL DEFAULT 0,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (platform, subject),
+    UNIQUE (player, platform)
+  ) WITHOUT ROWID`,
+  // Skróty numeru i adresu odłączonego konta, do końca rundy, a po banie na czacie przez rok. Bez nich odłączona
+  // platforma od razu otwierałaby drugie konto w grze.
+  `CREATE TABLE IF NOT EXISTS parted (
+    hash TEXT PRIMARY KEY,
+    player INTEGER NOT NULL,
+    until INTEGER NOT NULL
+  ) WITHOUT ROWID`,
   // Skrót numeru usuniętego konta, do końca rundy.
   `CREATE TABLE IF NOT EXISTS gone (hash TEXT PRIMARY KEY, until INTEGER NOT NULL) WITHOUT ROWID`,
   // Po czym poznajemy, że to wciąż ta sama osoba. kind: mail (skrót potwierdzonego adresu e-mail),
   // mail-niepewny (platforma nie mówi, czy jest potwierdzony), siec (skrót adresu łącza) albo wspolny (organizator
-  // zgodził się na drugie konto na tym samym urządzeniu). Samych adresów tu nie ma.
+  // zgodził się na drugie konto na tym samym urządzeniu). Adres z podłączonej platformy ma ją w nazwie, na przykład
+  // mail.Twitch. Samych adresów tu nie ma.
   `CREATE TABLE IF NOT EXISTS seals (
     player INTEGER NOT NULL,
     kind TEXT NOT NULL,

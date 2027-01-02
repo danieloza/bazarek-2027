@@ -3,6 +3,7 @@ import { ArrowUpRight, Hourglass, House, Layers, LockKeyhole, Plus } from 'lucid
 import { local } from './account'
 import { bitcoin, counterStrike } from './glyphs'
 import { demo } from './demo'
+import { live } from './konto'
 import { Mark } from './Mark'
 import { crews, info } from './model'
 import { clockParts, two } from './Signup'
@@ -108,7 +109,7 @@ const closedFaq = () => [
   ],
   [
     tr('Jak działa konto na Bazarku?'),
-    tr`Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ${tr(local)}`,
+    tr`Wybierasz Discord, Twitch, Kick lub YouTube i dostajesz własny panel. ${live ? tr('Pozostałe platformy możesz w nim podłączyć i wchodzić przez każdą z nich. ') : ''}${tr(local)}`,
   ],
   [tr('Czy to coś kosztuje?'), tr(info)],
 ]

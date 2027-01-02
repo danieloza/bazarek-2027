@@ -15,7 +15,7 @@ const mail = 'danielusz.99@gmail.com'
 const write = <a href={'mailto:' + mail}>{mail}</a>
 // Każde zdanie opisuje to, co strona robi naprawdę. Nowe źródło kursów, nowe dane na serwerze albo statystyki
 // wymagają zmiany tekstu razem z datą. Strona bez serwera gry i strona z serwerem mówią o danych co innego.
-const DATE = later('1 stycznia 2027')
+const DATE = later('2 stycznia 2027')
 type Section = [title: string, points: ReactNode[]]
 const rules = (): Section[] => [
   [
@@ -293,6 +293,9 @@ const privacyText = (): Section[] => [
       tr(
         'Z platformy, przez którą się logujesz: jej nazwę, numer Twojego konta i nick. Discord i Twitch mówią też, kiedy to konto powstało. Na YouTube wybierasz własny nick i możesz wskazać kanał. Na Twitchu i Kicku zapamiętujemy też nazwę kanału.',
       ),
+      tr(
+        'Gdy podłączysz następną platformę, zapisujemy z niej to samo, oprócz daty założenia konta, i dzień podłączenia. Wiemy wtedy, że te konta należą do jednej osoby. Robisz to dobrowolnie i możesz ją odłączyć w swoim panelu.',
+      ),
       tr('Hasła nie widzimy, bo wpisujesz je na stronie platformy.'),
       tr(
         'Platforma podaje nam też Twój adres e-mail. Nie zapisujemy go i nic na niego nie wysyłamy. Zostaje sam skrót, z którego nie da się odczytać adresu. Po nim poznajemy, że ta sama osoba zakłada drugie konto.',
@@ -335,7 +338,7 @@ const privacyText = (): Section[] => [
         'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
       ),
       tr(
-        'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia i numer konta na platformie. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
+        'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia, podłączone platformy i numery kont na nich. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu na tej jednej platformie. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
       ),
       tr(
         'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.',
@@ -367,7 +370,10 @@ const privacyText = (): Section[] => [
       ),
       tr('Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich.'),
       tr(
-        'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numeru konta i adresu e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.',
+        'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numerów kont i adresów e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.',
+      ),
+      tr(
+        'Po odłączeniu platformy jej dane znikają od razu. Do końca miesiąca zostają tylko skróty numeru konta i adresu e-mail, żeby nie dało się nią założyć drugiego konta w grze. Po banie na czacie zostają przez rok.',
       ),
       tr('Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.'),
     ],
