@@ -67,6 +67,29 @@ test('dni bez sesji zgadzają się z kalendarzami giełd', () => {
   ])
 })
 
+test('Londyn ma swoje dni wolne i krótszą sesję w Wigilię, a Amsterdam ten sam kalendarz co Paryż', () => {
+  const year = (market: 'london' | 'amsterdam' | 'paris', y: number) =>
+    days(freeDays(market, Date.UTC(y, 0, 1), Date.UTC(y + 1, 0, 1)))
+  // Dni bez notowań FTSE 100 w źródle w 2026 roku i kalendarz giełdy w Londynie na 2027.
+  expect(year('london', 2026)).toEqual([
+    ...['01-01', '04-03', '04-06', '05-04', '05-25', '08-31', '12-25', '12-28'],
+  ])
+  expect(year('london', 2027)).toEqual([
+    ...['01-01', '03-26', '03-29', '05-03', '05-31', '08-30', '12-27', '12-28'],
+  ])
+  // W 2028 Nowy Rok wypada w sobotę, a Boże Narodzenie w poniedziałek.
+  expect(year('london', 2028)).toEqual([
+    ...['01-03', '04-14', '04-17', '05-01', '05-29', '08-28', '12-25', '12-26'],
+  ])
+  for (const y of [2026, 2027]) expect(year('amsterdam', y)).toEqual(year('paris', y))
+  const on = (time: string) => ['FTSE', 'AEX'].filter((id) => isOpen(assetOf(id), at(time)))
+  expect(on('2027-01-05T09:14:59+01:00')).toEqual([])
+  expect(on('2027-01-05T09:15:00+01:00')).toEqual(['FTSE', 'AEX'])
+  expect(on('2027-07-06T17:44:59+02:00')).toEqual(['FTSE', 'AEX'])
+  expect(on('2027-07-06T17:45:00+02:00')).toEqual([])
+  expect(on('2027-12-24T13:44:59+01:00')).toEqual(['FTSE', 'AEX'])
+  expect(on('2027-12-24T13:45:00+01:00')).toEqual(['AEX'])
+})
 test('indeksy z Paryża, Madrytu, Mediolanu i Hongkongu mają sesje i dni wolne swoich giełd', () => {
   const ids = ['FCHI', 'IBEX', 'FTSEMIB', 'HSI'],
     on = (time: string) => ids.filter((id) => isOpen(assetOf(id), at(time))),

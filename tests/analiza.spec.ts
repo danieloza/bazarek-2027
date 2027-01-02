@@ -412,8 +412,8 @@ test('tabela spółek: szukanie, branża, kolejność po zmianie kursu i klawiat
   await expect(firm(page)).toHaveAttribute('aria-expanded', 'true')
   // Wszystkie spółki z raportami, alfabetycznie, z obecną w kadrze.
   await expect(firms(page)).toHaveCount(covered.length)
-  await expect(table(page).getByRole('status')).toHaveText('92 spółki')
-  await expect(firms(page).first()).toContainText('Adobe')
+  await expect(table(page).getByRole('status')).toHaveText(`${covered.length} spółek`)
+  await expect(firms(page).first()).toContainText('3M')
   const current = table(page).locator('.firm[aria-current="true"]')
   await expect(current).toContainText('Apple')
   await expect(current).toBeInViewport({ ratio: 0.9 })
@@ -435,7 +435,7 @@ test('tabela spółek: szukanie, branża, kolejność po zmianie kursu i klawiat
   await expect(table(page).getByRole('status')).toHaveText(/^\d+ sp/)
   const few = await firms(page).count()
   expect(few).toBeGreaterThan(3)
-  expect(few).toBeLessThan(20)
+  expect(few).toBeLessThan(covered.length / 3)
   const days = async () =>
     (await table(page).locator('.firm em').allTextContents()).map((text) =>
       Number(text.replace('%', '').replace(',', '.').replace('−', '-')),
@@ -454,7 +454,8 @@ test('tabela spółek: szukanie, branża, kolejność po zmianie kursu i klawiat
   // Szukanie po kraju obejmuje wszystkie branże. Strzałki chodzą po wierszach, a Escape zamyka.
   const search = table(page).getByRole('searchbox')
   await search.fill('japonia')
-  await expect(firms(page).first()).toContainText(/Toyota|Sony|Mitsubishi|Nintendo/)
+  await expect(firms(page).first()).toContainText('Japonia')
+  await expect(firms(page).filter({ hasText: 'Toyota' })).toHaveCount(1)
   await search.fill('nic takiego')
   await expect(firms(page)).toHaveCount(0)
   await expect(table(page)).toContainText('Nie ma tu spółki „nic takiego”.')

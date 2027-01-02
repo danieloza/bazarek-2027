@@ -28,8 +28,9 @@ The 2027 season does not take place, so the regular site has no results or prize
 
 Everyone starts a monthly round with $10,000 in virtual funds. A position can be long or short, with leverage up to ×100, a stop loss, a take profit and a trailing stop. An account can never go below zero.
 
-- **Instruments.** 243 cryptocurrencies, 91 stocks from Warsaw and New York, 23 indices, 8 commodity contracts and 20 currency pairs.
+- **Instruments.** 260 cryptocurrencies, 463 stocks from New York, Warsaw, Frankfurt, Paris, Amsterdam, Milan, Madrid and Hong Kong, including four contracts traded around the clock, 68 indices and index funds, 14 commodities and 32 currency pairs.
 - **Chart.** Drawn from scratch: indicators, drawing tools, price alerts and orders placed straight on the chart.
+- **Other players.** A click on a nickname in the ranking or in the chat shows that player's account: free funds, exposure, distance to a margin call, open positions at live prices and the results of this round. Stop losses, take profits and pending orders stay private.
 - **Practice.** Real price history replayed candle by candle on a separate account, useful when a market is closed.
 
 ### How a trade is settled
@@ -71,8 +72,8 @@ The whole game lives in one Durable Object with SQLite. That gives it one clock 
 | Crypto | Kraken | live |
 | Commodities and 4 index contracts, including US100 | Hyperliquid perpetual contracts | live |
 | US stocks and indices, foreign companies listed in New York, currency pairs | Yahoo Finance | live |
-| Warsaw and Frankfurt stocks and indices | Yahoo Finance | 15 minutes |
-| Company financials in the AI analysis panel (92 companies from 23 countries) | SEC EDGAR filings | checked every 6 hours |
+| European and Hong Kong stocks and indices | Yahoo Finance | 15 to 20 minutes |
+| Company financials in the AI analysis panel (278 companies from 29 countries) | SEC EDGAR filings | checked every 6 hours |
 
 The source is in the tooltip on the instrument's name, and a delayed price or a closed market is labelled under it. When a source stops responding, trading pauses. It never fills the gap with an invented price. Yahoo Finance is an unofficial source, so a commercial product would need a licensed feed.
 

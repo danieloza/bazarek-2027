@@ -63,9 +63,12 @@ const withModel = () => {
 }
 
 test('każda spółka z listy jest w grze jako akcja ze Stanów, a każda taka akcja jest na liście', () => {
+  // Te nie mają w SEC liczb do policzenia: są na giełdzie od niedawna albo składają raporty w innej postaci.
+  const silent = ['SPCX', 'ANT', 'CBRS', 'SKHY', 'IBN', 'CNI']
   const american = assets
     .filter(({ market, group }) => market === 'usa' && group === 'Akcje')
     .map(({ id }) => id)
+    .filter((id) => !silent.includes(id))
   expect(Object.keys(companies).sort()).toEqual(american.sort())
   const ciks = Object.values(companies).map(({ cik }) => cik)
   expect(new Set(ciks).size).toBe(ciks.length)

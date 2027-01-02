@@ -15,7 +15,8 @@ const now = at('2026-12-22T15:00:00Z')
 const all = assets.filter((asset) => !asset.pair).map((asset) => asset.id)
 // Pierwsza lista. Strony otwarte przed zmianą nie znają niczego spoza niej.
 const own = played.filter((asset) => !asset.pair).map((asset) => asset.id)
-const legacy = [...new Set([...own, ...assets.filter((a) => a.group === 'Waluty').map((a) => a.id)])]
+const pairs = assets.filter((a) => a.group === 'Waluty').map((a) => a.id)
+const legacy = [...new Set([...own, ...pairs.slice(0, 20)])]
 const xyz = assets.filter((a) => a.market === 'xyz').map((a) => 'xyz:' + a.id.slice(2))
 
 type Candle = [t: number, price: number | null]
@@ -24,7 +25,9 @@ let asked: URL[],
   list: (symbol: string, interval: string) => Candle[],
   prices: (n: number) => number | null,
   // Kiedy była ostatnia transakcja, w sekundach.
-  traded: () => number
+  traded: () => number,
+  // O ile procent instrument zmienił się przez dzień.
+  change: (symbol: string) => number | undefined
 const spark = (symbol: string, i: number) => ({
   symbol,
   response: [
@@ -35,7 +38,7 @@ const spark = (symbol: string, i: number) => ({
         regularMarketTime: traded(),
         regularMarketDayLow: 90,
         regularMarketDayHigh: 110,
-        regularMarketChangePercent: 1.25,
+        regularMarketChangePercent: change(symbol),
       },
     },
   ],
@@ -54,6 +57,7 @@ test.beforeEach(() => {
   down = []
   prices = (i) => 100 + i
   traded = () => now - 5
+  change = () => 1.25
   list = () => [[now - HOUR, 100]]
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input))
@@ -150,6 +154,14 @@ test('rozszerzona lista dzieli zapytania i oddziela kontrakty od instrumentów b
   expect(parts.flat()).toContain('ENA.WA')
   // Mediolan ma w źródle inny zapis skrótu niż reszta indeksów spoza Warszawy.
   expect(parts.flat()).toEqual(expect.arrayContaining(['^FCHI', 'FTSEMIB.MI', '^IBEX', '^HSI', '^MDAXI']))
+  // Skrót w grze bywa inny niż na giełdzie, a każda giełda spoza Stanów ma swoją końcówkę.
+  expect(parts.flat()).toEqual(
+    expect.arrayContaining([
+      ...['ADI', 'ING', 'ING.WA', 'AMC', 'AMC.WA', 'EWT', 'CAP.PA', 'MC.PA', 'ADYEN.AS', 'LDO.MI', 'ITX.MC'],
+      ...['MRK', 'MRK.DE', '0700.HK', 'HSTECH.HK', 'WIG-BANKI.WA', '^FTSE', '^STOXX50E', 'USDCNH=X'],
+    ]),
+  )
+  expect(new Set(parts.flat()).size).toBe(parts.flat().length)
   expect((await ask(handler, '?id=HLGOLD&step=60')).json.candles).toEqual([[60000, 11, 12, 10, 10]])
 })
 test('w chwili polecenia kontrakt ma świeże minuty i środek między najlepszymi ofertami', async () => {
@@ -288,6 +300,37 @@ test('każda paczka katalogu ma własne tempo, a śpiący rynek pytamy raz na mi
     Date.now = real
   }
 })
+test('instrument, na który ktoś patrzy, ma kurs co 8 sekund, choć reszta jego paczki czeka', async () => {
+  const handler = createMarketPricesHandler(),
+    real = Date.now
+  let clock = now * 1000
+  Date.now = () => clock
+  traded = () => clock / 1000 - 5
+  const symbols = async (ms: number) => {
+    clock += ms
+    asked = []
+    expect((await ask(handler, '?more=2')).status).toBe(200)
+    return asked.flatMap((url) => url.searchParams.get('symbols')?.split(',') ?? [])
+  }
+  try {
+    await symbols(0)
+    expect(await symbols(8000)).not.toContain('CRWD')
+    await ask(handler, '?id=CRWD&step=60')
+    await ask(handler, '?id=HK0700&step=3600')
+    // Nvidia i tak jest w najszybszej paczce.
+    await ask(handler, '?id=NVDA&step=60')
+    for (let i = 0; i < 3; i++) {
+      const wanted = await symbols(8000)
+      expect(wanted).toEqual(expect.arrayContaining(['CRWD', '0700.HK']))
+      expect(wanted.filter((symbol) => symbol === 'NVDA')).toHaveLength(1)
+    }
+    // Po kilku minutach bez pytań o świece wraca do zwykłego tempa.
+    await symbols(7 * 60_000)
+    expect(await symbols(8000)).not.toContain('CRWD')
+  } finally {
+    Date.now = real
+  }
+})
 test('awaria jednego źródła nie dopisuje mu cen z drugiego', async () => {
   down = ['api.hyperliquid.xyz']
   const first = await ask(createMarketPricesHandler(), '?more=2')
@@ -316,6 +359,19 @@ test('instrument bez kursu wypada z odpowiedzi, a reszta zostaje', async () => {
   expect(Object.keys(json.quotes)).toHaveLength(own.length - 1)
   prices = () => null
   expect((await ask(createMarketPricesHandler())).status).toBe(503)
+})
+
+test('instrument bez dziennej zmiany zachowuje kurs i nie zabiera go reszcie paczki', async () => {
+  // Tak źródło podaje w weekend złoto, srebro i ropę.
+  change = (symbol) => (symbol === 'GC=F' ? undefined : -1.25678)
+  for (const query of ['', '?more=1', '?more=2']) {
+    const { status, json } = await ask(createMarketPricesHandler(), query)
+    expect(status, query).toBe(200)
+    expect(Object.keys(json.quotes), query).toEqual(expect.arrayContaining(own))
+    expect(json.quotes.XAU.price).toBeGreaterThan(0)
+    expect(json.quotes.XAU).not.toHaveProperty('day')
+    expect(json.quotes.CDR.day).toBe(-1.257)
+  }
 })
 
 test('świece przychodzą bez pustych i bez tej, którą źródło dokleja z ostatnim kursem', async () => {
@@ -445,7 +501,7 @@ test('godziny wszystkich instrumentów przychodzą razem, bez zasypywania źród
 test('obce pytania nie docierają do źródła', async () => {
   const handler = createMarketPricesHandler()
   for (const query of [
-    '?id=GME&step=60',
+    '?id=ROKU&step=60',
     '?id=__proto__&step=60',
     '?id=CDR&step=61',
     '?id=CDR',

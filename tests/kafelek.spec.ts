@@ -111,7 +111,7 @@ test('kafelek idzie za wykresem, a przy krypto mówi, czemu nie ma raportów', a
 })
 for (const [who, text] of [
   ['CD Projekt', 'CD Projekt składa raporty w Polsce'],
-  ['Siemens', 'Siemens składa raporty w Niemczech'],
+  ['Siemens', 'Siemens składa raporty w swoim kraju'],
   ['WIG20', 'WIG20 to indeks'],
   ['Srebro', 'Srebro to surowiec'],
   ['EUR/PLN', 'EUR/PLN to para walut'],
@@ -274,12 +274,15 @@ test('kliknięcie w nazwę nad wykresem zmienia instrument: kraj, skrót, grupa 
   if (isMobile) await expect(find).not.toBeFocused()
   else await expect(find).toBeFocused()
   await find.fill('japonia')
-  await expect(rows).toHaveText([/JP225/, /Toyota/, /Sony/, /Mitsubishi UFJ/])
+  await expect(rows).toHaveText([
+    ...[/JP225/, /Japonia ETF/, /Toyota/, /Sony/, /Mitsubishi UFJ/],
+    ...[/Honda/, /Sumitomo Mitsui/, /Mizuho/, /Nomura/, /Kioxia/],
+  ])
   await find.fill('nie ma takiego')
   await expect(picker(page)).toContainText('Nie ma instrumentu „nie ma takiego”.')
   await find.fill('')
   await picker(page).getByRole('button', { name: 'Surowce', exact: true }).click()
-  await expect(rows).toHaveCount(8)
+  await expect(rows).toHaveCount(14)
   await find.focus()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
@@ -337,14 +340,16 @@ test.describe('bez przeglądarki', () => {
   })
   test('każda spółka z analizą jest w grze, a każda zagraniczna ma swój kraj i flagę', () => {
     const flags = JSON.parse(readFileSync(new URL('../src/flagi.json', import.meta.url), 'utf8')) as object
-    expect(covered).toHaveLength(92)
+    expect(covered).toHaveLength(278)
     for (const id of covered) {
       const { group, market, old } = assetOf(id)
       expect([group, market, !!old], id).toEqual(['Akcje', 'usa', false])
     }
-    // Wszystkie akcje z Nowego Jorku mają analizę, a z Warszawy i Frankfurtu żadna.
-    for (const { id, market, group } of offered)
-      expect(covers(id), id).toBe(group === 'Akcje' && market === 'usa')
+    // Akcje z Nowego Jorku mają analizę, poza sześcioma bez liczb w SEC, a z innych giełd żadna.
+    const silent = offered.filter(
+      ({ id, market, group }) => covers(id) !== (group === 'Akcje' && market === 'usa'),
+    )
+    expect(silent.map(({ id }) => id).sort()).toEqual(['ANT', 'CBRS', 'CNI', 'IBN', 'SKHY', 'SPCX'])
     const abroad = offered.filter(({ land }) => land)
     expect(new Set(abroad.map(({ land }) => land)).size).toBeGreaterThanOrEqual(20)
     for (const { id, land } of abroad) expect(Object.keys(flags), id).toContain(land)

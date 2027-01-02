@@ -6,11 +6,22 @@ import { words } from '../lang'
 const HOUR = 36e5
 const DAY = 24 * HOUR
 export type Market =
-  'gpw' | 'xetra' | 'paris' | 'madrid' | 'milan' | 'hongkong' | 'usa' | 'goods' | 'xyz' | 'money'
+  | 'gpw'
+  | 'xetra'
+  | 'paris'
+  | 'amsterdam'
+  | 'madrid'
+  | 'milan'
+  | 'london'
+  | 'hongkong'
+  | 'usa'
+  | 'goods'
+  | 'xyz'
+  | 'money'
 // O ile minut po giełdzie dociera do nas darmowy kurs. O tyle później niż na giełdzie zaczyna się i kończy handel
 // w grze. Inaczej rano widać byłoby wczorajszą cenę, a po zamknięciu kurs jeszcze by się ruszał.
 const late: Record<Market, number> = {
-  ...{ gpw: 15, xetra: 15, paris: 15, madrid: 15, milan: 20, hongkong: 15 },
+  ...{ gpw: 15, xetra: 15, paris: 15, amsterdam: 15, madrid: 15, milan: 20, london: 15, hongkong: 15 },
   ...{ goods: 10, xyz: 0, usa: 0, money: 0 },
 }
 // Krypto i kontrakty mają kurs z tej samej chwili, więc polecenie wykonuje się od ręki. Na opóźnionych giełdach czeka na
@@ -36,6 +47,11 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     open: 'Giełda w Paryżu jest otwarta',
     shut: 'Giełda w Paryżu jest zamknięta',
   },
+  amsterdam: {
+    name: 'Giełda w Amsterdamie',
+    open: 'Giełda w Amsterdamie jest otwarta',
+    shut: 'Giełda w Amsterdamie jest zamknięta',
+  },
   madrid: {
     name: 'Giełda w Madrycie',
     open: 'Giełda w Madrycie jest otwarta',
@@ -45,6 +61,11 @@ export const markets: Record<Market, { name: string; open: string; shut: string 
     name: 'Giełda w Mediolanie',
     open: 'Giełda w Mediolanie jest otwarta',
     shut: 'Giełda w Mediolanie jest zamknięta',
+  },
+  london: {
+    name: 'Giełda w Londynie',
+    open: 'Giełda w Londynie jest otwarta',
+    shut: 'Giełda w Londynie jest zamknięta',
   },
   hongkong: {
     name: 'Giełda w Hongkongu',
@@ -115,13 +136,31 @@ const poland = (day: number) =>
   day === easter(yearOf(day)) + 60 * DAY
 const germany = (day: number) =>
   /^(01-01|05-01|12-24|12-25|12-26|12-31)$/.test(dateOf(day)) || goodFriday(day) || easterMonday(day)
-// Paryż, Madryt i Mediolan.
+// Paryż, Amsterdam, Madryt i Mediolan.
 const south = (day: number) =>
   /^(01-01|05-01|12-25|12-26)$/.test(dateOf(day)) || goodFriday(day) || easterMonday(day)
 // Wigilia i Sylwester. W Mediolanie do 2026 roku były wolne, a od 2027 sesja jest krótsza, tak jak w Paryżu i Madrycie.
 const eve = (day: number) => /^12-(24|31)$/.test(dateOf(day))
 const southern = (day: number): Session | null =>
   south(day) ? null : { from: at(day, 9, europe), to: at(day, eve(day) ? 14 : 17.5, europe) }
+// Londyn. Święto z weekendu przechodzi na najbliższy dzień roboczy, a trzy dni wolne wypadają zawsze w poniedziałek.
+const britain = (day: number) => {
+  const year = yearOf(day),
+    week = weekday(day),
+    [month, date] = dateOf(day).split('-').map(Number),
+    workday = (t: number): number => (weekday(t) % 6 ? t : workday(t + DAY)),
+    christmas = workday(dayOf(year, 12, 25)),
+    boxing = workday(dayOf(year, 12, 26))
+  return (
+    day === workday(dayOf(year, 1, 1)) ||
+    day === christmas ||
+    // Gdy oba święta przeszły na ten sam dzień, wolny jest też następny.
+    day === (boxing === christmas ? boxing + DAY : boxing) ||
+    goodFriday(day) ||
+    easterMonday(day) ||
+    (week === 1 && ((month === 5 && (date < 8 || date > 24)) || (month === 8 && date > 24)))
+  )
+}
 // Święta ruchome i dni wolne za święto z niedzieli. Giełda ogłasza je co roku, a daty z kalendarza księżycowego
 // wbudowanego w przeglądarki mylą się czasem o dzień. Następny rok trzeba tu dopisać z kalendarza HKEX.
 const moon: Record<number, string> = {
@@ -173,8 +212,12 @@ const rules: Record<Market, (day: number) => Session | Session[] | null> = {
       ? null
       : { from: at(day, 9, europe), to: at(day, dateOf(day) === '12-30' ? 14 : 17.5, europe) },
   paris: southern,
+  amsterdam: southern,
   madrid: southern,
   milan: (day) => (eve(day) && yearOf(day) < 2027 ? null : southern(day)),
+  // Godzina w Londynie jest zawsze o jedną wcześniejsza niż w Polsce, a w Wigilię i Sylwestra sesja trwa do 12:30.
+  london: (day) =>
+    britain(day) ? null : { from: at(day, 9, europe), to: at(day, eve(day) ? 13.5 : 17.5, europe) },
   // Z godziną przerwy na obiad.
   hongkong: (day) => {
     if (hongkong(day)) return null

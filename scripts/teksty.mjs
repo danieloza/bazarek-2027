@@ -67,9 +67,12 @@ export function texts() {
     }
     visit(file, false)
   }
-  // Nazwy surowców są w pliku, z którego korzysta też serwer kursów.
-  const { xyz } = JSON.parse(readFileSync(new URL('../api/instruments.json', import.meta.url), 'utf8'))
-  for (const [name] of Object.values(xyz)) if (!found.has(name)) found.set(name, 'instruments.json')
+  // Nazwy surowców i funduszy są w pliku, z którego korzysta też serwer kursów.
+  const { xyz, etf, funds } = JSON.parse(
+    readFileSync(new URL('../api/instruments.json', import.meta.url), 'utf8'),
+  )
+  for (const [name] of [xyz, etf, funds].flatMap(Object.values))
+    if (!found.has(name)) found.set(name, 'instruments.json')
   for (const unit of units) found.set(unit, 'jednostki')
   return found
 }

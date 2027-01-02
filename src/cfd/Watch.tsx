@@ -65,6 +65,60 @@ const also: Record<string, string> = {
   FTSEMIB: later('wlochy mediolan mib'),
   IBEX: later('hiszpania ibex35 madryt'),
   HSI: later('hongkong chiny hsi hk50'),
+  HSCE: later('hongkong chiny hscei'),
+  HSTECH: later('hongkong chiny technologie'),
+  CN20: later('francja paryz'),
+  AEX: later('holandia amsterdam'),
+  AMX: later('holandia amsterdam'),
+  FTSE: later('londyn anglia wielka brytania uk100 footsie'),
+  FTMC: later('londyn anglia wielka brytania uk250'),
+  STOXX50E: later('europa strefa euro eu50 sx5e'),
+  STOXX: later('europa sxxp'),
+  WIGBANKI: later('gpw polska banki'),
+  WIGGAMES5: later('gpw polska gry'),
+  BKX: later('banki usa'),
+  NBI: later('biotechnologia usa'),
+  IWM: 'usa rut small caps',
+  EEM: 'emerging markets msci',
+  VGK: 'europe ftse',
+  EWJ: 'japan nikkei msci',
+  FXI: 'china',
+  KWEB: 'china internet',
+  INDA: 'india nifty',
+  EWY: 'korea kospi',
+  EWTUS: 'ewt taiwan',
+  EWZ: 'brazil bovespa',
+  EWW: 'mexico',
+  EPOL: 'poland wig20 msci',
+  ARKK: 'ark cathie wood',
+  MAGS: later('wspaniala siodemka mag7'),
+  XLE: later('ropa energy'),
+  XLF: later('banki financials'),
+  XLV: later('leki health'),
+  XBI: 'biotech',
+  VNQ: 'real estate reit',
+  ITA: later('obronnosc wojsko defense'),
+  CIBR: 'cybersecurity',
+  BOTZ: 'ai robotics',
+  URA: later('atom uranium'),
+  ICLN: later('oze slonce wiatr'),
+  JETS: 'airlines',
+  GDX: 'gold miners',
+  TLT: later('obligacje treasury bonds'),
+  CORN: 'corn',
+  WEAT: later('zboze wheat'),
+  CANE: 'sugar',
+  DBA: later('rolnictwo kukurydza pszenica soja kawa agriculture'),
+  DBB: later('miedz aluminium cynk metals'),
+  DBC: later('ropa zloto commodities'),
+  SPCX: later('elon musk rakiety starlink'),
+  ANT: 'claude ai',
+  CRCL: 'usdc stablecoin',
+  XYZ: 'square cash app',
+  HLSMSN: 'samsung electronics',
+  HLCXMT: later('pamieci chiny'),
+  LUNC: 'luna terra',
+  XNO: 'nano',
   CDR: later('cdprojekt wiedzmin cyberpunk'),
   PKN: 'pkn',
   KGH: later('miedz'),
@@ -93,18 +147,24 @@ const also: Record<string, string> = {
 const names: Record<string, string> = words({
   ...{ EUR: 'euro', USD: 'dolar amerykanski', PLN: 'zloty', CHF: 'frank szwajcarski', GBP: 'funt brytyjski' },
   ...{ JPY: 'jen japonski', AUD: 'dolar australijski', CAD: 'dolar kanadyjski', NZD: 'dolar nowozelandzki' },
-  ...{ HUF: 'forint wegierski', SEK: 'korona szwedzka', NOK: 'korona norweska' },
+  ...{ HUF: 'forint wegierski', SEK: 'korona szwedzka', NOK: 'korona norweska', DKK: 'korona dunska' },
+  ...{ SGD: 'dolar singapurski', CNH: 'juan chinski' },
   ...{ MXN: 'peso meksykanskie', ZAR: 'rand poludniowoafrykanski' },
 })
 const about = local(
   () =>
     new Map(
-      every.map(({ id, name, group, market }) => {
+      every.map(({ id, name, group, market, icon }) => {
         const more =
           group === 'Waluty' ? [id.slice(0, 3), id.slice(3)].map((code) => names[code]) : [tr(also[id] ?? '')]
         return [
           id,
-          plain([name, id, tr(group), market === 'gpw' ? tr('polska gpw') : market, ...more].join(' ')),
+          // Także skrót z giełdy, gdy w grze jest inny: Capgemini to CAP, a tu CAPFR.
+          plain(
+            [name, id, icon.split(':')[1], tr(group), market === 'gpw' ? tr('polska gpw') : market, ...more]
+              .filter(Boolean)
+              .join(' '),
+          ),
         ]
       }),
     ),
@@ -145,7 +205,7 @@ const spare = membersOf('Waluty')
 // Kursy są prawdziwe wszędzie, ale z części giełd docierają z opóźnieniem.
 const pace: Record<Group, string> = words({
   Krypto: 'na żywo',
-  Akcje: 'USA na żywo · UE 15 min',
+  Akcje: 'USA i 24/7 na żywo · reszta do 20 min',
   Indeksy: 'USA i 24/7 na żywo · reszta do 20 min',
   Surowce: 'na żywo',
   Waluty: 'na żywo',
@@ -155,17 +215,18 @@ const places: Partial<Record<Market, string>> = words({
   usa: 'USA',
   xetra: 'Frankfurt',
   paris: 'Paryż',
+  amsterdam: 'Amsterdam',
   milan: 'Mediolan',
   madrid: 'Madryt',
+  london: 'Londyn',
   hongkong: 'Hongkong',
   xyz: '24/7',
 })
-// W jednym wierszu z listą otwartych giełd mieszczą się tylko skróty. Akcje z Unii są poza Warszawą tylko
-// z Frankfurtu, a indeksy z czterech giełd, więc te ostatnie mają jeden wspólny skrót.
-const short = (market: Market, group: Group) => {
+// W jednym wierszu z listą otwartych giełd mieszczą się tylko skróty, a giełdy z Unii poza Warszawą mają jeden wspólny.
+const short = (market: Market) => {
   if (market === 'hongkong') return 'HK'
-  if (market === 'xetra' && group === 'Akcje') return 'DE'
-  return ['xetra', 'paris', 'milan', 'madrid'].includes(market) ? tr('UE') : places[market]
+  if (market === 'london') return 'UK'
+  return ['xetra', 'paris', 'amsterdam', 'milan', 'madrid'].includes(market) ? tr('UE') : places[market]
 }
 const reopens = ({ market }: Asset, { now }: View) => tr`zamknięte do ${soon(nextOpen(market!, now), now)}`
 // Co stoi przy nazwie grupy: skąd są kursy, gdy handel trwa wszędzie, a poza sesją to, co śpi i do kiedy.
@@ -176,7 +237,7 @@ function stateOf(group: Group, view: View) {
   if (up.length)
     return {
       open: true,
-      text: tr`otwarte: ${[...new Set(up.map((a) => short(a.market!, group)))].join(', ')}`,
+      text: tr`otwarte: ${[...new Set(up.map((a) => short(a.market!)))].join(', ')}`,
     }
   const first = own.reduce((a, b) => (nextOpen(b.market!, view.now) < nextOpen(a.market!, view.now) ? b : a))
   return { open: false, text: reopens(first, view) }
@@ -455,7 +516,7 @@ export function Watch({
   // Opis pod filtrem jednej grupy.
   const story = (group: Group) => {
     const { text } = stateOf(group, view),
-      from = tr`Prawdziwe kursy z ${group === 'Krypto' ? tr('giełdy Kraken') : group === 'Surowce' ? 'Hyperliquid' : group === 'Indeksy' ? tr('Yahoo Finance i Hyperliquid') : 'Yahoo Finance'}, ${pace[group]}.`
+      from = tr`Prawdziwe kursy z ${group === 'Krypto' ? tr('giełdy Kraken') : group === 'Waluty' ? 'Yahoo Finance' : tr('Yahoo Finance i Hyperliquid')}, ${pace[group]}.`
     return text === pace[group] ? from : `${text[0].toUpperCase()}${text.slice(1)}. ${from}`
   }
   const chips: [Sort, string][] = [

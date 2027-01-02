@@ -11,7 +11,7 @@ const pairs = assets.filter((asset) => asset.group === 'Waluty')
 
 test('każda para ma nazwę ze swojego skrótu, flagi obu walut i pełną dźwignię', () => {
   const flags = JSON.parse(readFileSync('src/flagi.json', 'utf8')) as Record<string, string>
-  expect(pairs).toHaveLength(20)
+  expect(pairs).toHaveLength(32)
   for (const { id, name, icon, unit, market, digits, spread } of pairs) {
     expect(name).toBe(`${id.slice(0, 3)}/${id.slice(3)}`)
     // Dwie pierwsze litery waluty to kraj.
@@ -59,12 +59,12 @@ test('na liście stoi sześć par, a reszta jest pod jednym kliknięciem', async
     await list(page).getByRole('searchbox').fill('')
     await expect(visible).toHaveText(['EUR/PLN', 'USD/PLN', 'USD/JPY'])
   }
-  await money.getByRole('button', { name: 'Pokaż wszystkie waluty (20)' }).click()
+  await money.getByRole('button', { name: 'Pokaż wszystkie waluty (32)' }).click()
   const rows = list(page).locator('.desk-asset')
-  await expect(rows).toHaveCount(20)
+  await expect(rows).toHaveCount(32)
   for (const { id, name, digits } of pairs)
     await expect(rows.filter({ hasText: name })).toContainText(amount(quoteAt(id, now).price, digits))
-  await expect(rows.locator('.flag svg')).toHaveCount(40)
+  await expect(rows.locator('.flag svg')).toHaveCount(64)
 })
 
 test('walutę znajdziesz po jej nazwie, kupisz i dalej masz ją pod ręką', async ({ page, context }) => {

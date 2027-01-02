@@ -6,7 +6,7 @@ Przycisk **Analiza AI** stoi przy kursie nad wykresem i w menu gry. Otwiera kafe
 
 ## Co pokazuje
 
-**Spółka.** 92 spółki z giełd w Nowym Jorku, które są w grze (`api/companies.json`): 49 ze Stanów i 43 z 22 innych krajów. Przychody, zysk, marże, przepływy pieniężne i dług za kwartał, ostatnie 12 miesięcy i rok, zawsze obok tego samego okresu rok wcześniej. Każda liczba ma odnośnik do raportu na sec.gov.
+**Spółka.** 278 spółek z giełd w Nowym Jorku, które są w grze (`api/companies.json`): 168 ze Stanów i 110 z 28 innych krajów. Sześć spółek z Nowego Jorku (SPCX, ANT, CBRS, SKHY, IBN, CNI) nie ma tu liczb, bo SEC nie podaje ich dla nich w postaci danych. Kafelek mówi o tym wprost i pokazuje sam rok kursu. Przychody, zysk, marże, przepływy pieniężne i dług za kwartał, ostatnie 12 miesięcy i rok, zawsze obok tego samego okresu rok wcześniej. Każda liczba ma odnośnik do raportu na sec.gov.
 
 **Rok kursu.** Tylko w kafelku i dla każdego instrumentu, także krypto i spółek bez raportów w SEC: najniższa i najwyższa cena, zmiana przez miesiąc i rok, odchylenie z jednego dnia i największy spadek. Liczy to przeglądarka z dziennych świec (`src/cfd/daily.ts`), a poniżej 60 dni notowań nie pokazuje żadnych liczb.
 

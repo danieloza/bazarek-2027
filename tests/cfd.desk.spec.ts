@@ -87,19 +87,19 @@ for (const [when, now, heads, shut] of [
   [
     'w niedzielę',
     '2026-12-27T17:44:00+01:00',
-    ['na żywo', 'zamknięte do pon. 9:15', 'otwarte: 24/7', 'na żywo', /^zamknięte do /],
+    ['na żywo', 'otwarte: 24/7', 'otwarte: 24/7', 'otwarte: 24/7', /^zamknięte do /],
     15,
   ],
   [
     'we wtorek rano',
     '2026-12-22T10:00:00+01:00',
-    ['na żywo', 'otwarte: GPW, DE', 'otwarte: GPW, UE, 24/7', 'na żywo', 'na żywo'],
+    ['na żywo', 'otwarte: GPW, UE, 24/7', 'otwarte: GPW, UE, UK, 24/7', 'otwarte: 24/7', 'na żywo'],
     4,
   ],
   [
     'we wtorek po południu',
     '2026-12-22T16:00:00+01:00',
-    ['na żywo', 'USA na żywo · UE 15 min', 'otwarte: USA, GPW, UE, 24/7', 'na żywo', 'na żywo'],
+    ['na żywo', 'otwarte: GPW, USA, UE, 24/7', 'otwarte: USA, GPW, UE, UK, 24/7', 'na żywo', 'na żywo'],
     0,
   ],
 ] as const)
@@ -130,7 +130,7 @@ for (const [when, now, heads, shut] of [
     // Po kliknięciu filtra grupy opis mówi to samo.
     await page.getByRole('button', { name: 'Akcje', exact: true }).click()
     await expect(page.locator('.desk-hint')).toContainText(
-      shut === 15 ? 'Zamknięte do pon. 9:15.' : 'Otwarte: GPW, DE.',
+      shut === 15 ? 'Otwarte: 24/7.' : 'Otwarte: GPW, UE, 24/7.',
     )
   })
 
@@ -481,7 +481,8 @@ test.describe('z rywalami', () => {
     // Krypto i walut jest dużo, więc na wspólnej liście stoi osiem i sześć.
     await expect(rows).toHaveCount(26)
     await find.fill('zloto')
-    await expect(rows).toHaveCount(1)
+    // Koszyk surowców też ma w sobie złoto, ale stoi niżej.
+    await expect(rows.locator('b')).toHaveText(['Złoto', 'Koszyk surowców ETF'])
     await find.press('Enter')
     await expect(page.locator('#desk-asset')).toHaveText('Złoto')
     await find.fill('nie ma takiego')
@@ -490,7 +491,7 @@ test.describe('z rywalami', () => {
     await expect(rows).toHaveCount(26)
 
     await sort('Indeksy').click()
-    await expect(rows).toHaveCount(27)
+    await expect(rows).toHaveCount(offered.filter(({ group }) => group === 'Indeksy').length)
     await list(page).getByRole('button', { name: 'Ulubione: WIG20', exact: true }).click()
     await sort('Ulubione').click()
     await expect(rows).toHaveCount(1)

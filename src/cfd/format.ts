@@ -16,10 +16,10 @@ export function readAmount(raw: string): { text: string; value?: number } {
   const whole = digits.replace(/^0+(?=\d)/, '').slice(0, 12)
   return { text: spaced(whole) + mark + rest, value: whole || rest ? Number(`${whole}.${rest}0`) : undefined }
 }
-// Znak waluty po stronie, po której stoi w danym języku. Skróty, jak CHF, w obu stoją po liczbie.
+// Znak waluty, także dolara z Hongkongu, po stronie, po której stoi w danym języku. Skróty, jak CHF, w obu są po liczbie.
 const priced = (n: number, digits: number, unit: string) => {
   const text = amount(n, digits)
-  if (language.view() === 'pl' || !/^[$€£¥]$/.test(unit)) return text + '\u00a0' + tr(unit)
+  if (language.view() === 'pl' || !/^(HK)?[$€£¥]$/.test(unit)) return text + '\u00a0' + tr(unit)
   return text.startsWith('-') ? '-' + unit + text.slice(1) : unit + text
 }
 export const dollars = (n: number, digits = 0) => priced(n, digits, '$')

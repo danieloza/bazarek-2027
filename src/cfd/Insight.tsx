@@ -225,15 +225,18 @@ const Block = ({ i, css = '', children }: { i: number; css?: string; children: R
 // Spółki z kilku krajów na początek, gdy obecny instrument nie ma raportów.
 const samples = ['NVDA', 'AAPL', 'TSLA', 'TM', 'ASML', 'SPOT'].map(assetOf)
 // Dlaczego nie ma tu raportów.
-function lackOf({ name, group, market }: Asset) {
+function lackOf({ name, group, market, fund }: Asset) {
+  if (fund) return tr`${name} to fundusz, który kupuje cały koszyk, a nie spółka, więc nie ma raportów.`
   if (group === 'Krypto') return tr`${name} to kryptowaluta, a nie spółka, więc nie składa raportów.`
   if (group === 'Indeksy')
     return tr`${name} to indeks, czyli koszyk wielu spółek, więc nie ma własnych raportów.`
   if (group === 'Surowce') return tr`${name} to surowiec, a nie spółka, więc nie ma raportów.`
   if (group === 'Waluty') return tr`${name} to para walut, więc nie ma raportów.`
+  if (market === 'usa')
+    return tr`${name} nie ma w amerykańskiej komisji SEC liczb, z których da się zrobić analizę.`
   return market === 'gpw'
     ? tr`${name} składa raporty w Polsce, a nie w amerykańskiej komisji SEC, z której korzysta analiza.`
-    : tr`${name} składa raporty w Niemczech, a nie w amerykańskiej komisji SEC, z której korzysta analiza.`
+    : tr`${name} składa raporty w swoim kraju, a nie w amerykańskiej komisji SEC, z której korzysta analiza.`
 }
 
 // Kafelek „Analiza AI” na miejscu czatu. Pokazuje instrument z wykresu i zmienia się razem z nim.

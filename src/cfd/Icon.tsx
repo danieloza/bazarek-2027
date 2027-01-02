@@ -1,13 +1,35 @@
 import {
   ArrowDown,
   ArrowUp,
+  Atom,
   Bell,
+  Bot,
+  Building2,
+  Candy,
   ChartCandlestick,
+  Dna,
   Droplet,
+  Factory,
+  Fuel,
+  Globe,
+  HeartPulse,
+  Landmark,
+  Leaf,
+  LockKeyhole,
+  Pickaxe,
+  Plane,
+  Rocket,
+  ScrollText,
+  Shield,
+  ShoppingBasket,
+  Sparkles,
+  Sprout,
   Store,
   TriangleAlert,
   Trophy,
+  Wheat,
   Wifi,
+  Wind,
 } from 'lucide-react'
 import { countryName, Flag } from '../countries'
 import { WildMark } from '../WildMark'
@@ -15,6 +37,13 @@ import type { Asset } from './market'
 import type { Topic } from './notices'
 import './icon.css'
 
+// Znaki funduszy i towarów, które nie mają ani logo, ani flagi.
+const glyphs: Record<string, typeof Bell> = {
+  ...{ globe: Globe, wifi: Wifi, rocket: Rocket, sparkles: Sparkles, fuel: Fuel, bank: Landmark },
+  ...{ heart: HeartPulse, dna: Dna, building: Building2, shield: Shield, lock: LockKeyhole, bot: Bot },
+  ...{ atom: Atom, wind: Wind, plane: Plane, pickaxe: Pickaxe, scroll: ScrollText, sprout: Sprout },
+  ...{ wheat: Wheat, candy: Candy, leaf: Leaf, factory: Factory, basket: ShoppingBasket },
+}
 // flag: na liście mała flaga w rogu mówi, że spółka jest z innego kraju niż Polska i Stany.
 export function Icon({ asset, flag = false }: { asset: Asset; flag?: boolean }) {
   if (flag && asset.land)
@@ -30,6 +59,14 @@ export function Icon({ asset, flag = false }: { asset: Asset; flag?: boolean }) 
         <Droplet />
       </i>
     )
+  if (asset.icon.startsWith('glyph:')) {
+    const Glyph = glyphs[asset.icon.slice(6)]
+    return (
+      <i aria-hidden="true" className="stamp desk-glyph">
+        <Glyph />
+      </i>
+    )
+  }
   if (/^[A-Z]{2}(,[A-Z]{2})?$/.test(asset.icon))
     return (
       <span className="desk-flags" aria-hidden="true">

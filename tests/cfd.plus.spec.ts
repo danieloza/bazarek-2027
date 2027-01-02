@@ -53,7 +53,7 @@ test('na wycofany kontrakt z opóźnionym kursem nie da się już wejść, a daw
   expect(stepOf({ kind: 'close', id: 'p1' })).toBeTruthy()
   // Poza giełdami w Europie i Hongkongu wszystko, czym można grać, ma kurs na żywo.
   expect([...new Set(offered.filter((a) => lagOf(a)).map((a) => a.market))].sort()).toEqual([
-    ...['gpw', 'hongkong', 'madrid', 'milan', 'paris', 'xetra'],
+    ...['amsterdam', 'gpw', 'hongkong', 'london', 'madrid', 'milan', 'paris', 'xetra'],
   ])
 })
 test('rachunki osobno rozliczają kontrakt na złoto i dawną pozycję z CME', async () => {
@@ -131,6 +131,85 @@ test('spread nigdzie nie jest węższy niż szum kursu na giełdzie', () => {
     ...{ BFT: 0.062, CDR: 0.059, CPS: 0.052, PEO: 0.051, HLJP225: 0.053, HLKR200: 0.028, COIN: 0.027 },
     // Spółki z innych krajów, zmierzone tak samo 31.12.2026.
     ...{ NIO: 0.195, STLA: 0.163, NOK: 0.068, TM: 0.067, BNTX: 0.063, LULU: 0.057, VALE: 0.055, P911: 0.042 },
+    // Dołożone 2.01.2027: te, którym nie wystarczał zwykły spread swojej grupy.
+    ...{
+      WDC: 0.066,
+      STXUS: 0.081,
+      PANW: 0.073,
+      CRWD: 0.085,
+      FTNT: 0.078,
+      ZS: 0.107,
+      NET: 0.09,
+      DDOG: 0.065,
+      RDDT: 0.089,
+    },
+    ...{
+      SNAP: 0.082,
+      DASHUS: 0.065,
+      CROX: 0.074,
+      LCID: 0.207,
+      ASTS: 0.069,
+      OKLO: 0.106,
+      MARA: 0.102,
+      RIOT: 0.078,
+      AMC: 0.16,
+    },
+    ...{
+      MRNA: 0.132,
+      HIMS: 0.066,
+      IONQ: 0.199,
+      NBIS: 0.094,
+      GRAB: 0.25,
+      CHKP: 0.089,
+      WIX: 0.16,
+      MNDY: 0.138,
+      FMX: 0.09,
+    },
+    ...{
+      SBSW: 0.084,
+      HFG: 0.197,
+      RNO: 0.072,
+      UBI: 0.242,
+      PIRC: 0.074,
+      JUVE: 0.083,
+      HK0700: 0.075,
+      HK1810: 0.092,
+      HK1211: 0.096,
+    },
+    ...{
+      HK3750: 0.096,
+      HK3690: 0.101,
+      HK0981: 0.084,
+      HK0992: 0.099,
+      HK9992: 0.086,
+      HK1024: 0.086,
+      HK0175: 0.108,
+      HK2020: 0.071,
+      HK2318: 0.09,
+    },
+    ...{
+      HK0939: 0.091,
+      HK0941: 0.074,
+      HK0883: 0.113,
+      SNT: 0.119,
+      CRI: 0.161,
+      VRC: 0.167,
+      DIA: 0.214,
+      DIG: 0.168,
+      CBF: 0.253,
+    },
+    ...{
+      RBW: 0.257,
+      APR: 0.237,
+      TXT: 0.213,
+      TEN: 0.216,
+      PXM: 0.186,
+      COG: 0.263,
+      EAT: 0.29,
+      PKP: 0.291,
+      PCR: 0.231,
+    },
+    ...{ AMCPL: 0.299, WIGGAMES5: 0.034 },
   }
   for (const [id, percent] of Object.entries(noise))
     expect(assetOf(id).spread * 100, id).toBeGreaterThan(percent * 1.25)
@@ -141,16 +220,27 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
   await join(page)
   const nav = list(page)
   for (const [group, market, n, choice] of [
-    ['Akcje', 'GPW', 39, 'PKO BP'],
-    ['Akcje', 'USA', 92, 'Microsoft'],
-    ['Akcje', 'Frankfurt', 17, 'Lufthansa'],
-    ['Indeksy', 'GPW', 5, 'mWIG40'],
-    ['Indeksy', 'USA', 10, 'Nasdaq 100'],
+    ['Akcje', 'GPW', 55, 'Synektik'],
+    ['Akcje', 'USA', 284, 'SpaceX'],
+    ['Akcje', 'Frankfurt', 39, 'Munich Re'],
+    ['Akcje', 'Paryż', 29, 'LVMH'],
+    ['Akcje', 'Amsterdam', 10, 'Adyen'],
+    ['Akcje', 'Mediolan', 12, 'Enel'],
+    ['Akcje', 'Madryt', 9, 'Inditex'],
+    ['Akcje', 'Hongkong', 21, 'Tencent'],
+    ['Akcje', '24/7', 4, 'Samsung'],
+    ['Indeksy', 'GPW', 7, 'WIG-Banki'],
+    ['Indeksy', 'USA', 40, 'Russell 2000 ETF'],
     ['Indeksy', '24/7', 4, 'US100'],
-    ['Indeksy', 'Paryż', 1, 'CAC 40'],
+    ['Indeksy', 'Frankfurt', 6, 'Euro Stoxx 50'],
+    ['Indeksy', 'Paryż', 2, 'CAC Next 20'],
+    ['Indeksy', 'Amsterdam', 2, 'AEX'],
+    ['Indeksy', 'Londyn', 2, 'FTSE 100'],
     ['Indeksy', 'Mediolan', 1, 'FTSE MIB'],
     ['Indeksy', 'Madryt', 1, 'IBEX 35'],
-    ['Indeksy', 'Hongkong', 1, 'Hang Seng'],
+    ['Indeksy', 'Hongkong', 3, 'Hang Seng Tech'],
+    ['Surowce', '24/7', 8, 'Złoto'],
+    ['Surowce', 'USA', 6, 'Pszenica ETF'],
   ] as const) {
     await nav.getByRole('button', { name: group, exact: true }).click()
     await nav.getByRole('group', { name: 'Rynek', exact: true }).getByRole('button', { name: market }).click()
@@ -158,12 +248,12 @@ test('filtry giełd i wykresy nowych instrumentów', async ({ page, context }) =
     await nav.locator('.desk-asset').filter({ hasText: choice }).click()
     await expect(page.locator('#desk-asset')).toHaveText(choice)
   }
-  // Wszystkie surowce są z jednego rynku, więc nie ma czego filtrować.
-  await nav.getByRole('button', { name: 'Surowce', exact: true }).click()
+  // Wszystkie waluty są z jednego rynku, więc nie ma czego filtrować.
+  await nav.getByRole('button', { name: 'Waluty', exact: true }).click()
   await expect(nav.getByRole('group', { name: 'Rynek', exact: true })).toHaveCount(0)
-  await expect(nav.locator('.desk-asset')).toHaveCount(8)
+  await expect(nav.locator('.desk-asset')).toHaveCount(32)
   await expect(nav).not.toContainText(/XYZ|CME/)
-  expect(assets.filter((a) => a.market === 'xyz')).toHaveLength(12)
+  expect(assets.filter((a) => a.market === 'xyz')).toHaveLength(16)
 })
 
 test('środek ofert XYZ trafia z łącza na listę i wykres bez czekania na odświeżenie', async ({

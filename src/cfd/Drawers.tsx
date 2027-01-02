@@ -234,7 +234,9 @@ const usual: Record<Market, string> = words({
   gpw: 'W dni robocze od 9:15 do 17:15, bo kursy są opóźnione o 15 minut.',
   xetra: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   paris: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
+  amsterdam: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   madrid: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
+  london: 'W dni robocze od 9:15 do 17:45, bo kursy są opóźnione o 15 minut.',
   milan: 'W dni robocze od 9:20 do 17:50, bo kursy są opóźnione o 20 minut.',
   hongkong:
     'W dni robocze od 2:45 do 9:15, a latem godzinę później. Od 5:15 do 6:15 jest przerwa. Kursy są opóźnione o 15 minut.',

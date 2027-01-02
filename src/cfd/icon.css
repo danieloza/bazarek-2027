@@ -85,6 +85,10 @@
   background: #3d3b49;
   color: white;
 }
+.desk-glyph {
+  background: #cfc6ff;
+  color: #15151b;
+}
 .desk-flags {
   position: relative;
   display: block;

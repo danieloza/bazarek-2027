@@ -28,21 +28,38 @@ const base = Object.keys(symbols)
 const catalog = require('./instruments.json')
 // Spółki z innych krajów, których akcje są też w Nowym Jorku.
 const abroad = Object.values(catalog.world).flatMap(Object.keys)
-for (const id of [...Object.keys(catalog.us), ...abroad]) symbols[id] = id
-for (const id of Object.keys(catalog.de)) symbols[id] = id + '.DE'
-// ENA to już kryptowaluta Ethena.
-for (const id of Object.keys(catalog.pl)) symbols[id === 'ENA' ? 'ENAPL' : id] = id + '.WA'
-// Warszawa i Mediolan mają w źródle indeksy pod skrótem giełdy, a reszta z daszkiem na początku.
-const ends = { gpw: '.WA', milan: '.MI' }
+const funds = [...Object.keys(catalog.etf), ...Object.keys(catalog.funds)]
+// Skrót w źródle. W grze jest inny, gdy taki sam ma już kryptowaluta, jak Ethena i Enea, albo inna spółka.
+const tickerOf = (id) => catalog.twins[id] ?? id
+const list = (ids, end = '') => {
+  for (const id of ids) symbols[id] = tickerOf(id) + end
+}
+list([...Object.keys(catalog.us), ...abroad, ...funds])
+// Giełdy spoza Stanów mają w źródle końcówkę.
+const ends = { xetra: '.DE', gpw: '.WA', paris: '.PA', amsterdam: '.AS', milan: '.MI', madrid: '.MC' }
+list(Object.keys(catalog.de), ends.xetra)
+list(Object.keys(catalog.pl), ends.gpw)
+for (const [market, names] of Object.entries(catalog.europe)) list(Object.keys(names), ends[market])
+for (const id of Object.keys(catalog.hongkong)) symbols[id] = id.slice(2) + '.HK'
+// Warszawa i Mediolan mają indeksy pod skrótem giełdy, a reszta z daszkiem na początku.
 for (const [market, names] of Object.entries(catalog.indexes))
-  for (const id of Object.keys(names)) symbols[id] = ends[market] ? id + ends[market] : '^' + id
+  for (const id of Object.keys(names))
+    symbols[id] = market === 'gpw' || market === 'milan' ? id + ends[market] : '^' + id
+Object.assign(symbols, { WIGBANKI: 'WIG-BANKI.WA', WIGGAMES5: 'WIG-GAMES5.WA', HSTECH: 'HSTECH.HK' })
+for (const pair of `GBPAUD GBPCAD GBPNZD EURNZD USDSGD USDCNH EURCNH USDDKK USDHUF EURMXN GBPSEK GBPNOK`.split(
+  ' ',
+))
+  symbols[pair] = pair + '=X'
 const contracts = new Map(
-  [...Object.keys(catalog.xyz), ...Object.keys(catalog.futures)].map((s) => ['HL' + s, 'xyz:' + s]),
+  [catalog.xyz, catalog.futures, catalog.perpetual]
+    .flatMap(Object.keys)
+    .map((symbol) => ['HL' + symbol, 'xyz:' + symbol]),
 )
 // Tyle instrumentów źródło podaje w jednej odpowiedzi.
 const PART = 20
 // Pełny katalog idzie paczkami i nie każda jest potrzebna co 8 sekund. Kursy z Europy, Hongkongu i surowców są
-// i tak opóźnione, a dalsze spółki z Nowego Jorku ogląda mało kto.
+// i tak opóźnione, a dalsze spółki z Nowego Jorku ogląda mało kto. Te, które ktoś ma na wykresie albo w pozycji, idą
+// dodatkowo osobną paczką.
 const american = [
   'SPX',
   'NVDA',
@@ -52,19 +69,26 @@ const american = [
   ...Object.keys(catalog.us),
 ]
 const money = Object.keys(symbols).filter((id) => symbols[id].endsWith('=X'))
-const late = Object.keys(symbols).filter((id) => ![...american, ...abroad, ...money].includes(id))
+// Rynki z kursem na żywo.
+const live = new Set([...american, ...abroad, ...funds, ...money])
+const late = Object.keys(symbols).filter((id) => !live.has(id))
 const batches = [
   [8, american.slice(0, PART)],
-  [15, american.slice(PART)],
-  [20, abroad],
-  [8, money],
-  [30, late],
+  [15, american.slice(PART, 3 * PART)],
+  [45, [...american.slice(3 * PART), ...abroad, ...funds]],
+  [8, money.slice(0, PART)],
+  [15, money.slice(PART)],
+  [60, late],
 ].flatMap(([seconds, list]) =>
   Array.from({ length: Math.ceil(list.length / PART) }, (_, i) => ({
     seconds,
     ids: list.slice(i * PART, (i + 1) * PART),
   })),
 )
+// Te są świeże i bez osobnej paczki.
+const often = new Set(batches.filter(({ seconds }) => seconds < 10).flatMap(({ ids }) => ids))
+// Świece długich okresów serwer oddaje z pamięci do pięciu minut, więc przez tyle nie słychać, że ktoś na nie patrzy.
+const WATCHED = 6 * 60_000
 // Krypto idzie do graczy prosto z giełdy Kraken, a stąd tylko długie świece sprzed dwóch lat, których ona nie podaje.
 // Symbol to skrót monety, a gdy w źródle jest ich kilka, skrót z numerem. Każdy zgadza się miesiąc po miesiącu
 // z innymi giełdami. Pozostałych monet tu nie ma, bo ich skrót należał do czego innego albo mają za mało cyfr
@@ -98,10 +122,11 @@ const steps = {
   [YEAR]: ['1mo', '99y'],
 }
 const COUNT = 720
-// Dziennej historii WIG20 źródło nie prowadzi, więc jego dni powstają z godzin. W miesiącach surowców gubi te,
-// które zaczęły się w niedzielę, więc powstają z dni.
+// Dziennej historii indeksów z Warszawy, Hang Seng Tech i juana źródło nie prowadzi, więc ich dni powstają z godzin.
+// W miesiącach surowców gubi te, które zaczęły się w niedzielę, więc powstają z dni.
 const sourceOf = (id, step) =>
-  (id === 'W20' || Object.hasOwn(catalog.indexes.gpw, id)) && step >= DAY
+  (['W20', 'HSTECH', 'USDCNH', 'EURCNH'].includes(id) || Object.hasOwn(catalog.indexes.gpw, id)) &&
+  step >= DAY
     ? ['60m', '2y']
     : ['XAU', 'XAG', 'OIL'].includes(id) && step >= MONTH
       ? ['1d', '99y']
@@ -185,14 +210,16 @@ async function contractNow(coin) {
 // przykrywa poprzednia odpowiedź.
 function catalogue() {
   const kept = new Map()
-  const batch = async ({ seconds, ids }) => {
-    const old = kept.get(ids),
+  // Kiedy ostatnio ktoś pytał o świece instrumentu, od najdawniejszego. Wykres i rozliczanie pozycji robią to co chwilę.
+  const watched = new Map()
+  const batch = async ({ seconds, ids, key = ids }) => {
+    const old = kept.get(key),
       now = Date.now()
     if (old && now < old.until) return old.made
     try {
       const { quotes: made } = await quotes(ids)
       const asleep = now - Math.max(...Object.values(made).map(({ t }) => t)) > 40 * 60_000
-      kept.set(ids, { made, at: now, until: now + (asleep ? 60 : seconds) * 1000 - 500 })
+      kept.set(key, { made, at: now, until: now + (asleep ? 60 : seconds) * 1000 - 500 })
       return made
     } catch (error) {
       if (old && now - old.at < 100_000) return old.made
@@ -200,12 +227,25 @@ function catalogue() {
     }
   }
   // Awaria jednego dostawcy lub paczki nie odbiera pozostałym instrumentom notowań.
-  return async () => {
-    const answers = await Promise.allSettled([liveContracts(), ...batches.map(batch)])
+  const run = async () => {
+    const now = Date.now(),
+      ids = [...watched.keys()].filter((id) => now - watched.get(id) < WATCHED).slice(-PART)
+    const [fast, ...answers] = await Promise.allSettled([
+      ids.length ? batch({ key: 'watched', seconds: 8, ids }) : {},
+      liveContracts(),
+      ...batches.map(batch),
+    ])
     const made = Object.assign({}, ...answers.flatMap(({ value }) => value ?? []))
+    for (const [id, quote] of Object.entries(fast.value ?? {})) if (!(made[id]?.t > quote.t)) made[id] = quote
     if (!Object.keys(made).length) throw Error('Brak kursów')
     return { quotes: made }
   }
+  const watch = (id) => {
+    if (!Object.hasOwn(symbols, id) || often.has(id)) return
+    watched.delete(id)
+    watched.set(id, Date.now())
+  }
+  return { run, watch }
 }
 async function quotes(ids) {
   const parts = Array.from({ length: Math.ceil(ids.length / PART) }, (_, i) =>
@@ -226,12 +266,14 @@ async function quotes(ids) {
   for (const id of ids) {
     const meta = found.get(symbols[id])
     if (!meta || !good(meta.regularMarketPrice, meta.regularMarketTime)) continue
+    // W dni bez sesji źródło nie zawsze podaje zmianę. Sam kurs jest wtedy dalej dobry.
+    const day = meta.regularMarketChangePercent
     made[id] = {
       price: meta.regularMarketPrice,
       t: meta.regularMarketTime * 1000,
       low: meta.regularMarketDayLow,
       high: meta.regularMarketDayHigh,
-      day: meta.regularMarketChangePercent,
+      day: Number.isFinite(day) ? +day.toFixed(3) : undefined,
     }
   }
   if (!Object.keys(made).length) throw new Error('Brak kursów')
@@ -407,7 +449,7 @@ function plan(url, extended) {
   if (now !== undefined) {
     const run = contracts.has(now)
       ? () => contractNow(contracts.get(now))
-      : [...american, ...abroad, ...money].includes(now) && (() => justNow(now))
+      : live.has(now) && (() => justNow(now))
     return run && [id, step, range, more].every((other) => other === undefined)
       ? { key: 'now/' + now, seconds: 1, run }
       : undefined
@@ -418,7 +460,7 @@ function plan(url, extended) {
       : more === '1'
         ? { key: 'quotes+', seconds: 8, run: () => quotes(base) }
         : more === '2'
-          ? { key: 'quotes-v2', seconds: 8, run: extended }
+          ? { key: 'quotes-v2', seconds: 8, run: extended.run }
           : undefined
   if (range !== undefined)
     return (range === '3mo' || range === '5d') && !id && !step
@@ -438,6 +480,7 @@ function plan(url, extended) {
     if (!Object.hasOwn(coins, id ?? ''))
       return { key: 'none', seconds: 300, run: async () => ({ candles: [] }) }
   }
+  extended.watch(id)
   return { key: `${id}/${step}`, seconds: Math.min(300, step / 3), run: () => candles(id, +step) }
 }
 
