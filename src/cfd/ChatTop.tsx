@@ -4,12 +4,13 @@ import { percent } from '../model'
 import { From } from './Board'
 import { monthName } from './format'
 import { ENTRY, lackOf, type Round } from './ledger'
+import type { Pal } from './mail'
 import type { Row } from './rivals'
 import { GUEST, type Post } from './wire'
 import { Words } from './Words'
 import { tr } from '../lang'
 
-type Slide = { key: string; head: ReactNode; text: string; nick: string; part?: number }
+type Slide = { key: string; head: ReactNode; text: string; who: Pal; part?: number }
 // Co się dzieje w tej rundzie: kto prowadzi i gdzie stoi gracz. Bez konta widać tylko własny wynik, więc nie ma z kim
 // się porównać.
 function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
@@ -27,7 +28,7 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
         </>
       ),
       text: percent(first.result) + (second ? tr`, za plecami ${second.nick} ${percent(second.result)}` : ''),
-      nick: first.nick,
+      who: first,
     })
   if (place > 0)
     list.push({
@@ -38,7 +39,7 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
         </>
       ),
       text: tr`${percent(me!.result)}, wyżej ${rows[place - 1].nick} ${percent(rows[place - 1].result)}`,
-      nick: me!.nick,
+      who: me!,
     })
   const { entry } = me ?? {}
   if (place < 0 && entry && lackOf(round.id, entry)) {
@@ -48,7 +49,7 @@ function slidesOf(rows: Row[], outside: Row[], round: Round): Slide[] {
       key: 'próg',
       head: tr('Twoja droga do rankingu'),
       text: tr`${closed}/${ENTRY.closed} pozycji, ${days}/${ENTRY.days} dni`,
-      nick: me!.nick,
+      who: me!,
       part: (closed + days) / (ENTRY.closed + ENTRY.days),
     })
   }
@@ -63,7 +64,7 @@ export function ChatStrip({
   rows: Row[]
   outside: Row[]
   round: Round
-  show: (nick: string) => void
+  show: (who: Pal) => void
 }) {
   const slides = slidesOf(rows, outside, round),
     [at, setAt] = useState(0),
@@ -81,8 +82,8 @@ export function ChatStrip({
         type="button"
         key={slide.key}
         className="chat-slide"
-        title={tr('Karta gracza')}
-        onClick={() => show(slide.nick)}
+        title={tr('Podgląd gracza')}
+        onClick={() => show(slide.who)}
       >
         <span>{slide.head}</span>
         <small>{slide.text}</small>

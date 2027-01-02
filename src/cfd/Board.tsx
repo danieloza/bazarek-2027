@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, Crown, PhoneCall, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { percent } from '../model'
 import { plural } from '../season'
@@ -10,7 +10,7 @@ import { clock, date, day, dollars, gain, lever, monthName, monthOf, monthYear, 
 import { ENTRY, lackOf, roundOf, type Closed, type Entry, type Position, START } from './ledger'
 import { Icon } from './Icon'
 import { assetOf } from './market'
-import { ProfileLinks } from './ProfileLinks'
+import type { Pal } from './mail'
 import { Item, Menu } from './Pop'
 import type { Move, Row } from './rivals'
 import { nameOf } from './wire'
@@ -75,12 +75,11 @@ export const From = ({ platform }: { platform?: string }) =>
     </i>
   ) : null
 
-function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nick: string) => void }) {
+function MoveLine({ move, nick, show }: { move: Move; nick: string; show: (who: Pal) => void }) {
   const self = move.nick === nick
-  // Na wspólnej liście są tylko świeże ruchy, a w historii gracza cały miesiąc.
-  const when = <time>{show ? clock(move.t) : `${day(move.t)}, ${clock(move.t)}`}</time>
-  const who = show && (
-    <button type="button" className="desk-nick" onClick={() => show(move.nick)}>
+  const when = <time>{clock(move.t)}</time>
+  const who = (
+    <button type="button" className="desk-nick" onClick={() => show(move)}>
       {!self && <From platform={move.platform} />}
       {self ? tr('Ty') : move.nick}
     </button>
@@ -110,12 +109,11 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
   const { trade } = move,
     { name } = assetOf(trade.asset)
   const burned = move.kind === 'close' && called(move.trade)
-  // Na wspólnej liście czasownik stoi po nicku, a w historii gracza zdanie zaczyna nazwa ruchu.
   const words = burned
-    ? [tr('dostajesz margin call:'), tr('dostaje margin call:'), tr('Margin call:')]
+    ? [tr('dostajesz margin call:'), tr('dostaje margin call:')]
     : move.kind === 'open'
-      ? [tr('otwierasz'), tr('otwiera'), tr('Otwarcie:')]
-      : [tr('zamykasz'), tr('zamyka'), tr('Zamknięcie:')]
+      ? [tr('otwierasz'), tr('otwiera')]
+      : [tr('zamykasz'), tr('zamyka')]
   const Sign = burned ? PhoneCall : trade.long ? TrendingUp : TrendingDown
   return (
     <li className={(burned ? 'burn' : trade.long ? 'up' : 'down') + (self ? ' self' : '')}>
@@ -124,7 +122,7 @@ function MoveLine({ move, nick, show }: { move: Move; nick?: string; show?: (nic
       <p>
         {who}{' '}
         <span>
-          {words[self ? 0 : show ? 1 : 2]} {trade.long ? 'long' : 'short'} {lever(trade.lever)}, {name}
+          {words[self ? 0 : 1]} {trade.long ? 'long' : 'short'} {lever(trade.lever)}, {name}
         </span>
       </p>
       {move.kind === 'open' ? (
@@ -154,7 +152,7 @@ export function Moves({
   desk: Desk
   view: View
   nick: string
-  show: (nick: string) => void
+  show: (who: Pal) => void
 }) {
   const [filter, setFilter] = useState<Filter>('all')
   const list = useMemo(() => desk.moves(filter, 30), [desk, filter, view.turn, view.account])
@@ -220,7 +218,7 @@ const Gate = ({ entry, lack }: { entry: Entry; lack: Entry }) => (
   </div>
 )
 
-function RankLine({ row, place, show }: { row: Row; place?: number; show?: (nick: string) => void }) {
+function RankLine({ row, place, show }: { row: Row; place?: number; show?: (who: Pal) => void }) {
   const who = (
     <>
       <From platform={row.platform} />
@@ -231,7 +229,7 @@ function RankLine({ row, place, show }: { row: Row; place?: number; show?: (nick
     <li className={row.self ? 'self' : undefined}>
       <i>{place}</i>
       {show ? (
-        <button type="button" className="desk-nick" onClick={() => show(row.nick)}>
+        <button type="button" className="desk-nick" onClick={() => show(row)}>
           {who}
         </button>
       ) : (
@@ -280,7 +278,7 @@ function Marks({ view: { marks, result } }: { view: View }) {
 }
 const SHORT = 8
 // Ranking wybranego miesiąca i lista wyzerowanych. Miesiąc zmienia się na liście, która rośnie z każdą rundą.
-export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (nick: string) => void }) {
+export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (who: Pal) => void }) {
   const [tab, setTab] = useState<'all' | 'out'>('all')
   const [whole, setWhole] = useState(false)
   // Dawny miesiąc. Bez niego widać trwającą rundę, więc z nowym miesiącem ranking sam przechodzi na nowy.
@@ -434,92 +432,5 @@ export function Ranking({ desk, view, show }: { desk: Desk; view: View; show: (n
               : tr('Wspólnego rankingu jeszcze nie ma. Widzisz tu tylko swój wynik.')}
       </p>
     </section>
-  )
-}
-
-// Rachunek jednego gracza: wynik, otwarta pozycja i wszystkie jego ruchy.
-export function TraderCard({
-  desk,
-  view,
-  who,
-  close,
-}: {
-  desk: Desk
-  view: View
-  who: string
-  close: () => void
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => dialog.current?.showModal(), [])
-  const trader = desk.trader(who)
-  const place = view.rows.findIndex((row) => row.nick === who)
-  const row = view.rows[place] ?? view.outside.find((row) => row.nick === who)
-  if (!row) return null
-  const lack = place < 0 && row.entry && lackOf(view.round.id, row.entry)
-  const moves: Move[] = !trader
-    ? []
-    : [
-        ...trader.open.map((trade): Move => ({ kind: 'open', nick: who, t: trade.at, trade })),
-        ...trader.closed
-          .slice(0, 40)
-          .map((trade): Move => ({ kind: 'close', nick: who, t: trade.end, trade })),
-      ]
-  const { done = trader?.closed.length, wins = trader?.closed.filter((trade) => trade.pnl > 0).length } =
-    trader ?? {}
-  return (
-    <dialog
-      ref={dialog}
-      className="desk-card"
-      aria-labelledby="desk-card"
-      onClose={close}
-      onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-    >
-      <div>
-        <div className="desk-card-head">
-          <h2 id="desk-card">{who}</h2>
-          <button
-            type="button"
-            className="desk-x"
-            aria-label={tr('Zamknij')}
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        {row.platform && (
-          <p className="desk-card-from">
-            <From platform={row.platform} /> {tr`Konto ${row.platform}`}
-            <ProfileLinks key={row.id} id={row.id} />
-          </p>
-        )}
-        <p className={'desk-card-result ' + (row.result < 0 ? 'minus' : 'plus')}>{percent(row.result)}</p>
-        <p>
-          {row.out
-            ? tr`Rachunek wyzerowany ${date(row.out)} o ${clock(row.out)}.`
-            : place >= 0 && view.rows.length > 1
-              ? tr`${place + 1}. miejsce, na rachunku ${dollars(row.value)}.`
-              : tr`Na rachunku ${dollars(row.value)}.`}{' '}
-          {lack && tr`Do rankingu brakuje: ${lacking(lack)}. `}
-          {!trader
-            ? tr('Wczytuję pozycje i ruchy.')
-            : done
-              ? tr`Zamkniętych pozycji: ${done}, z zyskiem: ${wins}.`
-              : tr('Nie ma jeszcze zamkniętych pozycji.')}
-        </p>
-        {trader?.open.map((p) => (
-          <p
-            className="desk-card-open"
-            key={p.id}
-          >{tr`Teraz: ${side(p)}, ${assetOf(p.asset).name}, wkład ${dollars(p.stake)}, wejście ${quote(p.entry, assetOf(p.asset))}`}</p>
-        ))}
-        {moves.length > 0 && (
-          <ul className="desk-list">
-            {moves.map((move) => (
-              <MoveLine key={keyOf(move)} move={move} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </dialog>
   )
 }

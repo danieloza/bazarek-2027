@@ -115,9 +115,12 @@ export type Table = {
   // Dawne rundy, w których ktoś grał, od najnowszej.
   rounds: string[]
 }
+// Ile zamkniętych pozycji z rundy mieści karta w samych liczbach. Starszych nikt już nie ogląda.
+export const PATH = 1000
 export type Card = {
   id: number
   nick: string
+  platform: string
   since: number
   cash: number
   again?: number[]
@@ -127,6 +130,8 @@ export type Card = {
   closed: SeenClosed[]
   done: number
   wins: number
+  // Chwila i wynik każdego zamknięcia w tej rundzie, od najstarszego. Z tego strona rysuje rachunek gracza.
+  path: [end: number, pnl: number][]
 }
 
 // --- Czat ---

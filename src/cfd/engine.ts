@@ -79,6 +79,7 @@ import {
   type Row,
   type Trader,
 } from './rivals'
+import type { Pal } from './mail'
 import {
   isDeal,
   RULES,
@@ -271,7 +272,7 @@ function createDesk(nick: string, me?: Me) {
     last = saved.round,
     queue: Waiting[] = [],
     table: Table | undefined
-  const cards = new Map<number, { at: number; card?: Card }>()
+  const cards = new Map<number, { at: number; card?: Card | null }>()
   const notices = noticesOf(nick)
   // Kursy z początku kolejnych godzin, wspólne dla tej i poprzedniej rundy.
   const hours = keptHours()
@@ -1068,14 +1069,16 @@ function createDesk(nick: string, me?: Me) {
     const own = sample || (past?.round === last && past.ranked !== false) ? [last] : []
     return [...new Set([...own, ...(table?.rounds ?? [])])]
   }
-  // Karta innego gracza. Świeża wystarcza na pół minuty, a w tym czasie widać poprzednią.
-  function cardOf(id: number): Trader | undefined {
+  // Karta innego gracza. Świeża wystarcza na pół minuty, a w tym czasie widać poprzednią. null: serwer nie ma
+  // czego pokazać, bo ta osoba nie gra w tej rundzie.
+  function cardOf(id: number): Trader | null | undefined {
     const found = cards.get(id)
     if (!found || Date.now() - found.at > 30_000) {
       cards.set(id, { ...found, at: Date.now() })
       askServer<Card>('cfd/gracz/' + id)
         .then(({ status, data }) => {
           if (status === 200) cards.set(id, { at: Date.now(), card: data })
+          else if (status === 404) cards.set(id, { at: Date.now(), card: null })
           publish()
         })
         .catch(() => {})
@@ -1083,15 +1086,16 @@ function createDesk(nick: string, me?: Me) {
     const card = found?.card
     return (
       card && {
-        ...{ nick: card.nick, round: round.id, since: card.since, cash: card.cash, orders: [] },
+        ...{ nick: card.nick, platform: card.platform, path: card.path },
+        ...{ round: round.id, since: card.since, cash: card.cash, orders: [] },
         ...{ out: card.out, again: card.again, done: card.done, wins: card.wins },
         open: card.open.map((p) => ({ ...p, seen: p.at })),
         closed: card.closed.map((p) => ({ ...p, seen: p.end })),
       }
     )
   }
-  const moveOf = ({ nick, platform, t, ...move }: PublicMove): Move => {
-    const who = { nick, platform, t }
+  const moveOf = ({ who: id, nick, platform, t, ...move }: PublicMove): Move => {
+    const who = { id, nick, platform, t }
     return move.kind === 'open'
       ? { ...who, kind: 'open', trade: { ...move.trade, seen: t } }
       : move.kind === 'close'
@@ -1259,15 +1263,11 @@ function createDesk(nick: string, me?: Me) {
       burn = undefined
       publish()
     },
-    trader(who: string): Trader | undefined {
+    // Rachunek gracza, którego ktoś ogląda. undefined: jeszcze idzie z serwera, null: nie ma go w tej rundzie.
+    trader({ nick: who, id }: Pal): Trader | null | undefined {
       if (who === nick) return { ...account, nick }
-      if (!remote) return people?.traders().find((t) => t.nick === who)
-      const id = [
-        ...(table?.rows ?? []),
-        ...(table?.waiting ?? []),
-        ...(table?.moves ?? []).map(({ who: id, nick }) => ({ id, nick })),
-      ].find((row) => row.nick === who)?.id
-      return id ? cardOf(id) : undefined
+      if (!remote) return people?.traders().find((t) => t.nick === who) ?? null
+      return id ? cardOf(id) : null
     },
     moves(filter: Filter, count: number) {
       const mine: Move[] = [

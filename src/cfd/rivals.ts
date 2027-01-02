@@ -50,7 +50,14 @@ const GRID = 3e5
 const RECENT = 48 * HOUR
 
 // Z karty innego gracza przychodzą tylko ostatnie ruchy, więc done i wins mówią, ile było wszystkich i z zyskiem.
-export type Trader = Account & { nick: string; done?: number; wins?: number }
+// path to wyniki wszystkich zamknięć, też z karty. Kto gra w tej przeglądarce, ma je w closed.
+export type Trader = Account & {
+  nick: string
+  platform?: string
+  done?: number
+  wins?: number
+  path?: [end: number, pnl: number][]
+}
 type Plan = {
   asset: Asset
   long: boolean
@@ -73,7 +80,8 @@ type Habit = {
   until: number
   checked: number
 }
-export type Move = { nick: string; platform?: string; t: number } & (
+// id: numer gracza na serwerze.
+export type Move = { id?: number; nick: string; platform?: string; t: number } & (
   | { kind: 'open'; trade: Position }
   | { kind: 'close'; trade: Closed }
   | { kind: 'out' }

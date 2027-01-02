@@ -24,7 +24,7 @@ type Props = {
   who: Pal & { id: number }
   // Gdzie powiedzieć, co się stało.
   say: (text: string) => void
-  show?: (nick: string) => void
+  show?: (who: Pal) => void
   // Rozmowa zniknęła ze skrzynki.
   gone?: () => void
 }
@@ -74,10 +74,10 @@ function Choices({ who, say, show, gone, close }: Props & { close: () => void })
       {show && (
         <Item
           icon={<UserRound />}
-          text={tr('Karta gracza')}
+          text={tr('Podgląd gracza')}
           run={() => {
             close()
-            show(who.nick)
+            show(who)
           }}
         />
       )}

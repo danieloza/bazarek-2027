@@ -24,7 +24,7 @@ import { demo } from '../demo'
 import { GUEST, konto, live } from '../konto'
 import { load, percent, store } from '../model'
 import { Arrange, plainTiles } from './Arrange'
-import { lacking, Moves, Ranking, Tabs, TraderCard } from './Board'
+import { lacking, Moves, Ranking, Tabs } from './Board'
 import { Cell, Steps } from './Cell'
 import { Chat, ChatKnob } from './Chat'
 import { primeCandles } from './Chart'
@@ -59,9 +59,11 @@ import { assetOf } from './market'
 import { Mine, type Shelf } from './Mine'
 import { Switch } from './News'
 import { noticesOf, unread } from './notices'
+import type { Pal } from './mail'
 import { Order, type Slip } from './Order'
 import { Item, Menu, useLeave } from './Pop'
 import { Analysis } from './Analysis'
+import { Peek, PlayerCard } from './Player'
 import { Practice } from './Practice'
 import { Rail, Signal, useLink, type Drawer, type Goal } from './Rail'
 import { Tour, tourFrom } from './Tour'
@@ -171,7 +173,7 @@ function Floor({
     saveLook(latest.current)
   }
   const [peek, setPeek] = useState<boolean | null>(null)
-  const [who, setWho] = useState('')
+  const [who, setWho] = useState<Pal>()
   const [dressing, setDressing] = useState(false)
   const [wide, setWide] = useState(false)
   const [spot, setSpot] = useState(0)
@@ -279,7 +281,7 @@ function Floor({
     setDressing(false)
     setArranging(false)
     clearLane()
-    setWho('')
+    setWho(undefined)
     setTour(from)
   }
   const go = (goal: Goal) => {
@@ -754,6 +756,7 @@ function Floor({
             outside={view.outside}
             round={view.round}
             show={setWho}
+            peek={(who) => <Peek {...{ desk, view, who }} />}
           />
         )}
         <Insight
@@ -795,7 +798,9 @@ function Floor({
           close={() => setTour(undefined)}
         />
       )}
-      {who && <TraderCard key={who} {...{ desk, view, who }} close={() => setWho('')} />}
+      {who && (
+        <PlayerCard key={who.nick} {...{ desk, view, who }} pick={choose} close={() => setWho(undefined)} />
+      )}
       {burn && (
         <div className="desk-burn" role="alert" key={burn.id}>
           <PhoneCall />

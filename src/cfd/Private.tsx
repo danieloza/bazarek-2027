@@ -21,7 +21,7 @@ type Side = {
   // Gracze tej rundy i czatu, do podpowiedzi.
   players: Face[]
   back: () => void
-  show?: (nick: string) => void
+  show?: (who: Pal) => void
 }
 // Dopóki rozmowy są na ekranie, lista jest świeża, a nowe wiadomości od razu przeczytane.
 export function useMail(open: boolean) {

@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import { calm } from '../glide'
 import { konto } from '../konto'
-import { load, percent, store } from '../model'
+import { load, store } from '../model'
 import { fold } from '../names'
 import { plural } from '../season'
 import { From } from './Board'
@@ -44,7 +44,7 @@ import { imageOf } from './emotes'
 import { clock, dayName } from './format'
 import { Blocks, Mutes } from './Gavel'
 import type { Round } from './ledger'
-import { mail } from './mail'
+import { mail, type Pal } from './mail'
 import { Outside, useRoll } from './Lane'
 import { Floating, Item, Menu } from './Pop'
 import { Private } from './Private'
@@ -106,16 +106,18 @@ export function Chat({
   outside,
   round,
   show,
+  peek,
 }: {
   open: boolean
   narrow: boolean
   close: () => void
   login: () => void
-  // Czy gracz ma kartę, bo gra w tej rundzie.
   rows: Row[]
   outside: Row[]
   round: Round
-  show: (nick: string) => void
+  show: (who: Pal) => void
+  // Pozycje i sytuacja klikniętego gracza, w kilku wierszach.
+  peek: (who: Face) => ReactNode
 }) {
   const talk = useSyncExternalStore(chat.subscribe, chat.view),
     { me } = useSyncExternalStore(konto.subscribe, konto.view),
@@ -323,7 +325,7 @@ export function Chat({
       own = who.id === me?.id
     if (ready && post) list.push([<Reply />, tr('Odpowiedz'), () => answer(post.id)])
     if (ready && !own) list.push([<Mail />, tr('Napisz prywatnie'), () => whisper(who)])
-    if (player) list.push([<UserRound />, tr('Karta gracza'), () => show(player.nick)])
+    list.push([<UserRound />, tr('Podgląd gracza'), () => show(who)])
     if (ready && !own && post)
       // To samo okienko pyta jeszcze o powód.
       list.push([<Flag />, tr('Zgłoś wpis'), () => setPicked({ ...picked!, ask: true })])
@@ -776,10 +778,11 @@ export function Chat({
                   </small>
                 )}
                 {player && (
-                  <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · ${percent(player.result)} · Transakcje: ${player.trades}`}</span>
+                  <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · Transakcje: ${player.trades}`}</span>
                 )}
                 {picked.who.platform && <ProfileLinks key={picked.who.id} id={picked.who.id} />}
               </div>
+              {peek(picked.who)}
               {touch && (
                 <Mutes
                   mute={(seconds) => {

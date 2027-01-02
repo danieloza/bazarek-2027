@@ -238,7 +238,9 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   const menu = page.getByRole('dialog', { name: 'Wpis: Rywal' })
   const nick = lines(page).getByRole('button', { name: 'Rywal' })
   await nick.click()
-  await expect(menu.getByRole('button')).toHaveText(['Odpowiedz', 'Napisz prywatnie', 'Zgłoś wpis'])
+  await expect(menu.getByRole('button')).toHaveText([
+    ...['Odpowiedz', 'Napisz prywatnie', 'Podgląd gracza', 'Zgłoś wpis'],
+  ])
   await menu.getByRole('button', { name: 'Odpowiedz' }).click()
   await expect(chat(page).locator('.chat-goal')).toContainText('@Rywalbrzydki wpis')
   await expect(field(page)).toBeFocused()
@@ -259,7 +261,7 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   await nick.click()
   await expect(menu.getByRole('button')).toHaveText([
     ...['1 min', '10 min', '1 h', '24 h', '7 dni'],
-    ...['Odpowiedz', 'Napisz prywatnie', 'Zgłoś wpis', 'Ukryj wpis', 'Przypnij', 'Zbanuj'],
+    ...['Odpowiedz', 'Napisz prywatnie', 'Podgląd gracza', 'Zgłoś wpis', 'Ukryj wpis', 'Przypnij', 'Zbanuj'],
   ])
   await menu.getByRole('button', { name: 'Ukryj wpis' }).click()
   await expect(lines(page)).toHaveCount(0)
@@ -513,7 +515,10 @@ test('emotki Twitch, Kick i BetterTTV, tekst i link w wizytówce gracza', async 
   await line.locator('.chat-nick').click()
   const link = page.getByRole('dialog', { name: 'Wpis: ada' }).getByRole('link')
   await expect(link).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
-  await page.getByRole('dialog', { name: 'Wpis: ada' }).getByRole('button', { name: 'Karta gracza' }).click()
+  await page
+    .getByRole('dialog', { name: 'Wpis: ada' })
+    .getByRole('button', { name: 'Podgląd gracza' })
+    .click()
   const card = page.locator('.desk-card')
   await expect(card.getByRole('link')).toHaveAttribute('href', 'https://discord.com/users/175928847299117063')
   await card.getByRole('button', { name: 'Zamknij', exact: true }).click()

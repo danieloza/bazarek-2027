@@ -21,6 +21,7 @@ import {
 import { assetOf, type Asset } from '../src/cfd/market'
 import {
   GUEST,
+  PATH,
   RULES,
   SETTLE,
   isDeal,
@@ -1091,7 +1092,7 @@ export class Arena {
     if (!player || !book) return
     const { account } = book.state
     return {
-      ...{ id, nick: player.nick!, since: account.since, cash: account.cash },
+      ...{ id, nick: player.nick!, platform: player.platform, since: account.since, cash: account.cash },
       ...{ again: account.again, out: account.out, done: book.closed },
       wins: this.sql.all<{ n: number }>(
         'SELECT COUNT(*) n FROM trades WHERE round = ? AND player = ? AND pnl > 0',
@@ -1104,6 +1105,13 @@ export class Arena {
           ...[book.round, id],
         )
         .map(({ trade }) => seenClosed(JSON.parse(trade) as Closed)),
+      path: this.sql
+        .all<{ end: number; pnl: number }>(
+          'SELECT end, pnl FROM trades WHERE round = ? AND player = ? ORDER BY number DESC LIMIT ?',
+          ...[book.round, id, PATH],
+        )
+        .map(({ end, pnl }): [number, number] => [end, pnl])
+        .reverse(),
     }
   }
 

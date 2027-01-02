@@ -28,12 +28,15 @@ export type Summary = {
 const sum = (list: number[]) => list.reduce((all, n) => all + n, 0)
 const mean = (list: number[]) => (list.length ? sum(list) / list.length : undefined)
 
-// Podsumowanie rundy. Wszystko wynika z historii rachunku, więc nie trzeba niczego dodatkowo zapisywać.
-export function summaryOf(account: Account, value: number, now: number): Summary {
-  const { open, closed } = account,
-    won = closed.filter(({ pnl }) => pnl > 0),
-    lost = closed.filter(({ pnl }) => pnl <= 0)
-  const curve: Point[] = [{ t: account.since, value: START }]
+// Rachunek po każdym zamknięciu, a na końcu teraz, i największy spadek od szczytu. Zamknięcia mogą być w dowolnej
+// kolejności.
+export function curveOf(
+  closed: Pick<Closed, 'end' | 'pnl'>[],
+  { since, again = [] }: Pick<Account, 'since' | 'again'>,
+  value: number,
+  now: number,
+) {
+  const curve: Point[] = [{ t: since, value: START }]
   let cash = START,
     peak = START,
     drop = 0
@@ -47,7 +50,7 @@ export function summaryOf(account: Account, value: number, now: number): Summary
   }
   const events = [
     ...closed.map(({ end, pnl }) => ({ t: end, run: () => mark(end, cash + pnl) })),
-    ...(account.again ?? []).map((t) => ({
+    ...again.map((t) => ({
       t,
       run: () => {
         peak = START
@@ -57,6 +60,25 @@ export function summaryOf(account: Account, value: number, now: number): Summary
   ].sort((a, b) => a.t - b.t)
   for (const { run } of events) run()
   mark(now, value)
+  return { curve, drop }
+}
+// Ile zamknięć przyniosło zysk, a ile stratę, i po ile.
+export function formOf(closed: Pick<Closed, 'pnl'>[]) {
+  const won = closed.filter(({ pnl }) => pnl > 0),
+    lost = closed.filter(({ pnl }) => pnl <= 0)
+  return {
+    count: closed.length,
+    wins: won.length,
+    rate: closed.length ? (won.length / closed.length) * 100 : undefined,
+    win: mean(won.map(({ pnl }) => pnl)),
+    loss: mean(lost.map(({ pnl }) => pnl)),
+  }
+}
+
+// Podsumowanie rundy. Wszystko wynika z historii rachunku, więc nie trzeba niczego dodatkowo zapisywać.
+export function summaryOf(account: Account, value: number, now: number): Summary {
+  const { open, closed } = account,
+    { curve, drop } = curveOf(closed, account, value, now)
   const shares = new Map<string, Share>()
   for (const { asset, pnl } of closed) {
     const own = shares.get(asset) ?? { asset, count: 0, wins: 0, pnl: 0 }
@@ -71,11 +93,7 @@ export function summaryOf(account: Account, value: number, now: number): Summary
     stake * lever * assetOf(asset).spread
   const ranked = [...closed].sort((a, b) => b.pnl - a.pnl)
   return {
-    count: closed.length,
-    wins: won.length,
-    rate: closed.length ? (won.length / closed.length) * 100 : undefined,
-    win: mean(won.map(({ pnl }) => pnl)),
-    loss: mean(lost.map(({ pnl }) => pnl)),
+    ...formOf(closed),
     best: ranked[0],
     worst: ranked[ranked.length - 1],
     drop,

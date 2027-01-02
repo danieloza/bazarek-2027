@@ -189,7 +189,7 @@ const rules = (): Section[] => [
     tr('Kursy i ceny'),
     [
       tr(
-        'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie, Frankfurcie, Paryżu, Madrycie i Hongkongu są opóźnione o 15 minut, a z Mediolanu o 20.',
+        'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów, funduszy i walut Yahoo Finance. Metale, ropa i gaz, US100, US500, JP225 i KR200 oraz Samsung, CXMT, MiniMax i Kioxia to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Instrument z dopiskiem ETF to fundusz z giełdy w Nowym Jorku: idzie za swoim rynkiem, ale nie jest mu równy. Kursy z giełd w Warszawie, Frankfurcie, Paryżu, Amsterdamie, Madrycie, Londynie i Hongkongu są opóźnione o 15 minut, a z Mediolanu o 20.',
       ),
       tr(
         'Poza grą notowania pochodzą z TradingView i CoinGecko, a ceny kart i skórek ze Scryfall i Skinport.',
@@ -221,7 +221,7 @@ const rules = (): Section[] => [
             'Konto, rachunek i ruchy z gry CFD oraz wpisy na czacie są na serwerze gry. Skład, alarmy, notatki, rysunki i ustawienia zostają w Twojej przeglądarce.',
           ),
           tr(
-            'Nick, platformę, przez którą się logujesz, wynik, otwarte pozycje i ruchy z gry CFD oraz wpisy na czacie widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
+            'Nick, platformę, przez którą się logujesz, wynik, wolne środki, otwarte pozycje i ruchy z gry CFD oraz wpisy na czacie widzi każdy, także bez logowania. Swoich stop lossów, take profitów i zleceń nie pokazujesz nikomu.',
           ),
           <>
             {tr('Co dokładnie zapisujemy, po co i na jak długo, opisuje')}{' '}
@@ -346,7 +346,7 @@ const privacyText = (): Section[] => [
     tr('Kto to widzi'),
     [
       tr(
-        'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
+        'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, wolne środki, otwarte pozycje, ostatnie ruchy, wyniki zamkniętych pozycji z tej rundy, wpisy na czacie i dzień, od którego grasz w tej rundzie.',
       ),
       tr(
         'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia, podłączone platformy i numery kont na nich. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu na tej jednej platformie. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
