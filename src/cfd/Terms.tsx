@@ -18,7 +18,7 @@ const clausesOf = (shared: boolean) => [
   tr('Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.'),
   shared
     ? tr(
-        'Mam jedno konto, a rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja.',
+        'Mam jedno konto, a rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja. Za złamanie zasad czatu agent AI może odebrać mi głos, a ja mogę poprosić, żeby sprawdził to człowiek.',
       )
     : tr('Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.'),
   tr('Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.'),

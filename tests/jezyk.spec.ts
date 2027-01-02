@@ -105,7 +105,7 @@ test('zmiana języka w grze nie rusza pozycji, kwot ani wpisanego wkładu', asyn
   const saved = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('bazarek.2027.cfd.Gracz_Discord')!).account)
   await expect(page.locator('.desk-top h1')).toHaveText('Gra CFD')
-  const field = page.locator('.desk-quick .desk-stake input')
+  const field = page.locator('.desk-quick .desk-stake:not(.desk-lever) input')
   await field.fill('2350')
   await field.blur()
   await expect(field).toHaveValue('2\u00a0350')

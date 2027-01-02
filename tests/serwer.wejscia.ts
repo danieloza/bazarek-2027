@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import type { ChatNews } from '../src/cfd/wire'
 import type { Arena } from '../worker/arena'
+import { minds, sift } from '../worker/judge'
 import { Room } from '../worker/room'
 import { handle, type Chat, type Game } from '../worker/router'
 import { memory, world } from './serwer.base'
@@ -31,13 +32,28 @@ export function around(w: ReturnType<typeof world>) {
       () => w.market.now,
     ),
     joined: (number | undefined)[] = [],
+    // Podstawiony agent AI: co powie każdy z dwóch modeli, o co je zapytano i na co mają poczekać.
+    mind = {
+      ...{ says: ['nie-wiem', 'nie-wiem'], rule: 'nekanie', gate: Promise.resolve() as Promise<unknown> },
+      asked: [] as { model: string; input: object }[],
+      think: async (model: string, input: object): Promise<unknown> => {
+        mind.asked.push({ model, input })
+        await mind.gate
+        return { response: { rule: mind.rule, decision: mind.says[minds.indexOf(model)] } }
+      },
+    },
     chat = new Proxy({} as Chat, {
       get:
         (_, name: keyof Room | 'join') =>
         async (...values: unknown[]) => {
-          if (name !== 'join') return (room[name] as (...values: unknown[]) => unknown)(...values)
-          joined.push(values[0] as number | undefined)
-          return new Response('lacze')
+          if (name === 'join') {
+            joined.push(values[0] as number | undefined)
+            return new Response('lacze')
+          }
+          const answer = (room[name] as (...values: unknown[]) => unknown)(...values)
+          // Na serwerze robi to budzik (worker/index.ts), więc odpowiedź nie czeka na agenta.
+          if (name === 'complain' || name === 'report') void sift(room, mind.think)
+          return answer
         },
     }),
     asked: { url: string; body: Record<string, string>; headers: Headers }[] = [],
@@ -83,14 +99,14 @@ export function around(w: ReturnType<typeof world>) {
       }),
     })
   }) as typeof fetch
-  return { game, chat, room, windows, joined, ask, asked, people, breakIt: () => void (broken = true) }
+  return { game, chat, room, mind, windows, joined, ask, asked, people, breakIt: () => void (broken = true) }
 }
 
 // Prawdziwy router i prawdziwa gra na bazie w pamięci. Podstawione są tylko platformy.
 export const HOME = 'https://gra.test'
 export function server({ settings = env as Record<string, string> } = {}) {
   const w = world(),
-    { game, chat, room, ask, asked, people, breakIt } = around(w)
+    { game, chat, room, mind, ask, asked, people, breakIt } = around(w)
   // Przeglądarka z ciasteczkami.
   function visitor() {
     const jar = new Map<string, string>()
@@ -127,5 +143,5 @@ export function server({ settings = env as Record<string, string> } = {}) {
     }
     return { jar, call, json, enter }
   }
-  return { ...w, room, asked, people, visitor, breakIt }
+  return { ...w, room, mind, asked, people, visitor, breakIt }
 }

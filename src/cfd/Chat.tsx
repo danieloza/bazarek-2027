@@ -49,6 +49,7 @@ import { Outside, useRoll } from './Lane'
 import { Floating, Item, Menu } from './Pop'
 import { Private } from './Private'
 import { ProfileLinks } from './ProfileLinks'
+import { Banned, filed, Reasons, rulings } from './Report'
 import type { Row } from './rivals'
 import { insertAt, Smiles } from './Smiles'
 import { useKeys } from './keys'
@@ -62,6 +63,9 @@ const LOOK = 'czat.wyglad'
 const paces = [3, 10, 30, 60, 120]
 const onlyEmotes = (text: string) =>
   /^(\p{Extended_Pictographic}|[\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\s])+$/u.test(text)
+
+// Kliknięty gracz albo wpis. ask: gracz zgłasza ten wpis i wybiera powód.
+type Picked = { who: Face; post?: Post; node: { current: HTMLButtonElement }; ask?: boolean }
 
 // Przycisk na górnym pasku.
 export function ChatKnob({ open, flip }: { open: boolean; flip: () => void }) {
@@ -132,7 +136,7 @@ export function Chat({
   // Kiedy tryb wolny pozwoli na następny wpis.
   const [until, setUntil] = useState(0)
   const [now, setNow] = useState(Date.now)
-  const [picked, setPicked] = useState<{ who: Face; post?: Post; node: { current: HTMLButtonElement } }>()
+  const [picked, setPicked] = useState<Picked>()
   // Dopóki okno się rozwija, wpisy wpadają po kolei.
   // Na który wpis gracz właśnie odpowiada i który wpis mignie, bo gracz kliknął jego cytat.
   const [goal, setGoal] = useState<number>()
@@ -142,7 +146,7 @@ export function Chat({
   const [look, setLook] = useState(() => load(LOOK, { hours: true, big: false }))
   // Gracz czyta starsze wpisy: from to ostatni, który był wtedy na dole.
   const [from, setFrom] = useState<number>()
-  const { posts, pin, link, online, rank, pace, block, acts, blocks, fresh } = talk
+  const { posts, pin, link, online, rank, pace, block, acts, blocks, fresh, ruled } = talk
   const latest = posts.at(-1)?.id ?? 0,
     left = Math.max(0, until - now),
     ready = !!me?.nick && me.rules === RULES,
@@ -216,6 +220,9 @@ export function Chat({
     const timer = setTimeout(() => setNote(''), 4000)
     return () => clearTimeout(timer)
   }, [note])
+  useEffect(() => {
+    if (ruled) setNote(rulings[ruled.state])
+  }, [ruled])
   useKeys(box, open && narrow)
 
   const wait = (ms: number) => {
@@ -318,7 +325,8 @@ export function Chat({
     if (ready && !own) list.push([<Mail />, tr('Napisz prywatnie'), () => whisper(who)])
     if (player) list.push([<UserRound />, tr('Karta gracza'), () => show(player.nick)])
     if (ready && !own && post)
-      list.push([<Flag />, tr('Zgłoś wpis'), () => void act(chat.report(post.id), tr('Zgłoszone. Dzięki.'))])
+      // To samo okienko pyta jeszcze o powód.
+      list.push([<Flag />, tr('Zgłoś wpis'), () => setPicked({ ...picked!, ask: true })])
     if (ready && post && (own || touch))
       list.push([
         <EyeOff />,
@@ -592,17 +600,13 @@ export function Chat({
           <p role="status">{note}</p>
           {ready && muted ? (
             <div className="chat-muted">
-              <span>
-                {block.until ? (
-                  <>
-                    {tr('Wyciszenie mija za')} <b>{countdown(block.until - now)}</b>
-                  </>
-                ) : (
-                  <>
-                    <b>{tr('Masz bana na tym czacie.')}</b> {tr('Cofnąć go może moderator.')}
-                  </>
-                )}
-              </span>
+              {block.until ? (
+                <span>
+                  {tr('Wyciszenie mija za')} <b>{countdown(block.until - now)}</b>
+                </span>
+              ) : (
+                <Banned block={block} />
+              )}
               {gear}
             </div>
           ) : ready ? (
@@ -737,47 +741,66 @@ export function Chat({
       )}
       {picked && (
         <Floating
-          label={(picked.post ? tr('Wpis: ') : tr('Gracz: ')) + picked.who.nick}
+          label={
+            picked.ask
+              ? tr('Powód zgłoszenia')
+              : (picked.post ? tr('Wpis: ') : tr('Gracz: ')) + picked.who.nick
+          }
           anchor={picked.node}
           className="chat-menu"
           close={() => setPicked(undefined)}
         >
-          <div className="chat-identity" style={{ '--nick': inkOf(picked.who.id) } as CSSProperties}>
-            <strong>
-              <From platform={picked.who.platform} />
-              {picked.who.nick}
-            </strong>
-            {picked.post && (
-              <small>
-                {picked.post.platform} ·{' '}
-                {picked.post.boss ? tr('Właściciel czatu') : picked.post.mod ? tr('Moderator') : tr('Gracz')}{' '}
-                · {clock(picked.post.t)}
-              </small>
-            )}
-            {player && (
-              <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · ${percent(player.result)} · Transakcje: ${player.trades}`}</span>
-            )}
-            {picked.who.platform && <ProfileLinks key={picked.who.id} id={picked.who.id} />}
-          </div>
-          {touch && (
-            <Mutes
-              mute={(seconds) => {
+          {picked.ask ? (
+            <Reasons
+              pick={async (reason) => {
                 setPicked(undefined)
-                void command('cisza', picked.who, seconds)
+                setNote(filed(await chat.report(picked.post!.id, reason)))
               }}
             />
+          ) : (
+            <>
+              <div className="chat-identity" style={{ '--nick': inkOf(picked.who.id) } as CSSProperties}>
+                <strong>
+                  <From platform={picked.who.platform} />
+                  {picked.who.nick}
+                </strong>
+                {picked.post && (
+                  <small>
+                    {picked.post.platform} ·{' '}
+                    {picked.post.boss
+                      ? tr('Właściciel czatu')
+                      : picked.post.mod
+                        ? tr('Moderator')
+                        : tr('Gracz')}{' '}
+                    · {clock(picked.post.t)}
+                  </small>
+                )}
+                {player && (
+                  <span>{tr`${place >= 0 ? '#' + (place + 1) : tr('Poza rankingiem')} · ${percent(player.result)} · Transakcje: ${player.trades}`}</span>
+                )}
+                {picked.who.platform && <ProfileLinks key={picked.who.id} id={picked.who.id} />}
+              </div>
+              {touch && (
+                <Mutes
+                  mute={(seconds) => {
+                    setPicked(undefined)
+                    void command('cisza', picked.who, seconds)
+                  }}
+                />
+              )}
+              {choices(picked).map(([icon, text, run]) => (
+                <Item
+                  key={text}
+                  icon={icon}
+                  text={text}
+                  run={() => {
+                    setPicked(undefined)
+                    run()
+                  }}
+                />
+              ))}
+            </>
           )}
-          {choices(picked).map(([icon, text, run]) => (
-            <Item
-              key={text}
-              icon={icon}
-              text={text}
-              run={() => {
-                setPicked(undefined)
-                run()
-              }}
-            />
-          ))}
         </Floating>
       )}
     </aside>

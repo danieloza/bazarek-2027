@@ -139,10 +139,14 @@ test('kto ma bana albo wyciszenie, zamiast pola widzi powód i czas, a po cofni�
   await at.pass(page, 61_000)
   await expect(field(page)).toBeVisible()
   at.room.act(boss, 'ban', own)
-  await expect(wall).toContainText('Masz bana na tym czacie.')
+  await expect(wall).toContainText(
+    'Masz bana na czacie i w prywatnych wiadomościach.Cofnąć go może moderator.',
+  )
   await page.reload()
   await open(page, true)
-  await expect(wall).toContainText('Masz bana na tym czacie.')
+  await expect(wall).toContainText(
+    'Masz bana na czacie i w prywatnych wiadomościach.Cofnąć go może moderator.',
+  )
   at.room.act(boss, 'odban', own)
   await expect(field(page)).toBeVisible()
   await send(page, 'dzięki')

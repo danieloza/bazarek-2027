@@ -122,17 +122,17 @@ test('trzy zgłoszenia od różnych graczy chowają wpis, a wpis moderatora zost
   const { room, say, texts, heard } = hall()
   const bad = say(1, 'brzydki wpis')
   say(2, 'zwykły')
-  for (let i = 0; i < 5; i++) room.report(3, bad.id)
+  for (let i = 0; i < 5; i++) room.report(3, bad.id, 'spam')
   // Zgłoszenie własnego wpisu się nie liczy, więc to dopiero dwa głosy.
-  room.report(1, bad.id)
-  room.report(4, bad.id)
+  expect(room.report(1, bad.id, 'spam')).toEqual({ powod: 'nie-ma' })
+  room.report(4, bad.id, 'nekanie')
   expect(texts()).toEqual(['brzydki wpis', 'zwykły'])
-  room.report(5, bad.id)
+  room.report(5, bad.id, 'spam')
   expect(texts()).toEqual(['zwykły'])
   expect(heard.at(-1)).toEqual({ k: 'gone', ids: [bad.id] })
   room.trust(9, 1)
   const mine = say(9, 'spokojnie')
-  for (const id of [1, 2, 3, 4]) room.report(id, mine.id)
+  for (const id of [1, 2, 3, 4]) room.report(id, mine.id, 'inne')
   expect(texts()).toContain('spokojnie')
   // Organizator widzi schowane razem z liczbą zgłoszeń i może je przywrócić.
   expect(room.look().wpisy.find((post) => post.id === bad.id)).toMatchObject({
@@ -202,7 +202,7 @@ test('nowy nick stoi też przy starszych wpisach, a usunięte konto zabiera swoj
   const { room, say, who, wait, heard, sql } = hall()
   say(1, 'stary')
   const other = say(2, 'cudzy')
-  room.report(1, other.id)
+  room.report(1, other.id, 'spam')
   wait(MINUTE)
   room.say(who(1, 'NowyNick'), 'świeży')
   expect(room.start().posts.map((post) => post.nick)).toEqual(['NowyNick', 'gracz2', 'NowyNick'])
@@ -212,7 +212,9 @@ test('nowy nick stoi też przy starszych wpisach, a usunięte konto zabiera swoj
       { chwila: expect.any(Number), tekst: 'świeży', schowany: false },
     ],
     zgloszoneWpisy: [other.id],
+    zgloszenia: [{ chwila: expect.any(Number), co: 'wpis', tekst: 'cudzy', powod: 'spam', stan: 'czeka' }],
     ...{ blokada: null, moderator: false, prywatne: [], zablokowane: [] },
+    ...{ wyciszone: [], ktoMozePisac: 'wszyscy' },
   })
   room.forget(1)
   expect(room.start().posts.map((post) => post.text)).toEqual(['cudzy'])
@@ -220,6 +222,7 @@ test('nowy nick stoi też przy starszych wpisach, a usunięte konto zabiera swoj
   expect(sql.all('SELECT * FROM reports')).toEqual([])
   expect(room.dossier(1)).toEqual({
     ...{ wpisy: [], zgloszoneWpisy: [], blokada: null, moderator: false, prywatne: [], zablokowane: [] },
+    ...{ zgloszenia: [], wyciszone: [], ktoMozePisac: 'wszyscy' },
   })
 })
 
@@ -363,8 +366,10 @@ test('zgłoszenia i porządki idą przez serwer, a wpisy są w danych gracza i z
   await ada.enter('discord')
   await bob.enter('twitch')
   const { post } = await ada.say('mój wpis')
-  expect((await bob.call('/api/czat/zgloszenie', 'POST', { id: post.id })).status).toBe(200)
-  expect((await bob.call('/api/czat/zgloszenie', 'POST', { id: 'x' })).status).toBe(400)
+  const report = (body: object) => bob.call('/api/czat/zgloszenie', 'POST', body)
+  expect((await report({ id: post.id, powod: 'spam' })).status).toBe(200)
+  expect((await report({ id: 'x', powod: 'spam' })).status).toBe(400)
+  expect((await report({ id: post.id })).status).toBe(400)
   expect(room.look().wpisy[0].zgloszenia).toBe(1)
   expect((await bob.call('/api/czat/porzadek', 'POST', { id: post.id, co: 'ukryj' })).status).toBe(403)
   const { czat } = await ada.json('/api/konto/dane')

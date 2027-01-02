@@ -153,6 +153,12 @@ const rules = (): Section[] => [
               'Program odrzuca linki, skrajne wulgaryzmy, najgorsze wyzwiska i wpisy wysyłane za szybko. Wpis, który zgłosi trzech graczy, znika od razu, a my możemy go przywrócić.',
             ),
             tr(
+              'Przy zgłoszeniu wybierasz powód. Zgłoszony wpis czyta agent AI, czyli dwa modele językowe, z których każdy ocenia go osobno. Gdy oba uznają, że jasno łamie zasady, autor dostaje bana, a wpis znika. Gdy się nie zgadzają albo nie mają pewności, decyduje organizator.',
+            ),
+            tr(
+              'Przy banie od agenta AI zobaczysz powód i wiadomość, o którą poszło. Jednym przyciskiem poprosisz, żeby sprawdził to człowiek.',
+            ),
+            tr(
               'Moderator może schować wpis, wyciszyć gracza najwyżej na 14 dni albo dać mu bana, który trwa, dopóki ktoś go nie cofnie. Znikają wtedy też wpisy tej osoby. Każde takie polecenie widać na czacie. Gry blokada nie dotyczy.',
             ),
             <>
@@ -169,9 +175,11 @@ const rules = (): Section[] => [
             tr(
               'Zalogowani gracze mogą pisać do siebie prywatnie. Obowiązują te same zasady i ten sam filtr co na czacie, a kto ma bana albo wyciszenie, ten prywatnie też nie napisze.',
             ),
-            tr('Każdą osobę możesz zablokować, a skrzynkę zamknąć dla wszystkich.'),
             tr(
-              'Zgłoszoną wiadomość czyta organizator, bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.',
+              'Każdą osobę możesz zablokować, a rozmowę wyciszyć albo usunąć ze swojej skrzynki. W ustawieniach wybierasz, kto może do Ciebie pisać.',
+            ),
+            tr(
+              'Zgłoszona wiadomość przechodzi tę samą drogę co wpis z czatu. Czyta ją agent AI, a potem może ją przeczytać organizator, zawsze bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.',
             ),
           ],
         ],
@@ -307,7 +315,10 @@ const privacyText = (): Section[] => [
         'Z czatu: Twoje wpisy z godziną i to, na który wpis odpowiadasz, wpisy, które zgłaszasz, i to, czy konto ma bana albo wyciszenie.',
       ),
       tr(
-        'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana i kogo blokujesz.',
+        'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana, kogo blokujesz, które rozmowy wyciszasz albo usuwasz i kto może do Ciebie pisać.',
+      ),
+      tr(
+        'Ze zgłoszeń: treść zgłoszonej wiadomości, jej autora, powód, kto zgłosił, decyzję i prośbę, żeby sprawdził ją człowiek.',
       ),
       tr(
         'Nie zapisujemy adresów IP. Przy logowaniu zostaje na 30 dni skrót adresu, który podpowiada nam, że kilka kont gra z jednego łącza. Nie prowadzimy statystyk odwiedzin i nie mamy reklam.',
@@ -324,7 +335,7 @@ const privacyText = (): Section[] => [
         'Żeby ranking był uczciwy: jedna osoba ma jedno konto, a my szukamy umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).',
       ),
       tr(
-        'Żeby na czacie dało się rozmawiać: chowamy wpisy, wyciszamy i banujemy konta, które łamią zasady. Podstawą też jest nasz uzasadniony interes.',
+        'Żeby na czacie dało się rozmawiać: chowamy wpisy, wyciszamy i banujemy konta, które łamią zasady, a zgłoszone wiadomości ocenia agent AI. Podstawą też jest nasz uzasadniony interes.',
       ),
       tr(
         'Podajesz dane dobrowolnie. Bez nich zagrasz tylko bez konta, a wtedy rachunek nie opuszcza przeglądarki.',
@@ -341,9 +352,11 @@ const privacyText = (): Section[] => [
         'Tylko Ty i my: stop lossy, take profity, zlecenia, schowane wpisy, Twoje zgłoszenia, podłączone platformy i numery kont na nich. Jeśli włączysz publiczny link w panelu gracza, każdy zobaczy adres Twojego profilu na tej jednej platformie. Na Discordzie zawiera on numer użytkownika. Link możesz w każdej chwili ukryć.',
       ),
       tr(
-        'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.',
+        'Prywatne wiadomości: tylko Ty i druga osoba. Samą wiadomość, którą ktoś zgłosi, czyta też agent AI i możemy przeczytać ją my. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.',
       ),
-      tr('Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my.'),
+      tr(
+        'Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my. Ban od agenta AI za prywatną wiadomość widzisz tylko Ty, moderatorzy i my.',
+      ),
       tr('Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.'),
     ],
   ],
@@ -352,6 +365,9 @@ const privacyText = (): Section[] => [
     [
       tr(
         'Strona i gra stoją na serwerach firmy Cloudflare, która przetwarza dane w naszym imieniu. Baza graczy i czat działają i zapisują się w Unii Europejskiej.',
+      ),
+      tr(
+        'Zgłoszoną wiadomość oceniają modele językowe na serwerach Cloudflare, także poza Unią. Dostają tylko jej treść, miejsce i powód zgłoszenia, bez nicków i numerów kont. Cloudflare deklaruje, że nie uczy na niej modeli i jej nie przechowuje.',
       ),
       tr(
         'Samo połączenie może przejść przez serwer Cloudflare poza Unią, a firma widzi wtedy Twój adres IP. Jej umowa przewiduje na to standardowe klauzule umowne i Ramy Ochrony Danych UE i USA.',
@@ -368,7 +384,12 @@ const privacyText = (): Section[] => [
       tr(
         'Wpisy na czacie znikają najpóźniej po 7 dniach. Trzymamy też tylko 200 ostatnich, więc zwykle znikają szybciej. Wpis, który usuniesz, inni przestają widzieć od razu, a z bazy znika w tym samym terminie.',
       ),
-      tr('Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich.'),
+      tr(
+        'Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich. Rozmowa, którą usuniesz, znika od razu z Twojej skrzynki, a z bazy w tym samym terminie albo dzień po tym, jak usunie ją też druga osoba.',
+      ),
+      tr(
+        'Zgłoszenie z kopią wiadomości i decyzją znika po 30 dniach. Gdy skończyło się banem od agenta AI, powód i wiadomość zostają do końca bana.',
+      ),
       tr(
         'Po usunięciu konta dane znikają od razu, także z dawnych rankingów, z czatu i z prywatnych rozmów, w obu skrzynkach. Do końca miesiąca zostają tylko skróty numerów kont i adresów e-mail oraz numer gracza, po których poznamy, że ktoś próbuje wrócić w tej samej rundzie. Po koncie z banem na czacie zostają one przez rok.',
       ),
@@ -405,7 +426,7 @@ const privacyText = (): Section[] => [
         {out('https://uodo.gov.pl/', tr('Prezesa UODO'))}.
       </>,
       tr(
-        'O ukryciu gracza w rankingu, o banie i o wyciszeniu na czacie decyduje człowiek. Automat najwyżej odrzuci albo schowa pojedynczy wpis i odmówi założenia drugiego konta. Możesz poprosić, żeby sprawdził to człowiek.',
+        'O ukryciu gracza w rankingu i o wyciszeniu na czacie decyduje człowiek. Bana może dać też agent AI, bez udziału człowieka, gdy inny gracz zgłosi Twoją wiadomość. Nie napiszesz wtedy na czacie ani prywatnie, a w grze nic się nie zmienia. Program sam odrzuca albo chowa pojedyncze wpisy i odmawia założenia drugiego konta. Każdą z tych decyzji może na Twoją prośbę sprawdzić człowiek.',
       ),
     ],
   ],

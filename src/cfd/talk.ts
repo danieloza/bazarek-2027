@@ -11,6 +11,8 @@ import type {
   ChatRefusal,
   Face,
   Post,
+  Reason,
+  Ruling,
 } from './wire'
 
 // Okno na wspólny czat. Serwer sam przysyła wpisy przez łącze otwarte przez całą grę, a pisanie i zgłoszenia idą
@@ -33,6 +35,8 @@ type Talk = {
   link: 'wait' | 'on' | 'off'
   // Ostatni wpis, który gracz już widział.
   seen: number
+  // Co się stało z ostatnim wpisem, który ten gracz zgłosił.
+  ruled?: { id: number; state: Ruling }
 }
 const KEY = 'czat.widziane'
 const KEPT = 200
@@ -69,6 +73,8 @@ function hear(news: ChatNews) {
   else if (news.k === 'gone') drop(news.ids)
   else if (news.k === 'pin') set({ pin: news.pin })
   else if (news.k === 'online') set({ online: news.n })
+  else if (news.k === 'block') set({ block: news.block })
+  else if (news.k === 'case' && news.kind === 'wpis') set({ ruled: news })
 }
 // Polecenie moderatora widzą wszyscy, a kogo dotyczy, temu zmienia się też pole do pisania.
 function witness(act: ChatAct) {
@@ -179,7 +185,7 @@ function connect() {
     socket = undefined
     old?.close()
     // Następny gracz w tej przeglądarce nie zobaczy cudzej blokady.
-    set({ rank: 0, block: undefined, blocks: [], acts: [] })
+    set({ rank: 0, block: undefined, blocks: [], acts: [], ruled: undefined })
   }
 }
 
@@ -227,7 +233,19 @@ export const chat = {
     return () => void listeners.delete(notify)
   },
   ...{ run, say, seenAll, act },
-  report: (id: number) => tell('zgloszenie', { id }),
+  async report(id: number, powod: Reason): Promise<{ stan?: Ruling; powod?: ChatRefusal | 'cisza-serwera' }> {
+    try {
+      const { status, data } = await ask<{ stan?: Ruling; powod?: ChatRefusal }>('czat/zgloszenie', 'POST', {
+        ...{ id, powod },
+      })
+      if (status !== 200) return { powod: 'cisza-serwera' }
+      // Decyzja agenta AI może przyjść łączem wcześniej niż ta odpowiedź. Wtedy liczy się decyzja.
+      const { ruled } = talk
+      return data.stan === 'czeka' && ruled?.id === id ? { stan: ruled.state } : data
+    } catch {
+      return { powod: 'cisza-serwera' }
+    }
+  },
   order: (id: number, co: ChatOrder) => tell('porzadek', { id, co }),
 }
 // Ile wpisów przybyło, odkąd gracz ostatnio miał czat otwarty.

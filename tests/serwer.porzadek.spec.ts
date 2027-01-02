@@ -189,12 +189,14 @@ test('prywatną wiadomość dostają tylko dwie osoby', () => {
   // Przeczytana w jednym oknie jest przeczytana we wszystkich oknach tego gracza.
   expect(heard.at(-1)).toEqual({ news: { k: 'read', who: 1 }, to: [2] })
   expect(room.start(2).unread).toBe(0)
-  // Moderator jej nie widzi, a organizator tylko po skardze.
+  // Moderator jej nie widzi, a organizator tylko po zgłoszeniu.
   expect(JSON.stringify([room.look(), room.start(9), room.threads(9)])).not.toContain('grasz złoto')
-  expect(room.complain(1, letter!.id)).toBe(false)
-  expect(room.complain(3, letter!.id)).toBe(false)
-  expect(room.complain(2, letter!.id)).toBe(true)
-  expect(room.look().skargi).toMatchObject([{ od: who(1), do: who(2), tekst: 'siema, grasz złoto?' }])
+  expect(room.complain(1, letter!.id, 'spam')).toEqual({ powod: 'nie-ma' })
+  expect(room.complain(3, letter!.id, 'spam')).toEqual({ powod: 'nie-ma' })
+  expect(room.complain(2, letter!.id, 'spam')).toEqual({ stan: 'czeka' })
+  expect(room.look().zgloszenia).toMatchObject([
+    { od: who(1), tekst: 'siema, grasz złoto?', glosy: [{ gracz: 2, powod: 'spam' }] },
+  ])
 })
 
 test('prywatne wiadomości mają te same zasady co czat i własne limity', () => {
@@ -221,21 +223,34 @@ test('prywatne wiadomości mają te same zasady co czat i własne limity', () =>
   expect(heard.length).toBe(before)
 })
 
-test('blokada osoby i zamknięta skrzynka', () => {
+test('blokada osoby i to, kto może zacząć rozmowę', () => {
   const { room, write } = hall()
   write(1, 2)
   room.wall(2, 1, true)
   expect(write(1, 2)).toEqual({ powod: 'mur' })
   expect(write(2, 1)).toEqual({ powod: 'twoj-mur' })
-  expect(room.threads(2)).toEqual({ rozmowy: [], zamkniete: false, mury: [who(1)] })
+  expect(room.threads(2)).toEqual({ rozmowy: [], kto: 'wszyscy', mury: [who(1)], wyciszone: [] })
   expect(room.start(2)).toMatchObject({ unread: 0, walls: [1] })
   room.wall(2, 1, false)
   expect(room.threads(2).rozmowy).toHaveLength(1)
-  room.wall(2, 0, true)
-  expect(room.start(2).closed).toBe(true)
+  room.door(2, 'nikt')
+  expect(room.start(2).kto).toBe('nikt')
   expect(write(3, 2)).toEqual({ powod: 'mur' })
   // Kto zamknął skrzynkę, sam dalej może pisać.
   expect(write(2, 3).letter).toBeTruthy()
+  // Rozmówca to ktoś, do kogo ten gracz sam napisał. Samo dostanie wiadomości nie wystarczy.
+  room.door(2, 'znajomi')
+  expect(room.threads(2).kto).toBe('znajomi')
+  expect(write(3, 2).letter).toBeTruthy()
+  expect(write(1, 2)).toEqual({ powod: 'mur' })
+  expect(write(4, 2)).toEqual({ powod: 'mur' })
+  room.door(2, 'wszyscy')
+  expect(write(4, 2).letter).toBeTruthy()
+  // Zmiana zasad skrzynki nie rusza blokad.
+  room.wall(2, 4, true)
+  room.door(2, 'nikt')
+  room.door(2, 'wszyscy')
+  expect(room.start(2)).toMatchObject({ kto: 'wszyscy', walls: [4] })
 })
 
 test('z rozmowy zostaje 200 wiadomości i 30 dni, a usunięte konto zabiera ją całą', () => {
@@ -331,10 +346,13 @@ test('prywatne wiadomości idą przez serwer i są w danych gracza', async () =>
   expect((await bob.json('/api/czat/listy')).rozmowy).toMatchObject([{ who: { id: 1 }, unread: 1 }])
   expect((await bob.json('/api/czat/listy/1')).listy).toEqual([letter])
   expect((await eve.json('/api/czat/listy/1')).listy).toEqual([])
-  expect((await eve.call('/api/czat/skarga', 'POST', { id: letter.id })).status).toBe(404)
+  expect(await eve.post('skarga', { id: letter.id, powod: 'spam' })).toEqual({ powod: 'nie-ma' })
+  for (const powod of [undefined, 'nuda', 7])
+    expect((await bob.call('/api/czat/skarga', 'POST', { id: letter.id, powod })).status).toBe(400)
   expect(await bob.post('mur', { gracz: 1, jest: true })).toEqual({ ok: true })
   expect(await ada.post('list', { gracz: 2, text: 'halo' })).toEqual({ powod: 'mur' })
-  expect((await bob.call('/api/czat/mur', 'POST', { gracz: 'x', jest: true })).status).toBe(400)
+  for (const gracz of ['x', 0, -1])
+    expect((await bob.call('/api/czat/mur', 'POST', { gracz, jest: true })).status).toBe(400)
   expect((await ada.json('/api/konto/dane')).czat.prywatne).toMatchObject([{ od: 'Ada', do: 'Bob' }])
 })
 

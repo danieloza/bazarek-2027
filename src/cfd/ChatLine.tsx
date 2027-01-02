@@ -120,7 +120,7 @@ export function ChatDeed({
         </>
       )}
       {deed(act)}
-      <small> ({act.by ?? tr('organizator')})</small>
+      <small> ({act.by ?? (act.ai ? tr('agent AI') : tr('organizator'))})</small>
       {undo && (
         <button type="button" className="chat-undo" onClick={undo}>
           {tr('Cofnij')}

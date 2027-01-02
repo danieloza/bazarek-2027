@@ -46,29 +46,33 @@
 .inbox-top > button {
   flex: none;
 }
-.inbox-top > button:not(.pill) {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-  border: 1px solid #ffffff3b;
-  border-radius: 50%;
-}
-.inbox-top > button:not(.pill):is(:hover, [aria-expanded='true']) {
-  background: #33313f;
-}
-.inbox-top > button:not(.pill) svg {
-  width: 19px;
-  height: 19px;
-}
 .inbox-top .pill {
   gap: 12px;
   height: 44px;
   font-size: 15px;
 }
-.inbox-top .pill:hover svg {
+.inbox-top .pill.lime:hover svg {
   transform: translateX(-3px);
+}
+.inbox-top .inbox-gear {
+  gap: 9px;
+  margin-left: auto;
+  border: 0;
+  background: #33313f;
+  color: white;
+}
+.inbox-top .inbox-gear:hover {
+  background: #454257;
+}
+.inbox-top .inbox-gear[aria-pressed='true'] {
+  background: var(--lilac);
+  color: var(--ink);
+}
+.inbox-gear svg {
+  transition: rotate 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.inbox-gear:is(:hover, [aria-pressed='true']) svg {
+  rotate: 60deg;
 }
 
 .inbox-room {
@@ -136,13 +140,41 @@
   gap: 0 calc(12 * var(--u));
   align-items: center;
   width: 100%;
-  padding: calc(9 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u));
+  padding: calc(9 * var(--u)) calc(46 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u));
   border-radius: calc(20 * var(--u));
   text-align: left;
   transition: background 0.2s;
 }
-.inbox-list li > button[data-who]:not([aria-current]):hover {
+.inbox-list li:hover > button[data-who]:not([aria-current]) {
   background: #2a2539;
+}
+.inbox-list li > .mail-more {
+  right: calc(7 * var(--u));
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+.inbox-list .mail-more svg {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+.inbox-list li > .mail-more:is(:hover, [aria-expanded='true']) {
+  background: #463f5e;
+  color: white;
+}
+.inbox-list [aria-current] ~ .mail-more {
+  color: var(--ink);
+}
+.inbox-list [aria-current] ~ .mail-more:is(:hover, [aria-expanded='true']) {
+  background: #10101526;
+  color: var(--ink);
+}
+.inbox [data-mute] > [data-who] > i {
+  background: #4a4560;
+  color: white;
+}
+.inbox .mail-note {
+  padding: calc(8 * var(--u)) calc(24 * var(--u)) 0;
+  font-size: calc(14 * var(--u));
 }
 .inbox-tile {
   display: grid;
@@ -275,8 +307,8 @@
   width: calc(22 * var(--u));
   height: calc(22 * var(--u));
 }
-/* Na szerokim ekranie lista stoi obok, więc nie ma dokąd wracać. */
-.inbox-talk > header > button:first-child {
+/* Na szerokim ekranie lista stoi obok, więc z rozmowy nie ma dokąd wracać. */
+.inbox-talk:not(.inbox-setup) > header > button:first-child {
   display: none;
 }
 .inbox .mail-log {
@@ -308,6 +340,35 @@
 .inbox .mail-log li button {
   width: calc(30 * var(--u));
   height: calc(30 * var(--u));
+}
+.inbox .mail-case {
+  margin-left: calc(6 * var(--u));
+  font-size: calc(13.5 * var(--u));
+}
+.inbox .chat-foot > .chat-verdict {
+  padding: calc(18 * var(--u)) calc(22 * var(--u));
+  border-radius: calc(24 * var(--u));
+  font-size: calc(15 * var(--u));
+}
+/* Ustawienia stoją w miejscu rozmowy. */
+.inbox-setup {
+  --tone: var(--lilac);
+}
+.inbox-setup > header h2 {
+  text-transform: uppercase;
+}
+.inbox .mail-setup {
+  gap: calc(28 * var(--u));
+  padding: calc(24 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+.inbox .mail-setup > section {
+  max-width: calc(620 * var(--u));
+}
+.inbox .mail-setup label {
+  gap: calc(16 * var(--u));
+  padding: calc(13 * var(--u)) calc(20 * var(--u));
+  border-radius: calc(22 * var(--u));
 }
 .inbox .chat-day {
   font: 400 calc(12.5 * var(--u)) / 1.4 var(--mono);
@@ -431,6 +492,15 @@
     gap: calc(12 * var(--u));
     padding: calc(var(--mast) + 12px) 12px max(12px, env(safe-area-inset-bottom));
   }
+  /* Palec potrzebuje więcej miejsca niż kursor. */
+  .inbox-list li > button[data-who] {
+    padding-right: calc(52 * var(--u));
+  }
+  .inbox-list li > .mail-more {
+    right: calc(3 * var(--u));
+    width: calc(46 * var(--u));
+    height: calc(46 * var(--u));
+  }
   .inbox-top {
     gap: 8px;
     padding: 0 4px;
@@ -486,8 +556,11 @@
     min-height: calc(62 * var(--u));
     padding: calc(6 * var(--u)) calc(10 * var(--u));
   }
-  .inbox-talk > header > button:first-child {
+  .inbox-talk:not(.inbox-setup) > header > button:first-child {
     display: grid;
+  }
+  .inbox .mail-setup {
+    padding: calc(18 * var(--u)) calc(14 * var(--u));
   }
   .inbox-talk > header h2 {
     font-size: calc(31 * var(--u));

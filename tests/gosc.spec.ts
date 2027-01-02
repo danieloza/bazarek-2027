@@ -119,8 +119,8 @@ test('pozycja long i short liczy się co do centa, a zamknięcie wraca do salda 
 
 test('stop loss zamyka pozycję gościa, a dźwignię i wkład da się zmienić', async ({ page, context }) => {
   const market = await play(page, context, { price: 50_000 })
-  await deal(page).getByRole('textbox').fill('2000')
-  await deal(page).getByRole('textbox').blur()
+  await deal(page).getByRole('textbox', { name: 'Margin in dollars' }).fill('2000')
+  await deal(page).getByRole('textbox', { name: 'Margin in dollars' }).blur()
   await deal(page).getByRole('button', { name: 'Leverage: more' }).click()
   await deal(page).getByRole('button', { name: 'Stop loss' }).click()
   await deal(page).locator('.up').click()

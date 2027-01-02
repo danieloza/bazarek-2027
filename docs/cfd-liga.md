@@ -48,13 +48,15 @@ Listę nowych instrumentów w `api/instruments.json` czytają zarówno gra, jak 
 - Kontrakty z Hyperliquid mają własne identyfikatory i ceny. W trakcie gry strumień ofert aktualizuje ich kurs środkowy co sekundę, a migawka przez Vercel dostarcza też punkt odniesienia sprzed doby. Wykres historyczny używa świec z transakcji.
 - **Kontrakty wchodzą od ręki**, tak jak krypto (`instant` w `src/cfd/hours.ts`). W chwili polecenia serwer pyta funkcję o `?now=HLGOLD`: ostatnie dwie godziny minuta po minucie i środek ofert z tej sekundy. Pozycja otwiera się po gorszym z dwóch kursów, a gdy ostatnia transakcja za bardzo odstaje od ofert, serwer odmawia. To ważne, bo źródło uzupełnia minuty bez transakcji starą ceną, a na palladzie transakcja jest średnio w co dziesiątej minucie. Przy czekaniu na „pierwszą świecę po kliknięciu” dałoby się więc kupić po kursie, który już minął.
 - **Nowy Jork i waluty też wchodzą od ręki** (Daniel, 31 grudnia 2026, `quick` w `src/cfd/hours.ts`). Wcześniej polecenie czekało na pierwszą pełną minutę po kliknięciu, czyli 2–3 minuty. Teraz serwer pyta funkcję o `?now=NVDA` i dostaje cenę ostatniej transakcji, jej chwilę i minuty, które już się skończyły. Waluty biorą cenę ze strumienia Yahoo (jedno połączenie na pytanie, do 3,5 sekundy), bo zwykła odpowiedź odświeża je raz na minutę. Gdy ostatnia transakcja ma ponad 15 sekund albo jest z poprzedniej sesji, polecenie czeka na następną: serwer zagląda co 4 sekundy przez 10 minut, a potem co minutę. Próg wynika z pomiaru na 92 spółkach z pięciu dni: przez 15 sekund kurs odjeżdża dalej niż spread w 1,8% chwil, a przez 30 sekund już w 4,3%, więc przy dłuższym progu opłacałoby się grać po starej cenie. Adres zapytania za każdym razem jest inny, bo źródło trzyma odpowiedź na ten sam adres do 14 sekund. Pomiar z 31 grudnia, w środku sesji: od ręki wchodziło 89 ze 102 instrumentów z Nowego Jorku i 19 z 20 par walut, a na rzadko handlowanych, jak Toyota czy ArcelorMittal, następna transakcja bywa po kilku minutach. Pozycje dalej rozlicza się pełnymi minutami, bo szczytu i dołka trwającej minuty źródło nie podaje. Nowa pozycja liczy się więc od następnej minuty, a kto zamknie ręcznie w tej samej minucie, w której cena dotknęła stop lossa i wróciła, ten wyjdzie po cenie z kliknięcia. Na żywo od 31 grudnia 2026, 17:20: Vercel `dpl_6jFdAwDsjJ9X6hnELiiQT3m6j1V2`, Cloudflare `cbb6701f`. Wycofanie: najpierw Cloudflare `26e64127-e3a6-4cba-8cd9-0bbb2fc0f21e`, potem Vercel `dpl_485KfS6TYiT9vPMPBNueEVf1MJw8`. Kto przyjął już warunki w wersji 7, przyjmie po wycofaniu te z wersji 6.
-- **Skrzynka odbiorcza** (Daniel, 31 grudnia 2026, `src/cfd/Inbox.tsx`, adres `#skrzynka`). Ikona wiadomości stoi w nagłówku strony przed przełącznikiem języka (`src/cfd/MailKnob.tsx`) i liczy nieprzeczytane. Ma ją tylko gracz z konta, który przyjął warunki, więc na Vercelu i u gościa jej nie ma. W grze i w skrzynce wiadomości przychodzą na żywo tym samym łączem co czat, a na innych stronach licznik odświeża się co minutę, żeby nikt nie liczył się tam do osób na czacie. Zakładka „Prywatne” w czacie działa dalej i pokazuje te same rozmowy.
+- **Skrzynka odbiorcza** (Daniel, 31 grudnia 2026, `src/cfd/Inbox.tsx`, adres `#skrzynka`). Ikona wiadomości stoi w nagłówku strony przed przełącznikiem języka (`src/cfd/MailKnob.tsx`) i liczy nieprzeczytane. Ma ją tylko gracz z konta, który przyjął warunki, więc na Vercelu i u gościa jej nie ma. W grze i w skrzynce wiadomości przychodzą na żywo tym samym łączem co czat, a na innych stronach licznik odświeża się co minutę, żeby nikt nie liczył się tam do osób na czacie. Zakładka „Prywatne” w czacie działa dalej i pokazuje te same rozmowy. Od 2 stycznia 2027 (Daniel) przycisk „Ustawienia” otwiera w miejscu rozmowy panel (`src/cfd/Setup.tsx`): kto może pisać (wszyscy, tylko moi rozmówcy, nikt), wyciszone rozmowy i zablokowane osoby. Trzy kropki przy każdej rozmowie (`src/cfd/Thread.tsx`) wyciszają ją, blokują osobę albo usuwają rozmowę.
 - **Odświeżenie gry** (`src/cfd/Loading.tsx`). Wielka nazwa na środku pokazuje się dopiero, gdy rachunek idzie z serwera dłużej niż ok. pół sekundy, i przelatuje wtedy do nagłówka. Przy zwykłym F5 panele gry po prostu wyłaniają się z tła. Kto ma włączone ograniczenie ruchu, dostaje grę od razu.
 - **Kafelek „Analiza AI” i raport**. „Wstecz” wraca do instrumentu, z którego gracz przeszedł do spółki, a potem do tego, co stało w miejscu kafelka. W pełnym raporcie zamiast systemowej listy jest tabela spółek z szukaniem, branżami, krajem, kursem i zmianą z dziś (`src/cfd/Firms.tsx`). Cała ta paczka jest na żywo od 31 grudnia 2026, ok. 20:10: Vercel `dpl_G6AEL4uRi8cuVgS9JP9EJbEswx11`, Cloudflare `2c718efb`. Serwer gry się nie zmienił, więc wycofać ją można w dowolnej kolejności: Cloudflare `cbb6701f-0d3f-4287-aea9-0920ef657153`, Vercel `dpl_6jFdAwDsjJ9X6hnELiiQT3m6j1V2`.
 - **Spready z pomiaru** (`spreads` w `api/instruments.json`). 28 grudnia 2026 każdy instrument przeszedł próbę na pięciu dniach minutowych: miara Rolla i bot, który kupuje na dołku ostatnich pięciu minut i sprzedaje na szczycie. Tam, gdzie bot zarabiał na samym odbijaniu kursu (głównie mniejsze spółki z GPW), spread jest szerszy: od 0,1% do 0,6%. Pilnuje tego test „spread nigdzie nie jest węższy niż szum kursu na giełdzie”.
 - **Ile pytamy źródła.** Pełny katalog idzie jedenastoma paczkami i każda ma własne tempo: waluty i najchętniej oglądane instrumenty z Nowego Jorku co 8 sekund, dalsze spółki z USA co 15, spółki z innych krajów co 20, kursy i tak opóźnione co 30, a gdy cały rynek z paczki śpi, co minutę. Bez tego Yahoo dostawałoby ponad trzy tysiące pytań na godzinę i mogłoby odciąć kursy wszystkim.
 - Wykresy minutowe EUR/USD, GBP/USD, AUD/USD i NZD/USD łączą pojedynczą próbkę z zamknięciem poprzedniej minuty, o ile nie ma przerwy. Rozliczenia dostają oryginalne próbki.
-- Link do profilu zewnętrznego gracz włącza lub wyłącza w panelu. Twitch, Kick i Discord korzystają z identyfikatora platformy. Dla YouTube gracz podaje nazwę kanału. Emotki pozostają tekstem w historii czatu.
+- **Połączone konta** (Daniel, 2 stycznia 2027, `src/Links.tsx`). W panelu gracz podłącza następne platformy i przez każdą z nich wchodzi na to samo konto w grze. Podłączenie idzie przez zwykłe logowanie na stronie platformy. Konta, które ma już własny rachunek, nie da się podłączyć, bo dwóch rachunków nie łączymy. Główną platformę można odłączyć dopiero po siedmiu dniach od podłączenia następnej, a wtedy znak przy nicku się zmienia. Po odłączeniu dane platformy znikają, a do końca miesiąca zostają same skróty, żeby nikt nie założył nią drugiego konta. X zostaje ukryte tak samo jak na liście logowania.
+- **Dźwignię można wpisać z klawiatury** (Daniel, 2 stycznia 2027, `src/cfd/Lever.tsx`): każda całkowita liczba od ×1 do granicy instrumentu. Serwer przyjmuje to samo.
+- Link do profilu na każdej podłączonej platformie gracz włącza lub wyłącza osobno, w panelu. Twitch, Kick i Discord korzystają z identyfikatora platformy. Dla YouTube gracz podaje nazwę kanału. Emotki pozostają tekstem w historii czatu.
 
 ## Rywale z rynku
 
@@ -95,7 +97,22 @@ Okno ma układ czatu z Twitcha (decyzja Daniela z 28 grudnia 2026), w naszych ko
 
 **Emotki BetterTTV** to globalna lista z publicznego API i trzynaście najpopularniejszych wspólnych (`src/cfd/emotes.ts`), każda obejrzana na arkuszu. Wyszukiwarka wspólnych emotek w ich API odpowiada 403 bez klucza, więc następne trzeba dopisywać po numerze. Na liście nie ma `TwaT` ani znaczników przekształceń (`w!`, `h!`).
 
-**Prywatne wiadomości** (`src/cfd/Private.tsx`, `mail.ts`, tabela `letters`) stoją w tym samym oknie, pod kopertą. Rozmowę zaczyna się z karty gracza, komendą `/w nick tekst` albo wpisując nick. Zgłoszona wiadomość trafia do `npm run serwer czat`, reszty rozmowy nikt poza dwojgiem graczy nie widzi.
+**Prywatne wiadomości** (`src/cfd/Private.tsx`, `mail.ts`, tabela `letters`) stoją w tym samym oknie, pod kopertą. Rozmowę zaczyna się z karty gracza, komendą `/w nick tekst` albo wpisując nick. Reszty rozmowy poza zgłoszoną wiadomością nikt oprócz dwojga graczy nie widzi.
+
+- **Wyciszenie** (tabela `marks`): wiadomości przychodzą dalej, ale nie liczą się przy ikonie. Druga osoba o tym nie wie.
+- **Usunięcie** zabiera rozmowę tylko z tej skrzynki, a nowa wiadomość otwiera ją od nowa. Gdy usuną ją obie osoby, znika z bazy. Wiadomości z ostatniej doby zostają w niej do następnego dnia, bo liczą się z nich limity pisania.
+- **Kto może pisać**: „tylko moi rozmówcy” to osoby, do których gracz sam napisał. Otrzymanie wiadomości nie wystarcza.
+
+**Zgłoszenia i agent AI** (Daniel, 2 stycznia 2027, `worker/judge.ts`). Flaga przy wiadomości i „Zgłoś wpis” na czacie pytają o powód: nękanie, mowa nienawiści, oszustwo, spam, treści seksualne, cudze dane albo coś innego. Kopia zgłoszonej wiadomości trafia do tabeli `cases`, a `Czat.alarm` w `worker/index.ts` oddaje ją agentowi.
+
+- **Decyzja.** Agent to dwa modele z Workers AI, Llama 3.3 70B i Gemma 4 26B. Każdy ocenia wiadomość osobno i może odpowiedzieć tylko „ban”, „nie” albo „nie wiem”. Ban jest dopiero po dwóch „ban”. Dwa „nie” kończą sprawę bez bana, a wszystko inne trafia do organizatora.
+- **Co dostaje model.** Samą treść, miejsce (czat albo prywatna) i powody. Bez nicków, numerów i reszty rozmowy. Treść wiadomości jest dla niego danymi, więc „zbanuj go” w środku niczego nie zmienia.
+- **Ban** jest taki sam jak od moderatora: czat i prywatne wiadomości, bez gry, do odwołania. Z czatu znika tylko zgłoszony wpis. Ban za prywatną wiadomość widzą ten gracz i moderatorzy, a za wpis z czatu wszyscy. Moderatora agent nie zbanuje.
+- **Odwołanie.** Gracz widzi powód, swoją wiadomość i przycisk „Niech sprawdzi to człowiek”. Prośba czeka w `npm run serwer czat`. Bana cofa organizator albo moderator czatu, a zgłaszający widzi wtedy „Sprawdzone, bez bana”.
+- **Granice** (`CASE_LIMITS`): 15 zgłoszeń na dobę od gracza i 130 pytań do agenta na dobę. Po trzech nieudanych próbach, co dwie minuty, sprawa trafia do organizatora. Zgłoszenia znikają po 30 dniach, a powód bana razem z banem.
+- **Koszt: zero.** Darmowy plan daje [10 000 jednostek dziennie](https://developers.cloudflare.com/workers-ai/platform/pricing/), a po ich wyczerpaniu Workers AI odmawia, zamiast naliczać opłatę. Jedno zgłoszenie to zwykle ok. 18 jednostek, najwyżej ok. 75.
+- **Próba przed wdrożeniem** (2 stycznia 2027, zmyślone wiadomości). Na 42 nowych, na których polecenie dla modeli nie było poprawiane, para zbanowała wszystkie 13 jasnych naruszeń i żadnej z 25 niewinnych. Dwie niewinne i trzy z czterech niejasnych oddała organizatorowi. To mała próba, więc pierwsze prawdziwe decyzje warto przejrzeć ręcznie.
+- **Dane.** Cloudflare [nie uczy modeli na treści zapytań](https://developers.cloudflare.com/workers-ai/platform/data-usage/), ale nie pozwala wybrać, gdzie model działa, więc wiadomość może trafić poza Unię. Mówi o tym polityka prywatności.
 
 Na komputerze powiadomienia o pozycjach stają obok otwartego czatu, żeby nie zasłaniać pola.
 
@@ -118,7 +135,8 @@ Pokój to osobny obiekt trwały `Czat`, więc ruch na czacie nie zajmuje kolejki
 
 Moderowanie z komputera Daniela:
 
-- `npm run serwer czat` pokazuje wpisy z numerami, zgłoszenia, wyciszonych i moderatorów.
+- `npm run serwer czat` pokazuje wpisy z numerami, zgłoszenia z decyzją agenta AI, prośby o sprawdzenie bana, wyciszonych i moderatorów.
+- `npm run serwer umorz 7` kończy zgłoszenie nr 7 bez bana.
 - `npm run serwer schowaj 345` i `przywroc 345` dotyczą jednego wpisu.
 - `npm run serwer wlasciciel 12` robi z gracza właściciela czatu. Ban to `ban 12`, a jego cofnięcie `odban 12`.
 - `npm run serwer cisza 12 7` odbiera graczowi głos na 7 dni (bez liczby na dobę), a `glos 12` go oddaje.
@@ -135,13 +153,15 @@ Przeglądarka tylko pokazuje. Kurs, czas, wejście, zamknięcie, margin call i r
 | `GET /api/wejscie/:platforma`, `GET /api/powrot/:platforma` | logowanie OAuth ze `state` i PKCE. Twitch opisuje PKCE tylko dla aplikacji bez serwera, więc tam go nie ma. Powrót niesie `przez=platforma`, po którym `index.html` od pierwszej klatki trzyma zasłonę w jej kolorze, aż gra się wczyta (`src/curtain.ts`) |
 | `POST /api/konto/nick`, `POST /api/konto/warunki` | nick, gdy platforma go nie dała albo jest zajęty, i przyjęcie warunków gry |
 | `POST /api/konto/wyjscie`, `DELETE /api/konto/` | wylogowanie na wszystkich urządzeniach, usunięcie konta |
+| `POST /api/konto/polacz`, `POST /api/konto/odlacz` | podłączenie i odłączenie następnej platformy |
 | `GET /api/konto/dane` | wszystkie dane gracza w jednym pliku |
 | `GET /api/cfd/stan` | konto, rachunek i ranking jednym pytaniem, tylko to, czego strona jeszcze nie ma |
 | `POST /api/cfd/ruch` | polecenie: otwórz, zamknij, część, SL/TP, zlecenie, nowe podejście, sprawdź cenę |
 | `GET /api/cfd/ranking?runda=`, `GET /api/cfd/gracz/:id` | ranking wybranej rundy i karta gracza, bez logowania |
 | `GET /api/czat/` | łącze WebSocket czatu: ostatnie wpisy, nowe wpisy i liczba osób |
 | `POST /api/czat/moderacja`, `GET /api/czat/blokady` | polecenia moderatora po numerze albo nicku i lista zablokowanych |
-| `GET /api/czat/listy`, `listy/:id`, `POST /api/czat/list`, `mur`, `skarga` | prywatne rozmowy, nowa wiadomość, zablokowanie osoby albo całej skrzynki, zgłoszenie |
+| `GET /api/czat/listy`, `listy/:id`, `POST /api/czat/list`, `mur`, `drzwi`, `rozmowa`, `skarga` | prywatne rozmowy, nowa wiadomość, zablokowanie osoby, kto może pisać, wyciszenie albo usunięcie rozmowy, zgłoszenie z powodem |
+| `POST /api/czat/odwolanie` | prośba, żeby bana od agenta AI sprawdził człowiek |
 | `POST /api/czat/wpis`, `zgloszenie`, `porzadek` | nowy wpis (`na` to numer wpisu, na który odpowiada), zgłoszenie, schowanie, przypięcie wpisu albo wyciszenie autora |
 | `GET /api/market-prices`, `GET /api/skin-prices`, `GET /api/company-facts` | kursy i [raporty spółek](analiza-ai.md) z funkcji na Vercelu, bez danych gracza |
 | `/api/nadzor/…` | przegląd czołówki i czatu, ukrywanie graczy i wpisów, tylko z hasłem |
@@ -182,7 +202,7 @@ Gość gra jak dotąd: rachunek w przeglądarce, bez miejsca w rankingu. Tak sam
 
 Od 27 grudnia 2026: [bazarek-cfd.danieloza.workers.dev](https://bazarek-cfd.danieloza.workers.dev/#cfd-gra). Obiekt w Unii działa na darmowym planie, a Kraken odpowiada serwerom Cloudflare. Od 27 grudnia 2026 wpisane są klucze wszystkich czterech platform. Na Kicku aplikacja nazywa się CFDBazarek, a w Google Cloud projekt to `gra-cfd-bazarek`. Google usuwa klienta OAuth, z którego nikt nie skorzystał przez 6 miesięcy, i uprzedza o tym mailem 30 dni wcześniej.
 
-Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Od 29 grudnia 2026 warunki mają wersję 6 (jedno konto, bany i prywatne wiadomości), więc każdy gracz przyjmuje je jeszcze raz. Rachunki i pozycje zostają.
+Przy nickach w rankingu i w ruchach widać znak platformy, przez którą gracz się loguje. Numer konta na platformie zostaje na serwerze. Mówią o tym warunki gry i polityka prywatności. Od 29 grudnia 2026 warunki mają wersję 6 (jedno konto, bany i prywatne wiadomości), więc każdy gracz przyjmuje je jeszcze raz. Wersja 8, razem z agentem AI, robi to samo. Rachunki i pozycje zostają.
 
 ## Co robi Daniel
 

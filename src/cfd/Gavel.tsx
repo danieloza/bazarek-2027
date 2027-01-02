@@ -65,7 +65,8 @@ export function Blocks({
                 </b>
                 <small>
                   {one.until ? tr`Wyciszenie, jeszcze ${spell(one.until - now)}` : tr('Ban')} (
-                  {one.by ?? tr('organizator')})
+                  {one.by ?? (one.ai ? tr('agent AI') : tr('organizator'))})
+                  {one.asked && ' ' + tr('Prosi o sprawdzenie.')}
                 </small>
               </span>
               <button type="button" aria-label={tr`Cofnij: ${one.nick}`} onClick={() => undo(one)}>

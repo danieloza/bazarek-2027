@@ -222,7 +222,7 @@ function Item({
             type="button"
             className="back"
             disabled={busy || (!discord && !name)}
-            aria-label={tr`Pokaż profil na ${platform}`}
+            aria-label={`${visible ? tr('Zapisz kanał') : tr('Pokaż link do profilu')}: ${platform}`}
             onClick={() => void show(row, true, youtube ? text : undefined)}
           >
             {visible ? tr('Zapisz kanał') : tr('Pokaż link do profilu')}
@@ -233,7 +233,7 @@ function Item({
             type="button"
             className="back"
             disabled={busy}
-            aria-label={tr`Ukryj profil na ${platform}`}
+            aria-label={`${tr('Ukryj link')}: ${platform}`}
             onClick={() => void show(row, false)}
           >
             {tr('Ukryj link')}

@@ -9,6 +9,7 @@
 //   npm run serwer schowaj 345 | przywroc 345       jeden wpis
 //   npm run serwer cisza 12 [dni] | glos 12         odbiera graczowi głos na czacie (zwykle na dobę) albo go oddaje
 //   npm run serwer ban 12 | odban 12                ban na czacie i w prywatnych wiadomościach, do odwołania
+//   npm run serwer umorz 7                          zgłoszenie nr 7 kończy się bez bana
 //   npm run serwer moderator 12 | gracz 12          mianuje moderatora czatu albo go odwołuje
 //   npm run serwer wlasciciel 12                    właściciel czatu: moderuje też moderatorów i sam ich mianuje
 import { spawnSync } from 'node:child_process'
@@ -91,6 +92,7 @@ const orders = {
   glos: 'Gracz # znowu może pisać.',
   ban: 'Gracz # ma bana na czacie.',
   odban: 'Gracz # nie ma już bana.',
+  umorz: 'Zgłoszenie # kończy się bez bana.',
   wlasciciel: 'Gracz # jest właścicielem czatu.',
   moderator: 'Gracz # jest moderatorem czatu.',
   gracz: 'Gracz # nie jest już moderatorem.',
@@ -163,7 +165,7 @@ if (what === 'wdroz') {
   }
   if (ukryci.length) console.table(ukryci)
 } else if (what === 'czat') {
-  const { wpisy, moderatorzy, zablokowani, skargi } = await ask('czat')
+  const { wpisy, moderatorzy, zablokowani, bany, zgloszenia } = await ask('czat')
   const time = (t) => new Date(t).toLocaleString('pl-PL')
   console.table(
     wpisy.map(({ id, gracz, nick, platform, tekst, chwila, zgloszenia, schowany }) => ({
@@ -172,22 +174,31 @@ if (what === 'wdroz') {
     })),
   )
   console.log('Moderatorzy: ' + (moderatorzy.join(', ') || 'brak'))
-  for (const { id, nick, until, by } of zablokowani)
+  for (const { id, nick, until, by, ai } of zablokowani)
     console.log(
-      `${nick} (${id}): ${until ? 'wyciszenie do ' + time(until) : 'ban'}, ${by ? 'moderator ' + by : 'organizator'}`,
+      `${nick} (${id}): ${until ? 'wyciszenie do ' + time(until) : 'ban'}, ${by ? 'moderator ' + by : ai ? 'agent AI' : 'organizator'}`,
     )
-  if (skargi.length) {
-    console.log('Zgłoszone prywatne wiadomości:')
-    console.table(
-      skargi.map(({ od, do: to, tekst, chwila }) => ({
-        ...{ kiedy: time(chwila), od: `${od.nick} (${od.id})`, do: `${to.nick} (${to.id})`, tekst },
-      })),
+  const asked = bany.filter((one) => one.odwolanie)
+  if (asked.length) {
+    console.log(
+      '\nProszą, żeby bana od agenta AI sprawdził człowiek. Cofa go: npm run serwer odban <numer gracza>',
     )
+    for (const { gracz, zasada, tekst, odwolanie } of asked)
+      console.log(`  gracz ${gracz}, ${time(odwolanie)}, zasada: ${zasada}\n    „${tekst}”`)
+  }
+  const states = { czeka: 'czeka na agenta AI', ban: 'ban', czysto: 'bez bana', czlowiek: 'DECYDUJESZ TY' }
+  if (zgloszenia.length) {
+    console.log('\nZgłoszenia. Bez bana: umorz <numer zgłoszenia>. Ban: ban <numer gracza>')
+    for (const { id, co, chwila, stan, zasada, od, tekst, glosy } of zgloszenia)
+      console.log(
+        `  ${id}. ${states[stan]}${zasada ? ' (' + zasada + ')' : ''}, ${co === 'list' ? 'prywatna' : 'czat'}, ${time(chwila)}, ` +
+          `autor ${od.nick} (${od.id}), zgłasza ${glosy.map(({ gracz, powod }) => `${gracz}: ${powod}`).join(', ')}\n    „${tekst}”`,
+      )
   }
 } else if (Object.hasOwn(orders, what ?? '') && /^\d+$/.test(which ?? '') && /^\d*$/.test(long ?? '')) {
   await ask(`${what}/${which}${what === 'cisza' && long ? '?dni=' + long : ''}`, 'POST')
   console.log(orders[what].replace('#', which))
 } else
   stop(
-    'Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | czat | ukryj, pokaz, wspolny, osobny, cisza, glos, ban, odban, moderator, gracz, wlasciciel <numer gracza> | schowaj, przywroc <numer wpisu>',
+    'Użycie: wdroz | klucze [platforma] | przeglad [RRRR-MM] | czat | ukryj, pokaz, wspolny, osobny, cisza, glos, ban, odban, moderator, gracz, wlasciciel <numer gracza> | schowaj, przywroc <numer wpisu> | umorz <numer zgłoszenia>',
   )

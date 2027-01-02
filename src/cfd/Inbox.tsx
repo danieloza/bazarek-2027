@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Settings } from 'lucide-react'
 import { konto } from '../konto'
 import { From } from './Board'
 import { useKeys } from './keys'
@@ -7,8 +7,10 @@ import { useAccount } from './Line'
 import { useArrival } from './Loading'
 import { readLook } from './look'
 import { mail, type Pal } from './mail'
-import { Doors, Finder, Missed, Talk, useMail, When } from './Private'
+import { Finder, Missed, Talk, useMail, useNote, When } from './Private'
+import { Setup } from './Setup'
 import { chat } from './talk'
+import { Called, ThreadMenu } from './Thread'
 import type { Face } from './wire'
 import './inbox.css'
 import { tr } from '../lang'
@@ -61,11 +63,11 @@ const Bubbles = () => (
   </svg>
 )
 
-// Rozmowa na telefonie zakrywa listę, więc „wstecz” w przeglądarce wraca do listy, a nie od razu do gry.
+// Rozmowa i ustawienia na telefonie zakrywają listę, więc „wstecz” w przeglądarce wraca do listy, a nie od razu do gry.
 const deep = () => !!history.state?.rozmowa
 function useDepth(narrow: boolean, talking: boolean) {
   useEffect(() => {
-    if (deep() && !mail.view().pal) history.replaceState(null, '')
+    if (deep() && !mail.view().pal && !mail.view().setup) history.replaceState(null, '')
     const follow = () => {
       if (!deep()) mail.open()
     }
@@ -79,23 +81,36 @@ function useDepth(narrow: boolean, talking: boolean) {
 
 // Skrzynka z prywatnymi wiadomościami na cały ekran: po lewej rozmowy, po prawej ta otwarta.
 export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
-  const { threads, pal, unread, closed, failed } = useSyncExternalStore(mail.subscribe, mail.view),
+  const { threads, pal, unread, kto, setup, failed } = useSyncExternalStore(mail.subscribe, mail.view),
     { me } = useSyncExternalStore(konto.subscribe, konto.view),
     narrow = useSyncExternalStore(onSlim, () => slim.matches),
     { view } = useAccount(nick)
   const box = useRef<HTMLElement>(null),
     last = useRef<number>(undefined)
-  const arriving = useArrival(false)
+  const arriving = useArrival(false),
+    [note, setNote] = useNote(),
+    back = () => (deep() ? history.back() : mail.open())
   useEffect(() => chat.run(), [me?.id])
   useMail(true)
   useEffect(() => () => mail.open(), [])
   useKeys(box, narrow)
-  useDepth(narrow, !!pal)
+  useDepth(narrow, !!pal || setup)
+  // Zamknięte ustawienia oddają fokus przyciskowi, który je otworzył.
+  const tuned = useRef(false)
+  useEffect(() => {
+    const closed = tuned.current && !setup && !pal
+    tuned.current = setup
+    if (!closed) return
+    // Przeglądarka po „wstecz” sama zdejmuje fokus, więc wraca on dopiero w następnej klatce.
+    const frame = requestAnimationFrame(() =>
+      box.current?.querySelector<HTMLElement>('.inbox-gear')?.focus({ preventScroll: true }),
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [setup])
   // Po powrocie do listy zaznaczona zostaje rozmowa, z której gracz wyszedł.
   useEffect(() => {
     if (pal) last.current = pal.id
     if (pal || !last.current || !narrow) return
-    // Przeglądarka po „wstecz” sama zdejmuje fokus, więc wraca on dopiero w następnej klatce.
     const frame = requestAnimationFrame(() =>
       box.current?.querySelector<HTMLElement>(`[data-who='${last.current}']`)?.focus({ preventScroll: true }),
     )
@@ -112,13 +127,21 @@ export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
       id="skrzynka"
       ref={box}
       className={'desk inbox' + (arriving ? ' arriving' : '')}
-      data-talking={pal ? '' : undefined}
+      data-talking={pal || setup ? '' : undefined}
       style={{ '--zoom': readLook().size } as CSSProperties}
     >
       <header className="inbox-top">
         <h1>{tr('Skrzynka')}</h1>
         <Missed key={unread} n={unread} />
-        <Doors />
+        <button
+          type="button"
+          className="pill inbox-gear"
+          aria-label={tr('Ustawienia wiadomości')}
+          aria-pressed={setup}
+          onClick={() => (setup ? back() : mail.tune(true))}
+        >
+          <Settings /> {tr('Ustawienia')}
+        </button>
         <button type="button" className="pill lime" onClick={leave}>
           <ArrowLeft /> {tr('Wróć do gry')}
         </button>
@@ -126,10 +149,13 @@ export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
       <div className="inbox-room">
         <div className="inbox-list" aria-busy={!threads && !failed}>
           <Finder players={[...people.values()]} />
-          {closed && (
+          <p className="mail-note" role="status">
+            {note}
+          </p>
+          {kto === 'nikt' && (
             <div className="inbox-shut">
               <p>{tr('Nie przyjmujesz teraz wiadomości.')}</p>
-              <button type="button" onClick={() => void mail.wall(0, false)}>
+              <button type="button" onClick={() => void mail.door('wszyscy')}>
                 {tr('Przyjmuj znowu')}
               </button>
             </div>
@@ -141,20 +167,18 @@ export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
           )}
           {!!threads?.length && (
             <ul aria-label={tr('Rozmowy')}>
-              {threads.map(({ who, last, unread }) => (
-                <li key={who.id}>
+              {threads.map(({ who, last, unread, mute }) => (
+                <li key={who.id} style={toned(who)} data-mute={mute || undefined}>
                   <button
                     type="button"
                     data-who={who.id}
                     data-unread={unread > 0 || undefined}
                     aria-current={who.id === pal?.id || undefined}
-                    style={toned(who)}
                     onClick={() => who.id !== pal?.id && mail.open(who)}
                   >
                     <Tile who={who} />
-                    <b>
-                      <From platform={who.platform} />
-                      {who.nick}
+                    <b className="mail-name">
+                      <Called who={who} mute={mute} />
                     </b>
                     <When t={last.t} />
                     <span>
@@ -163,6 +187,15 @@ export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
                     </span>
                     <Missed n={unread} />
                   </button>
+                  <ThreadMenu
+                    row
+                    who={who}
+                    say={setNote}
+                    gone={() => {
+                      if (pal?.id === who.id) mail.open()
+                      box.current?.querySelector<HTMLElement>('[data-who]')?.focus({ preventScroll: true })
+                    }}
+                  />
                 </li>
               ))}
             </ul>
@@ -170,12 +203,11 @@ export function Inbox({ nick, leave }: { nick: string; leave: () => void }) {
         </div>
         {pal ? (
           <div className="inbox-talk" style={toned(pal)}>
-            <Talk
-              key={pal.id ?? pal.nick}
-              pal={pal}
-              still={narrow}
-              back={() => (deep() ? history.back() : mail.open())}
-            />
+            <Talk key={pal.id ?? pal.nick} pal={pal} still={narrow} back={back} />
+          </div>
+        ) : setup ? (
+          <div className="inbox-talk inbox-setup">
+            <Setup back={back} />
           </div>
         ) : (
           threads &&

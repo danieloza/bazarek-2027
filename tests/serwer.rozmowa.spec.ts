@@ -246,7 +246,11 @@ test('po kliknięciu nicka można odpowiedzieć i zgłosić wpis, a moderator go
   await expect(chat(page).locator('.chat-goal')).toHaveCount(0)
   await nick.click()
   await menu.getByRole('button', { name: 'Zgłoś wpis' }).click()
-  await expect(chat(page).getByRole('status')).toHaveText('Zgłoszone. Dzięki.')
+  await page
+    .getByRole('dialog', { name: 'Powód zgłoszenia' })
+    .getByRole('button', { name: 'Coś innego' })
+    .click()
+  await expect(chat(page).getByRole('status')).toHaveText('Zgłoszone. Zdecyduje organizator.')
   expect(at.room.look().wpisy[0].zgloszenia).toBe(1)
   at.room.trust(1, 1)
   await page.reload()

@@ -1,21 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import {
-  ArrowLeft,
-  Flag,
-  SendHorizontal,
-  Settings,
-  Smile,
-  UserRound,
-  UserRoundCheck,
-  UserRoundX,
-} from 'lucide-react'
+import { ArrowLeft, Flag, SendHorizontal, Settings, Smile } from 'lucide-react'
 import { fold } from '../names'
 import { From } from './Board'
 import { clock, dayName } from './format'
 import { mail, type Pal } from './mail'
-import { Item, Menu } from './Pop'
+import { Menu } from './Pop'
+import { Banned, filed, Reasons, rulings } from './Report'
+import { Setup } from './Setup'
 import { insertAt, Smiles } from './Smiles'
 import { inkOf, LONG, why } from './speech'
+import { chat } from './talk'
+import { Called, Quiet, ThreadMenu } from './Thread'
 import type { Face, Letter } from './wire'
 import { Words } from './Words'
 import { tr } from '../lang'
@@ -43,12 +38,18 @@ export function useMail(open: boolean) {
 }
 // Prywatne wiadomości w oknie czatu: lista rozmów albo jedna rozmowa.
 export function Private(props: Side) {
-  const { pal } = useSyncExternalStore(mail.subscribe, mail.view),
+  const { pal, setup } = useSyncExternalStore(mail.subscribe, mail.view),
     { open, show } = props
   useMail(open)
   return (
     <section className="chat-side" aria-label={tr('Prywatne wiadomości')}>
-      {pal ? <Talk key={pal.id ?? pal.nick} {...{ pal, open, show }} /> : <Inbox {...props} />}
+      {pal ? (
+        <Talk key={pal.id ?? pal.nick} {...{ pal, open, show }} />
+      ) : setup ? (
+        <Setup back={() => mail.open()} />
+      ) : (
+        <Inbox {...props} />
+      )}
     </section>
   )
 }
@@ -59,35 +60,6 @@ const Name = ({ who }: { who: Pal }) => (
     {who.nick}
   </b>
 )
-// Czy gracz przyjmuje wiadomości i kogo zablokował.
-export function Doors() {
-  const { walls, closed } = useSyncExternalStore(mail.subscribe, mail.view)
-  return (
-    <Menu name={tr('Ustawienia wiadomości')} icon={<Settings />} pop="chat-menu">
-      {(close) => (
-        <>
-          <Item
-            text={tr('Wiadomości od innych')}
-            note={closed ? tr('Nie przyjmuję') : tr('Przyjmuję')}
-            pressed={!closed}
-            run={() => void mail.wall(0, !closed)}
-          />
-          {walls.map((who) => (
-            <Item
-              key={who.id}
-              icon={<UserRoundCheck />}
-              text={tr`Odblokuj: ${who.nick}`}
-              run={() => {
-                void mail.wall(who.id, false)
-                close()
-              }}
-            />
-          ))}
-        </>
-      )}
-    </Menu>
-  )
-}
 // Nowa rozmowa: nick gracza i podpowiedzi.
 export function Finder({ players }: { players: Face[] }) {
   const [name, setName] = useState('')
@@ -145,8 +117,20 @@ export const Missed = ({ n }: { n: number }): ReactNode =>
       {n}
     </i>
   )
-function Inbox({ players, back }: Side) {
-  const { threads, closed, failed } = useSyncExternalStore(mail.subscribe, mail.view)
+// Krótka wiadomość, która sama znika.
+export function useNote() {
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (!note) return
+    const timer = setTimeout(() => setNote(''), 5000)
+    return () => clearTimeout(timer)
+  }, [note])
+  return [note, setNote] as const
+}
+function Inbox({ players, back, show }: Side) {
+  const { threads, kto, failed } = useSyncExternalStore(mail.subscribe, mail.view),
+    [note, setNote] = useNote(),
+    closed = kto === 'nikt'
   return (
     <>
       <header>
@@ -160,9 +144,19 @@ function Inbox({ players, back }: Side) {
           <ArrowLeft />
         </button>
         <h2>{tr('Prywatne')}</h2>
-        <Doors />
+        <button
+          type="button"
+          aria-label={tr('Ustawienia wiadomości')}
+          title={tr('Ustawienia wiadomości')}
+          onClick={() => mail.tune(true)}
+        >
+          <Settings />
+        </button>
       </header>
       <Finder players={players} />
+      <p className="mail-note" role="status">
+        {note}
+      </p>
       {closed && (
         <p className="chat-empty">
           {tr('Nie przyjmujesz teraz wiadomości. Zmienisz to w ustawieniach obok.')}
@@ -174,10 +168,12 @@ function Inbox({ players, back }: Side) {
         </p>
       ) : threads?.length ? (
         <ul className="mail-list" aria-label={tr('Rozmowy')}>
-          {threads.map(({ who, last, unread }) => (
-            <li key={who.id}>
+          {threads.map(({ who, last, unread, mute }) => (
+            <li key={who.id} data-mute={mute || undefined}>
               <button type="button" data-unread={unread > 0 || undefined} onClick={() => mail.open(who)}>
-                <Name who={who} />
+                <b className="mail-name" style={{ color: inkOf(who.id) }}>
+                  <Called who={who} mute={mute} />
+                </b>
                 <When t={last.t} />
                 <span>
                   {last.from.id === who.id ? '' : tr('Ty') + ': '}
@@ -185,6 +181,7 @@ function Inbox({ players, back }: Side) {
                 </span>
                 <Missed n={unread} />
               </button>
+              <ThreadMenu row {...{ who, show }} say={setNote} />
             </li>
           ))}
         </ul>
@@ -211,12 +208,13 @@ export function Talk({
   // Na telefonie klawiatura czeka, aż gracz sam dotknie pola.
   still?: boolean
 }) {
-  const { letters, walls, failed } = useSyncExternalStore(mail.subscribe, mail.view),
+  const { letters, walls, mutes, failed } = useSyncExternalStore(mail.subscribe, mail.view),
+    { block } = useSyncExternalStore(chat.subscribe, chat.view),
     list = useRef<HTMLDivElement>(null),
     field = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState(''),
     [refusal, setRefusal] = useState(''),
-    [note, setNote] = useState(''),
+    [note, setNote] = useNote(),
     [smiles, setSmiles] = useState(false),
     [busy, setBusy] = useState(false)
   const blocked = walls.some(({ id }) => id === pal.id),
@@ -228,11 +226,6 @@ export function Talk({
   useEffect(() => {
     if (!still) field.current?.focus({ preventScroll: true })
   }, [])
-  useEffect(() => {
-    if (!note) return
-    const timer = setTimeout(() => setNote(''), 4000)
-    return () => clearTimeout(timer)
-  }, [note])
   const write = (next: string) => {
     setText(next)
     setRefusal('')
@@ -245,16 +238,6 @@ export function Talk({
     if (powod) return setRefusal(why(powod, za))
     setText('')
     setSmiles(false)
-  }
-  const wall = async () => {
-    const done = await mail.wall(pal.id!, !blocked)
-    setNote(
-      !done
-        ? tr('Serwer nie odpowiada.')
-        : blocked
-          ? tr('Możecie znowu pisać.')
-          : tr`${pal.nick} już tu nie napisze.`,
-    )
   }
   let dayOf = ''
   return (
@@ -271,32 +254,10 @@ export function Talk({
         <h2 className="mail-with">
           <From platform={pal.platform} />
           {pal.nick}
+          {mutes.includes(pal.id ?? 0) && <Quiet />}
         </h2>
         {pal.id !== undefined && (
-          <Menu name={tr('Opcje rozmowy')} icon={<Settings />} pop="chat-menu">
-            {(close) => (
-              <>
-                {show && (
-                  <Item
-                    icon={<UserRound />}
-                    text={tr('Karta gracza')}
-                    run={() => {
-                      close()
-                      show(pal.nick)
-                    }}
-                  />
-                )}
-                <Item
-                  icon={blocked ? <UserRoundCheck /> : <UserRoundX />}
-                  text={blocked ? tr('Odblokuj') : tr('Zablokuj')}
-                  run={() => {
-                    close()
-                    void wall()
-                  }}
-                />
-              </>
-            )}
-          </Menu>
+          <ThreadMenu who={{ ...pal, id: pal.id }} say={setNote} show={show} gone={back} />
         )}
       </header>
       <div className="mail-log" ref={list} role="log" aria-label={tr`Rozmowa: ${pal.nick}`} tabIndex={0}>
@@ -317,23 +278,30 @@ export function Talk({
                     <Words text={one.text} />
                   </p>
                   <time dateTime={new Date(one.t).toISOString()}>{clock(one.t)}</time>
-                  {theirs && (
-                    <button
-                      type="button"
-                      aria-label={tr('Zgłoś wiadomość')}
-                      title={tr('Zgłoś wiadomość organizatorowi')}
-                      onClick={async () =>
-                        setNote(
-                          (await mail.complain(one.id))
-                            ? tr('Zgłoszone. Organizator zobaczy tylko tę wiadomość.')
-                            : tr('Serwer nie odpowiada.'),
-                        )
-                      }
+                  {theirs && !one.report && (
+                    <Menu
+                      name={tr('Zgłoś wiadomość')}
+                      label={tr('Powód zgłoszenia')}
+                      icon={<Flag />}
+                      pop="chat-menu"
                     >
-                      <Flag />
-                    </button>
+                      {(close) => (
+                        <Reasons
+                          pick={async (reason) => {
+                            close()
+                            const answer = await mail.complain(one.id, reason)
+                            if (!answer.stan) setNote(filed(answer))
+                          }}
+                        />
+                      )}
+                    </Menu>
                   )}
                 </div>
+                {one.report && (
+                  <small className="mail-case" data-state={one.report}>
+                    <Flag /> {rulings[one.report]}
+                  </small>
+                )}
               </li>
             )
           })}
@@ -344,9 +312,11 @@ export function Talk({
           <p role="alert">{refusal || tr('Serwer nie odpowiada. Rozmowa pojawi się, gdy wróci.')}</p>
         )}
         <p role="status">{note}</p>
-        {blocked ? (
+        {block && !block.until ? (
+          <Banned block={block} />
+        ) : blocked ? (
           <div className="chat-bar">
-            <button type="button" className="chat-login" onClick={() => void wall()}>
+            <button type="button" className="chat-login" onClick={() => void mail.wall(pal.id!, false)}>
               {tr('Odblokuj i pisz')}
             </button>
           </div>

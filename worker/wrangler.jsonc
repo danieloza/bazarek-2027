@@ -15,6 +15,8 @@
     { "tag": "v1", "new_sqlite_classes": ["Gra"] },
     { "tag": "v2", "new_sqlite_classes": ["Czat"] }
   ],
+  // Agent AI od zgłoszeń. Na darmowym koncie po przekroczeniu dziennego limitu odmawia, zamiast naliczać opłaty.
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     "DANE": "https://bazarek-2027-demo.vercel.app/api/",

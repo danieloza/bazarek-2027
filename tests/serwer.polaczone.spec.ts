@@ -43,7 +43,8 @@ test('na karcie gracza widać tylko te profile, które sam pokaże', async ({ pa
       .click()
     await expect(row(page, name)).toBeVisible()
   }
-  const show = (name: string) => row(page, name).getByRole('button', { name: 'Pokaż profil na ' + name })
+  const show = (name: string) =>
+    row(page, name).getByRole('button', { name: 'Pokaż link do profilu: ' + name })
   await show('Twitch').click()
   await expect(box(page).getByRole('status')).toHaveText('Profil jest publiczny.')
   // Google nie podaje kanału, więc bez wpisanej nazwy nie ma czego pokazać.
@@ -53,13 +54,13 @@ test('na karcie gracza widać tylko te profile, które sam pokaże', async ({ pa
   await expect(box(page).getByRole('alert')).toContainText('Wpisz nazwę kanału')
   await row(page, 'YouTube').getByRole('textbox', { name: 'Kanał YouTube' }).fill('@testfilm')
   await show('YouTube').click()
-  await expect(row(page, 'YouTube').getByRole('button', { name: 'Ukryj profil na YouTube' })).toBeVisible()
+  await expect(row(page, 'YouTube').getByRole('button', { name: 'Ukryj link: YouTube' })).toBeVisible()
   const view = () => page.evaluate(async () => (await fetch('/api/cfd/profil/1')).json())
   expect(await view()).toEqual([
     { platform: 'Twitch', channel: 'bob_live' },
     { platform: 'YouTube', channel: 'testfilm' },
   ])
-  await row(page, 'Twitch').getByRole('button', { name: 'Ukryj profil na Twitch' }).click()
+  await row(page, 'Twitch').getByRole('button', { name: 'Ukryj link: Twitch' }).click()
   await expect(box(page).getByRole('status')).toHaveText('Link został ukryty.')
   expect(await view()).toEqual([{ platform: 'YouTube', channel: 'testfilm' }])
 })

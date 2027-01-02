@@ -1061,10 +1061,6 @@ export default {
   'Gracze z rankingu': 'Players from the ranking',
   'Zalogowani gracze mogą pisać do siebie prywatnie. Obowiązują te same zasady i ten sam filtr co na czacie, a kto ma bana albo wyciszenie, ten prywatnie też nie napisze.':
     "Signed-in players can message each other privately. The same rules and the same filter apply as in the chat, and anyone who is banned or muted can't send private messages either.",
-  'Każdą osobę możesz zablokować, a skrzynkę zamknąć dla wszystkich.':
-    'You can block anyone, and close your inbox to everyone.',
-  'Zgłoszoną wiadomość czyta organizator, bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.':
-    "A reported message is read by the organizer, without the rest of the conversation. Chat moderators can't see private messages.",
   'Kursy i ceny': 'Prices and quotes',
   'Kursy kryptowalut w grze podaje giełda Kraken, a akcji, indeksów i walut Yahoo Finance. Surowce oraz US100, US500, JP225 i KR200 to kontrakty z Hyperliquid. Ich kurs może różnić się od rynku bazowego. Kursy z giełd w Warszawie, Frankfurcie, Paryżu, Madrycie i Hongkongu są opóźnione o 15 minut, a z Mediolanu o 20.':
     'Cryptocurrency prices in the game come from the Kraken exchange; stocks, indices and currencies come from Yahoo Finance. Commodities and US100, US500, JP225 and KR200 are contracts from Hyperliquid. Their price may differ from the underlying market. Prices from the Warsaw, Frankfurt, Paris, Madrid and Hong Kong exchanges are delayed by 15 minutes, and those from Milan by 20.',
@@ -1129,8 +1125,6 @@ export default {
     'From the game: orders, positions, pending orders, activity and results, plus the dates of your first and last visit.',
   'Z czatu: Twoje wpisy z godziną i to, na który wpis odpowiadasz, wpisy, które zgłaszasz, i to, czy konto ma bana albo wyciszenie.':
     "From the chat: your messages with the time and the message you're replying to, the messages you report, and whether the account is banned or muted.",
-  'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana i kogo blokujesz.':
-    'From private messages: their content with the time, who wrote to whom, whether the message has been read and whom you block.',
   'Nie zapisujemy adresów IP. Przy logowaniu zostaje na 30 dni skrót adresu, który podpowiada nam, że kilka kont gra z jednego łącza. Nie prowadzimy statystyk odwiedzin i nie mamy reklam.':
     "We don't store IP addresses. When you sign in, a hash of the address is kept for 30 days; it tells us that several accounts are playing from one connection. We don't collect visitor statistics and we have no ads.",
   'Po co': 'Why',
@@ -1138,17 +1132,11 @@ export default {
     'To run your account, balance and the ranking, in other words the game you agree to in the terms. The legal basis is a contract (Article 6(1)(b) GDPR).',
   'Żeby ranking był uczciwy: jedna osoba ma jedno konto, a my szukamy umówionych pozycji. Podstawą jest nasz uzasadniony interes (art. 6 ust. 1 lit. f RODO).':
     'To keep the ranking fair: one person has one account, and we look for coordinated positions. The legal basis is our legitimate interest (Article 6(1)(f) GDPR).',
-  'Żeby na czacie dało się rozmawiać: chowamy wpisy, wyciszamy i banujemy konta, które łamią zasady. Podstawą też jest nasz uzasadniony interes.':
-    'To keep the chat usable: we hide messages and mute or ban accounts that break the rules. The legal basis is again our legitimate interest.',
   'Podajesz dane dobrowolnie. Bez nich zagrasz tylko bez konta, a wtedy rachunek nie opuszcza przeglądarki.':
     'Providing your data is voluntary. Without it you can only play without an account, and then your balance never leaves the browser.',
   'Kto to widzi': 'Who can see it',
   'Każdy, także bez logowania: Twój nick, platforma, przez którą się logujesz, wynik, otwarte pozycje, ostatnie ruchy, wpisy na czacie i dzień, od którego grasz w tej rundzie.':
     'Everyone, even without signing in: your nickname, the platform you sign in with, your result, open positions, recent activity, chat messages and the day you joined the current round.',
-  'Prywatne wiadomości: tylko Ty i druga osoba. My widzimy samą wiadomość, którą ktoś zgłosi. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.':
-    "Private messages: only you and the other person. We see only a message that someone reports. They are not end-to-end encrypted, so don't put passwords in them.",
-  'Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my.':
-    'Bans and mutes: everyone who has the chat open at that moment; the full list is visible only to moderators and us.',
   'Danych nie sprzedajemy i nikomu nie przekazujemy poza firmą, na której serwerach stoi gra.':
     "We don't sell your data and we don't pass it on to anyone except the company whose servers host the game.",
   'Gdzie leżą': 'Where it is stored',
@@ -1163,8 +1151,6 @@ export default {
     'As long as you have an account. An account nobody has used for a year is deleted automatically.',
   'Wpisy na czacie znikają najpóźniej po 7 dniach. Trzymamy też tylko 200 ostatnich, więc zwykle znikają szybciej. Wpis, który usuniesz, inni przestają widzieć od razu, a z bazy znika w tym samym terminie.':
     'Chat messages disappear after 7 days at the latest. We also keep only the last 200, so they usually disappear sooner. A message you delete is hidden from others immediately and removed from the database within the same period.',
-  'Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich.':
-    'Private messages disappear after 30 days, and at most the last 200 of any one conversation are kept.',
   'Kopie bazy, które robi Cloudflare, znikają najpóźniej po 30 dniach.':
     'Database backups made by Cloudflare disappear after 30 days at the latest.',
   'Pliki cookie i pamięć przeglądarki': 'Cookies and browser storage',
@@ -1181,8 +1167,6 @@ export default {
   'Jeśli uznasz, że łamiemy prawo, możesz złożyć skargę do':
     'If you believe we are breaking the law, you can lodge a complaint with',
   'Prezesa UODO': 'the Polish Data Protection Authority (UODO)',
-  'O ukryciu gracza w rankingu, o banie i o wyciszeniu na czacie decyduje człowiek. Automat najwyżej odrzuci albo schowa pojedynczy wpis i odmówi założenia drugiego konta. Możesz poprosić, żeby sprawdził to człowiek.':
-    'Hiding a player from the ranking, bans and chat mutes are decided by a human. The software can at most reject or hide a single message and refuse to create a second account. You can ask for a human to review it.',
   'Polityka prywatności: co o Tobie zapisujemy, po co i jak to usunąć.':
     'Privacy policy: what we store about you, why and how to delete it.',
   'Darmowa gra, wirtualne pieniądze, prawdziwe kursy. Nagród nie ma, a wynik w grze CFD widzą wszyscy.':
@@ -1714,7 +1698,6 @@ export default {
   'Napisz prywatnie': 'Send a private message',
   'Karta gracza': 'Player card',
   'Zgłoś wpis': 'Report message',
-  'Zgłoszone. Dzięki.': 'Reported. Thank you.',
   'Usuń wpis': 'Delete message',
   'Ukryj wpis': 'Hide message',
   Odepnij: 'Unpin',
@@ -1753,7 +1736,6 @@ export default {
   'Nowe wpisy: {0}': 'New messages: {0}',
   'Na dół': 'To the bottom',
   'Wyciszenie mija za': 'Mute ends in',
-  'Masz bana na tym czacie.': "You're banned from this chat.",
   'Cofnąć go może moderator.': 'A moderator can lift the ban.',
   'Odpowiadasz:': 'Replying to:',
   'Nie odpowiadaj': 'Cancel reply',
@@ -2527,10 +2509,6 @@ export default {
   // cfd/Private.tsx
   Prywatne: 'Private',
   'Ustawienia wiadomości': 'Message settings',
-  'Wiadomości od innych': 'Messages from others',
-  'Nie przyjmuję': 'Off',
-  Przyjmuję: 'On',
-  'Odblokuj: {0}': 'Unblock: {0}',
   'Nick gracza': "Player's nickname",
   'Do kogo piszesz? Wpisz nick': 'Who to? Type a nickname',
   'Zacznij rozmowę': 'Start a conversation',
@@ -2543,7 +2521,6 @@ export default {
   'Nieprzeczytane: {0}': 'Unread: {0}',
   'Nie masz jeszcze żadnej rozmowy. Widzicie ją tylko Wy dwoje.':
     "You don't have any conversations yet. Only the two of you can see them.",
-  'Serwer nie odpowiada.': "The server isn't responding.",
   'Możecie znowu pisać.': 'You can write to each other again.',
   '{0} już tu nie napisze.': "{0} can't write here any more.",
   'Wszystkie rozmowy': 'All conversations',
@@ -2554,8 +2531,6 @@ export default {
   'Tu pojawi się Wasza rozmowa. Widzicie ją tylko Wy dwoje.':
     'Your conversation will appear here. Only the two of you can see it.',
   'Zgłoś wiadomość': 'Report message',
-  'Zgłoś wiadomość organizatorowi': 'Report the message to the organizer',
-  'Zgłoszone. Organizator zobaczy tylko tę wiadomość.': 'Reported. The organizer will see only this message.',
   'Serwer nie odpowiada. Rozmowa pojawi się, gdy wróci.':
     "The server isn't responding. The conversation will appear once it's back.",
   'Odblokuj i pisz': 'Unblock and write',
@@ -2762,8 +2737,6 @@ export default {
     'I pay for every night with an open position: 0.05% of the exposure on crypto and 0.02% on everything else.',
   'Po wyzerowaniu mogę zacząć od nowa, ale wynik liczy się od pieniędzy ze wszystkich podejść.':
     'After wiping out I can start over, but my result is calculated on the money from all attempts.',
-  'Mam jedno konto, a rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja.':
-    'I have one account, and it is run by the game server. Everyone can see my nickname, platform, result, positions, activity and chat messages; only I can see my stop losses and take profits.',
   'Rachunek, ruchy i wynik zapisują się tylko w tej przeglądarce. Skasuję jej dane, skasuję grę.':
     'My account, activity and result are saved only in this browser. If I clear its data, I clear the game.',
   'Mam skończone 18 lat i wiem, że na prawdziwym CFD większość traci pieniądze.':
@@ -3395,8 +3368,6 @@ export default {
   'Zaloguj się nim jeszcze raz, żeby pobrać nazwę': 'Sign in with it again to fetch the name',
   'Link zawiera Twój numer użytkownika Discord': 'The link contains your Discord user number',
   'Google nie podaje kanału, więc wpisz go tutaj': "Google doesn't tell us your channel, so enter it here",
-  'Pokaż profil na {0}': 'Show {0} profile',
-  'Ukryj profil na {0}': 'Hide {0} profile',
   'Odłącz {0}': 'Unlink {0}',
   Odłącz: 'Unlink',
   'Odłączenie {0}': 'Unlinking {0}',
@@ -3425,6 +3396,90 @@ export default {
     'You can link the other platforms there and sign in with any of them. ',
   'Wpisz dźwignię od ×1 do {0}.': 'Enter leverage from ×1 to {0}.',
   'Dźwignia, wpisz liczbę': 'Leverage, type a number',
+  // zgłoszenia, agent AI i ustawienia skrzynki
+  'Przy zgłoszeniu wybierasz powód. Zgłoszony wpis czyta agent AI, czyli dwa modele językowe, z których każdy ocenia go osobno. Gdy oba uznają, że jasno łamie zasady, autor dostaje bana, a wpis znika. Gdy się nie zgadzają albo nie mają pewności, decyduje organizator.':
+    'You pick a reason when you report a message. An AI agent reads the reported message: two language models that each judge it separately. If both find that it clearly breaks the rules, its author is banned and the message disappears. If they disagree or are not sure, the organizer decides.',
+  'Przy banie od agenta AI zobaczysz powód i wiadomość, o którą poszło. Jednym przyciskiem poprosisz, żeby sprawdził to człowiek.':
+    'If the AI agent bans you, you see the reason and the message it was about. One button asks a human to check it.',
+  'Każdą osobę możesz zablokować, a rozmowę wyciszyć albo usunąć ze swojej skrzynki. W ustawieniach wybierasz, kto może do Ciebie pisać.':
+    'You can block anyone, and mute a conversation or delete it from your inbox. In the settings you choose who can write to you.',
+  'Zgłoszona wiadomość przechodzi tę samą drogę co wpis z czatu. Czyta ją agent AI, a potem może ją przeczytać organizator, zawsze bez reszty rozmowy. Moderatorzy czatu nie widzą prywatnych wiadomości.':
+    "A reported message goes the same way as one from the chat. The AI agent reads it, and the organizer may read it afterwards, always without the rest of the conversation. Chat moderators can't see private messages.",
+  'Z prywatnych wiadomości: ich treść z godziną, kto do kogo pisał, czy wiadomość jest przeczytana, kogo blokujesz, które rozmowy wyciszasz albo usuwasz i kto może do Ciebie pisać.':
+    'From private messages: their text with the time, who wrote to whom, whether the message has been read, whom you block, which conversations you mute or delete, and who can write to you.',
+  'Ze zgłoszeń: treść zgłoszonej wiadomości, jej autora, powód, kto zgłosił, decyzję i prośbę, żeby sprawdził ją człowiek.':
+    'From reports: the text of the reported message, its author, the reason, who reported it, the decision and any request for a human to check it.',
+  'Żeby na czacie dało się rozmawiać: chowamy wpisy, wyciszamy i banujemy konta, które łamią zasady, a zgłoszone wiadomości ocenia agent AI. Podstawą też jest nasz uzasadniony interes.':
+    'To keep the chat usable: we hide messages, and mute and ban accounts that break the rules, and an AI agent judges reported messages. The basis is also our legitimate interest.',
+  'Prywatne wiadomości: tylko Ty i druga osoba. Samą wiadomość, którą ktoś zgłosi, czyta też agent AI i możemy przeczytać ją my. Nie są szyfrowane od końca do końca, więc nie pisz w nich haseł.':
+    "Private messages: only you and the other person. A message that someone reports, and only that one, is also read by the AI agent, and we may read it too. They are not end-to-end encrypted, so don't put passwords in them.",
+  'Bany i wyciszenia: każdy, kto ma akurat otwarty czat, a ich listę tylko moderatorzy i my. Ban od agenta AI za prywatną wiadomość widzisz tylko Ty, moderatorzy i my.':
+    'Bans and mutes: everyone who has the chat open at that moment; the full list is visible only to moderators and us. A ban from the AI agent for a private message is visible only to you, the moderators and us.',
+  'Zgłoszoną wiadomość oceniają modele językowe na serwerach Cloudflare, także poza Unią. Dostają tylko jej treść, miejsce i powód zgłoszenia, bez nicków i numerów kont. Cloudflare deklaruje, że nie uczy na niej modeli i jej nie przechowuje.':
+    "A reported message is judged by language models on Cloudflare's servers, which may be outside the Union. They receive only its text, the place and the reason for the report, without nicknames or account numbers. Cloudflare states that it does not train models on it and does not store it.",
+  'Prywatne wiadomości znikają po 30 dniach, a z jednej rozmowy zostaje najwyżej 200 ostatnich. Rozmowa, którą usuniesz, znika od razu z Twojej skrzynki, a z bazy w tym samym terminie albo dzień po tym, jak usunie ją też druga osoba.':
+    'Private messages disappear after 30 days, and at most the last 200 of a conversation are kept. A conversation you delete disappears from your inbox immediately, and from the database within the same 30 days or a day after the other person deletes it too.',
+  'Zgłoszenie z kopią wiadomości i decyzją znika po 30 dniach. Gdy skończyło się banem od agenta AI, powód i wiadomość zostają do końca bana.':
+    'A report with a copy of the message and the decision disappears after 30 days. If it ended in a ban from the AI agent, the reason and the message are kept until the ban ends.',
+  'O ukryciu gracza w rankingu i o wyciszeniu na czacie decyduje człowiek. Bana może dać też agent AI, bez udziału człowieka, gdy inny gracz zgłosi Twoją wiadomość. Nie napiszesz wtedy na czacie ani prywatnie, a w grze nic się nie zmienia. Program sam odrzuca albo chowa pojedyncze wpisy i odmawia założenia drugiego konta. Każdą z tych decyzji może na Twoją prośbę sprawdzić człowiek.':
+    "Hiding a player from the ranking and muting them in the chat is decided by a human. A ban can also come from the AI agent, without a human involved, when another player reports your message. You then can't write in the chat or privately, and nothing changes in the game. The software itself rejects or hides single messages and refuses to create a second account. At your request, a human can check any of these decisions.",
+  'Powód zgłoszenia': 'Reason for the report',
+  'agent AI': 'AI agent',
+  'Prosi o sprawdzenie.': 'Asks for a review.',
+  Wyciszona: 'Muted',
+  'Nękanie albo groźby': 'Harassment or threats',
+  'Mowa nienawiści': 'Hate speech',
+  'Oszustwo albo wyłudzanie': 'Scam or phishing',
+  'Reklama albo spam': 'Advertising or spam',
+  'Treści seksualne': 'Sexual content',
+  'Cudze dane, np. adres albo telefon': "Someone's data, e.g. address or phone",
+  'Coś innego': 'Something else',
+  'Co jest nie tak?': "What's wrong?",
+  'Agent AI przeczyta tylko tę wiadomość. Jeśli łamie zasady, jej autor dostanie bana.':
+    'An AI agent will read only this message. If it breaks the rules, its author gets banned.',
+  'Zgłoszone. Sprawdza to agent AI.': 'Reported. The AI agent is checking it.',
+  'Zgłoszone. Ta osoba ma bana.': 'Reported. This person is banned.',
+  'Sprawdzone, bez bana.': 'Checked, no ban.',
+  'Zgłoszone. Zdecyduje organizator.': 'Reported. The organizer will decide.',
+  'To już za dużo zgłoszeń na dzisiaj. Jutro wyślesz następne.':
+    "That's too many reports for today. You can send more tomorrow.",
+  'Tej wiadomości już nie ma.': 'This message is gone.',
+  'Masz bana na czacie i w prywatnych wiadomościach.': "You're banned from the chat and private messages.",
+  'Zdecydował agent AI po zgłoszeniu innego gracza. Powód: {0}.':
+    'The AI agent decided this after another player reported you. Reason: {0}.',
+  'Prośba wysłana. Organizator sprawdzi tę decyzję.': 'Request sent. The organizer will check this decision.',
+  'Niech sprawdzi to człowiek': 'Ask a human to check it',
+  'W grze nic się nie zmienia.': 'Nothing changes in the game.',
+  'Wszyscy gracze': 'All players',
+  'Każdy może zacząć z Tobą rozmowę.': 'Anyone can start a conversation with you.',
+  'Tylko moi rozmówcy': 'Only people I talk to',
+  'Osoby, do których piszesz albo odpisujesz.': 'People you write or reply to.',
+  Nikt: 'Nobody',
+  'Rozmowy zostają, ale nowe wiadomości nie przychodzą.':
+    'Your conversations stay, but no new messages arrive.',
+  'Zamknij ustawienia': 'Close settings',
+  'Cofnij wyciszenie: {0}': 'Undo mute: {0}',
+  'Odblokuj: {0}': 'Unblock: {0}',
+  'Kto może do Ciebie pisać': 'Who can write to you',
+  'Wyciszone rozmowy': 'Muted conversations',
+  'Żadna. Rozmowę wyciszysz w jej menu z trzema kropkami.':
+    'None. Mute a conversation from its three-dot menu.',
+  'Wyłącz wyciszenie': 'Unmute',
+  'Zablokowane osoby': 'Blocked people',
+  'Nikt. Osobę zablokujesz w menu rozmowy.': 'Nobody. Block a person from the conversation menu.',
+  'Mam jedno konto, a rachunek prowadzi serwer gry. Mój nick, platformę, wynik, pozycje, ruchy i wpisy na czacie widzą wszyscy, a stop lossy i take profity tylko ja. Za złamanie zasad czatu agent AI może odebrać mi głos, a ja mogę poprosić, żeby sprawdził to człowiek.':
+    'I have one account, and it is run by the game server. Everyone can see my nickname, platform, result, positions, activity and chat messages; only I can see my stop losses and take profits. If I break the chat rules, an AI agent can take away my right to write, and I can ask for a human to check it.',
+  'Opcje rozmowy: {0}': 'Conversation options: {0}',
+  'Usuwanie rozmowy': 'Deleting the conversation',
+  'Usunąć tę rozmowę?': 'Delete this conversation?',
+  'Zniknie tylko z Twojej skrzynki. Druga osoba dalej ją widzi i może napisać znowu.':
+    'It disappears only from your inbox. The other person still sees it and can write again.',
+  'Rozmowa usunięta z Twojej skrzynki.': 'Conversation deleted from your inbox.',
+  'Wycisz rozmowę': 'Mute conversation',
+  'Nowe wiadomości znowu widać przy ikonie.': 'New messages show on the icon again.',
+  'Wyciszone. Wiadomości przyjdą, ale bez liczby przy ikonie.':
+    'Muted. Messages still arrive, but without a number on the icon.',
+  'Usuń rozmowę': 'Delete conversation',
   // jednostki
   zł: 'PLN',
   'zł/m²': 'PLN/m²',

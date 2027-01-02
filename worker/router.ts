@@ -1,4 +1,4 @@
-import { chatActs, chatOrders, RULES } from '../src/cfd/wire'
+import { chatActs, chatOrders, doorways, reasons, RULES, threadOrders } from '../src/cfd/wire'
 import { nickOf, type Arena, type Ticket } from './arena'
 import { keysOf, loginUrl, mailbox, netOf, platforms, whoIs } from './platforms'
 import type { Room } from './room'
@@ -46,7 +46,11 @@ export type Chat = Later<
     | 'threads'
     | 'thread'
     | 'wall'
+    | 'door'
+    | 'keep'
     | 'complain'
+    | 'appeal'
+    | 'dismiss'
     | 'look'
     | 'hide'
     | 'show'
@@ -318,17 +322,30 @@ export async function handle(
   }
   if (route === 'POST czat/mur') {
     const wall = count(body.gracz, -1)
-    if (wall < 0 || typeof body.jest !== 'boolean') return no('bledne', 400)
-    await chat.wall(me.id, wall, body.jest, wall ? await game.named(wall) : undefined)
+    if (wall < 1 || typeof body.jest !== 'boolean') return no('bledne', 400)
+    await chat.wall(me.id, wall, body.jest, await game.named(wall))
     return say({ ok: true })
   }
+  // Skrzynka: kto może pisać, wyciszenie i usunięcie rozmowy u siebie oraz prośba, żeby bana sprawdził człowiek.
+  if (route === 'POST czat/drzwi') {
+    const kto = doorways.find((one) => one === body.kto)
+    return kto && (await chat.door(me.id, kto)) ? say({ ok: true }) : no('bledne', 400)
+  }
+  if (route === 'POST czat/rozmowa') {
+    const co = threadOrders.find((one) => one === body.co),
+      other = count(body.gracz, 0)
+    if (!co || other < 1) return no('bledne', 400)
+    return (await chat.keep(me.id, other, co)) ? say({ ok: true }) : no('nie-ma', 404)
+  }
+  if (route === 'POST czat/odwolanie')
+    return (await chat.appeal(me.id)) ? say({ ok: true }) : no('nie-ma', 404)
   if (area === 'czat') {
     const id = count(body.id, 0)
     if (id < 1) return no('bledne', 400)
-    if (what === 'skarga') return (await chat.complain(me.id, id)) ? say({ ok: true }) : no('nie-ma', 404)
-    if (what === 'zgloszenie') {
-      await chat.report(me.id, id)
-      return say({ ok: true })
+    if (what === 'skarga' || what === 'zgloszenie') {
+      const reason = reasons.find((one) => one === body.powod)
+      if (!reason) return no('bledne', 400)
+      return say(await (what === 'skarga' ? chat.complain : chat.report)(me.id, id, reason))
     }
     const co = chatOrders.find((one) => one === body.co)
     if (what === 'porzadek' && co)
@@ -381,7 +398,9 @@ async function watch(request: Request, env: Settings, game: Game, chat: Chat, wh
   } else if (what === 'wspolny' || what === 'osobny') await game.shared(id, what === 'wspolny')
   else if (what === 'schowaj') await chat.hide(id)
   else if (what === 'przywroc') await chat.show(id)
-  else if (what === 'moderator' || what === 'gracz' || what === 'wlasciciel')
+  else if (what === 'umorz') {
+    if (!(await chat.dismiss(id))) return no('nie-ma', 404)
+  } else if (what === 'moderator' || what === 'gracz' || what === 'wlasciciel')
     await chat.trust(id, what === 'wlasciciel' ? 2 : what === 'moderator' ? 1 : 0)
   else if (what === 'cisza' || what === 'glos' || what === 'ban' || what === 'odban') {
     const days = count(new URL(request.url).searchParams.get('dni'), 1),

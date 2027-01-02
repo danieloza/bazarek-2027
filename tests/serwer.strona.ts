@@ -32,7 +32,7 @@ async function stage(page: Page, { price = 50_000, now = DAY, tour }: Start = {}
       now,
       first: { BTC: price, ...Object.fromEntries(['CDR', 'AAPL'].map((id) => [id, quoteAt(id, now).price])) },
     }),
-    { game, chat, room, windows, ask, people, breakIt } = around(w),
+    { game, chat, room, mind, windows, ask, people, breakIt } = around(w),
     asked: string[] = []
   // Serwer i strona mają jeden zegar.
   Object.defineProperty(w.market, 'now', { get: market.clock })
@@ -112,7 +112,7 @@ async function stage(page: Page, { price = 50_000, now = DAY, tour }: Start = {}
   const old = { price: w.price }
   return {
     ...w,
-    room,
+    ...{ room, mind },
     // Ktoś inny pisze na czacie.
     write: (nick: string, text: string, id = 50 + [...nick].reduce((n, c) => n + c.charCodeAt(0), 0)) =>
       room.say({ id, nick, platform: 'Twitch' }, text),

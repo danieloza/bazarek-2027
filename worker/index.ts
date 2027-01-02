@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { Arena } from './arena'
 import { lastFrom, middleFrom, sourceFrom } from './prices'
 import type { ChatNews } from '../src/cfd/wire'
+import { sift } from './judge'
 import { Room } from './room'
 import { handle, type Chat, type Game, type Settings } from './router'
 import type { Sql, Value } from './tables'
@@ -62,7 +63,23 @@ export class Czat extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('.', '.'))
   }
   async call(name: string, ...values: unknown[]): Promise<unknown> {
-    return (this.room[name as keyof Room] as (...values: unknown[]) => unknown)(...values)
+    const answer = (this.room[name as keyof Room] as (...values: unknown[]) => unknown)(...values)
+    // Zgłoszenie rozpatruje budzik, więc gracz nie czeka na agenta AI, a przerwana praca sama się powtórzy.
+    const wait = /^(complain|report|tidy)$/.test(name) ? this.room.pause() : undefined
+    if (wait !== undefined) {
+      const next = Date.now() + wait,
+        set = await this.ctx.storage.getAlarm()
+      // Nowe zgłoszenie przysuwa budzik, który czekał na powtórkę poprzedniego.
+      if (set === null || set > next) await this.ctx.storage.setAlarm(next)
+    }
+    return answer
+  }
+  async alarm() {
+    const wait = await sift(this.room, (model, input) =>
+      // Model wybiera lista w judge.ts, a nie typ z Cloudflare.
+      this.env.AI.run(model as keyof AiModels, input as never),
+    )
+    if (wait !== undefined) await this.ctx.storage.setAlarm(Date.now() + wait)
   }
   // to: numery graczy, do których idzie prywatna wiadomość. Bez nich słyszą wszystkie okna.
   private tell(news: ChatNews, except?: WebSocket, to?: number[]) {

@@ -743,7 +743,7 @@
   line-height: 1.4;
   text-wrap: pretty;
 }
-.chat-muted span {
+.chat-muted > span {
   flex: 1;
 }
 .chat-muted b {
@@ -752,6 +752,89 @@
 .chat-muted svg {
   width: calc(16 * var(--u));
   height: calc(16 * var(--u));
+}
+.chat-muted:has(.chat-verdict) {
+  align-items: flex-start;
+}
+/* Ban widziany przez gracza, którego dotyczy. */
+.chat-verdict {
+  display: grid;
+  flex: 1;
+  gap: calc(6 * var(--u));
+  justify-items: start;
+  min-width: 0;
+}
+.chat-foot > .chat-verdict {
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #3b2233;
+  font-size: calc(13 * var(--u));
+  line-height: 1.4;
+}
+.chat-verdict q {
+  max-height: calc(96 * var(--u));
+  padding-left: calc(10 * var(--u));
+  border-left: calc(3 * var(--u)) solid var(--pink);
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+.desk .chat-verdict small {
+  font-size: inherit;
+  color: #d9bccd;
+}
+.chat-verdict [role="alert"] {
+  color: #ffb0b7;
+}
+.chat-verdict button {
+  min-height: calc(34 * var(--u));
+  padding: 0 calc(15 * var(--u));
+  border-radius: calc(17 * var(--u));
+  background: var(--pink);
+  color: var(--ink);
+  font-weight: 750;
+}
+.chat-verdict button:hover {
+  background: white;
+}
+/* Pytanie w okienku: powód zgłoszenia albo potwierdzenie usunięcia. */
+.desk-pop > .chat-ask {
+  display: grid;
+  gap: calc(3 * var(--u));
+  max-width: calc(250 * var(--u));
+  padding: calc(6 * var(--u)) calc(9 * var(--u)) calc(8 * var(--u));
+  color: inherit;
+}
+.chat-ask b {
+  font-size: calc(14.5 * var(--u));
+  letter-spacing: -0.02em;
+}
+.desk .chat-ask small {
+  font-size: calc(12.5 * var(--u));
+  line-height: 1.4;
+  color: #c9c6d6;
+  text-wrap: pretty;
+}
+.chat-ask > div {
+  display: flex;
+  gap: calc(6 * var(--u));
+  margin-top: calc(7 * var(--u));
+}
+.chat-ask button {
+  flex: 1;
+  min-height: calc(34 * var(--u));
+  border-radius: calc(17 * var(--u));
+  background: #4b4957;
+  font-weight: 750;
+}
+.chat-ask button:first-child {
+  background: var(--pink);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .chat-ask button:hover {
+    background: white;
+    color: var(--ink);
+  }
 }
 /* Rząd czasów w karcie gracza i w ustawieniach. */
 .chat-mutes {
@@ -924,6 +1007,73 @@
   font-size: calc(12 * var(--u));
   color: #a19bb8;
 }
+/* Menu rozmowy stoi na wierszu, który sam jest przyciskiem. */
+.mail-list li,
+.inbox-list li {
+  position: relative;
+}
+.mail-list li > button:not(.mail-more) {
+  padding-right: calc(36 * var(--u));
+}
+.mail-list li > .mail-more,
+.inbox-list li > .mail-more {
+  position: absolute;
+  top: 50%;
+  right: calc(5 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  padding: 0;
+  border-radius: 50%;
+  color: #b3adca;
+  translate: 0 -50%;
+}
+.mail-more svg {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+}
+.mail-list li > .mail-more:is(:hover, [aria-expanded="true"]) {
+  background: #463f5e;
+  color: white;
+}
+.mail-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.mail-name .mail-nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-list .mail-name :is(.mail-nick, .mail-quiet) {
+  color: inherit;
+}
+.mail-quiet {
+  display: inline-block;
+  flex: none;
+  margin-left: 0.4em;
+}
+.mail-quiet svg {
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.08em;
+}
+.mail-list [data-mute] button > i {
+  background: #4a4560;
+  color: white;
+}
+.mail-note {
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) 0;
+  font-size: calc(13 * var(--u));
+  font-weight: 650;
+  color: #c9f7d8;
+  text-wrap: pretty;
+}
+.mail-note:empty {
+  display: none;
+}
 .mail-list button > i {
   justify-self: end;
   min-width: calc(19 * var(--u));
@@ -1017,6 +1167,121 @@
 .mail-log li svg {
   width: calc(13 * var(--u));
 }
+/* Co się dzieje ze zgłoszoną wiadomością. */
+.desk .mail-case {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  margin-top: calc(3 * var(--u));
+  font-size: calc(12.5 * var(--u));
+  color: #b3adca;
+}
+.desk .mail-case[data-state="ban"] {
+  color: var(--pink);
+}
+/* Ustawienia skrzynki */
+.mail-setup {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: calc(18 * var(--u));
+  min-height: 0;
+  padding: calc(14 * var(--u)) calc(12 * var(--u));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4560 transparent;
+  font-size: calc(13.5 * var(--u));
+  line-height: 1.4;
+}
+.mail-setup > [role="alert"] {
+  color: #ffb0b7;
+}
+.mail-setup h3 {
+  margin-bottom: calc(7 * var(--u));
+  font-size: 1.1em;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.mail-setup h3 i {
+  margin-left: 0.25em;
+  font-style: normal;
+  color: #b3adca;
+}
+.mail-setup section > p {
+  color: #b3adca;
+  text-wrap: pretty;
+}
+.mail-setup [role="radiogroup"] {
+  display: grid;
+  gap: calc(5 * var(--u));
+}
+.mail-setup label {
+  display: flex;
+  align-items: center;
+  gap: calc(11 * var(--u));
+  padding: calc(9 * var(--u)) calc(13 * var(--u));
+  border-radius: calc(14 * var(--u));
+  background: #2f2942;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.mail-setup label:hover {
+  background: #3d3556;
+}
+.mail-setup label:has(:checked) {
+  background: var(--acid);
+  color: var(--ink);
+}
+.mail-setup label:has(:focus-visible) {
+  outline: calc(2 * var(--u)) solid white;
+  outline-offset: calc(2 * var(--u));
+}
+.mail-setup input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.mail-setup label svg {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+}
+.mail-setup label span {
+  display: grid;
+}
+.desk .mail-setup label small {
+  font-size: 0.93em;
+  color: #c4bfd6;
+  text-wrap: pretty;
+}
+.desk .mail-setup label:has(:checked) small {
+  color: inherit;
+}
+.mail-setup ul {
+  display: grid;
+  gap: calc(4 * var(--u));
+}
+.mail-setup li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+.mail-setup li b {
+  flex: 1;
+}
+.mail-setup li button {
+  flex: none;
+  min-height: calc(32 * var(--u));
+  padding: 0 calc(13 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: #3a3350;
+  font-weight: 700;
+}
+.mail-setup li button:hover {
+  background: var(--acid);
+  color: var(--ink);
+}
 .chat-field .mail-send:not(:disabled) {
   color: var(--acid);
 }
@@ -1099,6 +1364,8 @@
   }
   .chat-hints,
   .chat-muted,
+  .chat-foot > .chat-verdict,
+  .mail-setup,
   .chat-empty,
   .mail-log,
   .chat-blocks li,
@@ -1111,6 +1378,15 @@
   }
   .mail-find > button {
     width: calc(46 * var(--u));
+  }
+  /* Palec potrzebuje więcej miejsca niż kursor. */
+  .mail-list li > button:not(.mail-more) {
+    padding-right: calc(50 * var(--u));
+  }
+  .mail-list li > .mail-more {
+    right: 0;
+    width: calc(44 * var(--u));
+    height: calc(44 * var(--u));
   }
   .mail-find li button,
   .mail-list li > button {

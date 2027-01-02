@@ -6,9 +6,14 @@ import type {
   ChatNews,
   ChatOrder,
   ChatRefusal,
+  Doorway,
   Face,
   Letter,
   Post,
+  Reason,
+  Reported,
+  Ruling,
+  ThreadOrder,
   Threads,
 } from '../src/cfd/wire'
 import { fold } from '../src/names'
@@ -32,6 +37,10 @@ export const LIMITS = {
 export const POST_LIMITS = {
   ...{ pace: 1500, minute: 15, daily: 200, strangers: 10, kept: 200, age: 30 * DAY, shown: 80, all: 5000 },
 }
+
+// Zgłoszenia: ile może ich wysłać jeden gracz na dobę, ile razy i po jakiej przerwie pytamy agenta AI o to samo i ile
+// pytań zadajemy mu na dobę. Jedno to najwyżej 75 jednostek z darmowych 10 000, więc ten limit nigdy się nie skończy.
+export const CASE_LIMITS = { ...{ daily: 15, tries: 3, pause: 2 * MINUTE, all: 130, age: 30 * DAY } }
 
 const tables = [
   `CREATE TABLE IF NOT EXISTS posts (
@@ -89,7 +98,7 @@ const tables = [
     other INTEGER NOT NULL,
     PRIMARY KEY (player, other)
   ) WITHOUT ROWID`,
-  // Kopia zgłoszonej prywatnej wiadomości. Tylko ją widzi organizator.
+  // Zgłoszenia z dawnej wersji. Trafiały tylko do organizatora, więc agent AI ich nie dostanie.
   `CREATE TABLE IF NOT EXISTS complaints (
     letter INTEGER PRIMARY KEY,
     a INTEGER NOT NULL,
@@ -97,6 +106,51 @@ const tables = [
     text TEXT NOT NULL,
     t INTEGER NOT NULL
   )`,
+  // Zgłoszona wiadomość albo wpis: kopia treści, kto napisał i co z tym jest. tries i judged liczą pytania do agenta AI.
+  `CREATE TABLE IF NOT EXISTS cases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    thing INTEGER NOT NULL,
+    who INTEGER NOT NULL,
+    nick TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    text TEXT NOT NULL,
+    t INTEGER NOT NULL,
+    made INTEGER NOT NULL,
+    state TEXT NOT NULL,
+    rule TEXT,
+    tries INTEGER NOT NULL DEFAULT 0,
+    judged INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (kind, thing)
+  )`,
+  // Kto zgłosił i z jakim powodem.
+  `CREATE TABLE IF NOT EXISTS voices (
+    id INTEGER NOT NULL,
+    player INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    t INTEGER NOT NULL,
+    PRIMARY KEY (id, player)
+  ) WITHOUT ROWID`,
+  // Za co jest ban od agenta AI i kiedy gracz poprosił, żeby sprawdził to człowiek.
+  `CREATE TABLE IF NOT EXISTS grounds (
+    player INTEGER PRIMARY KEY,
+    rule TEXT NOT NULL,
+    text TEXT NOT NULL,
+    asked INTEGER NOT NULL DEFAULT 0
+  )`,
+  // Co gracz zrobił ze swoją rozmową: wyciszenie i numer ostatniej wiadomości, którą u siebie usunął.
+  `CREATE TABLE IF NOT EXISTS marks (
+    player INTEGER NOT NULL,
+    other INTEGER NOT NULL,
+    mute INTEGER NOT NULL DEFAULT 0,
+    gone INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (player, other)
+  ) WITHOUT ROWID`,
+  `INSERT OR IGNORE INTO cases (kind, thing, who, nick, platform, text, t, made, state)
+    SELECT 'list', letter, a, COALESCE((SELECT nick FROM faces WHERE player = a), 'Gracz ' || a),
+    COALESCE((SELECT platform FROM faces WHERE player = a), ''), text, t, t, 'czlowiek' FROM complaints`,
+  `INSERT OR IGNORE INTO voices SELECT cases.id, complaints.b, 'inne', complaints.t
+    FROM complaints JOIN cases ON kind = 'list' AND thing = letter`,
   // Wyciszenia z dawnej wersji przechodzą do nowej tabeli.
   `INSERT OR IGNORE INTO blocks SELECT player,
     COALESCE((SELECT nick FROM posts WHERE posts.player = people.player ORDER BY id DESC LIMIT 1), 'Gracz ' || player),
@@ -133,6 +187,26 @@ const postOf = ({ id, player, nick, platform, text, t, mod, ...row }: Row): Post
 })
 
 type Mail = { id: number; a: number; b: number; text: string; t: number; seen: number }
+type Case = {
+  id: number
+  kind: Reported
+  thing: number
+  who: number
+  nick: string
+  platform: string
+  text: string
+  t: number
+  made: number
+  state: Ruling
+  rule: Reason | null
+  tries: number
+  judged: number
+}
+// Numery w tabeli walls, które nie są graczami: 0 zamyka skrzynkę, a -1 zostawia ją tylko dla rozmówców.
+const SHUT = 0
+const KNOWN = -1
+
+type Filed = { stan: Ruling } | { powod: ChatRefusal }
 
 // Jeden wspólny czat dla wszystkich graczy. Tak jak gra nie wie, gdzie działa: bazę, zegar i drogę do otwartych okien
 // (tell) dostaje z zewnątrz.
@@ -155,6 +229,16 @@ export class Room {
       ...[player, this.clock()],
     )
     return found && (found.until === null ? {} : { until: found.until })
+  }
+  // Blokada razem z powodem, dla gracza, którego dotyczy.
+  private plight(player: number): Block | undefined {
+    const block = this.block(player)
+    if (!block) return
+    const [why] = this.sql.all<{ rule: Reason; text: string; asked: number }>(
+      'SELECT rule, text, asked FROM grounds WHERE player = ?',
+      player,
+    )
+    return { ...block, ...(why && { ...why, asked: !!why.asked }) }
   }
   // Dlaczego gracz nie może teraz pisać, ani na czacie, ani prywatnie.
   private silenced(player: number): { powod: ChatRefusal; za?: number } | undefined {
@@ -194,13 +278,16 @@ export class Room {
       boss: rank === 2 || undefined,
       pace: this.pace(),
       ...(player !== undefined && {
-        block: this.block(player),
+        block: this.plight(player),
         unread: this.sql.all<{ n: number }>(
           `SELECT COUNT(*) n FROM letters WHERE b = ? AND seen = 0
-           AND a NOT IN (SELECT other FROM walls WHERE player = ?)`,
-          ...[player, player],
+           AND a NOT IN (SELECT other FROM walls WHERE player = ?)
+           AND a NOT IN (SELECT other FROM marks WHERE player = ? AND mute = 1)`,
+          ...[player, player, player],
         )[0].n,
-        ...this.fence(player),
+        walls: this.fence(player).walls,
+        kto: this.fence(player).kto,
+        mutes: this.muted(player),
       }),
     }
   }
@@ -267,9 +354,21 @@ export class Room {
     this.sql.all('DELETE FROM people WHERE mod = 0')
     this.sql.all('DELETE FROM blocks WHERE until < ?', now)
     this.sql.all('DELETE FROM letters WHERE t < ?', now - POST_LIMITS.age)
-    this.sql.all('DELETE FROM complaints WHERE t < ?', now - POST_LIMITS.age)
+    // Rozmowa usunięta po obu stronach znika naprawdę. Z ostatniej doby zostaje, bo liczą się z niej limity pisania.
     this.sql.all(
-      'DELETE FROM faces WHERE player NOT IN (SELECT a FROM letters UNION SELECT b FROM letters UNION SELECT other FROM walls)',
+      `DELETE FROM letters WHERE t < ?
+       AND id <= (SELECT gone FROM marks WHERE player = a AND other = b)
+       AND id <= (SELECT gone FROM marks WHERE player = b AND other = a)`,
+      now - DAY,
+    )
+    this.sql.all('DELETE FROM marks WHERE mute = 0 AND gone < (SELECT COALESCE(MIN(id), 1e15) FROM letters)')
+    this.sql.all('DELETE FROM complaints WHERE t < ?', now - POST_LIMITS.age)
+    this.sql.all('DELETE FROM cases WHERE made < ?', now - CASE_LIMITS.age)
+    this.sql.all('DELETE FROM voices WHERE id NOT IN (SELECT id FROM cases)')
+    this.sql.all('DELETE FROM grounds WHERE player NOT IN (SELECT player FROM blocks)')
+    this.sql.all(
+      `DELETE FROM faces WHERE player NOT IN (SELECT a FROM letters UNION SELECT b FROM letters
+       UNION SELECT other FROM walls UNION SELECT other FROM marks)`,
     )
   }
 
@@ -300,7 +399,17 @@ export class Room {
       'INSERT INTO people (player, mod) VALUES (?, ?) ON CONFLICT (player) DO UPDATE SET mod = excluded.mod',
       ...[player, rank],
     )
-    if (rank) this.sql.all('DELETE FROM blocks WHERE player = ?', player)
+    if (rank) this.release(player)
+  }
+  // Zdejmuje bana albo wyciszenie.
+  private release(player: number) {
+    const [gone] = this.sql.all('DELETE FROM blocks WHERE player = ? RETURNING player', player)
+    if (!gone) return false
+    this.sql.all('DELETE FROM grounds WHERE player = ?', player)
+    this.tell({ k: 'block' }, [player])
+    // Cofnięty ban zmienia też odpowiedź dla osób, które zgłosiły tego gracza.
+    this.close(player, ['ban'], 'czysto')
+    return true
   }
   // Bany, wyciszenia i reszta poleceń moderatora. Bez by to organizator z hasłem. ile to sekundy.
   act(by: Face | undefined, what: ChatActName, who?: Face, ile = 0): { powod?: ChatRefusal } {
@@ -338,8 +447,7 @@ export class Room {
     // Moderator nie rusza innych moderatorów. Może to właściciel czatu i organizator.
     if (this.rank(who.id) >= rank) return { powod: 'nie-wolno' }
     if (what === 'odban' || what === 'glos') {
-      const [gone] = this.sql.all('DELETE FROM blocks WHERE player = ? RETURNING player', who.id)
-      return gone ? news() : { powod: 'bez-zmian' }
+      return this.release(who.id) ? news() : { powod: 'bez-zmian' }
     }
     const longest = by ? LIMITS.longest : 365 * DAY,
       until = what === 'ban' ? undefined : now + Math.min(Math.max(ile, 1) * 1000, longest)
@@ -347,7 +455,9 @@ export class Room {
       'INSERT OR REPLACE INTO blocks VALUES (?, ?, ?, ?, ?, ?)',
       ...[who.id, who.nick, who.platform, until ?? null, by?.nick ?? null, now],
     )
+    this.sql.all('DELETE FROM grounds WHERE player = ?', who.id)
     this.sweep(who.id)
+    if (what === 'ban') this.close(who.id, ['czeka', 'czlowiek'], 'ban')
     return news({ until })
   }
   // Lista zablokowanych dla moderatora.
@@ -363,19 +473,153 @@ export class Room {
         until: number | null
         by: string | null
         t: number
-      }>('SELECT * FROM blocks WHERE until IS NULL OR until > ? ORDER BY t DESC', this.clock())
-      .map(({ player, until, by, ...row }) => ({
+        asked: number | null
+      }>(
+        `SELECT blocks.*, asked FROM blocks LEFT JOIN grounds USING (player)
+         WHERE until IS NULL OR until > ? ORDER BY t DESC`,
+        this.clock(),
+      )
+      .map(({ player, until, by, asked, ...row }) => ({
         ...{ id: player, ...row },
         ...(until !== null && { until }),
         ...(by && { by }),
+        ...(asked !== null && { ai: true }),
+        ...(asked && { asked: true }),
       }))
   // Każdy gracz zgłasza wpis raz. Swojego nie zgłosi, a wpis moderatora nie znika od samych zgłoszeń.
-  report(player: number, id: number) {
+  report(player: number, id: number, reason: Reason): Filed {
     const post = this.one(id)
-    if (!post || post.hidden || post.player === player) return
+    if (!post || post.hidden || post.player === player) return { powod: 'nie-ma' }
+    const filed = this.file('wpis', { ...post, who: post.player }, player, reason)
+    if ('powod' in filed) return filed
     this.sql.all('INSERT OR IGNORE INTO reports VALUES (?, ?)', id, player)
     const [{ n }] = this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM reports WHERE post = ?', id)
     if (n >= LIMITS.reports && !post.mod) this.hide(id)
+    return filed
+  }
+
+  // --- Zgłoszenia i agent AI ---
+
+  private file(
+    kind: Reported,
+    { id, who, nick, platform, text, t }: Pick<Case, 'id' | 'who' | 'nick' | 'platform' | 'text' | 't'>,
+    player: number,
+    reason: Reason,
+  ): Filed {
+    const now = this.clock(),
+      find = () => this.sql.all<Case>('SELECT * FROM cases WHERE kind = ? AND thing = ?', kind, id)[0]
+    const old = find() as Case | undefined,
+      [{ n }] = this.sql.all<{ n: number }>(
+        'SELECT COUNT(*) n FROM voices WHERE player = ? AND t > ? AND id <> ?',
+        ...[player, now - DAY, old?.id ?? 0],
+      )
+    if (n >= CASE_LIMITS.daily) return { powod: 'pelny' }
+    // O moderatorze decyduje tylko człowiek.
+    const state: Ruling = this.rank(who) ? 'czlowiek' : 'czeka'
+    if (!old)
+      this.sql.all(
+        `INSERT INTO cases (kind, thing, who, nick, platform, text, t, made, state)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ...[kind, id, who, nick, platform, text, t, now, state],
+      )
+    const one = old ?? find()
+    this.sql.all('INSERT OR IGNORE INTO voices VALUES (?, ?, ?, ?)', one.id, player, reason, now)
+    return { stan: one.state }
+  }
+  // Następne zgłoszenie dla agenta AI. Próba liczy się od razu, więc przerwana praca nie powtarza się bez końca.
+  docket(): { id: number; kind: Reported; text: string; reasons: Reason[] } | undefined {
+    const now = this.clock(),
+      today = now - (now % DAY)
+    for (;;) {
+      const [one] = this.sql.all<Case>(
+        `SELECT * FROM cases WHERE state = 'czeka' AND (tries = 0 OR judged + ? <= ?) ORDER BY id LIMIT 1`,
+        ...[CASE_LIMITS.pause, now],
+      )
+      if (!one) return
+      const [{ n }] = this.sql.all<{ n: number }>(
+        'SELECT COALESCE(SUM(tries), 0) n FROM cases WHERE judged >= ?',
+        today,
+      )
+      if (one.tries < CASE_LIMITS.tries && n < CASE_LIMITS.all) {
+        this.sql.all('UPDATE cases SET tries = tries + 1, judged = ? WHERE id = ?', now, one.id)
+        const voices = this.sql.all<{ reason: Reason }>(
+          'SELECT DISTINCT reason FROM voices WHERE id = ? ORDER BY reason',
+          one.id,
+        )
+        return { id: one.id, kind: one.kind, text: one.text, reasons: voices.map(({ reason }) => reason) }
+      }
+      this.settle(one.id, 'czlowiek')
+    }
+  }
+  // Ile milisekund do następnej próby. Gdy nic nie czeka, nie ma na co.
+  pause(): number | undefined {
+    const [{ t }] = this.sql.all<{ t: number | null }>(
+      `SELECT MIN(CASE tries WHEN 0 THEN 0 ELSE judged + ? END) t FROM cases WHERE state = 'czeka'`,
+      CASE_LIMITS.pause,
+    )
+    return t === null ? undefined : Math.max(0, t - this.clock())
+  }
+  // Co postanowił agent AI. Ban dotyczy tylko pisania, a znika jeden zgłoszony wpis, nie wszystkie.
+  rule(id: number, state: Exclude<Ruling, 'czeka'>, rule?: Reason) {
+    const [one] = this.sql.all<Case>("SELECT * FROM cases WHERE id = ? AND state = 'czeka'", id)
+    if (!one) return
+    if (state !== 'ban' || !rule || this.rank(one.who)) {
+      this.settle(id, state === 'czysto' ? 'czysto' : 'czlowiek')
+      return
+    }
+    const { who, nick, platform, text, kind } = one,
+      now = this.clock()
+    if (!this.banned(who)) {
+      this.sql.all('INSERT OR REPLACE INTO blocks VALUES (?, ?, ?, NULL, NULL, ?)', who, nick, platform, now)
+      this.sql.all('INSERT OR REPLACE INTO grounds VALUES (?, ?, ?, 0)', who, rule, text)
+      const mods = this.sql
+        .all<{ player: number }>('SELECT player FROM people WHERE mod > 0')
+        .map(({ player }) => player)
+      // O banie za prywatną wiadomość wiedzą tylko ten gracz i moderatorzy.
+      this.tell(
+        { k: 'act', act: { ...({ what: 'ban', t: now, ai: true } as const), who, nick } },
+        kind === 'list' ? [who, ...mods] : undefined,
+      )
+      this.tell({ k: 'block', block: this.plight(who) }, [who])
+    }
+    if (kind === 'wpis') this.hide(one.thing)
+    this.sql.all('UPDATE cases SET rule = ? WHERE id = ?', rule, id)
+    this.close(who, ['czeka', 'czlowiek'], 'ban')
+  }
+  // Organizator kończy zgłoszenie bez bana. Bana, który już jest, cofa osobnym poleceniem.
+  dismiss(id: number) {
+    const [one] = this.sql.all<Case>(
+      "SELECT * FROM cases WHERE id = ? AND state IN ('czeka', 'czlowiek')",
+      id,
+    )
+    return !!one && this.settle(id, 'czysto')
+  }
+  // Zamyka jedno zgłoszenie i mówi o tym osobom, które je wysłały.
+  private settle(id: number, state: Exclude<Ruling, 'czeka'>) {
+    const [one] = this.sql.all<Case>(
+      'UPDATE cases SET state = ? WHERE id = ? AND state <> ? RETURNING *',
+      ...[state, id, state],
+    )
+    if (!one) return false
+    const voices = this.sql.all<{ player: number }>('SELECT player FROM voices WHERE id = ?', id)
+    this.tell(
+      { k: 'case', kind: one.kind, id: one.thing, state },
+      voices.map(({ player }) => player),
+    )
+    return true
+  }
+  private close(who: number, from: Ruling[], state: Exclude<Ruling, 'czeka'>) {
+    for (const one of this.sql.all<Case>('SELECT * FROM cases WHERE who = ? ORDER BY id', who))
+      if (from.includes(one.state)) this.settle(one.id, state)
+  }
+  // Gracz prosi, żeby bana od agenta AI sprawdził człowiek.
+  appeal(player: number) {
+    const [done] = this.sql.all(
+      'UPDATE grounds SET asked = ? WHERE player = ? AND asked = 0 RETURNING player',
+      ...[this.clock(), player],
+    )
+    if (done) this.tell({ k: 'block', block: this.plight(player) }, [player])
+    return !!done
   }
   // Polecenie z okna czatu. Każdy usunie swój wpis, a moderator schowa cudzy, wyciszy jego autora na godzinę albo
   // przypnie wpis na górze.
@@ -412,8 +656,13 @@ export class Room {
     const list = this.sql
       .all<{ other: number }>('SELECT other FROM walls WHERE player = ? ORDER BY other', player)
       .map(({ other }) => other)
-    return { walls: list.filter(Boolean), closed: list.includes(0) || undefined }
+    const kto: Doorway = list.includes(SHUT) ? 'nikt' : list.includes(KNOWN) ? 'znajomi' : 'wszyscy'
+    return { walls: list.filter((other) => other > 0), kto }
   }
+  private muted = (player: number) =>
+    this.sql
+      .all<{ other: number }>('SELECT other FROM marks WHERE player = ? AND mute = 1 ORDER BY other', player)
+      .map(({ other }) => other)
   private face = (player: number): Face => {
     const [found] = this.sql.all<{ nick: string; platform: string }>(
       'SELECT nick, platform FROM faces WHERE player = ?',
@@ -434,6 +683,11 @@ export class Room {
       ...[to.id, from.id, from.id, to.id],
     )
     if (walls.length) return { powod: walls.some(({ player }) => player === from.id) ? 'twoj-mur' : 'mur' }
+    if (
+      this.fence(to.id).kto === 'znajomi' &&
+      !this.sql.all('SELECT 1 FROM letters WHERE a = ? AND b = ? LIMIT 1', to.id, from.id).length
+    )
+      return { powod: 'mur' }
     const text = clean(words),
       powod = this.wrong(text)
     if (powod) return { powod }
@@ -476,24 +730,29 @@ export class Room {
     this.tell({ k: 'letter', letter }, [from.id, to.id])
     return { letter }
   }
-  // Lista rozmów, od najświeższej. Rozmów z zablokowanymi nie widać.
+  // Lista rozmów, od najświeższej. Rozmów z zablokowanymi i tego, co gracz u siebie usunął, nie widać.
   threads(player: number): Threads {
-    const { walls, closed } = this.fence(player),
-      rows = this.sql.all<{ other: number; id: number; unread: number }>(
-        `SELECT CASE WHEN a = ? THEN b ELSE a END other, MAX(id) id, SUM(b = ? AND seen = 0) unread
-         FROM letters WHERE a = ? OR b = ? GROUP BY other ORDER BY id DESC LIMIT 100`,
-        ...[player, player, player, player],
+    const { walls, kto } = this.fence(player),
+      mutes = this.muted(player),
+      rows = this.sql.all<{ pal: number; id: number; unread: number }>(
+        `SELECT pal, MAX(id) id, SUM(b = ? AND seen = 0) unread
+         FROM (SELECT id, b, seen, CASE WHEN a = ? THEN b ELSE a END pal FROM letters WHERE a = ? OR b = ?)
+         LEFT JOIN marks ON marks.player = ? AND marks.other = pal
+         WHERE id > COALESCE(gone, 0) GROUP BY pal ORDER BY MAX(id) DESC LIMIT 100`,
+        ...[player, player, player, player, player],
       )
     return {
       rozmowy: rows
-        .filter(({ other }) => !walls.includes(other))
-        .map(({ other, id, unread }) => ({
-          who: this.face(other),
+        .filter(({ pal }) => !walls.includes(pal))
+        .map(({ pal, id, unread }) => ({
+          who: this.face(pal),
           last: this.letterOf(this.sql.all<Mail>('SELECT * FROM letters WHERE id = ?', id)[0]),
           unread,
+          ...(mutes.includes(pal) && { mute: true }),
         })),
-      zamkniete: !!closed,
+      kto,
       mury: walls.map(this.face),
+      wyciszone: mutes.map(this.face),
     }
   }
   // Jedna rozmowa. Otwarcie oznacza ją jako przeczytaną, także w innych oknach gracza.
@@ -506,32 +765,64 @@ export class Room {
     if (read.length) this.tell({ k: 'read', who: other }, [player])
     return {
       listy: this.sql
-        .all<Mail>(
-          'SELECT * FROM letters WHERE (a = ? AND b = ?) OR (a = ? AND b = ?) ORDER BY id DESC LIMIT ?',
-          ...[player, other, other, player, POST_LIMITS.shown],
+        .all<Mail & { state: Ruling | null }>(
+          `SELECT letters.*, (SELECT state FROM cases WHERE kind = 'list' AND thing = letters.id AND b = ?) state
+           FROM letters WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
+           AND id > COALESCE((SELECT gone FROM marks WHERE player = ? AND other = ?), 0)
+           ORDER BY id DESC LIMIT ?`,
+          ...[player, player, other, other, player, player, other, POST_LIMITS.shown],
         )
         .reverse()
-        .map(this.letterOf),
+        .map(({ state, ...mail }) => ({ ...this.letterOf(mail), ...(state && { report: state }) })),
     }
   }
-  // Blokada osoby albo, przy 0, wszystkich. Nick zostaje, żeby było widać, kogo można odblokować.
+  // Wyciszenie i usunięcie rozmowy. Jedno i drugie dotyczy tylko skrzynki tego gracza.
+  keep(player: number, other: number, what: ThreadOrder) {
+    if (player === other) return false
+    const [{ id }] = this.sql.all<{ id: number | null }>(
+      'SELECT MAX(id) id FROM letters WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)',
+      ...[player, other, other, player],
+    )
+    // Wyciszyć i usunąć da się tylko rozmowę, która jest. Cofnąć wyciszenie można zawsze.
+    if (id === null && what !== 'glos') return false
+    this.sql.atomic(() => {
+      this.sql.all('INSERT OR IGNORE INTO marks (player, other) VALUES (?, ?)', player, other)
+      if (what === 'usun') {
+        this.sql.all('UPDATE marks SET gone = ? WHERE player = ? AND other = ?', id!, player, other)
+        this.sql.all('UPDATE letters SET seen = 1 WHERE a = ? AND b = ? AND seen = 0', other, player)
+      } else
+        this.sql.all(
+          'UPDATE marks SET mute = ? WHERE player = ? AND other = ?',
+          ...[+(what === 'wycisz'), player, other],
+        )
+    })
+    this.tell({ k: 'read', who: other }, [player])
+    return true
+  }
+  // Kto może pisać do gracza.
+  door(player: number, kto: Doorway) {
+    this.sql.atomic(() => {
+      this.sql.all('DELETE FROM walls WHERE player = ? AND other <= 0', player)
+      if (kto !== 'wszyscy')
+        this.sql.all('INSERT INTO walls VALUES (?, ?)', player, kto === 'nikt' ? SHUT : KNOWN)
+    })
+    return true
+  }
+  // Blokada osoby. Nick zostaje, żeby było widać, kogo można odblokować.
   wall(player: number, other: number, on: boolean, face?: Face) {
-    if (player === other) return
+    if (player === other || other < 1) return
     if (!on) return void this.sql.all('DELETE FROM walls WHERE player = ? AND other = ?', player, other)
     const [{ n }] = this.sql.all<{ n: number }>('SELECT COUNT(*) n FROM walls WHERE player = ?', player)
     if (n >= 500) return
     this.sql.all('INSERT OR IGNORE INTO walls VALUES (?, ?)', player, other)
     if (face) this.sql.all('INSERT OR REPLACE INTO faces VALUES (?, ?, ?)', other, face.nick, face.platform)
   }
-  // Zgłosić można tylko wiadomość, którą się dostało. Organizator widzi jej kopię, reszty rozmowy nie.
-  complain(player: number, id: number) {
+  // Zgłosić można tylko wiadomość, którą się dostało. Kopia trafia do zgłoszeń, a reszty rozmowy nikt nie widzi.
+  complain(player: number, id: number, reason: Reason): Filed {
     const [mail] = this.sql.all<Mail>('SELECT * FROM letters WHERE id = ? AND b = ?', id, player)
-    if (!mail) return false
-    this.sql.all(
-      'INSERT OR IGNORE INTO complaints VALUES (?, ?, ?, ?, ?)',
-      ...[id, mail.a, mail.b, mail.text, mail.t],
-    )
-    return true
+    if (!mail) return { powod: 'nie-ma' }
+    const { nick, platform } = this.face(mail.a)
+    return this.file('list', { ...mail, who: mail.a, nick, platform }, player, reason)
   }
   // Wszystko, co jest w pokoju, dla organizatora.
   look() {
@@ -549,9 +840,21 @@ export class Room {
         .all<{ player: number }>('SELECT player FROM people WHERE mod > 0')
         .map((p) => p.player),
       zablokowani: this.blocks(),
-      skargi: this.sql
-        .all<Mail & { letter: number }>('SELECT * FROM complaints ORDER BY letter DESC LIMIT 50')
-        .map(({ a, b, text, t }) => ({ od: this.face(a), do: this.face(b), tekst: text, chwila: t })),
+      // Przy banie od agenta AI: za co jest i czy gracz prosi, żeby sprawdził to człowiek.
+      bany: this.sql
+        .all<{ player: number; rule: Reason; text: string; asked: number }>(
+          'SELECT * FROM grounds ORDER BY asked DESC, player LIMIT 50',
+        )
+        .map(({ player, rule, text, asked }) => ({
+          ...{ gracz: player, zasada: rule, tekst: text, odwolanie: asked || undefined },
+        })),
+      zgloszenia: this.sql.all<Case>('SELECT * FROM cases ORDER BY id DESC LIMIT 50').map((one) => ({
+        ...{ id: one.id, co: one.kind, chwila: one.made, stan: one.state, zasada: one.rule ?? undefined },
+        ...{ od: { id: one.who, nick: one.nick, platform: one.platform }, tekst: one.text },
+        glosy: this.sql
+          .all<{ player: number; reason: Reason }>('SELECT player, reason FROM voices WHERE id = ?', one.id)
+          .map(({ player, reason }) => ({ gracz: player, powod: reason })),
+      })),
     }
   }
 
@@ -565,13 +868,24 @@ export class Room {
       zgloszoneWpisy: this.sql
         .all<{ post: number }>('SELECT post FROM reports WHERE player = ? ORDER BY post', player)
         .map(({ post }) => post),
-      blokada: this.block(player) ?? null,
+      zgloszenia: this.sql
+        .all<Case & { reason: Reason }>(
+          `SELECT cases.*, reason, voices.t made FROM voices JOIN cases USING (id)
+           WHERE player = ? ORDER BY cases.id`,
+          player,
+        )
+        .map(({ kind, text, reason, state, made }) => ({
+          ...{ chwila: made, co: kind, tekst: text, powod: reason, stan: state },
+        })),
+      blokada: this.plight(player) ?? null,
       moderator: !!this.rank(player),
       prywatne: this.sql
         .all<Mail>('SELECT * FROM letters WHERE a = ? OR b = ? ORDER BY id', player, player)
         .map(this.letterOf)
         .map(({ from, to, text, t }) => ({ od: from.nick, do: to.nick, tekst: text, chwila: t })),
       zablokowane: this.fence(player).walls,
+      wyciszone: this.muted(player),
+      ktoMozePisac: this.fence(player).kto,
     }
   }
   banned(player: number) {
@@ -595,7 +909,11 @@ export class Room {
       this.sql.all('DELETE FROM reports WHERE player = ?', player)
       this.sql.all('DELETE FROM people WHERE player = ?', player)
       this.sql.all('DELETE FROM blocks WHERE player = ?', player)
-      this.sql.all('DELETE FROM walls WHERE player = ? OR other = ?', player, player)
+      for (const table of ['walls', 'marks'])
+        this.sql.all(`DELETE FROM ${table} WHERE player = ? OR other = ?`, player, player)
+      for (const table of ['grounds', 'voices']) this.sql.all(`DELETE FROM ${table} WHERE player = ?`, player)
+      this.sql.all('DELETE FROM cases WHERE who = ? OR id NOT IN (SELECT id FROM voices)', player)
+      this.sql.all('DELETE FROM voices WHERE id NOT IN (SELECT id FROM cases)')
       for (const table of ['letters', 'complaints'])
         this.sql.all(`DELETE FROM ${table} WHERE a = ? OR b = ?`, player, player)
       this.sql.all('DELETE FROM faces WHERE player = ?', player)
