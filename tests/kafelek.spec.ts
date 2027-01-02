@@ -302,10 +302,10 @@ test('lista obok wykresu też znajduje spółki po kraju', async ({ page, contex
   await exchange(context)
   await visit(page, '/#cfd-gra')
   await list(page).getByRole('searchbox').fill('chiny')
-  // Siedem spółek i indeks z Hongkongu.
-  await expect(list(page).locator('.desk-asset')).toHaveCount(8)
-  await expect(list(page).locator('.desk-asset').filter({ hasText: 'Hang Seng' })).toHaveCount(1)
-  await expect(list(page).locator('.desk-abroad .flag')).toHaveCount(7)
+  // Czternaście spółek z Nowego Jorku, jedna 24/7, trzy indeksy z Hongkongu i fundusz.
+  await expect(list(page).locator('.desk-asset')).toHaveCount(19)
+  await expect(list(page).locator('.desk-asset').filter({ hasText: 'Hang Seng' })).toHaveCount(3)
+  await expect(list(page).locator('.desk-abroad .flag')).toHaveCount(15)
 })
 
 test.describe('bez przeglądarki', () => {
